@@ -50,7 +50,7 @@ design pass serves the group. Group 3 (hit test and accuracy) is finished and ar
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 2 | End-of-turn residual phase | `Battle` turn tail, residuals, `TickTurnCounters` | End-of-turn residual phase (with Leech Seed × Toxic and the menu-turn first mover) |
-| 4 | Damage formula | `DamageCalculator`, stat stages | Re-applied stat penalties (E; A–D shipped) |
+| 4 | Damage formula | `DamageCalculator`, stat stages | Stored in-battle stats (E; A–D shipped) · Transformed crit stats |
 | 7 | Battle text and seams | `timeline.ts`, the console emitter, `GENERATION_SEAMS.md` | Audit the inline battle rules · Binding and miss lines |
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
@@ -62,23 +62,24 @@ design pass serves the group. Group 3 (hit test and accuracy) is finished and ar
 
 **A. Confirm the drafted lines, then Ready**
 
-Damage-core verify slice done 2026-11-27 (§3.1); A–D have shipped, and only E remains (tier B, needs its design pass).
+Damage-core verify slice done 2026-11-27 (§3.1); A–D have shipped. E's design pass ran 2026-11-29 and its rulings are in.
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| None | | | |
+| **E. Stored in-battle stats: a stat change re-applies the burn and paralysis penalties** (§3.1) | M–L | ✅ | Folds in Haze, Rest, the cure items and Transform; ~150–250k tokens plus `pr-review`. Then the Transformed crit (below). |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **E. A stat change re-applies the burn and paralysis penalties** (§3.1) | M | ✗ 2, 6; rest drafted | Needs stored in-battle stats (`STATE_MODEL.md`); C shipped, so it can start once the pass is done. |
+| None | | | |
 
 **C. Needs a `/plan` or a verify slice**
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
 | **End-of-turn residual phase** (§4.2) | L | ✗ 2; 1, 5, 6 drafted | Now also carries the Leech Seed × Toxic counter. |
+| **A Transformed creature's crit reads the wrong stats** (§3.1) | S | ✗ 2, 6; rest drafted | Filed 2026-11-29; a short pokered read (DVs, Stat Exp), best after E. |
 | **Audit the inline battle rules behind seams** (§3.1) | M | ✗ 1, 2 drafted | Your 2026-10-31 ruling: battle logic always on a seam. A verify slice lists every inline rule first. |
 | **CI E2E step** (§6) + **Run the fast suites before deploying** (§7.1) | M + M | ✗ 1, 2, 6, 7 | Design together; the only automatic E2E coverage. |
 | **Catch / Poké Ball effect** (§4.1) | L | ✗ 1, 2, 3, 4, 6 | Pair with the unsold-item rule (§3.2), which the first 0-priced Ball triggers. |
@@ -145,25 +146,68 @@ data/engine item usually also means updating the test that pins the wrong value.
   invisible in play (`GEN_DIFFERENCES.md`, binding moves). Each entry shifts seeded damage or hit rolls, so seeded
   tests move; after each, recommend `.\e2e.ps1 -Spec voluntary-switch`, `-Spec cadence` and `-Spec encounter-map`.
   A (the integer damage pipeline and level-doubling crit), B (accuracy and evasion ratios), C (staged stats) and D (drain, recoil and Struggle on HP lost) shipped 2026-11-27 and are archived.
-- **E. A stat change re-applies the burn and paralysis penalties, as in Gen 1 — M, ✗ not Ready (2, 6).** pokered
-  stores the in-battle stats. A stat-up move recomputes the raised stat from the unmodified one, dropping the user's
-  own burn or paralysis penalty on it, then halves the foe's Attack if it is burned and quarters its Speed if it is
-  paralysed, again (`effects.asm:499-506`); a stat-down does the same (`:689-698`). So each Swords Dance against a
-  burned foe halves its Attack once more. Ours computes the stat fresh and halves for burn at damage time
-  (`ComputeBaseDamage`), so the penalty never stacks or drops. Filed by ruling 2026-11-27 (player-reachable).
-  **DoR** (drafted 2026-11-27):
-  1. **Acceptance:** in full battles, a burned foe's Attack halves again on each of the user's stat changes; a
-     paralysed foe's Speed quarters again; the user's own raised stat loses its own penalty; the 999 and 1
-     stat-change failures read the stored stat, penalties included (C reads the recomputed staged stat; ruling
-     2026-11-27).
-  2. **Design:** ✗ a design pass: stored, modifiable in-battle stats (`STATE_MODEL.md`), and how the existing
-     stage seams read them.
-  3. **Gen-variable surface:** a member for the re-application; Gen 2 recomputes cleanly (checked in pokecrystal
-     during the design pass).
+- **E. Stored in-battle stats: a stat change re-applies the burn and paralysis penalties, as in Gen 1 — M–L, ✅
+  Ready (design pass 2026-11-29; rulings 2026-11-29: Haze, Rest, cure items and Transform folded in; the quirk list
+  confirmed; flag members on `IBattleRules`; the Transform crit filed separately).** pokered keeps one stored
+  in-battle value per stat (`wBattleMonAttack` …) and edits it at set moments; ours recomputes each stat on every
+  read and applies burn in `ComputeBaseDamage` and paralysis in `EffectiveSpeed`, so no penalty ever stacks, drops
+  or lingers. Estimated ~150–250k tokens plus `pr-review` (~80–100k).
+  **What pokered does** (all source-confirmed 2026-11-29; Gen 2 from pokecrystal):
+
+  | Event | Gen 1 (pokered) | Gen 2 (pokecrystal) |
+  |:--|:--|:--|
+  | Send-in | unmodified stats, then the creature's own penalties (`core.asm:1658`, `:1702`) | same |
+  | Status inflicted | burn halves stored Attack once, paralysis quarters stored Speed once, min 1 (`effects.asm:236-294`, `move_effects/paralyze.asm`) | same (`effect_commands.asm:3957`, `:4070`) |
+  | Stat-up (move, X item, Rage build) | rebuilds only the raised stat from unmodified × ratio, clamped 1–999 (the user's own penalty on it drops), then re-applies the penalties of the **actor's foe** (`effects.asm:351-506`); `ItemUseXStat` runs the same routine on the player's turn (`item_effects.asm:1638-1668`); Rage flips the turn first, so the hitter is re-penalised (`core.asm:4928-4944`) | recomputes all the creature's stats, then its own penalties once (`CalcPlayerStats`/`CalcEnemyStats`, `effect_commands.asm:4778-4815`) |
+  | Stat-down | rebuilds the lowered stat, then re-applies the **target's** penalties (the actor's foe again) (`effects.asm:539-698`) | clean recompute |
+  | Haze | copies the unmodified stats over both sides' stored stats, no penalties (`move_effects/haze.asm`) | recomputes with penalties (`BattleCommand_ResetStats`, `effect_commands.asm:6002-6016`) |
+  | Rest | clears the status, stored stats untouched (`move_effects/heal.asm`) | recomputes (`BattleCommand_Heal`, `:6033-6083`) |
+  | Status-cure item on the active creature (Antidote line, Full Heal, Full Restore at full HP) | copies the party (unmodified) stats over the stored ones: the penalty **and every stage's effect** drop, the stage counters stay (`item_effects.asm:888-912`); Full Restore below full HP clears the status only (`:1160-1176`) | recomputes (`HealStatus` → `CalcPlayerStats`, `item_effects.asm:1448-1465`; Full Restore both paths) |
+  | Transform | copies the target's stored stats, unmodified stats and stages (`move_effects/transform.asm:95-140`) | same (`move_effects/transform.asm:64-107`) |
+
+  Reads of the stored stat: the non-crit damage stats (a crit reads the unmodified stat, as now; `core.asm:4040-4100`),
+  turn order and the OHKO Speed check, and the 999/1 stat-change failure (`effects.asm:405-411`, `:626-630`).
+  Accuracy and evasion are not stored. Badge boosts are not modelled (`GEN_DIFFERENCES.md`).
+  **DoR:**
+  1. **Acceptance:** each line of 6 holds in a full battle, and a `TestAltProfile` swap of each new member gives the
+     Gen 2 column's outcome.
+  2. **Design:** `BattleState.Stats` (Attack, Defense, Special, Speed), set on entering the field (battle start and
+     `Battle.BringInMember`, after the entry status), and cleared by the reset. A gen-neutral `StoredStats` helper
+     (beside `StagedStats`) is called at each event above; `StagedStats.Apply` stays as the rebuild step. Reads:
+     `ComputeBaseDamage` reads the stored offensive and defensive stat on a non-crit (its own stage step and burn
+     halving go; Reflect/Light Screen still double the read value), `StatusResolver.EffectiveSpeed` returns the
+     stored Speed, and `ChangeFailsAtTheClamp` checks the stored stat. The AI's estimate and Dev Mode's range share
+     the pipeline. `BurnAttackDivisor` and `ParalysisSpeedDivisor` move from read time to write time. The
+     implementation commit updates `STATE_MODEL.md` (the field), `GENERATION_SEAMS.md` (the Staged stats row and a
+     Stored stats row) and the `GEN_DIFFERENCES.md` "Not modelled until TODO entry E" note.
+  3. **Gen-variable surface:** flag members on `IBattleRules` beside the Staged stats group: whether a stat change
+     rebuilds only the changed stat or all of them with the creature's own penalties; whether it re-applies the
+     actor's foe's penalties; whether Haze re-applies penalties; whether Rest recomputes; what a status-cure item does
+     to the stored stats (Gen 1: unmodified copy, and Full Restore below full HP leaves them); and the Transform copy
+     of stored stats (both generations agree; on the seam by `generation-seams.md` rule 4). `TestAltProfile` takes
+     the Gen 2 column.
   4. **Gen 1 source:** the cites above; `ApplyBurnAndParalysisPenalties`, `core.asm:6271-6364`.
-  5. **Data vs runtime:** runtime.
-  6. **Quirk the tests assert:** ✗ set by the design pass (the stacking case above is the candidate).
-  7. **Dependencies:** none open (C, which rewrote the staged-stat path, shipped 2026-11-27).
+  5. **Data vs runtime:** runtime only; no wire change (the client shows the unmodified stats, as pokered's status
+     screen does).
+  6. **Quirks the tests assert:** each Swords Dance against a burned foe takes its Attack 100 → 50 → 25 → 12; a
+     burned user's Swords Dance gives 200 at +2, not 100; a Growl on a paralysed foe takes its Speed 25 → 6; a
+     paralysed creature at a staged 999 Speed (stored 249) can still raise it; a paralysed Haze user moves at full
+     Speed; a creature that Rests off paralysis keeps its quartered Speed; a Paralyze Heal on a +2 Attack creature
+     leaves its Attack unstaged with the stage still +2; transforming into a burned foe copies its halved Attack.
+  7. **Dependencies:** none open (C shipped 2026-11-27). After it, recommend `.\e2e.ps1 -Spec voluntary-switch`,
+     `-Spec cadence` and `-Spec encounter-map` (seeded speeds and damage move).
+- **A Transformed creature's crit reads the wrong stats (found 2026-11-29, entry E's design pass; source-confirmed) —
+  S, ✗ not Ready (2, 6).** A crit skips the stored stats for the unmodified ones, and pokered takes them from
+  different places per side: the player's from its party data (`wPartyMon1Attack`, `core.asm:4061-4067`, `:4093-4099`, and as defender `:4205`), which
+  Transform never touches, so a Transformed player creature crits with its own original stats; the enemy's from
+  `GetEnemyMonStat`, which outside link battles recomputes from the current species' base stats and the enemy's DVs
+  with no Stat Exp. Ours reads the transformed `Attributes` on both sides. Reachable with Ditto. Filed separately by
+  ruling 2026-11-29.
+  **DoR:** ✗ gaps **2, 6**. *Drafted:* 1: a crit by a Transformed player creature uses its original Attack/Special,
+  and an enemy's uses the formula above. 2: open: where the crit stat comes from per side, after reading which
+  fields Transform copies (DVs) and how our enemies' Stat Exp maps to "none". 3: a seam member for the crit stat
+  source (Gen 2 checked in pokecrystal then). 4: the cites above. 5: runtime only. 6: set by 2. 7: none; easiest
+  after E, which touches the same read.
 - **Audit the inline battle rules and put each behind a seam (user ruling 2026-10-31) — M, ✗ not Ready.** Battle
   logic gets full generation separation: a rule goes on a seam even when the generations we checked agree, and
   only out-of-battle or ancillary behaviour may stay inline. `GENERATION_SEAMS.md` still documents deliberate inline

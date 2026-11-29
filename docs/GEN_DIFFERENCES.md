@@ -439,7 +439,9 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   turns `BadPoison → Poison` and `ResetBattleState` clears the counter (`ToxicCounter` back to 1) on the way
   back in. (Corrected 2026-07-24: the earlier "switching does not reset the counter" line was wrong for Gen 1
   and already contradicted the Haze entry below.)
-- **Badge boosts**: your own Gym Badges passively boost corresponding stats in battle
+- **Badge boosts**: your own Gym Badges passively boost corresponding stats in battle. **Not modelled** (no badges):
+  pokered re-applies them to every stat on each player stat-up and each foe stat-down, so they stack
+  (`effects.asm:497-499`, `:687-689`)
 - PP is **not enforced for AI trainers** — opponents can use moves infinitely
 - **Haze**: resets both battlers' stat stages, Confusion, Disable, Mist, Focus Energy, Leech Seed,
   Reflect, and Light Screen — but cures the non-volatile status (Sleep/Freeze/Burn/Paralysis/Poison)
