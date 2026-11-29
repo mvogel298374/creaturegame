@@ -103,6 +103,70 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Stored in-battle stats: a stat change re-applies the burn and paralysis penalties, as in Gen 1 ✅ DONE (2026-11-29)
+
+*(damage-core verify slice 2026-11-27; design pass 2026-11-29, source-confirmed; entry E of the damage-core split) — M–L.*
+pokered keeps one stored in-battle value per stat (`wBattleMonAttack` …) and edits it at set moments; ours recomputed
+each stat on every read and applied burn in `ComputeBaseDamage` and paralysis in `EffectiveSpeed`, so no penalty ever
+stacked, dropped or lingered. Rulings 2026-11-29 (design pass): Haze, Rest, cure items and Transform folded in; the quirk
+list confirmed; flag members on `IBattleRules`; the Transform crit filed separately.
+
+**What pokered does** (source-confirmed 2026-11-29; Gen 2 from pokecrystal):
+
+| Event | Gen 1 (pokered) | Gen 2 (pokecrystal) |
+|:--|:--|:--|
+| Send-in | unmodified stats, then the creature's own penalties (`core.asm:1658`, `:1702`) | same |
+| Status inflicted | burn halves stored Attack once, paralysis quarters stored Speed once, min 1 (`effects.asm:236-294`, `move_effects/paralyze.asm`) | same (`effect_commands.asm:3957`, `:4070`) |
+| Stat-up (move, X item, Rage build) | rebuilds only the raised stat from unmodified × ratio, clamped 1–999 (the user's own penalty on it drops), then re-applies the penalties of the **actor's foe** (`effects.asm:351-506`); `ItemUseXStat` runs the same routine on the player's turn (`item_effects.asm:1638-1668`); Rage flips the turn first, so the hitter is re-penalised (`core.asm:4928-4944`) | recomputes all the creature's stats, then its own penalties once (`CalcPlayerStats`/`CalcEnemyStats`, `effect_commands.asm:4778-4815`) |
+| Stat-down | rebuilds the lowered stat, then re-applies the **target's** penalties (the actor's foe again) (`effects.asm:539-698`) | clean recompute |
+| Haze | copies the unmodified stats over both sides' stored stats, no penalties (`move_effects/haze.asm`) | recomputes with penalties (`BattleCommand_ResetStats`, `effect_commands.asm:6002-6016`) |
+| Rest | clears the status, stored stats untouched (`move_effects/heal.asm`) | recomputes (`BattleCommand_Heal`, `:6033-6083`) |
+| Status-cure item on the active creature (Antidote line, Full Heal, Full Restore at full HP) | copies the party (unmodified) stats over the stored ones: the penalty **and every stage's effect** drop, the stage counters stay (`item_effects.asm:888-912`); Full Restore below full HP clears the status only (`:1160-1176`) | recomputes (`HealStatus` → `CalcPlayerStats`, `item_effects.asm:1448-1465`; Full Restore both paths) |
+| Transform | copies the target's stored stats, unmodified stats and stages (`move_effects/transform.asm:95-140`) | same (`move_effects/transform.asm:64-107`) |
+
+Reads of the stored stat: the non-crit damage stats (a crit reads the unmodified stat; `core.asm:4040-4100`), turn order
+and the OHKO Speed check, and the 999/1 stat-change failure (`effects.asm:405-411`, `:626-630`). Accuracy and evasion
+are not stored. Badge boosts are not modelled (`GEN_DIFFERENCES.md`).
+
+**DoR as shipped:**
+1. **Acceptance:** each quirk line of 6 holds in a full battle, and a `TestAltProfile` swap of each new member gives the Gen 2 column's outcome.
+2. **Design:** `BattleState.Stats` (`InBattleStats`: Attack, Defense, Special, Speed), null until an event writes it and
+   derived meanwhile, which equals pokered's value after a send-in (ruling 2026-11-29: kept lazy over setting it on
+   entering the field; invariant in `STATE_MODEL.md` §2), and cleared by the reset. A gen-neutral `StoredStats` helper
+   (beside `StagedStats`) is called at each event; `StagedStats.Apply` stays as the rebuild step. `ComputeBaseDamage`
+   reads the stored offensive and defensive stat on a non-crit (Reflect/Light Screen still double the read value),
+   `StatusResolver.EffectiveSpeed` returns the stored Speed, `ChangeFailsAtTheClamp` checks the stored stat; the AI's
+   estimate and Dev Mode's range share the pipeline. Penalties moved from read time to write time through one
+   `StatusPenaltyDivisor(stat, status)` member that replaces `BurnAttackDivisor` and `ParalysisSpeedDivisor` (ruling
+   2026-11-29). A cure item touches the stored stats only for the creature in battle.
+3. **Gen-variable surface:** flag members on `IBattleRules` beside the Staged stats group: whether a stat change rebuilds
+   only the changed stat or all of them with the creature's own penalties; whether it re-applies the actor's foe's
+   penalties; whether Haze re-applies penalties; whether Rest recomputes; what a status-cure item does to the stored
+   stats (Gen 1: unmodified copy, Full Restore below full HP leaves them); and the Transform copy of stored stats (both
+   generations agree; on the seam by `generation-seams.md` rule 4). `TestAltProfile` takes the Gen 2 column, except
+   `TransformCopiesStoredStats`, flipped so that seam is falsifiable.
+4. **Gen 1 source:** the cites above; `ApplyBurnAndParalysisPenalties`, `core.asm:6271-6364`.
+5. **Data vs runtime:** runtime only; no wire change (the client shows the unmodified stats, as pokered's status screen does).
+6. **Quirks the tests assert:** each Swords Dance against a burned foe takes its Attack 100 → 50 → 25 → 12; a burned
+   user's Swords Dance gives 200 at +2, not 100; a Growl on a paralysed foe takes its Speed 25 → 6; a paralysed
+   creature at a staged 999 Speed (stored 249) can still raise it; a paralysed Haze user moves at full Speed; a
+   creature that Rests off paralysis keeps its quartered Speed; a Paralyze Heal on a +2 Attack creature leaves its
+   Attack unstaged with the stage still +2; transforming into a burned foe copies its halved Attack. Added by ruling
+   2026-11-29 (from both reviews): Rage, an X Attack and a Double Team each re-penalise the foe; a Full Restore keeps
+   the penalty below full HP and unstages the stats at full HP; a status inflicted after the stored stats exist applies
+   its penalty; and damage numbers pin the stored read.
+7. **Dependencies:** none open (C shipped 2026-11-27).
+
+**Shipped.** New: `Combat/StoredStats.cs`, `Creatures/InBattleStats.cs`, `StoredStatContractTests`. Review rulings
+2026-11-29 (`requirements-review` and `pr-review`): lazy stored stats kept; the missing tests and damage assertions
+added; `StatusPenaltyDivisor` replaces `BurnAttackDivisor` and `ParalysisSpeedDivisor`; `TestAltProfile` flips
+`TransformCopiesStoredStats` with a note; the cure guard is active-only; `ItemAction` requires a foe; `AfterTransform`
+copies without writing; an explicit Recompute arm; crit and non-crit stat selection split into branches. After it:
+recommend `.\e2e.ps1 -Spec voluntary-switch`, `-Spec cadence` and `-Spec encounter-map` (seeded speeds and damage
+move). Open follow-up: the Transformed crit entry in `TODO.md` §3.1.
+
+---
+
 ## §3.1 Staged stats use pokered's ratios, clamp to 1–999, scale ÷4 past 255, and screens wrap, as in Gen 1 ✅ DONE (2026-11-27)
 
 *(verify slice 2026-11-27, source-confirmed; entry C of the damage-core split) — S–M.*

@@ -7,11 +7,7 @@ public static class StatusResolver
 {
     public static int EffectiveSpeed(Creature creature, IBattleRules? rules = null)
     {
-        var r = rules ?? Gen1BattleRules.Instance;
-        int speed = StagedStats.Apply(creature.Attributes.Speed, creature.Battle.Stages.Speed, r);
-        if (creature.Battle.Status == StatusCondition.Paralysis)
-            speed = Math.Max(r.MinStatValue, speed / r.ParalysisSpeedDivisor);
-        return speed;
+        return StoredStats.Of(creature, StageStat.Speed, rules ?? Gen1BattleRules.Instance);
     }
 
     public static bool CanAct(

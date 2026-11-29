@@ -477,6 +477,8 @@ public class DamageCalculationTests
         public override double GetCritChance(Creature a, Attack m) => 0.0;
 
         public override int GetOffensiveStat(Creature a, AttackType t) => a.Attributes.Attack; // always Attack
+
+        public override StageStat OffensiveStage(AttackType t) => StageStat.Attack;
     }
 
     private sealed class AlwaysUseDefenseStatRules : DelegatingBattleRules
@@ -490,5 +492,7 @@ public class DamageCalculationTests
         public override double GetCritChance(Creature a, Attack m) => 0.0;
 
         public override int GetDefensiveStat(Creature d, AttackType t) => d.Attributes.Defense; // always Defense
+
+        public override StageStat DefensiveStage(AttackType t) => StageStat.Defense;
     }
 }

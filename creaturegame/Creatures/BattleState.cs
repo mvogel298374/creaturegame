@@ -22,6 +22,9 @@ public sealed class BattleState
     // Stat stages, [-6, +6] per stat.
     public StatStages Stages { get; set; } = new StatStages();
 
+    // Null until an event writes it; StoredStats derives it meanwhile (STATE_MODEL.md §2, Stored stats).
+    public InBattleStats? Stats { get; set; }
+
     public bool IsRecharging { get; set; }
     public bool IsFlinched { get; set; }
     public bool HasLeechSeed { get; set; }

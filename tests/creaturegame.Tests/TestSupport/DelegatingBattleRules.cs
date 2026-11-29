@@ -71,9 +71,9 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual int BurnDamageDenominator => _inner.BurnDamageDenominator;
     public virtual int PoisonDamageDenominator => _inner.PoisonDamageDenominator;
     public virtual int LeechSeedDrainDenominator => _inner.LeechSeedDrainDenominator;
-    public virtual int ParalysisSpeedDivisor => _inner.ParalysisSpeedDivisor;
 
-    public virtual int BurnAttackDivisor => _inner.BurnAttackDivisor;
+    public virtual int StatusPenaltyDivisor(StageStat stat, StatusCondition status) =>
+        _inner.StatusPenaltyDivisor(stat, status);
 
     public virtual double BadPoisonDamageFraction(int toxicCounter) =>
         _inner.BadPoisonDamageFraction(toxicCounter);
@@ -93,6 +93,20 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual bool ScreenedStatWrapsAfterScaling => _inner.ScreenedStatWrapsAfterScaling;
 
     public virtual bool StatChangeFailsAtTheStatClamp => _inner.StatChangeFailsAtTheStatClamp;
+
+    public virtual bool StatChangeRebuildsOnlyTheChangedStat =>
+        _inner.StatChangeRebuildsOnlyTheChangedStat;
+
+    public virtual bool StatChangeReappliesFoePenalties => _inner.StatChangeReappliesFoePenalties;
+
+    public virtual bool HazeReappliesPenalties => _inner.HazeReappliesPenalties;
+
+    public virtual bool RestRecomputesStats => _inner.RestRecomputesStats;
+
+    public virtual StatusCureStoredStats StatusCureItemStoredStats(bool alsoHealedHp) =>
+        _inner.StatusCureItemStoredStats(alsoHealedHp);
+
+    public virtual bool TransformCopiesStoredStats => _inner.TransformCopiesStoredStats;
 
     public virtual int GetHitThreshold(int acc, int accStage, int evaStage) =>
         _inner.GetHitThreshold(acc, accStage, evaStage);

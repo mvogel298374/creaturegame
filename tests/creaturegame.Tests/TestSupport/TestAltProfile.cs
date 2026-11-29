@@ -291,6 +291,20 @@ internal static class TestAltProfile
 
         public override bool StatChangeFailsAtTheStatClamp => false;
 
+        public override bool StatChangeRebuildsOnlyTheChangedStat => false;
+
+        public override bool StatChangeReappliesFoePenalties => false;
+
+        public override bool HazeReappliesPenalties => true;
+
+        public override bool RestRecomputesStats => true;
+
+        public override StatusCureStoredStats StatusCureItemStoredStats(bool alsoHealedHp) =>
+            StatusCureStoredStats.Recompute;
+
+        // Gen 2 copies as Gen 1 does; flipped so the seam is falsifiable.
+        public override bool TransformCopiesStoredStats => false;
+
         public override bool SkipsBattleMenu(Creature creature) =>
             EveryLockInSkipsTheMenu(creature);
 

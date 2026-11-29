@@ -12,7 +12,7 @@ public static class StagedStats
         return Math.Clamp(stat * numerator / denominator, rules.MinStatValue, rules.MaxStatValue);
     }
 
-    /// <summary>Whether a stat change fails because the staged stat already sits at the clamp it moves toward.</summary>
+    /// <summary>Whether a stat change fails because the stored stat already sits at the clamp it moves toward.</summary>
     public static bool ChangeFailsAtTheClamp(
         Creature creature,
         StageStat stat,
@@ -20,12 +20,9 @@ public static class StagedStats
         IBattleRules rules
     )
     {
-        if (
-            !rules.StatChangeFailsAtTheStatClamp
-            || rules.UnstagedStat(creature, stat) is not { } unmodified
-        )
+        if (!rules.StatChangeFailsAtTheStatClamp || rules.UnstagedStat(creature, stat) is null)
             return false;
-        int staged = Apply(unmodified, creature.Battle.Stages.Of(stat), rules);
-        return delta > 0 ? staged == rules.MaxStatValue : staged == rules.MinStatValue;
+        int stored = StoredStats.Of(creature, stat, rules);
+        return delta > 0 ? stored == rules.MaxStatValue : stored == rules.MinStatValue;
     }
 }

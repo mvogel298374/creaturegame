@@ -831,6 +831,8 @@ public class AttackAction : IBattleAction
             EmitStatCapAnnouncement(Target);
             return;
         }
+        // pokered flips the turn for Rage's rise, so the hitter is the actor's foe (core.asm:4935-4937).
+        StoredStats.AfterStageChange(Target, StageStat.Attack, Source, _rules);
         _emitter?.Emit(
             new StatStageChanged(
                 Target.Name,
@@ -1006,6 +1008,7 @@ public class AttackAction : IBattleAction
     private void InflictStatus(Attack attack)
     {
         Target.Battle.Status = attack.StatusEffect;
+        StoredStats.AfterStatusInflicted(Target, _rules);
 
         if (attack.StatusEffect == StatusCondition.Sleep)
         {
@@ -1066,6 +1069,7 @@ public class AttackAction : IBattleAction
 
         if (newStage != before)
         {
+            StoredStats.AfterStageChange(affected, se.Stat, Target, _rules);
             _emitter?.Emit(
                 new StatStageChanged(
                     affected.Name,

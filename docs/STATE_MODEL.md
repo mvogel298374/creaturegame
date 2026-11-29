@@ -47,6 +47,7 @@ Here is every field, what it represents in Gen 1 terms, and why it's transient.
 | `ConfusedTurns` | `int` | Turns remaining **confused**. Confusion is a *volatile* status (separate from the major status); each turn there's a 50% chance the creature hits itself instead of acting. | Volatile by definition — clears on switch/battle end in canonical Gen 1. |
 | `ToxicCounter` | `int` (starts at **1**) | **Bad Poison (Toxic)** escalation. Damage is `counter/16` of max HP and the counter climbs every turn (1/16, 2/16, 3/16…), so Toxic ramps up. | Resets to 1 so a fresh battle starts the ramp over. |
 | `Stages` | `StatStages` | The **stat-stage modifiers** in `[-6, +6]` for Attack, Defense, Special, Speed, Accuracy, Evasion — set by moves like Swords Dance (+2 Atk) or Growl (−1 Atk). | Gen 1 stat stages exist **only within a battle**. |
+| `Stats` | `InBattleStats?` | The **stored in-battle** Attack, Defense, Special and Speed (pokered `wBattleMonStats`), which carry the stages and the burn and paralysis penalties. Null until an event writes it; see *Stored stats* below. | Rebuilt from the unmodified stats on every send-in. |
 | `IsRecharging` | `bool` | The **Hyper Beam** recharge: after a damaging Hyper Beam, the user spends the next turn doing nothing (spent in `StatusResolver.CanAct`; sleep, freeze, flinch or a trap clears it). | Only meaningful between two consecutive turns of one battle. |
 | `IsFlinched` | `bool` | Set when a **faster** attacker lands a flinching move (e.g. Bite, Stomp); the victim loses that turn. Cleared as soon as it's checked. | Lasts a fraction of a single turn. |
 | `HasLeechSeed` | `bool` | Whether **Leech Seed** is attached — each turn the seeded creature loses HP and the seeder gains it. | Volatile; clears on switch/battle end. |
@@ -105,8 +106,8 @@ so they rely on the invariant that a creature's ailment is never in `CarriedStat
 cure above maintains it, and a new path that breaks it would leave that creature uncurable.
 
 **Haze is a narrower reset than a battle-end wipe (`Creature.ResetForHaze`).** Gen 1's `HazeEffect_`
-(pokered `engine/battle/move_effects/haze.asm`) only ever touches a specific field list — stat stages (both
-sides); the CONFUSED bit; Disable; Mist; Focus Energy; X Accuracy; Leech Seed; Reflect/Light Screen; and the
+(pokered `engine/battle/move_effects/haze.asm`) only ever touches a specific field list — stat stages and the stored stats (both
+sides, back to the unmodified stats); the CONFUSED bit; Disable; Mist; Focus Energy; X Accuracy; Leech Seed; Reflect/Light Screen; and the
 "badly poisoned" bit (downgrades to regular Poison, both sides — only the escalation stops, the Poison itself
 is never cured on the user's own side). Everything else on `BattleState` — Substitute, Bide, Rampage/Thrash,
 Rage, binding, Recharge, two-turn charging, Fly and Dig's `SemiInvulnerability`, Flinch, `LastMoveUsed`, and any
@@ -118,6 +119,19 @@ the target's Sleep/Freeze also sets `BattleState.HazeSuppressedStatus`, so a fas
 the freshly-woken target act that same turn (pokered marks the woken target's already-selected move invalid
 rather than letting it through) — see `StatusResolver.CanAct`.
 
+**Stored stats (`BattleState.Stats`, `StoredStats`).** pokered keeps one stored value per stat and edits it at set
+moments rather than recomputing it (the events and their Gen 1 quirks: `GENERATION_SEAMS.md` → Stored stats). Ours
+stays **null** while nothing has diverged it, and `StoredStats.Of` derives it: the unmodified stat at its stage, then
+the creature's own burn or paralysis penalty. That is exactly what pokered holds after a send-in, so the per-battle
+reset and a send-in need no write, and code that builds a creature outside a battle reads the right value. Every
+event that pokered handles differently writes it: a stat change (`AfterStageChange`), a status infliction while it is
+set (`AfterStatusInflicted`), Haze, Rest and the cure items (`BeforeStatusCure`, called **before** the status
+clears, so a kept value still carries the penalty; a cure item only for the creature in battle), and Transform. Null is also how a "recompute" is written: Gen 2's
+column is null at each of those events. **The invariant:** while `Stats` is null, the derived value must equal what
+pokered stores. So a new path that changes a creature's stages, its unmodified stats or a burn or paralysis
+mid-battle must go through `StoredStats`, or the stored value goes stale (once set) or the derived one drifts from
+pokered's (while null).
+
 **Mimic/Transform identity reverts before any reset, not just at battle end (`RestoreMimickedMoves` /
 `RestoreOriginalIdentity`).** Both mutate the *permanent* half of `Creature` (`MoveSet`, types, stats,
 `SpeciesId`) rather than `BattleState`, so a battle-start `ResetBattleState()` calls them first — otherwise a
@@ -126,7 +140,7 @@ copied moveset or borrowed identity from a previous fight would leak into the ne
 identity, so `ResetForHaze` leaves both alone.
 
 **Transform copies** the target's types, `SpeciesId`, base Speed (Gen 1 crits read the current species' base
-Speed — pokered `core.asm:4483-4491`), the four non-HP battle stats, current stat stages and full moveset (each
+Speed — pokered `core.asm:4483-4491`), the four non-HP battle stats, the stored in-battle stats (penalties included), current stat stages and full moveset (each
 copied move at 5 PP, or its max if lower). HP/MaxHP and level stay the user's, and it fails on a fainted target.
 `IdentitySnapshot` holds exactly the fields Transform or Conversion can change (types, `SpeciesId`, base Speed,
 the four non-HP stats, the original moveset wrappers). It is taken once, before the first mutation, so a later
@@ -370,13 +384,13 @@ Player's creature uses **Body Slam** (10% chance to paralyze) into an enemy alre
 1. `Battle.StartFightAsync` already called `ResetBattleState()` on both — both
    `Battle` objects are fresh (`Stages` at 0, `Status` None, etc.).
 2. Earlier, the enemy used Swords Dance → `enemy.Battle.Stages.RaiseAttack(2)`.
-3. This turn, `AttackAction` computes damage; `DamageCalculator` reads
-   `attacker.Battle.Stages.Attack` and `attacker.Battle.Status` (for the Burn penalty) —
-   directly off `BattleState`.
+3. This turn, `AttackAction` computes damage; `DamageCalculator` reads the attacker's
+   stored Attack through `StoredStats.Of`, which carries the stage and any Burn penalty —
+   off `BattleState`.
 4. Body Slam's 10% effect rolls (through `IRandomSource`); on success it sets
    `enemy.Battle.Status = Paralysis`.
 5. `StatusResolver` will, on the enemy's future turns, read that `Status` to maybe skip
-   the turn (25% full-paralysis chance) and quarter its Speed in the turn-order sort.
+   the turn (25% full-paralysis chance); its stored Speed, read for turn order, is quartered.
 6. When this battle ends and a new one starts, `ResetBattleState()` discards both
    `Battle` objects — the paralysis and the +2 Attack vanish; the next fight is clean.
 

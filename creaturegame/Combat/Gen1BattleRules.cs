@@ -94,11 +94,14 @@ public sealed class Gen1BattleRules : IBattleRules
     // Gen 1: Leech Seed drains 1/16 max HP per turn.
     public int LeechSeedDrainDenominator => 16;
 
-    // Gen 1: Paralysis quarters a paralyzed creature's effective Speed for turn order.
-    public int ParalysisSpeedDivisor => 4;
-
-    // pokered core.asm HalveAttackDueToBurn.
-    public int BurnAttackDivisor => 2;
+    // pokered core.asm:6283-6364 QuarterSpeedDueToParalysis and HalveAttackDueToBurn.
+    public int StatusPenaltyDivisor(StageStat stat, StatusCondition status) =>
+        (stat, status) switch
+        {
+            (StageStat.Speed, StatusCondition.Paralysis) => 4,
+            (StageStat.Attack, StatusCondition.Burn) => 2,
+            _ => 1,
+        };
 
     // Gen 1 Bad Poison (Toxic): counter/16 of max HP; no cap — counter increments each turn.
     public double BadPoisonDamageFraction(int toxicCounter) => toxicCounter / 16.0;
@@ -372,6 +375,25 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // pokered effects.asm StatModifierUpEffect .checkIf999 and StatModifierDownEffect CantLowerAnymore.
     public bool StatChangeFailsAtTheStatClamp => true;
+
+    // pokered effects.asm StatModifierUpEffect .recalculateStat and StatModifierDownEffect: one stat, no penalties.
+    public bool StatChangeRebuildsOnlyTheChangedStat => true;
+
+    // pokered effects.asm:502-506 and :694-698 run on the actor's turn, so they hit the actor's foe.
+    public bool StatChangeReappliesFoePenalties => true;
+
+    // pokered move_effects/haze.asm copies the unmodified stats.
+    public bool HazeReappliesPenalties => false;
+
+    // pokered move_effects/heal.asm writes only the status byte.
+    public bool RestRecomputesStats => false;
+
+    // pokered item_effects.asm:888-912 copies the party stats; the Full Restore heal path (:1160-1176) doesn't.
+    public StatusCureStoredStats StatusCureItemStoredStats(bool alsoHealedHp) =>
+        alsoHealedHp ? StatusCureStoredStats.Keep : StatusCureStoredStats.Unstaged;
+
+    // pokered move_effects/transform.asm:95-99 copies wBattleMonStats.
+    public bool TransformCopiesStoredStats => true;
 
     // pokered data/battle/stat_modifiers.asm StatModifierRatios, stages -6 to +6.
     private static readonly (int Numerator, int Denominator)[] StatModifierRatios =

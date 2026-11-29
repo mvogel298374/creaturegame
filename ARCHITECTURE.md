@@ -62,11 +62,11 @@ runs them through `Battle`. (Items have no `/generation` list endpoint, so their
 roster — see `DATA_IMPORT.md` §4.5.)
 
 **Battle system.** `Battle` drives a turn loop: each side submits an `IBattleAction` (`AttackAction`, or
-`ItemAction` when the player uses a bag item), actions are sorted by `Priority` → effective Speed (stage-adjusted,
-Paralysis quartered) → random tie-break, then executed in order via `ExecuteAsync()`. (Items resolve first —
+`ItemAction` when the player uses a bag item), actions are sorted by `Priority` → stored Speed (`STATE_MODEL.md` §2,
+Stored stats) → random tie-break, then executed in order via `ExecuteAsync()`. (Items resolve first —
 `ItemAction.Priority` sits above any move; the per-action `CanAct`/dead-target guards apply only to
 `AttackAction`.) `DamageCalculator` computes Gen 1 damage in integer steps, each rounded down: the level term ×
-power × staged Attack ÷ Defense ÷ 50, capped at 997, + 2; then STAB, each defender type, and the roll r ÷ 255 (a crit
+power × stored Attack ÷ Defense ÷ 50, capped at 997, + 2; then STAB, each defender type, and the roll r ÷ 255 (a crit
 doubles the level; `GENERATION_SEAMS.md` → Damage formula). All generation-specific
 rules — stat stage tables, crit formula, accuracy scale, freeze thaw, status damage rates — are delegated to
 `IBattleRules`; `Gen1BattleRules` is the only implementation. Type effectiveness comes from `ITypeChart`;

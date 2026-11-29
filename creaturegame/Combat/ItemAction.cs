@@ -18,6 +18,7 @@ public sealed class ItemAction : IBattleAction
     private readonly Item _item;
     private readonly int? _targetMoveSlot;
     private readonly int? _targetPartySlot;
+    private readonly Creature _foe;
     private readonly Party? _party;
     private readonly Bag _bag;
     private readonly IBattleEventEmitter? _emitter;
@@ -32,6 +33,7 @@ public sealed class ItemAction : IBattleAction
         int? targetMoveSlot,
         Bag bag,
         IBattleRules rules,
+        Creature foe,
         IBattleEventEmitter? emitter = null,
         Party? party = null,
         int? targetPartySlot = null
@@ -42,6 +44,7 @@ public sealed class ItemAction : IBattleAction
         _item = item;
         _targetMoveSlot = targetMoveSlot;
         _targetPartySlot = targetPartySlot;
+        _foe = foe;
         _party = party;
         _bag = bag;
         _emitter = emitter;
@@ -68,6 +71,7 @@ public sealed class ItemAction : IBattleAction
             TargetPartySlot = _targetPartySlot,
             Emitter = _emitter,
             Rules = _rules,
+            Foe = _foe,
         };
 
     public Task ExecuteAsync()

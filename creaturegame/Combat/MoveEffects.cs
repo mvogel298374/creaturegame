@@ -87,6 +87,8 @@ public sealed class HazeEffect : IMoveEffect
     {
         ctx.Source.ResetForHaze(preserveMajorStatus: true);
         ctx.Target.ResetForHaze(preserveMajorStatus: false);
+        StoredStats.AfterHaze(ctx.Source, ctx.Rules);
+        StoredStats.AfterHaze(ctx.Target, ctx.Rules);
         ctx.Emitter?.Emit(new HazeClearedStages());
     }
 }
@@ -425,6 +427,7 @@ public sealed class TransformEffect : IMoveEffect
             ctx.Source.Attributes.Special = ctx.Target.Attributes.Special;
             ctx.Source.Attributes.Speed = ctx.Target.Attributes.Speed;
             ctx.Source.Battle.Stages = ctx.Target.Battle.Stages.Copy();
+            StoredStats.AfterTransform(ctx.Source, ctx.Target, ctx.Rules);
             // Copy-on-write: build the copied moveset, then swap it onto Source via the engine entry
             // point so a concurrent CHECK POKEMON read never enumerates a half-built list (see the
             // MoveSet field comment on Creature).
@@ -482,6 +485,13 @@ public sealed class RestEffect : IMoveEffect
             return;
         int restored = ctx.Source.Attributes.MaxHP - ctx.Source.Attributes.HP;
         ctx.Source.Attributes.ReceiveHealing(restored); // heals exactly to full
+        StoredStats.BeforeStatusCure(
+            ctx.Source,
+            ctx.Rules.RestRecomputesStats
+                ? StatusCureStoredStats.Recompute
+                : StatusCureStoredStats.Keep,
+            ctx.Rules
+        );
         // Sleep overwrites any prior major status (Gen 1 allows only one) — Rest's documented cure.
         ctx.Source.Battle.Status = StatusCondition.Sleep;
         ctx.Source.Battle.SleepTurns = ctx.Rules.RestSleepTurns;

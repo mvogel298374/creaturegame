@@ -7,8 +7,7 @@ namespace creaturegame.Combat;
 /// <summary>
 /// Everything an item effect needs to act on the creature the item is used on, without reaching into
 /// <see cref="ItemAction"/>. Effects read the item's (Gen-1) data, mutate the target's battle/permanent
-/// state, and emit their own events. In-battle items only ever act on the user's own party, so there is no
-/// foe here.
+/// state, and emit their own events. In-battle items only ever act on the user's own party; the foe is read only.
 /// </summary>
 public sealed class ItemEffectContext
 {
@@ -32,6 +31,9 @@ public sealed class ItemEffectContext
     public int? TargetPartySlot { get; init; }
 
     public IBattleEventEmitter? Emitter { get; init; }
+
+    /// <summary>The user's foe, whose penalties an X item re-applies (GENERATION_SEAMS.md §2, Stored stats).</summary>
+    public Creature? Foe { get; init; }
 
     public required IBattleRules Rules { get; init; }
 
@@ -94,7 +96,21 @@ public sealed class HealingItemEffect : IItemEffect
             ctx.Emitter?.Emit(new Healed(target.Name, target.Id, healed, target.Attributes.HP));
 
         if (CuresStatus(ctx.Item, target))
+        {
+            BeforeActiveCure(ctx, target, alsoHealedHp: healed > 0);
             ClearStatus(target, ctx.Emitter);
+        }
+    }
+
+    // pokered item_effects.asm:897-899 touches the stored stats only for the creature in battle.
+    internal static void BeforeActiveCure(ItemEffectContext ctx, Creature target, bool alsoHealedHp)
+    {
+        if (ReferenceEquals(target, ctx.User))
+            StoredStats.BeforeStatusCure(
+                target,
+                ctx.Rules.StatusCureItemStoredStats(alsoHealedHp),
+                ctx.Rules
+            );
     }
 
     private static bool CuresStatus(Item item, Creature target) =>
@@ -137,8 +153,11 @@ public sealed class StatusCureItemEffect : IItemEffect
             );
     }
 
-    public void Apply(ItemEffectContext ctx) =>
+    public void Apply(ItemEffectContext ctx)
+    {
+        HealingItemEffect.BeforeActiveCure(ctx, ctx.ResolvedTarget, alsoHealedHp: false);
         HealingItemEffect.ClearStatus(ctx.ResolvedTarget, ctx.Emitter);
+    }
 }
 
 /// <summary>Ether / Max Ether (one move) and Elixir / Max Elixir (all moves) — restore PP.</summary>
@@ -246,6 +265,7 @@ public sealed class BattleBoostItemEffect : IItemEffect
             : ctx.User.Battle.Stages.Raise(stat, delta);
         if (newStage != before)
         {
+            StoredStats.AfterStageChange(ctx.User, stat, ctx.Foe, ctx.Rules);
             ctx.Emitter?.Emit(
                 new StatStageChanged(ctx.User.Name, ctx.User.Id, stat.ToString(), delta, newStage)
             );

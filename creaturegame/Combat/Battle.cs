@@ -591,6 +591,7 @@ public class Battle
                     item.TargetMoveSlot,
                     _playerBag,
                     _rules,
+                    EnemyCreature,
                     _emitter,
                     _playerParty,
                     item.TargetPartySlot

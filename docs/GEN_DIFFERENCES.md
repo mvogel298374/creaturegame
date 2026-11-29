@@ -86,9 +86,18 @@ A reference doc covering every major system across all main-series generations �
   66/100, −4 33/100, −5 28/100 (not 2/3, 1/3, 2/7), so a 255 stat at −1 is 168. A stat-up move on a stat already at
   999 and a stat-down move on a stat at 1 fail with "Nothing happened!" and leave the stage (`effects.asm`
   `StatModifierUpEffect` `.checkIf999`, `StatModifierDownEffect` `CantLowerAnymore`); an X item and a Rage build too,
-  and Rage builds silently at +6 (`core.asm:4928-4944`). Gen 2 keeps the table and both failures. **Not modelled
-  until TODO entry E:** pokered checks the stored stat, which carries the burn or paralysis penalty, so a paralysed
-  creature at a staged 999 Speed (stored 249) can still raise it there; ours reads the staged stat and refuses
+  and Rage builds silently at +6 (`core.asm:4928-4944`). Gen 2 keeps the table and both failures. The check reads the
+  stored stat, which carries the burn or paralysis penalty, so a paralysed creature at a staged 999 Speed (stored 249)
+  can still raise it there
+- **The in-battle stats are stored, and the burn and paralysis penalties stack** (`GENERATION_SEAMS.md` → Stored
+  stats). A stat change rebuilds the changed stat without its own penalty, then re-applies the actor's foe's
+  penalties (`effects.asm:351-506`, `:539-698`): each Swords Dance against a burned foe halves its Attack again
+  (100 → 50 → 25 → 12), a burned user's Swords Dance reaches 200 at +2, and a Growl on a paralysed foe quarters its
+  Speed again (25 → 6). A paralysed Haze user moves at full Speed (`move_effects/haze.asm`); a creature that Rests off
+  paralysis keeps its quartered Speed (`move_effects/heal.asm`); a Paralyze Heal or Full Heal on the active creature
+  leaves its stats unstaged while the stages stay, and a Full Restore below full HP keeps the penalty
+  (`item_effects.asm:888-912`, `:1160-1176`); transforming into a burned foe copies its halved Attack
+  (`move_effects/transform.asm:95-140`). Gen 2 recomputes cleanly at each
 - **Damage stats of 256 or more are divided by 4**, both of them, and an Attack of 0 becomes 1 (`.scaleStats`,
   `core.asm:4107-4131`). Reflect and Light Screen double the Defense with no cap, and only the low byte survives the
   ÷4, so a doubled stat of 1024 or more wraps: Defense 579 under Reflect reads as 33, and a Tackle deals more than

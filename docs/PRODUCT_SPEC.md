@@ -129,7 +129,12 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ### Gen 1 staged stats
 - A stage multiplies the stat by the Gen 1 ratio pair (+1 is 3/2, -1 is 66/100, +6 is 4, -6 is 25/100), rounded down, and the result stays within 1 to 999.
-  Damage and turn order both read the staged stat; a paralysed Speed is a quarter of it, at least 1.
+  Damage and turn order read the stored in-battle stat: burn halves Attack and paralysis quarters Speed when inflicted, at least 1.
+- A stat change rebuilds the changed stat without its own penalty, then applies the foe's burn and paralysis penalties again,
+  so they stack: each Swords Dance against a burned foe halves its Attack again, and a Growl on a paralysed foe quarters its Speed again.
+- Haze leaves a paralysed or burned user at its full stats; Rest keeps the penalty after curing the status; a status-cure item on the
+  active creature drops the penalty and the stages' effect (the stages still show); a Full Restore below full HP keeps the penalty;
+  Transform copies the target's stored stats, penalties included.
 - When either stat in a damage calculation is 256 or more, both are divided by 4 first.
 - Reflect and Light Screen double the defensive stat with no cap, and only the low byte survives the division by 4: a doubled stat of 1024 or more wraps
   (Defense 579 under Reflect reads as 33, so a Tackle deals 13, not 4).
@@ -180,8 +185,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - A multi-hit move rolls crit, damage and accuracy once; every strike deals the first strike's damage.
 - A Fire move thaws a frozen target after its damage, and not when the hit faints the target.
 - Jump Kick / Hi Jump Kick crash on a miss and against an immune target.
-- A confusion self-hit rolls no damage variance, uses the user's own staged Attack and Defense with Burn halving the
-  Attack, and is weakened by the foe's Reflect, not the user's own.
+- A confusion self-hit rolls no damage variance, uses the user's own stored Attack and Defense (a burn already halved the
+  Attack), and is weakened by the foe's Reflect, not the user's own.
 - A confusion self-hit or a Jump Kick / Hi Jump Kick crash by a Substitute holder leaves the user unharmed and its
   Substitute intact; the damage strikes the foe's Substitute instead. With no foe Substitute it strikes Gen 1's leftover
   Substitute byte: at or above the damage it prints only "The SUBSTITUTE took damage"; below it the break line prints

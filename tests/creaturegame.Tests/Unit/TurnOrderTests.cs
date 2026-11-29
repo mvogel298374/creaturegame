@@ -96,7 +96,7 @@ public class TurnOrderTests
     [Fact]
     public void Paralysis_EffectiveSpeedReadsItsOwnSeamMemberNotAHardcodedFour()
     {
-        // The quartering divisor is IBattleRules.ParalysisSpeedDivisor, not an inline "4" — a Gen 7+
+        // The quartering divisor is IBattleRules.StatusPenaltyDivisor, not an inline "4" — a Gen 7+
         // ruleset halves instead. Override only that member and assert EffectiveSpeed follows it.
         var creature = new Creature("Pikachu") { Level = 50 };
         creature.Battle.Status = StatusCondition.Paralysis;
@@ -114,6 +114,9 @@ public class TurnOrderTests
     /// <summary>Rules double with the paralysis Speed divisor at 2 (the Gen 7+ value) instead of Gen 1's 4.</summary>
     private sealed class ParalysisHalvesSpeedRules : DelegatingBattleRules
     {
-        public override int ParalysisSpeedDivisor => 2;
+        public override int StatusPenaltyDivisor(StageStat stat, StatusCondition status) =>
+            stat == StageStat.Speed && status == StatusCondition.Paralysis
+                ? 2
+                : base.StatusPenaltyDivisor(stat, status);
     }
 }

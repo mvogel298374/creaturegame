@@ -29,6 +29,19 @@ public enum StatCapAnnouncement
     NothingHappened,
 }
 
+/// <summary>What a status-cure item does to the stored stats. See GENERATION_SEAMS.md §2 (Stored stats).</summary>
+public enum StatusCureStoredStats
+{
+    /// <summary>Left as they are, penalty included.</summary>
+    Keep,
+
+    /// <summary>Overwritten by the unmodified stats, dropping the penalty and every stage's effect. Gen 1.</summary>
+    Unstaged,
+
+    /// <summary>Recomputed from the stages, with no penalty.</summary>
+    Recompute,
+}
+
 /// <summary>Which line a move that fails on a precondition prints. See GENERATION_SEAMS.md §2.</summary>
 public enum MoveFailureAnnouncement
 {
@@ -266,11 +279,8 @@ public interface IBattleRules
     /// <summary>Divisor of the seeded creature's max HP for the Leech Seed drain; its own rule, not Poison's.</summary>
     int LeechSeedDrainDenominator { get; }
 
-    /// <summary>Divisor of a paralyzed creature's effective Speed for turn order (<see cref="StatusResolver.EffectiveSpeed"/>).</summary>
-    int ParalysisSpeedDivisor { get; }
-
-    /// <summary>Divisor of a burned creature's Attack in the damage calc (<see cref="DamageCalculator"/>).</summary>
-    int BurnAttackDivisor { get; }
+    /// <summary>The divisor a status applies to a stored stat; 1 when it leaves that stat alone. See GENERATION_SEAMS.md §2 (Stored stats).</summary>
+    int StatusPenaltyDivisor(StageStat stat, StatusCondition status);
 
     /// <summary>
     /// Returns the fraction of max HP dealt by Bad Poison (Toxic) on the given counter tick.
@@ -300,6 +310,24 @@ public interface IBattleRules
 
     /// <summary>Whether a stat-change move fails on a staged stat already at <see cref="MaxStatValue"/> (up) or 1 (down).</summary>
     bool StatChangeFailsAtTheStatClamp { get; }
+
+    /// <summary>Whether a stat change rebuilds only the changed stat, without its penalty, rather than recomputing all of them. See GENERATION_SEAMS.md §2 (Stored stats).</summary>
+    bool StatChangeRebuildsOnlyTheChangedStat { get; }
+
+    /// <summary>Whether a stat change re-applies the burn and paralysis penalties of the acting creature's foe.</summary>
+    bool StatChangeReappliesFoePenalties { get; }
+
+    /// <summary>Whether Haze recomputes the stored stats with the penalties, rather than restoring the unmodified ones.</summary>
+    bool HazeReappliesPenalties { get; }
+
+    /// <summary>Whether Rest recomputes the stored stats after curing the status, rather than leaving them.</summary>
+    bool RestRecomputesStats { get; }
+
+    /// <summary>What a status-cure item does to the stored stats; <paramref name="alsoHealedHp"/> for a Full Restore below full HP.</summary>
+    StatusCureStoredStats StatusCureItemStoredStats(bool alsoHealedHp);
+
+    /// <summary>Whether Transform copies the target's stored stats, rather than recomputing the user's from the copy.</summary>
+    bool TransformCopiesStoredStats { get; }
 
     /// <summary>The hit threshold for a move's accuracy % and the stages; a roll at or above it misses.</summary>
     int GetHitThreshold(int accuracyPercent, int attackerAccStage, int defenderEvaStage);
@@ -612,16 +640,16 @@ public interface IBattleRules
 
     // ── Stat selection ─────────────────────────────────────────────────────────
 
-    /// <summary>The attacker's offensive stat for a move of <paramref name="moveType"/>. See GENERATION_SEAMS.md §2.</summary>
+    /// <summary>The attacker's unmodified offensive stat a crit reads for a move of <paramref name="moveType"/>. See GENERATION_SEAMS.md §2.</summary>
     int GetOffensiveStat(Creature attacker, AttackType moveType);
 
-    /// <summary>The defender's defensive stat for a move of <paramref name="moveType"/>. See GENERATION_SEAMS.md §2.</summary>
+    /// <summary>The defender's unmodified defensive stat a crit reads for a move of <paramref name="moveType"/>. See GENERATION_SEAMS.md §2.</summary>
     int GetDefensiveStat(Creature defender, AttackType moveType);
 
-    /// <summary>The attacker's stat stage applied to <see cref="GetOffensiveStat"/>.</summary>
+    /// <summary>The attacker's stat a non-crit hit reads, stored (<see cref="StoredStats"/>), and its stage.</summary>
     StageStat OffensiveStage(AttackType moveType);
 
-    /// <summary>The defender's stat stage applied to <see cref="GetDefensiveStat"/>.</summary>
+    /// <summary>The defender's stat a non-crit hit reads, stored (<see cref="StoredStats"/>), and its stage.</summary>
     StageStat DefensiveStage(AttackType moveType);
 
     // ── Critical hits ──────────────────────────────────────────────────────────

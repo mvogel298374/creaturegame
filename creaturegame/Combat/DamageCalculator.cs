@@ -190,27 +190,20 @@ public static class DamageCalculator
         int screenDefenseMultiplier
     )
     {
-        int attackStat = rules.GetOffensiveStat(attacker, attackType);
-        int defenseStat = rules.GetDefensiveStat(defender, attackType);
-
-        if (!isCrit || !rules.CritIgnoresStatStages)
+        int attackStat;
+        int defenseStat;
+        if (isCrit && rules.CritIgnoresStatStages)
         {
-            attackStat = StagedStats.Apply(
-                attackStat,
-                attacker.Battle.Stages.Of(rules.OffensiveStage(attackType)),
-                rules
-            );
-            defenseStat = StagedStats.Apply(
-                defenseStat,
-                defender.Battle.Stages.Of(rules.DefensiveStage(attackType)),
-                rules
-            );
-
-            // Inside the non-crit block, so a crit ignores the screen like stages and Burn.
-            defenseStat *= screenDefenseMultiplier;
-
-            if (attackType == AttackType.Physical && attacker.Battle.Status == StatusCondition.Burn)
-                attackStat = Math.Max(rules.MinStatValue, attackStat / rules.BurnAttackDivisor);
+            attackStat = rules.GetOffensiveStat(attacker, attackType);
+            defenseStat = rules.GetDefensiveStat(defender, attackType);
+        }
+        else
+        {
+            attackStat = StoredStats.Of(attacker, rules.OffensiveStage(attackType), rules);
+            // A crit ignores the screen like the stored stats.
+            defenseStat =
+                StoredStats.Of(defender, rules.DefensiveStage(attackType), rules)
+                * screenDefenseMultiplier;
         }
 
         (attackStat, defenseStat) = ScaleDamageStats(attackStat, defenseStat, rules);

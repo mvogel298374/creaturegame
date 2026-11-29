@@ -17,10 +17,12 @@ public static class FullBattle
         IRandomSource? rng = null,
         IReadOnlyList<Attack>? movePool = null,
         Party? playerParty = null,
-        Bag? playerBag = null
+        Bag? playerBag = null,
+        CarriedStatus? playerEntryStatus = null,
+        Action<BattleEvent>? onEvent = null
     )
     {
-        var emitter = new RecordingEmitter();
+        var emitter = new RecordingEmitter(onEvent);
         await new Battle(
             player,
             enemy,
@@ -31,6 +33,7 @@ public static class FullBattle
             movePool: movePool,
             emitter: emitter,
             rng: rng ?? new SeededRandomSource(1),
+            playerEntryStatus: playerEntryStatus,
             playerBag: playerBag,
             playerParty: playerParty
         ).StartFightAsync();
