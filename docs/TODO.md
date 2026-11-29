@@ -64,7 +64,7 @@ design pass serves the group. Group 3 (hit test and accuracy) is finished and ar
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| None | | | |
+| **A Transformed creature's crit reads the wrong stats** (§3.1) | S | ✅ | Design pass done 2026-11-29; ~150–200k tokens with `pr-review`. Closes the damage-formula group. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -77,7 +77,6 @@ design pass serves the group. Group 3 (hit test and accuracy) is finished and ar
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
 | **End-of-turn residual phase** (§4.2) | L | ✗ 2; 1, 5, 6 drafted | Now also carries the Leech Seed × Toxic counter. |
-| **A Transformed creature's crit reads the wrong stats** (§3.1) | S | ✗ 2, 6; rest drafted | Filed 2026-11-29; a short pokered read (DVs, Stat Exp). E has shipped. |
 | **Audit the inline battle rules behind seams** (§3.1) | M | ✗ 1, 2 drafted | Your 2026-10-31 ruling: battle logic always on a seam. A verify slice lists every inline rule first. |
 | **CI E2E step** (§6) + **Run the fast suites before deploying** (§7.1) | M + M | ✗ 1, 2, 6, 7 | Design together; the only automatic E2E coverage. |
 | **Catch / Poké Ball effect** (§4.1) | L | ✗ 1, 2, 3, 4, 6 | Pair with the unsold-item rule (§3.2), which the first 0-priced Ball triggers. |
@@ -145,17 +144,41 @@ data/engine item usually also means updating the test that pins the wrong value.
   tests move; after each, recommend `.\e2e.ps1 -Spec voluntary-switch`, `-Spec cadence` and `-Spec encounter-map`.
   A (the integer damage pipeline and level-doubling crit), B (accuracy and evasion ratios), C (staged stats) and D (drain, recoil and Struggle on HP lost) shipped 2026-11-27, and E (stored in-battle stats) shipped 2026-11-29; all are archived.
 - **A Transformed creature's crit reads the wrong stats (found 2026-11-29, entry E's design pass; source-confirmed) —
-  S, ✗ not Ready (2, 6).** A crit skips the stored stats for the unmodified ones, and pokered takes them from
-  different places per side: the player's from its party data (`wPartyMon1Attack`, `core.asm:4061-4067`, `:4093-4099`, and as defender `:4205`), which
-  Transform never touches, so a Transformed player creature crits with its own original stats; the enemy's from
-  `GetEnemyMonStat`, which outside link battles recomputes from the current species' base stats and the enemy's DVs
-  with no Stat Exp. Ours reads the transformed `Attributes` on both sides. Reachable with Ditto. Filed separately by
-  ruling 2026-11-29.
-  **DoR:** ✗ gaps **2, 6**. *Drafted:* 1: a crit by a Transformed player creature uses its original Attack/Special,
-  and an enemy's uses the formula above. 2: open: where the crit stat comes from per side, after reading which
-  fields Transform copies (DVs) and how our enemies' Stat Exp maps to "none". 3: a seam member for the crit stat
-  source (Gen 2 checked in pokecrystal then). 4: the cites above. 5: runtime only. 6: set by 2. 7: none; E has
-  shipped (`StoredStats`, the crit's unmodified-stat branch in `ComputeBaseDamage`), so this touches that read.
+  S, ✅ Ready (design pass 2026-11-29, rulings 2026-11-29).** A crit skips the stored stats for the unmodified ones,
+  and pokered takes them from different places per side: the player's from its party data, attacking and defending
+  (`wPartyMon1Attack`/`Defense`/`Special`, `core.asm:4067`, `:4099`, `:4173`, `:4205`), which Transform never
+  touches, so a Transformed player creature crits, and is crit, with its own original stats; the enemy's from
+  `GetEnemyMonStat` (`core.asm:4258-4297`), which outside link battles recomputes from the current species' base
+  stats, the enemy's level and `wEnemyMonDVs` with `b = 0`, no Stat Exp (`CalcStat`, `home/move_mon.asm:50-58`).
+  Transform copies the species and the DVs but not the level (`transform.asm:60-98`), so a Transformed enemy crits
+  with the target's base stats and DVs at its own level. Ours reads the transformed `Attributes` on both sides.
+  Reachable with Ditto. Gen 2 (pokecrystal `effect_commands.asm:2560`, `:2804`; `transform.asm:64-74`) reads the
+  battle-mon struct on both sides, which Transform overwrites: the copied stats, as ours does today.
+  **DoR:** ✅
+  1. **Acceptance:** a crit by or against a Transformed player creature uses its original Attack, Defense and
+     Special; a crit by or against a Transformed enemy uses the stat recomputed from the target's base stats and
+     DVs at the enemy's level with no Stat Exp. An untransformed creature's crit is unchanged.
+  2. **Design (rulings 2026-11-29):** one `IBattleRules.CritStat(creature, stat, side)` replaces `GetOffensiveStat`
+     and `GetDefensiveStat`; `ComputeBaseDamage` reads it with `OffensiveStage`/`DefensiveStage`, the defender on
+     the other side. `CalculateDamage`'s crit-out overload takes the attacker's side as a required parameter, passed
+     by `AttackAction`. Gen 1: the player side reads `OriginalIdentity`'s stats, else `Attributes` (a mid-battle
+     level-up restores the identity first, `Battle.cs:334`, so the snapshot never goes stale); the enemy side
+     recomputes through its `StatCalculator` with Stat Exp 0 only while Transformed, else reads `Attributes`, which
+     is the same value in play because enemies never gain Stat Exp and only `CalculateStats` writes their stats
+     (the invariant goes in `STATE_MODEL.md` §2). Transform records the target's base Attack, Defense and Special
+     and its DVs in a `BattleState` record, cleared by the reset; the creature's own base stats and DVs stay put,
+     so the Stat Exp yield keeps reading the originals.
+  3. **Seam:** `CritStat` on `IBattleRules`; `TestAltProfile` takes the Gen 2 column (the current `Attributes` on
+     both sides).
+  4. **Source of truth:** the pokered and pokecrystal cites above.
+  5. **Data vs runtime:** runtime only.
+  6. **Tests:** full battles with a forced crit and no variance, each with a `TestAltProfile` swap: a Transformed
+     player creature crits with its original Attack; a crit against a Transformed player creature reads its
+     original Defense; a Transformed enemy crits with the target's base stats and DVs at its own level and no Stat
+     Exp, against a target with Stat Exp and a different level so the numbers differ; a crit against a Transformed
+     enemy reads its recomputed Defense.
+  7. **Dependencies:** none; E has shipped (`StoredStats`, the crit's unmodified-stat branch in
+     `ComputeBaseDamage`).
 - **Audit the inline battle rules and put each behind a seam (user ruling 2026-10-31) — M, ✗ not Ready.** Battle
   logic gets full generation separation: a rule goes on a seam even when the generations we checked agree, and
   only out-of-battle or ancillary behaviour may stay inline. `GENERATION_SEAMS.md` still documents deliberate inline
