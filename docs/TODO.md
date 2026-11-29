@@ -63,19 +63,18 @@ design pass serves the group. Groups 3 (hit test and accuracy) and 4 (damage for
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| None | | | |
+| **End-of-turn residual phase** (§4.2) | M–L | ✅ | Designed 2026-11-29; carries Leech Seed × Toxic, the Toxic formula and the faint-at-the-end check. Unblocks the Rest/Toxic item below. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| None | | | |
+| **Rest keeps Toxic's escalation** (§3.1) | S–M | ✗ 2, 3 | A design pass on splitting the Toxic flag from the status; after the residual phase. |
 
 **C. Needs a `/plan` or a verify slice**
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **End-of-turn residual phase** (§4.2) | L | ✗ 2; 1, 5, 6 drafted | Now also carries the Leech Seed × Toxic counter. |
 | **Audit the inline battle rules behind seams** (§3.1) | M | ✗ 1, 2 drafted | Your 2026-10-31 ruling: battle logic always on a seam. A verify slice lists every inline rule first. |
 | **CI E2E step** (§6) + **Run the fast suites before deploying** (§7.1) | M + M | ✗ 1, 2, 6, 7 | Design together; the only automatic E2E coverage. |
 | **Catch / Poké Ball effect** (§4.1) | L | ✗ 1, 2, 3, 4, 6 | Pair with the unsold-item rule (§3.2), which the first 0-priced Ball triggers. |
@@ -161,6 +160,18 @@ data/engine item usually also means updating the test that pins the wrong value.
     the client (`timeline.ts`) and the console emitter, keyed on event fields (e.g. `MoveUnaffected.Cause`), not on a
     seam. Decide whether battle text moves to the presentation catalog (§4.3) or a seam; the same question covers
     the Counter-failure and Dream Eater `MoveMissed` lines.
+- **Rest keeps Toxic's escalation (found 2026-11-29, residual-phase design pass; source-confirmed) — S–M, ✗ not
+  Ready.** pokered keeps Toxic as a `BADLY_POISONED` bit beside the status byte, and Rest overwrites only the status
+  byte (`move_effects/heal.asm:29-37`), so the bit and `wPlayerToxicCounter` survive Rest. Every later
+  `HandlePoisonBurnLeechSeed_DecreaseOwnHP` call multiplies by the counter while the bit is set (`core.asm:546-591`),
+  so a Toxic'd creature that Rests keeps an escalating Leech Seed drain, and a burn or poison after it wakes
+  escalates from the kept counter. Ours stores Toxic as `StatusCondition.BadPoison`, so Rest drops it.
+  **DoR:** ✗ gaps **2, 3**. *Drafted:* 1: a Toxic'd creature that Rests keeps the counter, its Leech Seed drain
+  and a later burn or poison escalate from it, and a switch-out clears it. 2: a design pass on a Toxic volatile in
+  `BattleState` apart from `Status`, and what clears it (switch, Haze, the cure items, battle end, carry-over).
+  3: an `IBattleRules` member; Gen 2's Rest against `SUBSTATUS_TOXIC` is unchecked in pokecrystal. 4: the cites
+  above. 5: runtime only. 6: the escalation survives Rest. 7: the residual phase (§4.2), which builds
+  `LeechSeedDrainUsesToxicCounter` and `BadPoisonDamage`.
 - **Binding and miss lines follow pokered's text (found 2026-11-13, binding continuation item; read-confirmed, not
   run) — S, ✗ not Ready.** Starting a trap prints "<foe> was squeezed by WRAP!" (`timeline.ts` and
   `ConsoleBattleEventEmitter.cs`, `BindingStarted`); pokered's `TrappingEffect` prints nothing (`effects.asm:1081-1104`),
@@ -242,7 +253,7 @@ channel of a broader acquisition layer.
   - **Seam:** gen-invariant `RunRules` tuning; trainer rosters per region would be profile content.
   - **Data vs runtime:** runtime.
   - **Dependencies:** none (the per-area floor was settled 2026-10-17, §9).
-- [ ] **Gen 1 has no end-of-turn residual phase** *(needs-plan, L)*. Verified against pret/pokered
+- [ ] **Gen 1 has no end-of-turn residual phase** *(designed 2026-11-29, M–L, ✅ Ready)*. Verified against pret/pokered
   `engine/battle/core.asm` (`MainInBattleLoop`, 2026-09-20): each creature ticks its own poison/burn/Leech Seed right
   after its own action — A acts → A's residual → if A fainted, A's faint handler (B never acts) → else B acts → B's
   residual. `Battle.cs` (~179-231) instead runs both actions, then `TickTurnCounters`, then both residuals. Three
@@ -251,20 +262,46 @@ channel of a broader acquisition layer.
   in Gen 1 but our engine can produce it. `RunDirectorTests.Runner_DoubleFaintFromEndOfTurnPoison_EndsTheRun_
   ButStillCountsTheWin` pins a path Gen 1 cannot produce (the mutual-KO ruling stands for genuine trades like
   Explosion). The fix belongs behind an `IBattleRules` seam beside `FaintEndsTurnImmediately`; design rationale in
-  `GEN_DIFFERENCES.md` → Status Quirks and `GENERATION_SEAMS.md` §2. Needs a `/plan` and both gates.
+  `GEN_DIFFERENCES.md` → Status Quirks and `GENERATION_SEAMS.md` §2. Central engine code: both gates.
   **User ruling 2026-10-17:** its own item, behind a generation seam; "slightly modernized but functionally the
   same" is acceptable — the Gen 1 order of effects and its outcomes are the requirement.
-  **DoR:** ✗ not Ready — gap **2** (the `/plan`); 1, 5 and 6 are drafted below for your confirmation, 7 is
-  resolved. 3 (seam beside `FaintEndsTurnImmediately`) and 4 (`MainInBattleLoop`, `core.asm:413-462`) are
-  answered. *Drafted:*
-  - **Acceptance:** (a)–(c) each flip in a full-battle test, and the `RunDirectorTests` double-faint test is
-    re-pinned to a path Gen 1 can produce.
-  - **Data vs runtime:** runtime only.
-  - **Quirk:** the faster creature's own poison tick lands before the slower one acts.
-  - **Dependencies:** none.
+  **DoR:** ✅ Ready (rulings 2026-11-29: the widened lines below, the design pass, its five members, findings 2
+  and 3 folded in).
+  - **1 Acceptance:** each flips in a full-battle test: (a), (b), (c); the Leech Seed drain growing with the
+    Toxic counter; the faster side's tick running before the slower side's Roar ends the battle; a poisoned
+    switch-in or item user that moves first ticking before the enemy acts; the Toxic and faint-at-the-end quirks
+    below. `RunDirectorTests…DoubleFaintFromEndOfTurnPoison…` and
+    `ForceFleeTests.Gen1SlowerRoarEndsTheTurnAtOnce_TheRoarersPoisonNeverTicks` are re-pinned to outcomes Gen 1 can
+    produce (the double faint moves to the `TestAltProfile` row).
+  - **2 Design (pass 2026-11-29, pokered and pokecrystal):** `Battle`'s queue gives each side a slot: its action
+    (run, or skipped by `CanAct`), then its own residual unless the foe fainted or a flee ended the turn; any faint
+    stops the queue and the existing faint handling runs. `ApplyLeechSeedDrain` moves into `StatusResolver` beside
+    the poison tick, so one routine applies the faint check. On a Gen 1 switch or item turn a no-op slot joins the
+    queue at the stale `_playerMoves.Selected` priority and the on-field creature's Speed, carrying its residual.
+    The end-of-turn block stays as the `false` branch; `TickTurnCounters` and the flinch and Haze-suppression
+    cleanup stay at the turn tail, faint or not. No wire or client change: `timeline.ts` handles each residual
+    event by type, so only the order moves.
+  - **3 Seam (`IBattleRules`):** `ResidualFollowsOwnAction` (Gen 1 and Gen 2 true; `TestAltProfile` false runs the
+    end-of-turn path); `MenuTurnKeepsMoveOrder` (Gen 1 true; Gen 2 false, the player's menu slot goes first,
+    pokecrystal `DetermineMoveOrder` `:477-480`); `LeechSeedDrainUsesToxicCounter` (Gen 1 true; Gen 2 false, a flat
+    1/8, `:1079`); `ResidualChecksFaintOnlyAtEnd` (Gen 1 true; Gen 2 false, `ResidualDamage` checks first and
+    between ticks, `:1010`, `:1061`); `int BadPoisonDamage(maxHp, counter)` replaces `BadPoisonDamageFraction`
+    (Gen 1 and Gen 2 `max(1, maxHp/16) × counter`; `TestAltProfile` `ceil(maxHp × counter / 16)`).
+  - **4 Gen 1 source:** `MainInBattleLoop` `core.asm:370-468`; `HandlePoisonBurnLeechSeed` `:470-532` and
+    `_DecreaseOwnHP`/`_IncreaseEnemyHP` `:546-666`; the foe-fainted exit `:3238-3242`; `ExecutePlayerMoveDone`
+    `:3275-3279`; the Toxic counter zeroed on infliction (`effects.asm:135-139`).
+  - **5 Data vs runtime:** runtime only.
+  - **6 Quirks:** the faster creature's own tick lands before the slower acts and can faint it first; on a menu
+    turn the first mover comes from the stale selected move, then Speed; the Leech Seed drain is multiplied by the
+    Toxic counter, which rises on both ticks; Toxic deals `max(1, MaxHP/16) × counter` (40 max HP at counter 3 →
+    6, not 7); a seeded creature that faints to poison is still drained and its seeder heals; a creature fainted by
+    its own move (a missed Explosion, recoil, a confusion self-hit) with the foe standing still takes its residual.
+  - **7 Dependencies:** none.
   - **Also covers (merged 2026-11-15, from §7.6 V10): the Leech Seed × Toxic counter.** The Leech Seed drain is
-    multiplied by the Toxic counter (`core.asm:546-591`). An `IBattleRules` member, runtime only; quirk: the drain
-    grows with the Toxic counter. Lines 1–7 for it are drafted; it lands with or right after this phase.
+    multiplied by the Toxic counter (`core.asm:546-591`); `LeechSeedDrainUsesToxicCounter` above.
+  - **Also covers (rulings 2026-11-29, design pass): the Toxic formula** (`core.asm:561-591` computes the 1/16
+    floor first, then multiplies; ours multiplies first) **and the faint check at the end** (the only faint test in
+    `HandlePoisonBurnLeechSeed` is at `:525-527`; ours skips a fainted creature's ticks).
   - **Also covers (ruling 2026-11-06):** when the slower side's Roar ends a Gen 1 battle, the faster side's own
     residual has already ticked (`core.asm:426`, `:449`); with the flee ending the turn at once, ours never ticks it.
     HP carries between battles, so the per-creature residual order fixes this too. Gen 1 consequences: the faster

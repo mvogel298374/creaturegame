@@ -426,12 +426,14 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   (3) a residual-caused double-faint is impossible (the first faint jumps to the handler); (4) a faint from a
   direct hit ends the turn because the not-yet-run ticks never happen — the Smogon RBY Mechanics Guide's "if a
   Pokémon faints, the turn ends there and then; end-of-turn effects are skipped" is the same behavior described
-  as if it were a phase. Gen 2+ moved residual to a true end-of-turn phase after both actions (residual effects
-  like Burn/Leftovers resolve for the survivor regardless of a faint).
+  as if it were a phase. Gen 2 keeps the per-side tick: pokecrystal's `Battle_PlayerFirst`/`Battle_EnemyFirst`
+  call `ResidualDamage` after each side's move (`engine/battle/core.asm:891-954`); only Leftovers, weather and
+  Future Sight wait for `HandleBetweenTurnEffects` (`:223`). A residual phase after both actions is a later
+  generation's shape (corrected 2026-11-29; an earlier note gave it to Gen 2).
   **Engine status (as of 2026-09-20): partly modelled.** `IBattleRules.FaintEndsTurnImmediately`
   (`creaturegame/Combat/IBattleRules.cs`) covers only fact (4): `Battle` still runs both actions, then both
   creatures' residuals at end of turn (skipped if anyone fainted from a direct hit), so facts (1)–(3) are
-  **not** yet modelled — tracked as an open, unplanned item, `docs/TODO.md` §4.2 ("Gen 1 has no
+  **not** yet modelled — tracked as a designed, not yet built item, `docs/TODO.md` §4.2 ("Gen 1 has no
   end-of-turn residual phase"). The fix belongs behind an `IBattleRules` seam alongside
   `FaintEndsTurnImmediately`, which `Battle`'s turn loop and `AttackAction`'s Hyper Beam handling both read; the
   fainted side's own residuals are skipped by `StatusResolver.ApplyEndOfTurnDamage`'s `IsAlive()` guard, which needs
