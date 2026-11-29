@@ -640,11 +640,8 @@ public interface IBattleRules
 
     // ── Stat selection ─────────────────────────────────────────────────────────
 
-    /// <summary>The attacker's unmodified offensive stat a crit reads for a move of <paramref name="moveType"/>. See GENERATION_SEAMS.md §2.</summary>
-    int GetOffensiveStat(Creature attacker, AttackType moveType);
-
-    /// <summary>The defender's unmodified defensive stat a crit reads for a move of <paramref name="moveType"/>. See GENERATION_SEAMS.md §2.</summary>
-    int GetDefensiveStat(Creature defender, AttackType moveType);
+    /// <summary>The unmodified <paramref name="stat"/> a crit reads for a creature on <paramref name="side"/>. See GENERATION_SEAMS.md §2 (Crit stats).</summary>
+    int CritStat(Creature creature, StageStat stat, BattleSide side);
 
     /// <summary>The attacker's stat a non-crit hit reads, stored (<see cref="StoredStats"/>), and its stage.</summary>
     StageStat OffensiveStage(AttackType moveType);

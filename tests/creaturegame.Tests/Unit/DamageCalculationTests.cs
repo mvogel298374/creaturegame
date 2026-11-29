@@ -125,47 +125,53 @@ public class DamageCalculationTests
         );
     }
 
-    // These establish the Gen 1 contract so that when Gen2BattleRules is written,
-    // parallel tests can assert it returns SpAtk/SpDef instead.
+    private static int CritStat(Creature c, StageStat stat) =>
+        Gen1BattleRules.Instance.CritStat(c, stat, BattleSide.Player);
 
     [Fact]
-    public void Gen1BattleRules_GetOffensiveStat_Physical_ReturnsAttack()
+    public void Gen1BattleRules_CritStat_PhysicalOffense_ReadsAttack()
     {
         var c = new Creature("Test") { Level = 50 };
         c.CalculateStats();
         c.Attributes.Attack = 120;
         c.Attributes.Special = 80;
-        Assert.Equal(120, Gen1BattleRules.Instance.GetOffensiveStat(c, AttackType.Physical));
+        Assert.Equal(
+            120,
+            CritStat(c, Gen1BattleRules.Instance.OffensiveStage(AttackType.Physical))
+        );
     }
 
     [Fact]
-    public void Gen1BattleRules_GetOffensiveStat_Special_ReturnsSpecial()
+    public void Gen1BattleRules_CritStat_SpecialOffense_ReadsSpecial()
     {
         var c = new Creature("Test") { Level = 50 };
         c.CalculateStats();
         c.Attributes.Attack = 120;
         c.Attributes.Special = 80;
-        Assert.Equal(80, Gen1BattleRules.Instance.GetOffensiveStat(c, AttackType.Special));
+        Assert.Equal(80, CritStat(c, Gen1BattleRules.Instance.OffensiveStage(AttackType.Special)));
     }
 
     [Fact]
-    public void Gen1BattleRules_GetDefensiveStat_Physical_ReturnsDefense()
+    public void Gen1BattleRules_CritStat_PhysicalDefense_ReadsDefense()
     {
         var c = new Creature("Test") { Level = 50 };
         c.CalculateStats();
         c.Attributes.Defense = 110;
         c.Attributes.Special = 70;
-        Assert.Equal(110, Gen1BattleRules.Instance.GetDefensiveStat(c, AttackType.Physical));
+        Assert.Equal(
+            110,
+            CritStat(c, Gen1BattleRules.Instance.DefensiveStage(AttackType.Physical))
+        );
     }
 
     [Fact]
-    public void Gen1BattleRules_GetDefensiveStat_Special_ReturnsSpecial()
+    public void Gen1BattleRules_CritStat_SpecialDefense_ReadsSpecial()
     {
         var c = new Creature("Test") { Level = 50 };
         c.CalculateStats();
         c.Attributes.Defense = 110;
         c.Attributes.Special = 70;
-        Assert.Equal(70, Gen1BattleRules.Instance.GetDefensiveStat(c, AttackType.Special));
+        Assert.Equal(70, CritStat(c, Gen1BattleRules.Instance.DefensiveStage(AttackType.Special)));
     }
 
     [Fact]
@@ -393,6 +399,7 @@ public class DamageCalculationTests
             Hit(130),
             Gen1TypeChart.Instance,
             new FixedRollRules(false, 255),
+            BattleSide.Player,
             out _,
             new SeededRandomSource(0),
             defenseDivisor: 2
@@ -442,6 +449,7 @@ public class DamageCalculationTests
             move,
             Gen1TypeChart.Instance,
             rules,
+            BattleSide.Player,
             out _,
             new SeededRandomSource(0)
         );
@@ -476,8 +484,6 @@ public class DamageCalculationTests
 
         public override double GetCritChance(Creature a, Attack m) => 0.0;
 
-        public override int GetOffensiveStat(Creature a, AttackType t) => a.Attributes.Attack; // always Attack
-
         public override StageStat OffensiveStage(AttackType t) => StageStat.Attack;
     }
 
@@ -490,8 +496,6 @@ public class DamageCalculationTests
         public override int GetHitThreshold(int a, int b, int c) => 256;
 
         public override double GetCritChance(Creature a, Attack m) => 0.0;
-
-        public override int GetDefensiveStat(Creature d, AttackType t) => d.Attributes.Defense; // always Defense
 
         public override StageStat DefensiveStage(AttackType t) => StageStat.Defense;
     }

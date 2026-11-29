@@ -60,7 +60,7 @@ Flag as a blocker any of these in engine code (`DamageCalculator`, `AttackAction
   chance, stage value) instead of a named member on `IBattleRules` / `ITypeChart` / `IStatCalculator`.
   (Truly gen-invariant constants inline are fine — the 4 move slots, the damage-formula `+2`.)
 - Reading `creature.Attributes.Attack/Special/Defense` **directly for damage/effect math** instead of
-  `rules.GetOffensiveStat(...)` / `GetDefensiveStat(...)`.
+  `StoredStats.Of` at `rules.OffensiveStage(...)` / `DefensiveStage(...)`, or `rules.CritStat(...)`.
 - A **gen-variable rule/condition** (a success condition, a type/status immunity, a formula, a stage/accuracy
   table) hardcoded inline instead of behind a seam — even if the move exists in every generation. (A
   type-effectiveness `== 0` immunity read from `ITypeChart` is NOT a break — the chart is the seam.)

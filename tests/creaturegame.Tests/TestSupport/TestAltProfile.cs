@@ -305,6 +305,9 @@ internal static class TestAltProfile
         // Gen 2 copies as Gen 1 does; flipped so the seam is falsifiable.
         public override bool TransformCopiesStoredStats => false;
 
+        public override int CritStat(Creature creature, StageStat stat, BattleSide side) =>
+            UnstagedStat(creature, stat) ?? throw new ArgumentOutOfRangeException(nameof(stat));
+
         public override bool SkipsBattleMenu(Creature creature) =>
             EveryLockInSkipsTheMenu(creature);
 

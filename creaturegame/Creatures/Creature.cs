@@ -305,6 +305,7 @@ public class Creature
         Attributes.Speed = snap.Speed;
         MoveSet = [.. snap.MoveSet];
         Battle.OriginalIdentity = null;
+        Battle.TransformedFrom = null;
     }
 
     /// <summary>

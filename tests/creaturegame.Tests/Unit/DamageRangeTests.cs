@@ -76,7 +76,15 @@ public class DamageRangeTests
         for (int seed = 0; seed < 4000; seed++)
         {
             var rules = new Gen1BattleRules(new SeededRandomSource(seed));
-            int dmg = DamageCalculator.CalculateDamage(a, d, move, Chart, rules, out bool crit);
+            int dmg = DamageCalculator.CalculateDamage(
+                a,
+                d,
+                move,
+                Chart,
+                rules,
+                BattleSide.Player,
+                out bool crit
+            );
             if (crit)
                 continue; // the range is non-crit by design
             Assert.InRange(dmg, range.Min, range.Max);

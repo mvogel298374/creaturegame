@@ -249,4 +249,240 @@ public class TransformContractTests(MovesFixture moves) : Gen1MoveContract(moves
         // HP was never copied — the player keeps its own (minus whatever the enemy managed to deal).
         Assert.Equal(500, player.Attributes.MaxHP);
     }
+
+    // pokered core.asm:4067, :4099: a player crit reads the party stats, which Transform never touches.
+    [Theory]
+    [InlineData("pound", false, 22)]
+    [InlineData("pound", true, 69)]
+    [InlineData("confusion", false, 18)]
+    [InlineData("confusion", true, 44)]
+    public async Task ATransformedPlayerCritsWithItsOriginalStats(
+        string move,
+        bool altRules,
+        int expected
+    )
+    {
+        var player = CritMon("Player", 9999, attack: 60, defense: 100, special: 80, speed: 200);
+        player.AddAttack(Move("transform"));
+        var enemy = CritMon("Enemy", 60, attack: 200, defense: 100, special: 200, speed: 1);
+        foreach (var name in new[] { "splash", "pound", "confusion" })
+            enemy.AddAttack(Move(name));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("transform", move),
+            new ScriptedInput("splash"),
+            new CritEveryHitRules(altRules)
+        );
+
+        Assert.Equal(expected, log.FirstDamage("Player", move));
+    }
+
+    // pokered core.asm:4173, :4205: a crit on the player reads its party Defense and Special.
+    [Theory]
+    [InlineData("pound", false, 69)]
+    [InlineData("pound", true, 24)]
+    [InlineData("confusion", false, 62)]
+    [InlineData("confusion", true, 44)]
+    public async Task ACritOnATransformedPlayerReadsItsOriginalStats(
+        string move,
+        bool altRules,
+        int expected
+    )
+    {
+        var player = CritMon("Player", 9999, attack: 100, defense: 50, special: 70, speed: 200);
+        player.AddAttack(Move("transform"));
+        var enemy = CritMon("Enemy", 60, attack: 100, defense: 150, special: 100, speed: 1);
+        enemy.AddAttack(Move(move));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("transform", move),
+            new ScriptedInput(move),
+            new CritEveryHitRules(altRules)
+        );
+
+        Assert.Equal(expected, log.FirstDamage("Enemy", move));
+    }
+
+    // pokered GetEnemyMonStat: the target's base stats and DVs, the enemy's level, no Stat Exp (74, not 151).
+    [Theory]
+    [InlineData("pound", false, 12)]
+    [InlineData("pound", true, 22)]
+    [InlineData("confusion", false, 14)]
+    [InlineData("confusion", true, 28)]
+    public async Task ATransformedEnemyCritsWithTheTargetsBaseStatsAtItsOwnLevel(
+        string move,
+        bool altRules,
+        int expected
+    )
+    {
+        var log = await TransformedEnemyBattle(move, altRules);
+
+        Assert.Equal(expected, log.FirstDamage("Enemy", move));
+    }
+
+    [Theory]
+    [InlineData("pound", false, 70)]
+    [InlineData("pound", true, 35)]
+    [InlineData("confusion", false, 91)]
+    [InlineData("confusion", true, 44)]
+    public async Task ACritOnATransformedEnemyReadsItsRecomputedStats(
+        string move,
+        bool altRules,
+        int expected
+    )
+    {
+        var log = await TransformedEnemyBattle(move, altRules);
+
+        Assert.Equal(expected, log.FirstDamage("Player", move));
+    }
+
+    // pokered copies the target's current species and DVs: the enemy's own 50/5 Attack (38), not the player's 100/15 (74).
+    [Theory]
+    [InlineData(false, 9)]
+    [InlineData(true, 18)]
+    public async Task TransformingIntoATransformedTargetCopiesWhatItCopied(
+        bool altRules,
+        int expected
+    )
+    {
+        var player = CritMon("Player", 9999, attack: 100, defense: 100, special: 100, speed: 200);
+        (player.BaseAttack, player.DvAttack) = (100, 15);
+        player.AddAttack(Move("transform"));
+        var enemy = CritMon(
+            "Enemy",
+            120,
+            attack: 80,
+            defense: 100,
+            special: 100,
+            speed: 1,
+            level: 30
+        );
+        (enemy.BaseAttack, enemy.DvAttack, enemy.BaseDefense, enemy.DvDefense) = (50, 5, 100, 15);
+        enemy.AddAttack(Move("transform"));
+        enemy.AddAttack(Move("pound"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("transform", "pound"),
+            new ScriptedInput("transform", "pound"),
+            new CritEveryHitRules(altRules)
+        );
+
+        Assert.Equal(expected, log.FirstDamage("Enemy", "pound"));
+    }
+
+    // The second Transform replaces the record: the bench's 100/15 Attack (74), not the lead's 50/5 (38).
+    [Theory]
+    [InlineData(false, 17)]
+    [InlineData(true, 22)]
+    public async Task ASecondTransformRecomputesFromTheNewTarget(bool altRules, int expected)
+    {
+        var lead = CritMon("Lead", 9999, attack: 100, defense: 100, special: 100, speed: 100);
+        (lead.BaseAttack, lead.DvAttack) = (50, 5);
+        lead.AddAttack(Move("splash"));
+        lead.AddAttack(Move("transform"));
+        var bench = CritMon("Bench", 9999, attack: 100, defense: 100, special: 100, speed: 100);
+        (bench.BaseAttack, bench.DvAttack, bench.BaseDefense, bench.DvDefense) = (100, 15, 100, 15);
+        bench.AddAttack(Move("splash"));
+        bench.AddAttack(Move("pound"));
+        var party = new Party(lead);
+        party.Add(bench);
+        var enemy = CritMon(
+            "Enemy",
+            120,
+            attack: 100,
+            defense: 100,
+            special: 100,
+            speed: 200,
+            level: 30
+        );
+        enemy.AddAttack(Move("transform"));
+
+        var log = await FullBattle.Fight(
+            lead,
+            enemy,
+            new ScriptedInput("splash", "pound").TurnPlan(null, 1, null),
+            new ScriptedInput("transform", "transform", "pound"),
+            new CritEveryHitRules(altRules),
+            playerParty: party
+        );
+
+        Assert.Equal(expected, log.FirstDamage("Enemy", "pound"));
+    }
+
+    // The target has Stat Exp and a higher level: Attack and Defense 151 and Special 126, recomputed as 74 and 59.
+    private async Task<RecordingEmitter> TransformedEnemyBattle(string move, bool altRules)
+    {
+        var player = new Creature("Player")
+        {
+            Level = 50,
+            Type1 = DamageType.Water,
+            BaseAttack = 100,
+            BaseDefense = 100,
+            BaseSpecial = 80,
+            DvAttack = 15,
+            DvDefense = 15,
+            DvSpecial = 10,
+            ExpAttack = 65535,
+            ExpDefense = 65535,
+            ExpSpecial = 65535,
+        };
+        player.CalculateStats();
+        player.Attributes.MaxHP = player.Attributes.HP = 9999;
+        player.Attributes.Speed = 100;
+        player.AddAttack(Move("splash"));
+        player.AddAttack(Move(move));
+        Assert.Equal(
+            (151, 151, 126),
+            (player.Attributes.Attack, player.Attributes.Defense, player.Attributes.Special)
+        );
+
+        var enemy = TestCreatures.Make("Enemy", level: 30, hp: 120, speed: 200);
+        enemy.AddAttack(Move("transform"));
+
+        return await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("splash", move),
+            new ScriptedInput("transform", move),
+            new CritEveryHitRules(altRules)
+        );
+    }
+
+    private Creature CritMon(
+        string name,
+        int hp,
+        int attack,
+        int defense,
+        int special,
+        int speed,
+        int level = 50
+    ) =>
+        TestCreatures.Make(
+            name,
+            level: level,
+            type1: DamageType.Water,
+            hp: hp,
+            attack: attack,
+            defense: defense,
+            special: special,
+            speed: speed
+        );
+
+    private sealed class CritEveryHitRules(bool altRules) : NoVarianceNoCritHitRules
+    {
+        public override double GetCritChance(Creature a, Attack m) => 1.0;
+
+        public override int GetSecondaryEffectChance(Attack m, SecondaryEffectKind e) => 0;
+
+        public override int CritStat(Creature creature, StageStat stat, BattleSide side) =>
+            altRules
+                ? TestAltProfile.Instance.BattleRules.CritStat(creature, stat, side)
+                : base.CritStat(creature, stat, side);
+    }
 }

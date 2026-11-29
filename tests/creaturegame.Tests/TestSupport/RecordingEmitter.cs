@@ -21,4 +21,18 @@ public sealed class RecordingEmitter(Action<BattleEvent>? onEmit = null) : IBatt
 
     public IEnumerable<T> Of<T>()
         where T : BattleEvent => _events.OfType<T>();
+
+    /// <summary>The damage of <paramref name="attacker"/>'s first hit with <paramref name="move"/>.</summary>
+    public int FirstDamage(string attacker, string move)
+    {
+        bool used = false;
+        foreach (var e in _events)
+        {
+            if (e is MoveUsed m)
+                used = m.AttackerName == attacker && m.MoveName == move;
+            else if (used && e is DamageDealt d)
+                return d.Damage;
+        }
+        throw new InvalidOperationException($"{attacker} never hit with {move}.");
+    }
 }

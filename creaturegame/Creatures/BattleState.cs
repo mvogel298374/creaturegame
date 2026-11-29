@@ -130,6 +130,49 @@ public sealed class BattleState
     // true original; Creature.RestoreOriginalIdentity puts everything back on the per-battle reset (the
     // same pattern as the Mimic move-swap revert). Null = identity untouched this battle.
     public IdentitySnapshot? OriginalIdentity { get; set; }
+
+    // Null unless Transformed; STATE_MODEL.md §2 (Transform).
+    public TransformSource? TransformedFrom { get; set; }
+}
+
+/// <summary>The target's base stats and DVs a Transform copied, which a Gen 1 enemy's crit recomputes from.</summary>
+public sealed record TransformSource(
+    int BaseAttack,
+    int BaseDefense,
+    int BaseSpecial,
+    int DvAttack,
+    int DvDefense,
+    int DvSpecial
+)
+{
+    public static TransformSource Of(Creature creature) =>
+        creature.Battle.TransformedFrom
+        ?? new(
+            creature.BaseAttack,
+            creature.BaseDefense,
+            creature.BaseSpecial,
+            creature.DvAttack,
+            creature.DvDefense,
+            creature.DvSpecial
+        );
+
+    public int Base(StageStat stat) =>
+        stat switch
+        {
+            StageStat.Attack => BaseAttack,
+            StageStat.Defense => BaseDefense,
+            StageStat.Special => BaseSpecial,
+            _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, null),
+        };
+
+    public int Dv(StageStat stat) =>
+        stat switch
+        {
+            StageStat.Attack => DvAttack,
+            StageStat.Defense => DvDefense,
+            StageStat.Special => DvSpecial,
+            _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, null),
+        };
 }
 
 /// <summary>
@@ -150,6 +193,16 @@ public sealed class IdentitySnapshot
     public int Special { get; init; }
     public int Speed { get; init; }
     public required List<PokemonAttack> MoveSet { get; init; }
+
+    public int Of(StageStat stat) =>
+        stat switch
+        {
+            StageStat.Attack => Attack,
+            StageStat.Defense => Defense,
+            StageStat.Special => Special,
+            StageStat.Speed => Speed,
+            _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, null),
+        };
 }
 
 /// <summary>A slot Mimic wrote a copy into, and the move it held before.</summary>

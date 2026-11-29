@@ -283,6 +283,7 @@ public class MoveExecutionTests
             explosion,
             new Gen1TypeChart(),
             NoVarianceNoCritHitRules.Instance,
+            BattleSide.Player,
             out _,
             defenseDivisor: 1
         );

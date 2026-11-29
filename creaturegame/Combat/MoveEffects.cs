@@ -418,6 +418,7 @@ public sealed class TransformEffect : IMoveEffect
         if (ctx.Target.IsAlive())
         {
             ctx.Source.SnapshotIdentityForMutation();
+            ctx.Source.Battle.TransformedFrom = TransformSource.Of(ctx.Target);
             ctx.Source.Type1 = ctx.Target.Type1;
             ctx.Source.Type2 = ctx.Target.Type2;
             ctx.Source.SpeciesId = ctx.Target.SpeciesId;

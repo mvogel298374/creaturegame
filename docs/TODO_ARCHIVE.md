@@ -103,6 +103,52 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 A Transformed creature's crit reads the original stats (player) and recomputed stats (enemy), as in Gen 1 ✅ DONE (2026-11-29)
+
+*(found 2026-11-29 in entry E's design pass; source-confirmed; design pass and rulings 2026-11-29) — S.* A crit skips the
+stored stats for the unmodified ones, and pokered takes them from different places per side: the player's from its party
+data, attacking and defending (`wPartyMon1Attack`/`Defense`/`Special`, `core.asm:4067`, `:4099`, `:4173`, `:4205`), which
+Transform never touches, so a Transformed player creature crits, and is crit, with its own original stats; the enemy's
+from `GetEnemyMonStat` (`core.asm:4258-4297`), which outside link battles recomputes from the current species' base
+stats, the enemy's level and `wEnemyMonDVs` with `b = 0`, no Stat Exp (`CalcStat`, `home/move_mon.asm:50-58`). Transform
+copies the species and the DVs but not the level (`transform.asm:60-98`), so a Transformed enemy crits with the target's
+base stats and DVs at its own level. Ours read the transformed `Attributes` on both sides. Reachable with Ditto. Gen 2
+(pokecrystal `effect_commands.asm:2560`, `:2804`; `transform.asm:64-74`) reads the battle-mon struct on both sides, which
+Transform overwrites: the copied stats.
+
+**DoR as shipped:**
+1. **Acceptance:** a crit by or against a Transformed player creature uses its original Attack, Defense and Special; a
+   crit by or against a Transformed enemy uses the stat recomputed from the target's base stats and DVs at the enemy's
+   level with no Stat Exp. An untransformed creature's crit is unchanged.
+2. **Design (rulings 2026-11-29):** one `IBattleRules.CritStat(creature, stat, side)` replaces `GetOffensiveStat` and
+   `GetDefensiveStat`; `ComputeBaseDamage` reads it with `OffensiveStage`/`DefensiveStage`, the defender on the other
+   side. `CalculateDamage`'s crit-out overload takes the attacker's side as a required parameter, passed by
+   `AttackAction`. Gen 1: the player side reads `OriginalIdentity`'s stats, else `Attributes` (a mid-battle level-up
+   restores the identity first, `Battle.cs:334`, so the snapshot never goes stale); the enemy side recomputes through its
+   `StatCalculator` with Stat Exp 0 only while Transformed, else reads `Attributes`, which is the same value in play
+   because enemies never gain Stat Exp and only `CalculateStats` writes their stats (invariant and revisit condition in
+   `STATE_MODEL.md` §2). Transform records the target's base Attack, Defense and Special and its DVs in
+   `BattleState.TransformedFrom` (`TransformSource`), cleared by the reset; the creature's own base stats and DVs stay
+   put, so the Stat Exp yield keeps reading the originals.
+3. **Seam:** `CritStat` on `IBattleRules`; `TestAltProfile` takes the Gen 2 column (the current `Attributes` on both sides).
+4. **Source of truth:** the pokered and pokecrystal cites above.
+5. **Data vs runtime:** runtime only.
+6. **Tests:** full battles with a forced crit and no variance, each with a `TestAltProfile` swap: a Transformed player
+   creature crits with its original Attack; a crit against a Transformed player creature reads its original Defense; a
+   Transformed enemy crits with the target's base stats and DVs at its own level and no Stat Exp, against a target with
+   Stat Exp and a different level; a crit against a Transformed enemy reads its recomputed Defense.
+7. **Dependencies:** none; E shipped (`StoredStats`, the crit's unmodified-stat branch in `ComputeBaseDamage`).
+
+**Shipped.** `TransformContractTests`: six Theories with `TestAltProfile` swap rows, sabotage-checked;
+`RecordingEmitter.FirstDamage` shared helper. Review rulings 2026-11-29: `requirements-review` added a chained-Transform
+test, a re-Transform-after-switch test and Special-move crit rows, and kept the untransformed-enemy `Attributes` read with
+a revisit condition in `STATE_MODEL.md`; `pr-review` was PR-READY, with the stale `DamageCalculationTests` comment
+deleted, `CritMon` taking an explicit HP, and a §4.4-split note on the Crit stats row of `GENERATION_SEAMS.md`. Closes the
+damage-formula group (A–E and this item). After it: recommend `.\e2e.ps1 -Spec voluntary-switch`, `-Spec cadence` and
+`-Spec encounter-map` (seeded damage moves).
+
+---
+
 ## §3.1 Stored in-battle stats: a stat change re-applies the burn and paralysis penalties, as in Gen 1 ✅ DONE (2026-11-29)
 
 *(damage-core verify slice 2026-11-27; design pass 2026-11-29, source-confirmed; entry E of the damage-core split) — M–L.*
@@ -163,7 +209,7 @@ added; `StatusPenaltyDivisor` replaces `BurnAttackDivisor` and `ParalysisSpeedDi
 `TransformCopiesStoredStats` with a note; the cure guard is active-only; `ItemAction` requires a foe; `AfterTransform`
 copies without writing; an explicit Recompute arm; crit and non-crit stat selection split into branches. After it:
 recommend `.\e2e.ps1 -Spec voluntary-switch`, `-Spec cadence` and `-Spec encounter-map` (seeded speeds and damage
-move). Open follow-up: the Transformed crit entry in `TODO.md` §3.1.
+move). The Transformed crit follow-up shipped (the record above).
 
 ---
 

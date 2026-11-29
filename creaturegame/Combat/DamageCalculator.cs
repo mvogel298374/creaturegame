@@ -62,7 +62,7 @@ public static class DamageCalculator
                     move,
                     typeChart,
                     rules,
-                    false,
+                    critBy: null,
                     divisor,
                     screen
                 );
@@ -87,6 +87,7 @@ public static class DamageCalculator
         Attack move,
         ITypeChart typeChart,
         IBattleRules rules,
+        BattleSide attackerSide,
         out bool isCrit,
         IRandomSource? rng = null,
         int defenseDivisor = 1,
@@ -108,7 +109,7 @@ public static class DamageCalculator
             move,
             typeChart,
             rules,
-            isCrit,
+            isCrit ? attackerSide : null,
             defenseDivisor,
             screenDefenseMultiplier
         );
@@ -142,7 +143,7 @@ public static class DamageCalculator
                 move,
                 typeChart,
                 rules ?? Gen1BattleRules.Instance,
-                isCrit: false,
+                critBy: null,
                 defenseDivisor: 1,
                 screenDefenseMultiplier: 1
             );
@@ -154,7 +155,7 @@ public static class DamageCalculator
         Attack move,
         ITypeChart typeChart,
         IBattleRules rules,
-        bool isCrit,
+        BattleSide? critBy,
         int defenseDivisor,
         int screenDefenseMultiplier
     )
@@ -165,7 +166,7 @@ public static class DamageCalculator
             move.AttackType,
             move.BaseDamage,
             rules,
-            isCrit,
+            critBy,
             defenseDivisor,
             screenDefenseMultiplier
         );
@@ -185,17 +186,22 @@ public static class DamageCalculator
         AttackType attackType,
         int power,
         IBattleRules rules,
-        bool isCrit,
+        BattleSide? critBy,
         int defenseDivisor,
         int screenDefenseMultiplier
     )
     {
+        bool isCrit = critBy is not null;
         int attackStat;
         int defenseStat;
-        if (isCrit && rules.CritIgnoresStatStages)
+        if (critBy is { } side && rules.CritIgnoresStatStages)
         {
-            attackStat = rules.GetOffensiveStat(attacker, attackType);
-            defenseStat = rules.GetDefensiveStat(defender, attackType);
+            attackStat = rules.CritStat(attacker, rules.OffensiveStage(attackType), side);
+            defenseStat = rules.CritStat(
+                defender,
+                rules.DefensiveStage(attackType),
+                side.Opposite()
+            );
         }
         else
         {
@@ -253,6 +259,7 @@ public static class DamageCalculator
             move,
             typeChart,
             rules ?? Gen1BattleRules.Instance,
+            BattleSide.Player,
             out _
         );
 
@@ -272,7 +279,7 @@ public static class DamageCalculator
             AttackType.Physical,
             r.ConfusionSelfHitPower,
             r,
-            isCrit: false,
+            critBy: null,
             defenseDivisor: 1,
             screenDefenseMultiplier: screen
         );

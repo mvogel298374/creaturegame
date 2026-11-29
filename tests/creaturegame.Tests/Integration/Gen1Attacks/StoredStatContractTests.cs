@@ -203,7 +203,7 @@ public class StoredStatContractTests(MovesFixture moves) : Gen1MoveContract(move
         Assert.Equal(StatusCondition.None, player.Battle.Status);
         Assert.Equal(2, player.Battle.Stages.Attack);
         Assert.Equal([200, expected], seen.Take(2));
-        Assert.Equal(strengthDamage, FirstHit(log, "Player", "strength"));
+        Assert.Equal(strengthDamage, log.FirstDamage("Player", "strength"));
     }
 
     [Theory]
@@ -233,7 +233,7 @@ public class StoredStatContractTests(MovesFixture moves) : Gen1MoveContract(move
 
         Assert.Equal(StatusCondition.None, player.Battle.Status);
         Assert.Equal(expected, seen[1]);
-        Assert.Equal(strengthDamage, FirstHit(log, "Player", "strength"));
+        Assert.Equal(strengthDamage, log.FirstDamage("Player", "strength"));
     }
 
     [Theory]
@@ -391,7 +391,7 @@ public class StoredStatContractTests(MovesFixture moves) : Gen1MoveContract(move
         );
 
         Assert.Equal(expected, seen[0]);
-        Assert.Equal(strengthDamage, FirstHit(log, "Player", "strength"));
+        Assert.Equal(strengthDamage, log.FirstDamage("Player", "strength"));
     }
 
     private static readonly Item XAttack = new()
@@ -411,20 +411,6 @@ public class StoredStatContractTests(MovesFixture moves) : Gen1MoveContract(move
         HealsAllHp = true,
         CuresAllStatus = true,
     };
-
-    // The damage of the first hit after the attacker announces the move.
-    private static int FirstHit(RecordingEmitter log, string attacker, string move)
-    {
-        bool used = false;
-        foreach (var e in log.Events)
-        {
-            if (e is MoveUsed m)
-                used = m.AttackerName == attacker && m.MoveName == move;
-            else if (used && e is DamageDealt d)
-                return d.Damage;
-        }
-        throw new InvalidOperationException($"{attacker} never hit with {move}.");
-    }
 
     private static readonly Item ParalyzeHeal = new()
     {

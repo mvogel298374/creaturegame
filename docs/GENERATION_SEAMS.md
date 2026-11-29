@@ -71,9 +71,10 @@ a pokecrystal or pokeemerald cite is **unverified** (§4.5):
 |:--------|:------|:-----------|
 | **Crit chance** | `floor(BaseSpeed/2)/256`; high-crit moves ×8. Uses *base* Speed, ignoring stat stages — fast Pokémon crit constantly. Focus Energy / Dire Hit change the order of the halving and the multiplier (`GEN_DIFFERENCES.md` → Stats). | Stage-based (a fixed ladder), unrelated to Speed. |
 | **Crit ignores stat stages** | **Yes** — a Gen 1 crit recomputes from raw stats, *discarding* your Swords Dance boosts *and* the Burn penalty (sometimes a crit hits *weaker*!). | No. |
+| **Crit stats** (`CritStat`; `BattleState.TransformedFrom`) | A crit reads each side's unmodified stat from a different place (pokered `core.asm:4061-4214`): the player side's party stats, which Transform never touches, so a Transformed player creature crits, and is crit, with its own original stats (`IdentitySnapshot`); the enemy side's from `GetEnemyMonStat` (`:4258-4297`), which outside link battles recomputes from the current species' base stats, the enemy's level and its DVs with no Stat Exp (`CalcStat` with `b = 0`, `home/move_mon.asm:50-58`). Transform copies the species and the DVs (`move_effects/transform.asm:60-98`), recorded in `TransformedFrom`, so a Transformed enemy crits with the target's base stats and DVs at its own level. An untransformed enemy reads its `Attributes`, the same value, because enemies never gain Stat Exp (`STATE_MODEL.md` §2). `DamageCalculator` passes the attacker's side, and the defender is on the other. `TransformSource` is Gen 1's shape and splits with the §4.4 Special split (`docs/TODO.md`) | Gen 2 reads the battle-mon struct on both sides, which Transform overwrites: the copied stats (pokecrystal `effect_commands.asm:2560`, `:2804`; `transform.asm:64-74`) |
 | **Damage formula** (`CritLevelMultiplier`, `CritDamageMultiplier`, `MaxBaseDamage`, `DamageVarianceDivisor`, `StabMultiplier`) | Integer steps, each rounded down, in pokered's order (`DamageCalculator.ComputeDamage`): `floor(2L/5) + 2`, × power × Attack, ÷ Defense, ÷ 50, capped at `MaxBaseDamage` 997, + 2 (`engine/battle/core.asm:4299-4460` `CalculateDamage`); STAB `d + floor(d/2)`, then each defender type `floor(d × m)`, one type at a time (`AdjustDamageForMoveType`, `:5075-5180`); then the roll `floor(d × r / 255)` (`RandomizeDamage`, `:5420-5450`). **A crit doubles the level, not the damage** (`CritLevelMultiplier` 2, `CritDamageMultiplier` 1; `GetDamageVarsForPlayerAttack` `sla e`, `:4135-4138`): ×1.5 on the level term at L5, ≈×1.9 at L50. The confusion self-hit runs the same base steps. Dev Mode's range (`EstimateRange`) is the non-crit damage at the roll's two bounds; the AI's `EstimateDamage` skips the crit, the roll (one factor shared by every move, so it cancels when ranking) and the foe's screens | Gen 2 keeps the level and **doubles the base damage** after ÷ 50, before the cap (`CritLevelMultiplier` 1, `CritDamageMultiplier` 2; pokecrystal `engine/battle/effect_commands.asm` `BattleCommand_DamageCalc` `.CriticalMultiplier`); a type-boosting item applies just before it; same cap and + 2. Gen 3–5 (×2) and Gen 6+ (×1.5) unverified; ×1.5 needs a non-integer member, shaped when that generation is planned |
 | **Staged stats** (`StatStageRatio`, `MaxStatValue`, `MinStatValue`, `UnstagedStat`, `DamageStatScaleThreshold`, `ScreenedStatWrapsAfterScaling`, `StatChangeFailsAtTheStatClamp`; `StagedStats`) | A stat at its stage is the unmodified stat (`UnstagedStat`: Attack, Defense, Special or Speed; none for accuracy and evasion) × the stage's ratio pair from `StatModifierRatios` (25/100 … 66/100, 1, 15/10 … 4/1), floored, capped at `MaxStatValue` 999 and raised to at least `MinStatValue` 1 (pokered `engine/battle/core.asm:6376-6452` `CalculateModifiedStat`). `StagedStats.Apply` is the rebuild step of the stored stats (next row), which the damage calc and turn-order Speed read; the hit chance reads the same ratios. In the damage calc Reflect or Light Screen doubles the stored Defense with no cap (`GetDamageVarsForPlayerAttack`, `:4030-4136`); then, if either stat is 256 or more, both are divided by 4 and an Attack of 0 becomes 1 (`.scaleStats`, `:4107-4127`), and only the low byte is read (`:4129-4130`), so a screened stat of 1024 or more wraps: Defense 579 under Reflect is read as 33. Explosion and Self-Destruct then halve that byte, minimum 1 (`CalculateDamage`, `:4314-4318`). A stat-change move fails with the ±6 cap's "Nothing happened!" when the stored stat is already 999 (up) or 1 (down) (`effects.asm` `StatModifierUpEffect` `.checkIf999`, `StatModifierDownEffect` `CantLowerAnymore`), an X item included (`ItemUseXStat` runs `StatModifierUpEffect`), and so is Rage's build, which is silent at +6 (`:4928-4944`; `AttackAction.BuildRage`); accuracy and evasion skip the check. The check reads the stored stat, penalty included, so a paralysed creature at a staged 999 Speed (stored 249) can still raise it. *Not modelled:* a scaled Defense of 0 freezes pokered (`:4118`), ours reads it as 1 | Gen 2: the same ratio table (pokecrystal `data/battle/stat_multipliers.asm`) and both stat-change failures (`BattleCommand_StatUp` `.stats_already_max`; `BattleCommand_StatDown` → `TryLowerStat` "The lowest possible stat is 1"); `TruncateHL_BC` raises both 0s to 1 and, outside link battles, repeats the ÷4 until both fit, so `ScreenedStatWrapsAfterScaling` is `false` |
-| **Stored stats** (`StatChangeRebuildsOnlyTheChangedStat`, `StatChangeReappliesFoePenalties`, `HazeReappliesPenalties`, `RestRecomputesStats`, `StatusCureItemStoredStats`, `TransformCopiesStoredStats`, `StatusPenaltyDivisor`; `StoredStats`, `BattleState.Stats`) | pokered keeps one stored value per stat (`wBattleMonStats`) and edits it at set moments; the non-crit damage stats (`OffensiveStage`/`DefensiveStage`), turn order, the OHKO Speed check and the 999/1 stat-change check read it, and a crit reads the unmodified stat (`GetOffensiveStat`/`GetDefensiveStat`). Send-in: the unmodified stats, then the creature's own penalties (`core.asm:1658`, `:1702`). A status infliction applies its penalty once, through `StatusPenaltyDivisor(stat, status)`: burn halves Attack (2), paralysis quarters Speed (4), each minimum 1, and every other pair is 1 (`:6283-6364`). A stat change, by a move, an X item or Rage's build, rebuilds only the changed stat from the unmodified stat at its new stage, dropping its own penalty, then re-applies the burn and paralysis penalties of the **actor's foe**, so they stack: each Swords Dance against a burned foe halves its Attack again, and a Growl on a paralysed foe quarters its Speed again (`effects.asm:351-506`, `:539-698`); an accuracy or evasion change re-applies them too; Rage flips the turn, so the hitter is penalised (`core.asm:4935-4937`). Haze restores the unmodified stats for both sides with no penalties (`move_effects/haze.asm`); Rest leaves the stored stats as they are (`move_effects/heal.asm`); a status-cure item on the creature in battle (a benched target is untouched, `item_effects.asm:897-899`) copies the unmodified stats, dropping the penalty and every stage's effect while the stage counters stay, and a Full Restore below full HP leaves them (`item_effects.asm:888-912`, `:1160-1176`); Transform copies the target's stored stats (`move_effects/transform.asm:95-140`). `BattleState.Stats` stays null until an event writes it, and reads derive it meanwhile (`STATE_MODEL.md` §2, Stored stats). The four stored stats are Gen 1's shape and split with the §4.4 Special split (`docs/TODO.md`). *Not modelled:* badge boosts (`GEN_DIFFERENCES.md`) | Gen 2 checked in pokecrystal: the same send-in, infliction and Transform; a stat change, Haze, Rest and a status-cure item recompute all the creature's stats with its own penalties (`CalcPlayerStats`/`CalcEnemyStats`, `effect_commands.asm:4778-4815`; `BattleCommand_ResetStats` `:6002-6016`; `BattleCommand_Heal` `:6033-6083`; `HealStatus`, `item_effects.asm:1448-1465`) |
+| **Stored stats** (`StatChangeRebuildsOnlyTheChangedStat`, `StatChangeReappliesFoePenalties`, `HazeReappliesPenalties`, `RestRecomputesStats`, `StatusCureItemStoredStats`, `TransformCopiesStoredStats`, `StatusPenaltyDivisor`; `StoredStats`, `BattleState.Stats`) | pokered keeps one stored value per stat (`wBattleMonStats`) and edits it at set moments; the non-crit damage stats (`OffensiveStage`/`DefensiveStage`), turn order, the OHKO Speed check and the 999/1 stat-change check read it, and a crit reads the unmodified stat (`CritStat`, row Crit stats). Send-in: the unmodified stats, then the creature's own penalties (`core.asm:1658`, `:1702`). A status infliction applies its penalty once, through `StatusPenaltyDivisor(stat, status)`: burn halves Attack (2), paralysis quarters Speed (4), each minimum 1, and every other pair is 1 (`:6283-6364`). A stat change, by a move, an X item or Rage's build, rebuilds only the changed stat from the unmodified stat at its new stage, dropping its own penalty, then re-applies the burn and paralysis penalties of the **actor's foe**, so they stack: each Swords Dance against a burned foe halves its Attack again, and a Growl on a paralysed foe quarters its Speed again (`effects.asm:351-506`, `:539-698`); an accuracy or evasion change re-applies them too; Rage flips the turn, so the hitter is penalised (`core.asm:4935-4937`). Haze restores the unmodified stats for both sides with no penalties (`move_effects/haze.asm`); Rest leaves the stored stats as they are (`move_effects/heal.asm`); a status-cure item on the creature in battle (a benched target is untouched, `item_effects.asm:897-899`) copies the unmodified stats, dropping the penalty and every stage's effect while the stage counters stay, and a Full Restore below full HP leaves them (`item_effects.asm:888-912`, `:1160-1176`); Transform copies the target's stored stats (`move_effects/transform.asm:95-140`). `BattleState.Stats` stays null until an event writes it, and reads derive it meanwhile (`STATE_MODEL.md` §2, Stored stats). The four stored stats are Gen 1's shape and split with the §4.4 Special split (`docs/TODO.md`). *Not modelled:* badge boosts (`GEN_DIFFERENCES.md`) | Gen 2 checked in pokecrystal: the same send-in, infliction and Transform; a stat change, Haze, Rest and a status-cure item recompute all the creature's stats with its own penalties (`CalcPlayerStats`/`CalcEnemyStats`, `effect_commands.asm:4778-4815`; `BattleCommand_ResetStats` `:6002-6016`; `BattleCommand_Heal` `:6033-6083`; `HealStatus`, `item_effects.asm:1448-1465`) |
 | **Damage variance** (`RollDamageVariance`, `DamageVarianceRange`) | an integer roll `217–255`, ÷ `DamageVarianceDivisor` 255; damage below 2 skips it (`DamageRollSkippedBelowTwo`) | Gen 2 the same (pokecrystal `BattleCommand_DamageVariation`: `85 percent + 1` … `100 percent`); Gen 3+ unverified |
 | **Sleep duration** | 1–7 turns | 2–5 turns |
 | **Binding (Wrap etc.)** | 2–5 turns, locks the victim out | reworked later |
@@ -160,19 +161,18 @@ a pokecrystal or pokeemerald cite is **unverified** (§4.5):
 > *Participation XP* (the participant-split decision).
 
 The Special-stat split is a good illustration of the seam doing its job. Rather than the
-damage formula knowing about generations, `IBattleRules` exposes **`GetOffensiveStat`**
-and **`GetDefensiveStat`**:
+damage formula knowing about generations, `IBattleRules` picks the stat with **`OffensiveStage`**
+and **`DefensiveStage`** (a `StageStat`):
 
 ```csharp
 // Gen1BattleRules: Physical → Attack/Defense; Special → the single combined Special stat.
-public int GetOffensiveStat(Creature attacker, AttackType moveType) =>
-    moveType == AttackType.Physical ? attacker.Attributes.Attack : attacker.Attributes.Special;
+public StageStat OffensiveStage(AttackType moveType) =>
+    moveType == AttackType.Physical ? StageStat.Attack : StageStat.Special;
 ```
 
-A `Gen2BattleRules` would return `SpAtk` / `SpDef` here, and `DamageCalculator` — which
-just calls `rules.GetOffensiveStat(...)` — wouldn't change at all. The **stat stage** applied beside each stat is
-chosen the same way, by **`OffensiveStage`** / **`DefensiveStage`** (a `StageStat`, read with
-`StatStages.Of`): Gen 1 returns Attack/Defense for Physical and the single Special stage for both sides on
+A `Gen2BattleRules` would return `SpAtk` / `SpDef` here, and `DamageCalculator` — which reads that stat stored
+(`StoredStats.Of`), or `rules.CritStat(...)` on a crit — wouldn't change at all. The same selector picks the **stat
+stage**, read with `StatStages.Of`: Gen 1 returns Attack/Defense for Physical and the single Special stage for both sides on
 Special (pokered `af51989` `ram/wram.asm:550`/`:572`, one Special mod per side); Gen 2 would return
 SpAtk/SpDef once `StatStages` grows those stages (the state split: `TODO.md` §4.4).
 
@@ -189,7 +189,7 @@ The formulas that turn base stats + per-individual values into a creature's actu
   252 per stat, ÷4). A `Gen3StatCalculator` swaps the formula and the `RandomiseDvs`
   logic; nothing that *calls* the calculator changes. (Unverified: Gen 2 splits the Special *stat* but keeps
   one shared Special DV, which becomes two IVs only in Gen 3. The Special split also touches `Attributes` and
-  `GetOffensiveStat` / `GetDefensiveStat`.)
+  `OffensiveStage` / `DefensiveStage` / `CritStat`.)
 
 The *awarding* of training is on the seam too — `AwardStatExp(victor, defeated, yieldDivisor)` owns the
 gen-variable **gain rule and cap**: Gen 1 adds the defeated species' **base stats**, each floored by the
@@ -253,8 +253,8 @@ public Battle(Creature player, Creature enemy, ITypeChart typeChart,
 
 ```csharp
 isCrit          = rng.NextDouble() < rules.GetCritChance(attacker, move);   // IBattleRules + IRandomSource
-int attackStat  = rules.GetOffensiveStat(attacker, move.AttackType);        // IBattleRules
-int atkStage    = stages.Of(rules.OffensiveStage(move.AttackType));         // IBattleRules
+var atkStat     = rules.OffensiveStage(move.AttackType);                    // IBattleRules
+int attackStat  = rules.CritStat(attacker, atkStat, side);                  // IBattleRules, on a crit
 double typeMult = typeChart.GetMultiplier(move.DamageType, defender.Type1); // ITypeChart
 int roll        = rules.RollDamageVariance();                               // IBattleRules
 ```
@@ -334,7 +334,7 @@ actually bitten us; treat each pattern on the left as a **review blocker**.
 | 🚩 Red flag in a diff | Why it's a leak | ✅ The fix |
 |:----------------------|:----------------|:----------|
 | A **magic number** that is a game rule (`* 1.5`, `< 50`, `/ 16`, `217`, `40`) inline in engine code | The value changes between generations; hardcoding it scatters Gen 1 knowledge into generation-blind code | Add a named member to `IBattleRules` (e.g. `StabMultiplier`, `ConfusionSelfHitPercent`) with a one-line Gen 1 XML doc; read it at the call site |
-| Reading **`creature.Attributes.Attack` / `.Special` / `.Defense` directly** for damage/effect math | The Special split (Gen 2) means "the offensive stat" is generation-dependent | Go through `rules.GetOffensiveStat(...)` / `GetDefensiveStat(...)`, and pick the matching stage with `OffensiveStage(...)` / `DefensiveStage(...)`, never a Physical-vs-Special branch on `Stages` |
+| Reading **`creature.Attributes.Attack` / `.Special` / `.Defense` directly** for damage/effect math | The Special split (Gen 2) means "the offensive stat" is generation-dependent | Pick the stat with `OffensiveStage(...)` / `DefensiveStage(...)` and read it through `StoredStats.Of`, or `rules.CritStat(...)` on a crit, never a Physical-vs-Special branch on `Stages` |
 | Reading a **move/species DB column directly** (`attack.EffectChance`, a stat column) where the *layout* could differ by gen | Later gens may store the same concept in a different shape (e.g. per-effect chances) | Ask the rules for the value (`rules.GetSecondaryEffectChance(move, kind)`); the Gen 1 impl can be a thin pass-through that documents the generic shape |
 | A **move-specific success condition or damage modifier** written inline in an `AttackAction` damage-category branch (`if (Source.Level < Target.Level)`, `Defense / 2`, a flinch/halve/double) | The *condition itself* is almost always gen-variable even when the move exists in every gen — the OHKO success rule, the Self-Destruct halving, crash damage, etc. all changed between gens. Inline, it's invisible Gen 1 knowledge and frequently just **wrong** (copied from a modern wiki) | Put the rule on `IBattleRules` (`OneHitKoSucceeds`, `SelfDestructDefenseDivisor`, …) and **never mutate `creature.Attributes` to fake a modifier** — pass it into `DamageCalculator` (e.g. `defenseDivisor`) instead |
 | A **constant that is genuinely the same in every generation** (4 move slots, the damage-formula `+2`) | — | Leave it inline; **don't** over-abstract. A seam member you'll never vary is noise. |
@@ -352,7 +352,7 @@ comment (§4.5).
 
 **Definition of done (gen-agnostic):**
 - [ ] No new game-rule magic numbers in `DamageCalculator` / `AttackAction` / `StatusResolver` / `Battle` — they're on a seam.
-- [ ] No new direct `Attributes.Attack/Special/Defense` reads in damage/effect math — routed through `GetOffensiveStat`/`GetDefensiveStat`.
+- [ ] No new direct `Attributes.Attack/Special/Defense` reads in damage/effect math — routed through `OffensiveStage`/`DefensiveStage` (`StoredStats.Of`) or `CritStat`.
 - [ ] No new direct gen-shaped DB-column reads at a battle call site — routed through a rules accessor.
 - [ ] No `if (generation == …)` / `"gen1"` checks anywhere in the engine.
 - [ ] Every new `IBattleRules`/`ITypeChart`/`IStatCalculator` member has a one-line XML doc (Gen 1 only, §4.5).
@@ -421,7 +421,7 @@ row, read generically by the effect. Seam judgments on record:
 Implement all four interfaces — `Gen2TypeChart`, `Gen2BattleRules`, `Gen2StatCalculator`,
 `Gen2EvolutionRules` — and select them where battles/creatures are constructed. The engine itself does not
 change. Expect the bulk of Gen 2 to be: the Special stat split (touches
-`IStatCalculator`, `Attributes`, `StatStages`, `GetOffensiveStat`/`GetDefensiveStat` and
+`IStatCalculator`, `Attributes`, `StatStages`, `CritStat` and
 `OffensiveStage`/`DefensiveStage`), the
 stage-based crit formula, the corrected type chart, and the `0–100` accuracy scale. See
 the multi-generation roadmap in `TODO.md` §4.4.
@@ -448,7 +448,7 @@ result from the DB; rationale → `ARCHITECTURE.md` §2.6, mapping → `DATA_IMP
   and `Description` holds one generation's text per move. A second generation's import would give shared moves Gen 1's
   text. Key it by generation and audit each generation's moves at its own disassembly;
 - for **Gen 2**, the Special split needs **two stat columns** (a model change; `SingleSpecialAsOf` throws for
-  generation != 1 until then) — the `GetOffensiveStat`/`GetDefensiveStat` seam is where the engine picks between
+  generation != 1 until then) — the `OffensiveStage`/`DefensiveStage` seam is where the engine picks between
   them (the Special-model decision is part of adding the generation);
 - the remaining importer Gen-1-isms (types, moves, evolutions, game availability, `Program.cs`) are still to be
   generation-scoped — `TODO.md` §4.4.
@@ -471,8 +471,8 @@ A level-50 creature uses a Special move into a Psychic-type target:
    (`CalculateStats` → Gen 1 formula with DVs + Stat Exp).
 2. **`IBattleRules.GetCritChance`** rolls the crit using *base* Speed (Gen 1 rule), via
    `IRandomSource` so it's reproducible under a seed.
-3. **`IBattleRules.GetOffensiveStat`/`GetDefensiveStat`** return the combined **Special**
-   stat for both sides (Gen 1), and **`OffensiveStage`/`DefensiveStage`** the single Special stage beside it — a
+3. **`IBattleRules.OffensiveStage`/`DefensiveStage`** pick the combined **Special** stat and its single stage for
+   both sides (Gen 1), and **`CritStat`** reads the unmodified one on a crit — a
    `Gen2BattleRules` would return Sp. Atk / Sp. Def here.
 4. **`ITypeChart.GetMultiplier`** supplies the type multiplier, preserving Gen 1 quirks
    (so e.g. a Bug move into Psychic returns the Gen 1 `2.0×`).

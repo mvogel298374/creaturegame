@@ -109,6 +109,13 @@ A reference doc covering every major system across all main-series generations �
   Transform copies the species (`move_effects/transform.asm:57-60`), so a transformed Ditto crits at the target's
   rate. The defeated foe's Stat Exp yield still comes from its own base stats (`wEnemyMonBaseStats`, untouched by
   Transform — `experience.asm:28`)
+- **A Transformed creature's crit reads different stats per side:** the player's come from its party data
+  (`core.asm:4067`, `:4099`, `:4173`, `:4205`), which Transform never touches, so a Transformed player creature crits,
+  and is crit, with its own original Attack, Defense and Special; the enemy's from `GetEnemyMonStat` (`:4258-4297`),
+  which outside link battles recomputes from the current species' base stats, the enemy's level and its DVs with no
+  Stat Exp, and Transform copies the species and the DVs (`move_effects/transform.asm:60-98`), so a Transformed enemy
+  crits with the target's base stats and DVs at its own level. Gen 2 reads the copied stats on both sides (pokecrystal
+  `effect_commands.asm:2560`, `:2804`)
 
 #### Accuracy
 - Internal scale: **0–255** (not 0–100)

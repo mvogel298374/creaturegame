@@ -610,12 +610,22 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // ── Stat selection ─────────────────────────────────────────────────────────
 
-    // Gen 1: Physical moves use Attack/Defense; Special moves use the combined Special stat.
-    public int GetOffensiveStat(Creature attacker, AttackType moveType) =>
-        moveType == AttackType.Physical ? attacker.Attributes.Attack : attacker.Attributes.Special;
+    // pokered core.asm:4061-4214: the player's party stats; the enemy's from GetEnemyMonStat (:4258-4297).
+    public int CritStat(Creature creature, StageStat stat, BattleSide side) =>
+        side == BattleSide.Player
+            ? creature.Battle.OriginalIdentity?.Of(stat) ?? Unstaged(creature, stat)
+        : creature.Battle.TransformedFrom is { } copied
+            ? creature.StatCalculator.CalculateOtherStat(
+                copied.Base(stat),
+                copied.Dv(stat),
+                statExp: 0,
+                creature.Level
+            )
+        : Unstaged(creature, stat);
 
-    public int GetDefensiveStat(Creature defender, AttackType moveType) =>
-        moveType == AttackType.Physical ? defender.Attributes.Defense : defender.Attributes.Special;
+    private int Unstaged(Creature creature, StageStat stat) =>
+        UnstagedStat(creature, stat)
+        ?? throw new ArgumentOutOfRangeException(nameof(stat), stat, null);
 
     // pokered wram.asm: one Special mod per side (wPlayerMonSpecialMod / wEnemyMonSpecialMod).
     public StageStat OffensiveStage(AttackType moveType) =>

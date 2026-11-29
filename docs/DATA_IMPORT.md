@@ -257,8 +257,8 @@ Each species needs **two** PokeAPI endpoints, because the data is split:
   the modern Sp. Atk (Gyarados Special 100 vs modern Sp. Atk 60 / Sp. Def 100; Chansey 105 vs Sp. Atk 35). PokeAPI
   carries it as `special` in the generation-i `past_stats` entry (present for all 151); `SingleSpecialAsOf` reads
   it and throws `NotSupportedException` for any generation != 1, because Gen 2's Special split needs two columns
-  (a model change, not an import tweak). The engine's `GetOffensiveStat`/`GetDefensiveStat` both read the one
-  column (see `GENERATION_SEAMS.md`). *(An earlier version of this section called a Sp. Atk import deliberate and
+  (a model change, not an import tweak). The engine's `OffensiveStage`/`DefensiveStage` both pick the one
+  Special stat (see `GENERATION_SEAMS.md`). *(An earlier version of this section called a Sp. Atk import deliberate and
   correct — it was wrong, and imported 57 species with the wrong stats.)*
 - **`BaseExperience` is a curated table, not an import.** PokeAPI has no history for it (it only serves modern
   values). Gen 1 values live in `PokeApiConnector/Generation_1/Gen1BaseExperience.cs`, sourced from the

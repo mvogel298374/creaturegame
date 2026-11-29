@@ -171,6 +171,7 @@ public class BattleAiTests
             move,
             Gen1TypeChart.Instance,
             rules,
+            BattleSide.Player,
             out bool crit,
             new SeededRandomSource(3)
         );

@@ -434,6 +434,7 @@ public class AttackAction : IBattleAction
             move,
             _typeChart,
             _rules,
+            _side,
             out isCrit,
             _rng,
             defenseDivisor: category == DamageCategory.SelfDestruct

@@ -45,12 +45,11 @@ Ranked within each tier; the tiers run from the shortest path to a greenlight to
 gap has drafted text, awaiting your confirmation · ✗ gaps remain.
 
 **Code groups** (user ruling 2026-11-15): items that touch the same code are tackled together, so one pokered read or
-design pass serves the group. Group 3 (hit test and accuracy) is finished and archived.
+design pass serves the group. Groups 3 (hit test and accuracy) and 4 (damage formula) are finished and archived.
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 2 | End-of-turn residual phase | `Battle` turn tail, residuals, `TickTurnCounters` | End-of-turn residual phase (with Leech Seed × Toxic and the menu-turn first mover) |
-| 4 | Damage formula | `DamageCalculator`, stat stages | Transformed crit stats (A–E shipped) |
 | 7 | Battle text and seams | `timeline.ts`, the console emitter, `GENERATION_SEAMS.md` | Audit the inline battle rules · Binding and miss lines |
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
@@ -64,7 +63,7 @@ design pass serves the group. Group 3 (hit test and accuracy) is finished and ar
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **A Transformed creature's crit reads the wrong stats** (§3.1) | S | ✅ | Design pass done 2026-11-29; ~150–200k tokens with `pr-review`. Closes the damage-formula group. |
+| None | | | |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -142,43 +141,7 @@ data/engine item usually also means updating the test that pins the wrong value.
   model the screen wrap glitch inside C, and file E as an entry. The binding-duration draw order stays closed as
   invisible in play (`GEN_DIFFERENCES.md`, binding moves). Each entry shifts seeded damage or hit rolls, so seeded
   tests move; after each, recommend `.\e2e.ps1 -Spec voluntary-switch`, `-Spec cadence` and `-Spec encounter-map`.
-  A (the integer damage pipeline and level-doubling crit), B (accuracy and evasion ratios), C (staged stats) and D (drain, recoil and Struggle on HP lost) shipped 2026-11-27, and E (stored in-battle stats) shipped 2026-11-29; all are archived.
-- **A Transformed creature's crit reads the wrong stats (found 2026-11-29, entry E's design pass; source-confirmed) —
-  S, ✅ Ready (design pass 2026-11-29, rulings 2026-11-29).** A crit skips the stored stats for the unmodified ones,
-  and pokered takes them from different places per side: the player's from its party data, attacking and defending
-  (`wPartyMon1Attack`/`Defense`/`Special`, `core.asm:4067`, `:4099`, `:4173`, `:4205`), which Transform never
-  touches, so a Transformed player creature crits, and is crit, with its own original stats; the enemy's from
-  `GetEnemyMonStat` (`core.asm:4258-4297`), which outside link battles recomputes from the current species' base
-  stats, the enemy's level and `wEnemyMonDVs` with `b = 0`, no Stat Exp (`CalcStat`, `home/move_mon.asm:50-58`).
-  Transform copies the species and the DVs but not the level (`transform.asm:60-98`), so a Transformed enemy crits
-  with the target's base stats and DVs at its own level. Ours reads the transformed `Attributes` on both sides.
-  Reachable with Ditto. Gen 2 (pokecrystal `effect_commands.asm:2560`, `:2804`; `transform.asm:64-74`) reads the
-  battle-mon struct on both sides, which Transform overwrites: the copied stats, as ours does today.
-  **DoR:** ✅
-  1. **Acceptance:** a crit by or against a Transformed player creature uses its original Attack, Defense and
-     Special; a crit by or against a Transformed enemy uses the stat recomputed from the target's base stats and
-     DVs at the enemy's level with no Stat Exp. An untransformed creature's crit is unchanged.
-  2. **Design (rulings 2026-11-29):** one `IBattleRules.CritStat(creature, stat, side)` replaces `GetOffensiveStat`
-     and `GetDefensiveStat`; `ComputeBaseDamage` reads it with `OffensiveStage`/`DefensiveStage`, the defender on
-     the other side. `CalculateDamage`'s crit-out overload takes the attacker's side as a required parameter, passed
-     by `AttackAction`. Gen 1: the player side reads `OriginalIdentity`'s stats, else `Attributes` (a mid-battle
-     level-up restores the identity first, `Battle.cs:334`, so the snapshot never goes stale); the enemy side
-     recomputes through its `StatCalculator` with Stat Exp 0 only while Transformed, else reads `Attributes`, which
-     is the same value in play because enemies never gain Stat Exp and only `CalculateStats` writes their stats
-     (the invariant goes in `STATE_MODEL.md` §2). Transform records the target's base Attack, Defense and Special
-     and its DVs in a `BattleState` record, cleared by the reset; the creature's own base stats and DVs stay put,
-     so the Stat Exp yield keeps reading the originals.
-  3. **Seam:** `CritStat` on `IBattleRules`; `TestAltProfile` takes the Gen 2 column (the current `Attributes` on
-     both sides).
-  4. **Source of truth:** the pokered and pokecrystal cites above.
-  5. **Data vs runtime:** runtime only.
-  6. **Tests:** full battles with a forced crit and no variance, each with a `TestAltProfile` swap: a Transformed
-     player creature crits with its original Attack; a crit against a Transformed player creature reads its
-     original Defense; a Transformed enemy crits with the target's base stats and DVs at its own level and no Stat
-     Exp, against a target with Stat Exp and a different level so the numbers differ; a crit against a Transformed
-     enemy reads its recomputed Defense.
-  7. **Dependencies:** none; E has shipped (`StoredStats`, the crit's unmodified-stat branch in
-     `ComputeBaseDamage`).
+  A (the integer damage pipeline and level-doubling crit), B (accuracy and evasion ratios), C (staged stats) and D (drain, recoil and Struggle on HP lost) shipped 2026-11-27, and E (stored in-battle stats) and the Transformed crit stats shipped 2026-11-29; all are archived.
 - **Audit the inline battle rules and put each behind a seam (user ruling 2026-10-31) — M, ✗ not Ready.** Battle
   logic gets full generation separation: a rule goes on a seam even when the generations we checked agree, and
   only out-of-battle or ancillary behaviour may stay inline. `GENERATION_SEAMS.md` still documents deliberate inline

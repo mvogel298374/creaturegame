@@ -6,3 +6,9 @@ public enum BattleSide
     Player,
     Opponent,
 }
+
+public static class BattleSideExtensions
+{
+    public static BattleSide Opposite(this BattleSide side) =>
+        side == BattleSide.Player ? BattleSide.Opponent : BattleSide.Player;
+}

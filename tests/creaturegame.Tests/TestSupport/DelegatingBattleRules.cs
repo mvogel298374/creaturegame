@@ -357,9 +357,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool FaintEndsTurnImmediately => _inner.FaintEndsTurnImmediately;
 
-    public virtual int GetOffensiveStat(Creature a, AttackType t) => _inner.GetOffensiveStat(a, t);
-
-    public virtual int GetDefensiveStat(Creature d, AttackType t) => _inner.GetDefensiveStat(d, t);
+    public virtual int CritStat(Creature c, StageStat s, BattleSide side) =>
+        _inner.CritStat(c, s, side);
 
     public virtual StageStat OffensiveStage(AttackType t) => _inner.OffensiveStage(t);
 

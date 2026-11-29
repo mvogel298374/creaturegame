@@ -173,6 +173,7 @@ public class AccuracyAndCritTests
             move,
             new Gen1TypeChart(),
             AlwaysCritRules.Instance,
+            BattleSide.Player,
             out _
         );
 
@@ -186,6 +187,7 @@ public class AccuracyAndCritTests
             move,
             new Gen1TypeChart(),
             AlwaysCritRules.Instance,
+            BattleSide.Player,
             out _
         );
 
@@ -217,6 +219,7 @@ public class AccuracyAndCritTests
             move,
             new Gen1TypeChart(),
             AlwaysCritRules.Instance,
+            BattleSide.Player,
             out _
         );
 
@@ -230,6 +233,7 @@ public class AccuracyAndCritTests
             move,
             new Gen1TypeChart(),
             AlwaysCritRules.Instance,
+            BattleSide.Player,
             out _
         );
 
@@ -261,6 +265,7 @@ public class AccuracyAndCritTests
             move,
             new Gen1TypeChart(),
             AlwaysCritRules.Instance,
+            BattleSide.Player,
             out _
         );
 
@@ -271,6 +276,7 @@ public class AccuracyAndCritTests
             move,
             new Gen1TypeChart(),
             AlwaysCritRules.Instance,
+            BattleSide.Player,
             out _
         );
 

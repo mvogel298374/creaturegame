@@ -142,6 +142,13 @@ identity, so `ResetForHaze` leaves both alone.
 **Transform copies** the target's types, `SpeciesId`, base Speed (Gen 1 crits read the current species' base
 Speed — pokered `core.asm:4483-4491`), the four non-HP battle stats, the stored in-battle stats (penalties included), current stat stages and full moveset (each
 copied move at 5 PP, or its max if lower). HP/MaxHP and level stay the user's, and it fails on a fainted target.
+It also records the target's base Attack, Defense and Special and its DVs in `BattleState.TransformedFrom` (the
+target's own record if it is itself Transformed), which a Gen 1 enemy's crit recomputes from; the user's own base
+stats and DVs stay put, so its Stat Exp yield reads the originals, and `RestoreOriginalIdentity` clears the record.
+**Invariant:** an untransformed enemy's crit reads its `Attributes` in place of pokered's recompute, the same value
+because enemies never gain Stat Exp and only `CalculateStats` writes their stats (`GENERATION_SEAMS.md` → Crit stats).
+Revisit it (recompute every enemy crit) if enemies gain Stat Exp, level up mid-battle, or a second human side is
+added (ruling 2026-11-29).
 `IdentitySnapshot` holds exactly the fields Transform or Conversion can change (types, `SpeciesId`, base Speed,
 the four non-HP stats, the original moveset wrappers). It is taken once, before the first mutation, so a later
 Conversion can't overwrite the true original.

@@ -116,6 +116,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - STAB adds half the damage; each of the defender's types then scales it in turn, rounding down at each step; the random factor is 217–255 out of 255,
   skipped when the damage is below 2.
 - A critical hit doubles the attacker's level inside the formula, not the final damage: about ×1.5 at level 5 and ×1.9 at level 50.
+- A critical hit reads the unmodified stats: a Transformed player creature crits, and is crit, with its own original stats; a Transformed
+  foe with stats recomputed from the copied species and DVs at its own level, without Stat Exp.
 - A confusion self-hit, Dev Mode's damage range and the foe AI's estimate use the same steps.
 - Design detail → `GENERATION_SEAMS.md` (Damage formula row), `GEN_DIFFERENCES.md` → Damage Formula.  History → `TODO_ARCHIVE.md` → *§3.1 The damage
   formula floors each step, and a crit doubles the level, as in Gen 1*.

@@ -224,6 +224,7 @@ public class StatStageTests
                 SpecialHit,
                 Gen1TypeChart.Instance,
                 rules,
+                BattleSide.Player,
                 out _
             );
 
