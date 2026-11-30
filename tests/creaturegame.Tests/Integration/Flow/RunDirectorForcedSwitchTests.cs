@@ -101,15 +101,8 @@ public class RunDirectorForcedSwitchTests
     [Fact]
     public async Task MutualKo_WithALiveBenchMember_CountsTheWin_AndPromptsForTheNextLeadInsteadOfEndingTheRun()
     {
-        // The mutual-KO edge (ruling 2026-07-28). Lead and foe both poison each other on turn 1 and BOTH drop to
-        // the same end-of-turn tick. Battle scores it a win (the enemy-faint check runs first) but offers no
-        // in-battle forced switch — there is no enemy left to send anyone in against — so the run loop is what
-        // must not end the run: a healthy bench member is still standing, and the whole-party rule says the run
-        // continues. The player PICKS the next lead through the forced-switch prompt, and the result is a lead
-        // reassignment (LeadChanged), not a send-in (no CreatureSwitchedIn — nobody takes the field).
-        // Biome plan: the mutual-KO Wild node, then an unbeatable Boss that wipes the promoted survivor so the
-        // run terminates.
-        var lead = Poisoner("Lead", maxHp: 160, hp: 5, speed: 100);
+        // A mutual KO with a standing bench promotes a new lead instead of ending the run (ruling 2026-07-28).
+        var lead = Exploder("Lead");
         // Untouched on the bench, and a Poisoner too so the scripted "poisonpowder" is a move it actually has
         // once it is promoted and has to fight the Boss (which it cannot win — poisonpowder deals no damage).
         var bench = Poisoner("Bench", maxHp: 300, hp: 300, speed: 150);
@@ -125,10 +118,10 @@ public class RunDirectorForcedSwitchTests
         ) =>
         {
             built++;
-            // Wild foe: trades itself with the lead on the same poison tick. Boss: unbeatable — ends the run.
+            // Wild foe: poisons the lead, then falls to its Self-Destruct. Boss: unbeatable — ends the run.
             var enemy =
                 built == 1
-                    ? Poisoner("Wild", maxHp: 160, hp: 5, speed: 1)
+                    ? TradingFoe()
                     : Fighter("Boss", hp: 999, attack: 999, speed: 999, defense: 100);
             enemy.SpeciesBaseExperience = 50;
             return Task.FromResult(enemy);
@@ -141,9 +134,7 @@ public class RunDirectorForcedSwitchTests
         RewardContext? rewardSaw = null;
         var draftOffers = 0;
 
-        // Player: poisonpowder throughout (the lead has it, and so does the bench once promoted). Enemy: the wild
-        // foe trades poison, then the queue advances to tackle for the Boss, which is a plain Fighter.
-        var input = new ScriptedInput("poisonpowder").PicksSwitchIn(1);
+        var input = new ScriptedInput("selfdestruct", "poisonpowder").PicksSwitchIn(1);
         var (runner, recorder) = BuildRun(
             party,
             lead,
@@ -217,7 +208,7 @@ public class RunDirectorForcedSwitchTests
         // just fainted. Promoting it would leave RunState.Player dead and end the run on the director's IsAlive
         // guard, i.e. the exact bug this whole change fixes, reachable again through a bad pick. It must be
         // corrected to the first standing member instead. Same staging as above, but the pick names the corpse.
-        var lead = Poisoner("Lead", maxHp: 160, hp: 5, speed: 100);
+        var lead = Exploder("Lead");
         var bench = Poisoner("Bench", maxHp: 300, hp: 300, speed: 150);
         var party = new Party(lead);
         party.Add(bench);
@@ -233,13 +224,14 @@ public class RunDirectorForcedSwitchTests
             built++;
             var enemy =
                 built == 1
-                    ? Poisoner("Wild", maxHp: 160, hp: 5, speed: 1)
+                    ? TradingFoe()
                     : Fighter("Boss", hp: 999, attack: 999, speed: 999, defense: 100);
             enemy.SpeciesBaseExperience = 50;
             return Task.FromResult(enemy);
         };
 
-        var input = new ScriptedInput("poisonpowder").PicksSwitchIn(0); // names the creature that just fainted
+        // Names the creature that just fainted.
+        var input = new ScriptedInput("selfdestruct", "poisonpowder").PicksSwitchIn(0);
         var (runner, recorder) = BuildRun(
             party,
             lead,
@@ -267,7 +259,7 @@ public class RunDirectorForcedSwitchTests
         // from — a modal here would strand the run on an unanswerable blocking await), and let the run end.
         // Distinct from Runner_DoubleFaintFromEndOfTurnPoison_EndsTheRun_ButStillCountsTheWin, a LONE creature —
         // this pins the multi-member all-fainted-bench case, where the party is non-trivial but still wiped.
-        var lead = Poisoner("Lead", maxHp: 160, hp: 5, speed: 100);
+        var lead = Exploder("Lead");
         var bench = Poisoner("Bench", maxHp: 300, hp: 300, speed: 150);
         bench.Attributes.HP = 0; // already down before this encounter
         var party = new Party(lead);
@@ -282,11 +274,18 @@ public class RunDirectorForcedSwitchTests
         ) =>
         {
             built++;
-            return Task.FromResult(Poisoner("Wild", maxHp: 160, hp: 5, speed: 1));
+            return Task.FromResult(TradingFoe());
         };
 
-        var input = new ScriptedInput("poisonpowder").PicksSwitchIn(1);
-        var (runner, recorder) = BuildRun(party, lead, supplier, input, [RunNodeKind.WildBattle]);
+        var input = new ScriptedInput("selfdestruct").PicksSwitchIn(1);
+        var (runner, recorder) = BuildRun(
+            party,
+            lead,
+            supplier,
+            input,
+            [RunNodeKind.WildBattle],
+            enemyInput: new ScriptedInput("poisonpowder")
+        );
 
         await runner.RunAsync();
 
@@ -350,8 +349,17 @@ public class RunDirectorForcedSwitchTests
         return (runner, recorder);
     }
 
-    // A 0-damage always-poisons attacker: both sides survive the attack phase and then drop to the end-of-turn
-    // poison tick, which is how the mutual-KO case above is staged deterministically.
+    // The mutual KO Gen 1 can produce: the fast foe poisons the slow lead, whose Self-Destruct takes both down.
+    private static Creature Exploder(string name)
+    {
+        var c = Poisoner(name, maxHp: 160, hp: 5, speed: 1);
+        c.AddAttack(TestFighters.SelfDestruct());
+        return c;
+    }
+
+    private static Creature TradingFoe() => Poisoner("Wild", maxHp: 160, hp: 1, speed: 100);
+
+    // A 0-damage always-poisons attacker.
     private static Creature Poisoner(string name, int maxHp, int hp, int speed)
     {
         var c = new Creature(name)

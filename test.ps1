@@ -28,6 +28,8 @@
   .\test.ps1 -Dotnet -Filter "FullyQualifiedName~Bag&Category=Unit"   # a full dotnet --filter expression, passed as-is
 .EXAMPLE
   .\test.ps1 -Filter SomeExactTest -WaitForDebugger   # testhost prints its PID and waits for a debugger (see the trace-turn skill)
+.EXAMPLE
+  .\test.ps1 -Dotnet -HangTimeout 30   # a test running past 30 s is killed and named (dotnet --blame-hang)
 #>
 [CmdletBinding()]
 param(
@@ -36,11 +38,16 @@ param(
   [switch]$E2E,
   [switch]$StartStack,
   [string]$Filter,
-  [switch]$WaitForDebugger
+  [switch]$WaitForDebugger,
+  [int]$HangTimeout
 )
 
 if ($WaitForDebugger -and (-not $Filter -or $Web -or $E2E)) {
   Write-Host "-WaitForDebugger needs -Filter and the .NET suite only." -ForegroundColor Red
+  exit 2
+}
+if ($WaitForDebugger -and $HangTimeout -gt 0) {
+  Write-Host "-HangTimeout would kill a test host waiting for the debugger; use one or the other." -ForegroundColor Red
   exit 2
 }
 
@@ -64,11 +71,12 @@ if ($Filter -and -not $Dotnet) { Write-Host "Note: -Filter applies to the .NET s
 $runAll = -not ($Dotnet -or $Web -or $E2E)
 
 # A bare word is a name match; anything carrying a dotnet filter operator is passed through untouched.
-$dotnetFilterArgs = @()
+$dotnetTestArgs = @()
 if ($Filter) {
   $expr = if ($Filter -match '[=~!|&()]') { $Filter } else { "FullyQualifiedName~$Filter" }
-  $dotnetFilterArgs = @('--filter', $expr)
+  $dotnetTestArgs = @('--filter', $expr)
 }
+if ($HangTimeout -gt 0) { $dotnetTestArgs += @('--blame-hang', '--blame-hang-timeout', "${HangTimeout}s", '--blame-hang-dump-type', 'none') }
 $results = [ordered]@{}
 
 function Test-Backend {
@@ -93,7 +101,7 @@ function Strip-Ansi([object[]]$lines) {
 if ($Dotnet -or $runAll) {
   Write-Host "`n=== .NET unit tests (xUnit) ===" -ForegroundColor Cyan
   if ($WaitForDebugger) { $env:VSTEST_HOST_DEBUG = '1' }
-  try { & $dotnetExe test (Join-Path $root 'tests\creaturegame.Tests') --nologo @dotnetFilterArgs 2>&1 | Tee-Object -Variable raw }
+  try { & $dotnetExe test (Join-Path $root 'tests\creaturegame.Tests') --nologo @dotnetTestArgs 2>&1 | Tee-Object -Variable raw }
   finally { if ($WaitForDebugger) { $env:VSTEST_HOST_DEBUG = $null } }
   $ok = ($LASTEXITCODE -eq 0)
   $lines = Strip-Ansi $raw; $text = ($lines -join "`n")

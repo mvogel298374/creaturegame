@@ -155,6 +155,24 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Design detail → `GENERATION_SEAMS.md` §2 (the drain and recoil rows), `GEN_DIFFERENCES.md` → Drain, recoil and Struggle.  History → `TODO_ARCHIVE.md` →
   *§3.1 Drain, recoil and Struggle use the HP actually lost, as in Gen 1*.
 
+### Gen 1 status ticks and turn order
+- There is no end-of-turn phase: each side's poison, burn and Leech Seed tick lands right after its own action, so
+  the faster side ticks before the slower side acts.
+- A creature that faints, to a hit or to its own tick, ends the turn at once; the other side doesn't act, so a tick
+  can't cause a double faint. A creature that faints to its own move (recoil, a missed Explosion, a confusion
+  self-hit) while the foe stands still takes its tick.
+- On a turn the player switches or uses an item, a poisoned, burned or seeded player creature still ticks in its
+  turn slot: before the foe acts after a Quick Attack turn, after it following a Counter turn, otherwise by Speed.
+  In a battle's first turn the order is by Speed.
+- Toxic deals max(1, max HP / 16) × the counter: 40 max HP at counter 3 takes 6. The counter starts at 1 and rises
+  by 1 at each tick.
+- Leech Seed on a badly poisoned creature drains like Toxic: the drain is multiplied by the counter, and the
+  counter rises on the drain too, so twice a turn. The seeder heals the full drain, up to its max HP.
+- A seeded creature that faints to poison is still drained, and its seeder heals.
+- Design detail → `GENERATION_SEAMS.md` §2 (Residual timing, Burn/Poison damage and Leech Seed drain rows),
+  `GEN_DIFFERENCES.md` → Status Quirks.  History → `TODO_ARCHIVE.md` → *§4.2 Gen 1 has no end-of-turn residual
+  phase: each side's poison, burn and Leech Seed tick after its own action*.
+
 ### Gen 1 battle roll order and immunity
 - An attacking move rolls crit, then damage, then accuracy, so a miss has already used its crit and damage rolls; a
   slower one-hit-KO user stops after the crit roll.
@@ -162,8 +180,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
   accuracy roll.
 - A one-hit-KO move from a slower user fails with "<target>'s unaffected!", not "missed"; a real accuracy miss still
   says "missed". Roar or Whirlwind against an Elite or Boss foe fails with "<target> is unaffected!".
-- In a wild battle a Roar or Whirlwind that lands ends the battle at once: the other side doesn't act and no poison,
-  burn or Leech Seed ticks that turn. A user of lower level than its target succeeds only on a level-based roll and
+- In a wild battle a Roar or Whirlwind that lands ends the battle at once: the other side doesn't act and the user's
+  own poison, burn or Leech Seed doesn't tick that turn (a faster foe's tick has already run). A user of lower level than its target succeeds only on a level-based roll and
   otherwise fails with "It didn't affect <target>!". Neither move rolls accuracy, so Whirlwind never misses.
 - Teleport makes its user leave a wild battle, under the same level roll and with no accuracy roll, so a wild Abra
   usually escapes. A failed roll, or any Elite or Boss battle, prints "But it failed!" and the battle goes on.

@@ -417,6 +417,53 @@ public sealed class ScriptableRules : DelegatingBattleRules
     public override bool MenuActionResolvesBeforeFoeChoice =>
         _menuActionResolvesBeforeFoeChoice ?? base.MenuActionResolvesBeforeFoeChoice;
 
+    private bool _residualAtTurnEnd;
+
+    /// <summary>Runs both sides' residuals after both actions, as a generation with an end-of-turn phase would.</summary>
+    public ScriptableRules ResidualAtTurnEnd()
+    {
+        _residualAtTurnEnd = true;
+        return this;
+    }
+
+    public override bool ResidualFollowsOwnAction =>
+        !_residualAtTurnEnd && base.ResidualFollowsOwnAction;
+
+    private bool _menuSlotFirst;
+
+    /// <summary>Puts the player's switch or item slot first, ignoring its last selected move and Speed.</summary>
+    public ScriptableRules MenuSlotGoesFirst()
+    {
+        _menuSlotFirst = true;
+        return this;
+    }
+
+    public override bool MenuTurnKeepsMoveOrder => !_menuSlotFirst && base.MenuTurnKeepsMoveOrder;
+
+    private bool _faintStopsResidual;
+
+    /// <summary>Stops a creature's residual ticks once it has fainted, checked before and between them.</summary>
+    public ScriptableRules FaintStopsResidual()
+    {
+        _faintStopsResidual = true;
+        return this;
+    }
+
+    public override bool ResidualChecksFaintOnlyAtEnd =>
+        !_faintStopsResidual && base.ResidualChecksFaintOnlyAtEnd;
+
+    private bool _flatLeechSeed;
+
+    /// <summary>Drains a flat Leech Seed amount even from a badly poisoned creature.</summary>
+    public ScriptableRules FlatLeechSeed()
+    {
+        _flatLeechSeed = true;
+        return this;
+    }
+
+    public override bool LeechSeedDrainUsesToxicCounter =>
+        !_flatLeechSeed && base.LeechSeedDrainUsesToxicCounter;
+
     public override int GetHitThreshold(int acc, int accStage, int evaStage) =>
         _alwaysHit ? 256 : base.GetHitThreshold(acc, accStage, evaStage);
 

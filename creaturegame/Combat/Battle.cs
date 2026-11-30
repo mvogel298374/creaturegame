@@ -205,50 +205,27 @@ public class Battle
             // Draw the tie-break once (a stable sort key) rather than calling RNG inside the
             // comparator, where it would be evaluated an unspecified number of times.
             int tieBreak = _rng.Next(2);
-            var turnQueue = menuActionFirst
-                ? new List<IBattleAction> { enemyAction }
-                : new List<IBattleAction> { playerAction, enemyAction };
+            bool residualPerSlot = _rules.ResidualFollowsOwnAction;
+            var turnQueue = new List<IBattleAction>();
+            if (!menuActionFirst)
+                turnQueue.Add(playerAction);
+            else if (residualPerSlot)
+                turnQueue.Add(MenuTurnSlot());
+            turnQueue.Add(enemyAction);
+            bool IsPlayerSide(IBattleAction a) => a != enemyAction;
 
             turnQueue = turnQueue
                 .OrderByDescending(a => a.Priority)
                 .ThenByDescending(a => StatusResolver.EffectiveSpeed(a.Source, _rules))
-                .ThenBy(a => a == playerAction ? tieBreak : 1 - tieBreak)
+                .ThenBy(a => IsPlayerSide(a) ? tieBreak : 1 - tieBreak)
                 .ToList();
 
             foreach (var action in turnQueue)
             {
-                if (!action.Source.IsAlive())
-                    continue;
-                // The dead-target and status (sleep/para/confusion) gates are attack-specific. An
-                // ItemAction has no foe target and isn't blocked by status — using an item is the turn —
-                // so it executes as long as its user is alive. A SwitchAction likewise has no target and
-                // isn't gated by status (its legality is checked at build time).
-                if (action is AttackAction attack)
-                {
-                    if (!attack.Target.IsAlive())
-                        continue;
-                    if (
-                        !StatusResolver.CanAct(
-                            action.Source,
-                            _rules,
-                            _emitter,
-                            _rng,
-                            attack.Target,
-                            attack.SelectedMove,
-                            _lastDamage
-                        )
-                    )
-                        continue;
-                }
-                await action.ExecuteAsync();
-
-                // A queued switch: the enemy's move still targets the creature that left.
-                if (action is SwitchAction)
-                    foreach (var queued in turnQueue)
-                        if (queued is AttackAction toRetarget)
-                            toRetarget.Retarget(PlayerCreature);
-
+                await RunSlotAsync(action, turnQueue);
                 if (FleeEndsTurn())
+                    break;
+                if (residualPerSlot && !ResidualAfterSlot(IsPlayerSide(action)))
                     break;
             }
 
@@ -264,7 +241,7 @@ public class Battle
 
             if (!FleeEndsTurn())
             {
-                // Runs even on a faint: GEN_DIFFERENCES.md, end-of-turn residuals.
+                // Runs even on a faint: GEN_DIFFERENCES.md, Status Quirks.
                 if (trapCountedDown != PlayerCreature)
                     StatusResolver.TickTurnCounters(PlayerCreature);
                 if (trapCountedDown != EnemyCreature)
@@ -273,17 +250,27 @@ public class Battle
                 // IBattleRules.FaintEndsTurnImmediately — TODO_ARCHIVE.md → "End-of-turn residual … fired even
                 // after a same-turn faint" for the incident this guards against.
                 if (
-                    !_rules.FaintEndsTurnImmediately
-                    || (PlayerCreature.IsAlive() && EnemyCreature.IsAlive())
+                    !residualPerSlot
+                    && (
+                        !_rules.FaintEndsTurnImmediately
+                        || (PlayerCreature.IsAlive() && EnemyCreature.IsAlive())
+                    )
                 )
                 {
-                    // End-of-turn: Burn, Poison
                     StatusResolver.ApplyEndOfTurnDamage(PlayerCreature, _rules, _emitter);
                     StatusResolver.ApplyEndOfTurnDamage(EnemyCreature, _rules, _emitter);
-
-                    // End-of-turn: Leech Seed drain (must see both creatures, so handled here not in StatusResolver)
-                    ApplyLeechSeedDrain(PlayerCreature, EnemyCreature);
-                    ApplyLeechSeedDrain(EnemyCreature, PlayerCreature);
+                    StatusResolver.ApplyLeechSeedDrain(
+                        PlayerCreature,
+                        EnemyCreature,
+                        _rules,
+                        _emitter
+                    );
+                    StatusResolver.ApplyLeechSeedDrain(
+                        EnemyCreature,
+                        PlayerCreature,
+                        _rules,
+                        _emitter
+                    );
                 }
             }
 
@@ -797,23 +784,61 @@ public class Battle
         _rules.FleeEndsTurnImmediately
         && (PlayerCreature.Battle.HasFled || EnemyCreature.Battle.HasFled);
 
-    private void ApplyLeechSeedDrain(Creature drained, Creature healed)
+    private async Task RunSlotAsync(IBattleAction action, List<IBattleAction> turnQueue)
     {
-        if (!drained.Battle.HasLeechSeed || !drained.IsAlive())
+        if (!action.Source.IsAlive())
             return;
+        // Only an attack has a target and status gates; an item or switch is the turn itself.
+        if (action is AttackAction attack)
+        {
+            if (!attack.Target.IsAlive())
+                return;
+            if (
+                !StatusResolver.CanAct(
+                    action.Source,
+                    _rules,
+                    _emitter,
+                    _rng,
+                    attack.Target,
+                    attack.SelectedMove,
+                    _lastDamage
+                )
+            )
+                return;
+        }
+        await action.ExecuteAsync();
 
-        int damage = Math.Max(1, drained.Attributes.MaxHP / _rules.LeechSeedDrainDenominator);
-        drained.Attributes.ReceiveDamage(damage);
-        _emitter?.Emit(
-            new LeechSeedDamage(drained.Name, drained.Id, damage, drained.Attributes.HP)
+        // A queued switch: the enemy's move still targets the creature that left.
+        if (action is SwitchAction)
+            foreach (var queued in turnQueue)
+                if (queued is AttackAction toRetarget)
+                    toRetarget.Retarget(PlayerCreature);
+    }
+
+    // False ends the turn: a faint jumps straight to the faint handling (GEN_DIFFERENCES.md, Status Quirks).
+    private bool ResidualAfterSlot(bool playerSide)
+    {
+        var (creature, foe) = playerSide
+            ? (PlayerCreature, EnemyCreature)
+            : (EnemyCreature, PlayerCreature);
+        if (!foe.IsAlive())
+            return false;
+        StatusResolver.ApplyResidual(creature, foe, _rules, _emitter);
+        return creature.IsAlive();
+    }
+
+    // The player's slot on a menu turn, which only carries its residual into the turn order.
+    private IBattleAction MenuTurnSlot() =>
+        new ResidualOnlySlot(
+            PlayerCreature,
+            _rules.MenuTurnKeepsMoveOrder ? _playerMoves.Selected?.Priority ?? 0 : int.MaxValue
         );
 
-        if (healed.IsAlive())
-        {
-            healed.Attributes.ReceiveHealing(damage);
-            _emitter?.Emit(
-                new LeechSeedHealed(healed.Name, healed.Id, damage, healed.Attributes.HP)
-            );
-        }
+    private sealed class ResidualOnlySlot(Creature source, int priority) : IBattleAction
+    {
+        public Creature Source { get; } = source;
+        public int Priority { get; } = priority;
+
+        public Task ExecuteAsync() => Task.CompletedTask;
     }
 }

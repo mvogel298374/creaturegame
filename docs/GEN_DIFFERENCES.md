@@ -430,14 +430,23 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   call `ResidualDamage` after each side's move (`engine/battle/core.asm:891-954`); only Leftovers, weather and
   Future Sight wait for `HandleBetweenTurnEffects` (`:223`). A residual phase after both actions is a later
   generation's shape (corrected 2026-11-29; an earlier note gave it to Gen 2).
-  **Engine status (as of 2026-09-20): partly modelled.** `IBattleRules.FaintEndsTurnImmediately`
-  (`creaturegame/Combat/IBattleRules.cs`) covers only fact (4): `Battle` still runs both actions, then both
-  creatures' residuals at end of turn (skipped if anyone fainted from a direct hit), so facts (1)–(3) are
-  **not** yet modelled — tracked as a designed, not yet built item, `docs/TODO.md` §4.2 ("Gen 1 has no
-  end-of-turn residual phase"). The fix belongs behind an `IBattleRules` seam alongside
-  `FaintEndsTurnImmediately`, which `Battle`'s turn loop and `AttackAction`'s Hyper Beam handling both read; the
-  fainted side's own residuals are skipped by `StatusResolver.ApplyEndOfTurnDamage`'s `IsAlive()` guard, which needs
-  no seam. The binding-trap countdown sits outside this: the engine ticks it every turn regardless of a faint
+  **Modelled (2026-11-30)**, behind `ResidualFollowsOwnAction` (`GENERATION_SEAMS.md` §2, Residual). `Battle`'s
+  turn queue gives each side a slot: its action (run, or lost to a status check), then its own residual unless its
+  foe fainted or a flee ended the battle; any faint stops the queue. Four more Gen 1 details ride with it:
+  - **The faint is tested only after every tick** (`HandlePoisonBurnLeechSeed`, `:470-532`, test at `:525-527`). A
+    seeded creature that faints to poison is still drained and its seeder heals; a creature felled by its own move
+    while the foe stands (recoil, a missed Explosion, a confusion self-hit) still takes its tick, since pokered's KO
+    exit reads only the foe's HP (`:3238-3242`). Gen 2 tests first and between ticks (`ResidualDamage`, `:1010`,
+    `:1061`).
+  - **Leech Seed on a badly poisoned creature is a Toxic tick** (`_DecreaseOwnHP`, `:546-591`): it reads and advances
+    the counter, so the counter rises twice a turn and the drain outgrows the poison. Gen 2 drains a flat 1/8.
+  - **Toxic floors the 1/16 first** (`:561-591`): `max(1, MaxHP/16) × counter`, so 40 max HP at counter 3 deals 6.
+  - **A switch or item turn keeps a player slot** for the residual, ordered by the stale `wPlayerSelectedMove` (no
+    switch resets it) and then the on-field creature's Speed (`:370-412`): a poisoned switch-in after a Quick Attack
+    turn ticks before the foe acts. Each battle starts it at 0 (`InitBattleVariables` zeroes `wMiscBattleData`,
+    `ram/wram.asm:437-522`), so a first-turn switch goes by Speed; a replacement or a turn that selects nothing
+    (sleep, recharge) keeps it. Gen 2 puts the player's slot first (`DetermineMoveOrder`, `:477-480`).
+  The binding-trap countdown sits outside this: the engine ticks it at turn end regardless of a faint
   (`StatusResolver.TickTurnCounters`). Disable counts down in the disabled mon's own pre-move check instead
   (`GENERATION_SEAMS.md` §2, Pre-move checks). History of the direct-hit fix (reported log, 2026-09-13):
   `docs/TODO_ARCHIVE.md` → "End-of-turn residual fired even after a same-turn faint".

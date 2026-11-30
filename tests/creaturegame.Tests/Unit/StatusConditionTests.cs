@@ -565,6 +565,25 @@ public class StatusConditionTests
         Assert.Equal(3, creature.Battle.ToxicCounter);
     }
 
+    // pokered floors the 1/16 before multiplying (core.asm:561-591): 40 max HP at counter 3 is 2 × 3, not 7.
+    [Theory]
+    [InlineData(false, 6)]
+    [InlineData(true, 8)]
+    public void BadPoison_FloorsTheSixteenthBeforeMultiplyingByTheCounter(bool alt, int expected)
+    {
+        var creature = new Creature("Weezing") { Level = 50 };
+        creature.Battle.Status = StatusCondition.BadPoison;
+        creature.CalculateStats();
+        creature.Attributes.MaxHP = 40;
+        creature.Attributes.HP = 40;
+        creature.Battle.ToxicCounter = 3;
+        var rules = alt ? TestAltProfile.Instance.BattleRules : Gen1BattleRules.Instance;
+
+        StatusResolver.ApplyEndOfTurnDamage(creature, rules);
+
+        Assert.Equal(40 - expected, creature.Attributes.HP);
+    }
+
     [Fact]
     public void BadPoison_DoesNotBlockAction()
     {

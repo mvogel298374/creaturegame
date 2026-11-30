@@ -430,8 +430,7 @@ public class MoveExecutionTests
     [Fact]
     public async Task LeechSeedDrain_DrainsTargetAndHealsSource()
     {
-        // Player applies Leech Seed to enemy. End-of-turn drain kills the low-HP enemy
-        // and heals the player.
+        // The seed's drain kills the low-HP enemy and heals the player.
         var player = new Creature("Player");
         player.Attributes.MaxHP = 100;
         player.Attributes.HP = 80;

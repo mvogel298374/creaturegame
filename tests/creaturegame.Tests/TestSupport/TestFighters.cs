@@ -43,4 +43,17 @@ public static class TestFighters
         c.AddAttack(tackle);
         return c;
     }
+
+    /// <summary>A Self-Destruct that faints its user: the mutual KO Gen 1 can produce.</summary>
+    public static Attack SelfDestruct() =>
+        new()
+        {
+            Id = 120,
+            Name = "selfdestruct",
+            BaseDamage = 130,
+            Accuracy = 100,
+            AttackType = AttackType.Physical,
+            DamageCategory = DamageCategory.SelfDestruct,
+            PowerPointsMax = 99,
+        };
 }

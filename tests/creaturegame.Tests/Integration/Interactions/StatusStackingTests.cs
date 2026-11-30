@@ -8,7 +8,7 @@ namespace creaturegame.Tests.Integration.Interactions;
 /// <summary>
 /// Full-battle probes for how status conditions stack (or don't): Gen 1 allows only one *major* status
 /// at a time, but confusion is a separate volatile track that coexists with one — and independent
-/// end-of-turn drains (major-status damage + Leech Seed) both bite the same creature each turn.
+/// residual drains (major-status damage + Leech Seed) both bite the same creature each turn.
 /// </summary>
 [Collection(MovesCollection.Name)]
 public class StatusStackingTests(MovesFixture moves) : InteractionTest(moves)
@@ -80,9 +80,7 @@ public class StatusStackingTests(MovesFixture moves) : InteractionTest(moves)
         Assert.Contains(result.All<ConfusionStarted>(), c => c.TargetName == "Player");
     }
 
-    // Gen 1: a major status and Leech Seed are independent end-of-turn drains — a poisoned, seeded
-    // creature is bitten by BOTH every turn (poison tick + seed drain), and the seeder is healed by the
-    // drain. The two damage sources coexist rather than one overriding the other.
+    // A poisoned, seeded creature takes both drains each turn, and the seeder heals.
     [Fact]
     public async Task PoisonAndLeechSeedBothDrainTheTargetEachTurn()
     {

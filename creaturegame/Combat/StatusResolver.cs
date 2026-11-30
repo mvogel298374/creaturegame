@@ -294,38 +294,54 @@ public static class StatusResolver
         IBattleEventEmitter? emitter = null
     )
     {
-        if (!creature.IsAlive())
+        if (creature.IsAlive())
+            DealStatusTick(creature, rules ?? Gen1BattleRules.Instance, emitter);
+    }
+
+    /// <summary>The Leech Seed drain of <paramref name="drained"/> into its foe <paramref name="healed"/>.</summary>
+    internal static void ApplyLeechSeedDrain(
+        Creature drained,
+        Creature healed,
+        IBattleRules rules,
+        IBattleEventEmitter? emitter
+    )
+    {
+        if (drained.IsAlive())
+            DealLeechSeedDrain(drained, healed, rules, emitter);
+    }
+
+    /// <summary>One side's residual right after its own action (<see cref="IBattleRules.ResidualFollowsOwnAction"/>).</summary>
+    public static void ApplyResidual(
+        Creature creature,
+        Creature foe,
+        IBattleRules rules,
+        IBattleEventEmitter? emitter
+    )
+    {
+        bool tickWhileFainted = rules.ResidualChecksFaintOnlyAtEnd;
+        if (!creature.IsAlive() && !tickWhileFainted)
             return;
+        DealStatusTick(creature, rules, emitter);
+        if (!creature.IsAlive() && !tickWhileFainted)
+            return;
+        DealLeechSeedDrain(creature, foe, rules, emitter);
+    }
 
-        var battleRules = rules ?? Gen1BattleRules.Instance;
-
-        // Status damage
-        int damage = 0;
-        StatusCondition source = StatusCondition.None;
-
-        if (creature.Battle.Status == StatusCondition.Burn)
+    private static void DealStatusTick(
+        Creature creature,
+        IBattleRules rules,
+        IBattleEventEmitter? emitter
+    )
+    {
+        int maxHp = creature.Attributes.MaxHP;
+        var source = creature.Battle.Status;
+        int damage = source switch
         {
-            damage = Math.Max(1, creature.Attributes.MaxHP / battleRules.BurnDamageDenominator);
-            source = StatusCondition.Burn;
-        }
-        else if (creature.Battle.Status == StatusCondition.Poison)
-        {
-            damage = Math.Max(1, creature.Attributes.MaxHP / battleRules.PoisonDamageDenominator);
-            source = StatusCondition.Poison;
-        }
-        else if (creature.Battle.Status == StatusCondition.BadPoison)
-        {
-            damage = Math.Max(
-                1,
-                (int)
-                    Math.Floor(
-                        creature.Attributes.MaxHP
-                            * battleRules.BadPoisonDamageFraction(creature.Battle.ToxicCounter)
-                    )
-            );
-            source = StatusCondition.BadPoison;
-            creature.Battle.ToxicCounter++;
-        }
+            StatusCondition.Burn => Math.Max(1, maxHp / rules.BurnDamageDenominator),
+            StatusCondition.Poison => Math.Max(1, maxHp / rules.PoisonDamageDenominator),
+            StatusCondition.BadPoison => NextToxicTick(creature, rules),
+            _ => 0,
+        };
 
         if (damage > 0)
         {
@@ -335,4 +351,34 @@ public static class StatusResolver
             );
         }
     }
+
+    private static void DealLeechSeedDrain(
+        Creature drained,
+        Creature healed,
+        IBattleRules rules,
+        IBattleEventEmitter? emitter
+    )
+    {
+        if (!drained.Battle.HasLeechSeed)
+            return;
+
+        int damage =
+            rules.LeechSeedDrainUsesToxicCounter
+            && drained.Battle.Status == StatusCondition.BadPoison
+                ? NextToxicTick(drained, rules)
+                : Math.Max(1, drained.Attributes.MaxHP / rules.LeechSeedDrainDenominator);
+        drained.Attributes.ReceiveDamage(damage);
+        emitter?.Emit(new LeechSeedDamage(drained.Name, drained.Id, damage, drained.Attributes.HP));
+
+        if (healed.IsAlive())
+        {
+            healed.Attributes.ReceiveHealing(damage);
+            emitter?.Emit(
+                new LeechSeedHealed(healed.Name, healed.Id, damage, healed.Attributes.HP)
+            );
+        }
+    }
+
+    private static int NextToxicTick(Creature creature, IBattleRules rules) =>
+        rules.BadPoisonDamage(creature.Attributes.MaxHP, creature.Battle.ToxicCounter++);
 }

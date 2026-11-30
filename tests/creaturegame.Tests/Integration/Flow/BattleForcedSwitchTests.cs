@@ -280,15 +280,15 @@ public class BattleForcedSwitchTests
         // standing; the run then continues off the live bench via BattleRunEvent's survivor promotion (pinned in
         // RunDirectorForcedSwitchTests). The existing single-creature double-faint regression runs on a
         // null-party battle and still ends the run — with nobody on the bench, there is nothing to promote.
-        // maxHP 160 → poison tick = 10; HP 5 → the first tick is lethal to both. Both use a 0-damage poison
-        // move, so the attack phase changes nothing and both are alive (poisoned) entering end-of-turn.
-        var lead = Poisoner("Lead", maxHp: 160, hp: 5, speed: 100);
+        // The faster foe poisons the lead, whose Self-Destruct then takes both down: a Gen 1 mutual KO.
+        var lead = Poisoner("Lead", maxHp: 160, hp: 5, speed: 1);
+        lead.AddAttack(TestFighters.SelfDestruct());
         var bench = Fighter("Bench", hp: 300, attack: 999, defense: 100, speed: 150); // alive on the bench
         var party = new Party(lead);
         party.Add(bench);
-        var enemy = Poisoner("Foe", maxHp: 160, hp: 5, speed: 1);
+        var enemy = Poisoner("Foe", maxHp: 160, hp: 1, speed: 100);
 
-        var input = new ScriptedInput("poisonpowder");
+        var input = new ScriptedInput("selfdestruct");
         var recorder = new RecordingEmitter();
         var battle = new Battle(
             lead,
@@ -296,7 +296,7 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("poisonpowder"),
-            rules: new ScriptableRules().Deterministic(), // alwaysHit so each status move lands
+            rules: new ScriptableRules().Deterministic(),
             emitter: recorder,
             rng: new SeededRandomSource(0),
             playerParty: party
@@ -304,10 +304,11 @@ public class BattleForcedSwitchTests
 
         await battle.StartFightAsync();
 
-        // Both dropped to a poison tick on the same end-of-turn.
+        // Both dropped to the Self-Destruct, and the KO left the lead's own poison unticked.
         Assert.False(lead.IsAlive());
         Assert.False(enemy.IsAlive());
-        Assert.Equal(2, recorder.Of<StatusDamage>().Count(d => d.Source == StatusCondition.Poison));
+        Assert.Equal(StatusCondition.Poison, lead.Battle.Status);
+        Assert.Empty(recorder.Of<StatusDamage>());
 
         // The live bench member was never offered, never sent in, and never became the lead.
         Assert.True(bench.IsAlive());
@@ -334,9 +335,7 @@ public class BattleForcedSwitchTests
     [Fact]
     public async Task SwitchIn_IncomingNeitherActsNorTakesEndOfTurnDamage_OnTheTurnItEnters()
     {
-        // Canonical Gen 1: the replacement enters after the turn has ALREADY resolved — so on its entry turn it
-        // does not act, takes no end-of-turn tick (it arrives on full HP despite carrying Poison), and the enemy
-        // gets no free hit at it. Its first poison tick lands only at the end of its first real turn.
+        // A replacement enters after the turn has resolved: no action, no tick and no free hit on its entry turn.
         var lead = Fighter("Lead", hp: 10, attack: 1, defense: 1, speed: 200);
         var bench = Fighter("Bench", hp: 320, attack: 60, defense: 200, speed: 150);
         bench.CarriedStatus = new CarriedStatus(StatusCondition.Poison, 0);
@@ -364,7 +363,7 @@ public class BattleForcedSwitchTests
         int switchIdx = events.FindIndex(e => e is CreatureSwitchedIn);
         Assert.True(switchIdx >= 0, "the forced switch must have fired");
 
-        // It entered on FULL HP carrying its OWN Poison: the entry turn's end-of-turn damage was already past.
+        // It entered on FULL HP carrying its OWN Poison.
         var switchIn = (CreatureSwitchedIn)events[switchIdx];
         Assert.Equal(StatusCondition.Poison, switchIn.Status);
         Assert.Equal(switchIn.MaxHp, switchIn.Hp);
@@ -449,15 +448,14 @@ public class BattleForcedSwitchTests
         Assert.IsType<MoveUsed>(events[nextFoeActionIdx]);
     }
 
-    [Fact]
-    public async Task ActiveFaints_SameTurnItPoisonsTheEnemy_SkipsTheEnemysOwnResidualThatTurn()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ActiveFaints_SameTurnItPoisonsTheEnemy_SkipsTheEnemysOwnResidualThatTurn(
+        bool atTurnEnd
+    )
     {
-        // The other half of the compound guard (Battle.cs's FaintEndsTurnImmediately check) — this side's
-        // sibling regression is BattleIntegrationTests.Battle_EndOfTurnResidualSkipped_…, which covers the
-        // battle-ENDS branch (the player's own KO skips its own residual). This covers the battle-CONTINUES
-        // branch: the player's active creature faints, so the SURVIVOR's (the enemy's) own just-inflicted
-        // residual must also be skipped that turn — exercised through the forced-switch path, which keeps
-        // this same Battle/EnemyCreature instance alive across the switch rather than resetting it.
+        // The enemy's KO skips its own residual while the battle continues through a forced switch.
         var lead = Fighter("Lead", hp: 10, attack: 1, defense: 1, speed: 200);
         lead.AddAttack(
             new Attack
@@ -488,7 +486,9 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
+            rules: atTurnEnd
+                ? new ScriptableRules().Deterministic().ResidualAtTurnEnd()
+                : new ScriptableRules().Deterministic(),
             emitter: recorder,
             rng: new SeededRandomSource(0),
             playerParty: party
@@ -505,9 +505,7 @@ public class BattleForcedSwitchTests
         );
         Assert.Single(recorder.Of<CreatureSwitchedIn>());
 
-        // No poison tick for the enemy at all on the faint turn — the turn it was inflicted ended before the
-        // residual phase ran. (Leech Seed rides the same guarded block; asserting no drain of any kind here
-        // pins the sibling half of it too, since none was planted for this scenario to legitimately produce.)
+        // No tick for the enemy on the faint turn, and no drain of any kind.
         Assert.DoesNotContain(recorder.Of<StatusDamage>(), s => s.TargetName == "Foe");
         Assert.Empty(recorder.Of<LeechSeedDamage>());
     }
@@ -515,12 +513,7 @@ public class BattleForcedSwitchTests
     [Fact]
     public async Task ActiveFaints_OnTheSameTurnAFoeFled_EndsTheBattle_WithoutSwitchingOrGivingTheFoeAFreeTurn()
     {
-        // Roar/Whirlwind scares the foe off the field. If the active creature then faints to end-of-turn poison
-        // on that SAME turn, there is no longer anyone to send a bench member in against — so the forced switch
-        // must NOT fire. It's gated on the flee for a second reason: a switch-in `continue`s past the end-of-turn
-        // flee gate, so without the gate the already-fled foe would get a free turn against the incoming creature
-        // before the battle finally ended. The documented ordering holds — "a faint takes precedence (a KO is a
-        // real result)" — so this ends as a loss, and the run ends with it.
+        // A Roar that doesn't end the turn, then the lead faints to its own poison tick: no switch, a loss.
         var lead = Fighter("Lead", hp: 160, attack: 1, defense: 999, speed: 200);
         lead.Attributes.HP = 5; // maxHP stays 160 → the 10-point poison tick is lethal this turn
         lead.AddAttack(

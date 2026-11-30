@@ -103,8 +103,12 @@ public sealed class Gen1BattleRules : IBattleRules
             _ => 1,
         };
 
-    // Gen 1 Bad Poison (Toxic): counter/16 of max HP; no cap — counter increments each turn.
-    public double BadPoisonDamageFraction(int toxicCounter) => toxicCounter / 16.0;
+    // pokered core.asm:561-591: the 1/16 is floored to at least 1, then multiplied by the counter.
+    public int BadPoisonDamage(int maxHp, int toxicCounter) =>
+        Math.Max(1, maxHp / 16) * toxicCounter;
+
+    // core.asm:546-591: every tick of a badly poisoned creature, Leech Seed's included, advances the counter.
+    public bool LeechSeedDrainUsesToxicCounter => true;
 
     // Gen 1: binding uses the multi-hit 2–5 odds (pokered effects.asm TrappingEffect).
     public int RollBindingTurns() =>
@@ -336,6 +340,15 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // Gen 1: a mid-turn faint ends the turn for both sides (Smogon RBY Mechanics Guide).
     public bool FaintEndsTurnImmediately => true;
+
+    // pokered MainInBattleLoop, core.asm:413-468.
+    public bool ResidualFollowsOwnAction => true;
+
+    // core.asm:370-412 read wPlayerSelectedMove, which a switch or item turn leaves stale.
+    public bool MenuTurnKeepsMoveOrder => true;
+
+    // HandlePoisonBurnLeechSeed tests the faint only at its end (core.asm:525-527).
+    public bool ResidualChecksFaintOnlyAtEnd => true;
 
     // Gen 1: Toxic reverts to regular Poison out of battle (the escalating counter is volatile); every
     // other major status carries unchanged.

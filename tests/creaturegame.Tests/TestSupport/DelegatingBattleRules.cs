@@ -75,8 +75,10 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual int StatusPenaltyDivisor(StageStat stat, StatusCondition status) =>
         _inner.StatusPenaltyDivisor(stat, status);
 
-    public virtual double BadPoisonDamageFraction(int toxicCounter) =>
-        _inner.BadPoisonDamageFraction(toxicCounter);
+    public virtual int BadPoisonDamage(int maxHp, int toxicCounter) =>
+        _inner.BadPoisonDamage(maxHp, toxicCounter);
+
+    public virtual bool LeechSeedDrainUsesToxicCounter => _inner.LeechSeedDrainUsesToxicCounter;
 
     public virtual (int Numerator, int Denominator) StatStageRatio(int stage) =>
         _inner.StatStageRatio(stage);
@@ -356,6 +358,12 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual ExperienceRules Experience => _inner.Experience;
 
     public virtual bool FaintEndsTurnImmediately => _inner.FaintEndsTurnImmediately;
+
+    public virtual bool ResidualFollowsOwnAction => _inner.ResidualFollowsOwnAction;
+
+    public virtual bool MenuTurnKeepsMoveOrder => _inner.MenuTurnKeepsMoveOrder;
+
+    public virtual bool ResidualChecksFaintOnlyAtEnd => _inner.ResidualChecksFaintOnlyAtEnd;
 
     public virtual int CritStat(Creature c, StageStat s, BattleSide side) =>
         _inner.CritStat(c, s, side);

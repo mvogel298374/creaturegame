@@ -413,39 +413,24 @@ public class RunDirectorTests
         Assert.Equal(StatusCondition.Poison, statusEntering4);
     }
 
-    // A mutual end-of-turn DoT faint: both creatures survive the (0-damage) poison-move turn but are now
-    // poisoned, then BOTH drop on the same end-of-turn poison tick. The enemy-faint branch is checked first, so
-    // the trade IS the player's win (Battle.PlayerWon) and is counted — but this run has a LONE creature, so with
-    // nothing alive to promote the run still ends. The bench-backed case is the opposite (the run carries on) and
-    // is pinned separately in RunDirectorForcedSwitchTests: as of the 2026-07-28 ruling a mutual KO no longer ends
-    // a run that still has a standing creature.
+    // An end-of-turn residual phase double faints; the trade counts as the win (ruling 2026-07-28).
     [Fact]
     public async Task Runner_DoubleFaintFromEndOfTurnPoison_EndsTheRun_ButStillCountsTheWin()
     {
-        // maxHP 160 → poison tick = 160/16 = 10; HP 5 → the first tick is lethal. Both use a 0-damage poison
-        // move, so the attack phase changes nothing and both are alive (poisoned) entering end-of-turn.
+        // maxHP 160 → poison tick 10; HP 5 → the first tick is lethal.
         var player = Poisoner("Player", maxHp: 160, hp: 5, speed: 100);
         var enemy = Poisoner("Enemy", maxHp: 160, hp: 5, speed: 1);
 
         var recorder = new RecordingEmitter();
-        var runner = new RunDirector(
+        var runner = PoisonRun(
             player,
-            (_, _, _, _) => Task.FromResult(enemy),
-            Gen1TypeChart.Instance,
-            new ScriptedInput("poisonpowder"),
-            new ScriptedInput("poisonpowder"),
-            movePool: Array.Empty<Attack>(),
-            new RunDirectorOptions
-            {
-                Emitter = recorder,
-                Rules = new ScriptableRules().Deterministic(), // alwaysHit so each status move lands
-                Rng = new SeededRandomSource(0),
-            }
+            () => enemy,
+            recorder,
+            new ScriptableRules().Deterministic().ResidualAtTurnEnd()
         );
 
         await runner.RunAsync();
 
-        // Both fainted, and both from a poison tick on the same end-of-turn (two StatusDamage/Poison events).
         Assert.False(player.IsAlive());
         Assert.False(enemy.IsAlive());
         Assert.Equal(2, recorder.Of<StatusDamage>().Count(d => d.Source == StatusCondition.Poison));
@@ -457,6 +442,57 @@ public class RunDirectorTests
         Assert.Equal(1, runEnded.BattlesWon);
     }
 
+    // Gen 1 ticks each side after its own action (core.asm:413-468; GEN_DIFFERENCES.md, Status Quirks).
+    [Fact]
+    public async Task Runner_Gen1PoisonTicksAfterEachOwnAction_NoDoubleFaint_TheFasterFaintsBeforeTheFoeActs()
+    {
+        var player = Poisoner("Player", maxHp: 160, hp: 5, speed: 100);
+        var first = Poisoner("Enemy", maxHp: 160, hp: 5, speed: 1);
+        var second = Poisoner("Second", maxHp: 160, hp: 160, speed: 1);
+        var enemies = new Queue<Creature>([first, second]);
+
+        var recorder = new RecordingEmitter();
+        var runner = PoisonRun(
+            player,
+            enemies.Dequeue,
+            recorder,
+            new ScriptableRules().Deterministic()
+        );
+
+        await runner.RunAsync();
+
+        Assert.False(first.IsAlive());
+        Assert.False(player.IsAlive());
+        Assert.True(second.IsAlive());
+        Assert.Equal(
+            ["Enemy", "Player"],
+            recorder.Of<StatusDamage>().Select(d => d.TargetName).ToArray()
+        );
+        Assert.DoesNotContain(recorder.Of<MoveUsed>(), m => m.AttackerName == "Second");
+        Assert.Equal(1, Assert.Single(recorder.Of<RunEnded>()).BattlesWon);
+    }
+
+    private static RunDirector PoisonRun(
+        Creature player,
+        Func<Creature> nextEnemy,
+        RecordingEmitter recorder,
+        IBattleRules rules
+    ) =>
+        new(
+            player,
+            (_, _, _, _) => Task.FromResult(nextEnemy()),
+            Gen1TypeChart.Instance,
+            new ScriptedInput("poisonpowder"),
+            new ScriptedInput("poisonpowder"),
+            movePool: Array.Empty<Attack>(),
+            new RunDirectorOptions
+            {
+                Emitter = recorder,
+                Rules = rules,
+                Rng = new SeededRandomSource(0),
+            }
+        );
+
     // An input that always cancels — stands in for a disconnected client (mirrors SignalRInput.Cancel()).
     private sealed class CancelledInput : IBattleInput
     {
@@ -464,9 +500,7 @@ public class RunDirectorTests
             throw new OperationCanceledException("Battle input cancelled (client disconnected).");
     }
 
-    // A Normal-type creature whose only move is a 0-damage poison move (Poison status on a Normal-type lands,
-    // and a 0-power Normal move clears type immunity). HP/MaxHP are set directly so a single poison tick is
-    // lethal — the setup for a deterministic mutual end-of-turn faint.
+    // A Normal-type creature whose only move is a 0-damage, always-landing poison move.
     private static Creature Poisoner(string name, int maxHp, int hp, int speed)
     {
         var c = new Creature(name)

@@ -265,6 +265,30 @@ public class ForceFleeTests(MovesFixture moves) : InteractionTest(moves)
         Assert.True(battle.EndedInFlee);
     }
 
+    // When the slower side's Roar ends the battle, the faster side's own tick has already run (core.asm:449, :457).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Gen1SlowerRoar_TheFasterSidesOwnPoisonHasAlreadyTicked(bool atTurnEnd)
+    {
+        var player = Mon("Player", hp: 160, attack: 1, speed: 200, DamageType.Normal, "splash");
+        var foe = Mon("Foe", hp: 300, attack: 1, speed: 1, DamageType.Normal, "roar");
+        var rules = new ScriptableRules().Deterministic();
+
+        var events = await FullBattle.Fight(
+            player,
+            foe,
+            new ScriptedInput("splash"),
+            new ScriptedInput("roar"),
+            atTurnEnd ? rules.ResidualAtTurnEnd() : rules,
+            playerEntryStatus: new CarriedStatus(StatusCondition.Poison, 0)
+        );
+
+        Assert.Equal("Player", Assert.Single(events.Of<CreatureFled>()).Name);
+        Assert.Equal(atTurnEnd ? 0 : 1, events.Of<StatusDamage>().Count());
+        Assert.Equal(atTurnEnd ? 160 : 150, player.Attributes.HP);
+    }
+
     private Task<BattleScenarioResult> LowerLevelRoar(
         IRandomSource battleRng,
         IBattleRules? rules = null

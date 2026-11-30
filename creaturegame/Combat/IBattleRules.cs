@@ -270,10 +270,10 @@ public interface IBattleRules
     /// <summary>The recoil damage dealt to a Struggle user.</summary>
     int CalculateStruggleRecoil(Creature source, int damageDealt);
 
-    /// <summary>Divisor of max HP for end-of-turn Burn damage (16 → 1/16).</summary>
+    /// <summary>Divisor of max HP for a Burn tick (16 → 1/16).</summary>
     int BurnDamageDenominator { get; }
 
-    /// <summary>Divisor of max HP for end-of-turn Poison damage (16 → 1/16).</summary>
+    /// <summary>Divisor of max HP for a Poison tick (16 → 1/16).</summary>
     int PoisonDamageDenominator { get; }
 
     /// <summary>Divisor of the seeded creature's max HP for the Leech Seed drain; its own rule, not Poison's.</summary>
@@ -282,11 +282,11 @@ public interface IBattleRules
     /// <summary>The divisor a status applies to a stored stat; 1 when it leaves that stat alone. See GENERATION_SEAMS.md §2 (Stored stats).</summary>
     int StatusPenaltyDivisor(StageStat stat, StatusCondition status);
 
-    /// <summary>
-    /// Returns the fraction of max HP dealt by Bad Poison (Toxic) on the given counter tick.
-    /// Gen 1: counter/16 — escalates each turn with no cap (counter starts at 1, increments after damage).
-    /// </summary>
-    double BadPoisonDamageFraction(int toxicCounter);
+    /// <summary>The damage of a Bad Poison (Toxic) tick at <paramref name="toxicCounter"/>, which starts at 1. See GENERATION_SEAMS.md §2 (Residual).</summary>
+    int BadPoisonDamage(int maxHp, int toxicCounter);
+
+    /// <summary>Whether the Leech Seed drain on a badly poisoned creature is a Toxic tick, reading and advancing its counter. See GENERATION_SEAMS.md §2 (Residual).</summary>
+    bool LeechSeedDrainUsesToxicCounter { get; }
 
     // ── Stat stages ────────────────────────────────────────────────────────────
 
@@ -676,6 +676,15 @@ public interface IBattleRules
     /// <summary>The XP and Stat Exp terms <see cref="ExperienceFormula"/> reads. See GENERATION_SEAMS.md → XP on faint.</summary>
     ExperienceRules Experience { get; }
 
-    /// <summary>Whether a mid-turn faint skips the residuals and Hyper Beam's recharge. See GEN_DIFFERENCES.md.</summary>
+    /// <summary>Whether a mid-turn faint skips an end-of-turn residual phase and Hyper Beam's recharge. See GEN_DIFFERENCES.md.</summary>
     bool FaintEndsTurnImmediately { get; }
+
+    /// <summary>Whether each side takes its poison, burn and Leech Seed right after its own action, not at turn end. See GENERATION_SEAMS.md §2 (Residual).</summary>
+    bool ResidualFollowsOwnAction { get; }
+
+    /// <summary>Whether a switch or item turn orders the player's slot by its last selected move, then Speed, rather than first. See GENERATION_SEAMS.md §2 (Residual).</summary>
+    bool MenuTurnKeepsMoveOrder { get; }
+
+    /// <summary>Whether a creature's residual ticks run even when it has fainted, the faint read only after all of them. See GENERATION_SEAMS.md §2 (Residual).</summary>
+    bool ResidualChecksFaintOnlyAtEnd { get; }
 }

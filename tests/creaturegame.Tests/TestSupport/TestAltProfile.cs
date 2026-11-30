@@ -311,6 +311,17 @@ internal static class TestAltProfile
         public override bool SkipsBattleMenu(Creature creature) =>
             EveryLockInSkipsTheMenu(creature);
 
+        public override bool ResidualFollowsOwnAction => false;
+
+        public override bool MenuTurnKeepsMoveOrder => false;
+
+        public override bool ResidualChecksFaintOnlyAtEnd => false;
+
+        public override bool LeechSeedDrainUsesToxicCounter => false;
+
+        public override int BadPoisonDamage(int maxHp, int toxicCounter) =>
+            (maxHp * toxicCounter + 15) / 16;
+
         public override bool HealFails(int currentHp, int maxHp) => currentHp >= maxHp;
 
         public override MoveFailureAnnouncement HealFailureAnnouncement =>

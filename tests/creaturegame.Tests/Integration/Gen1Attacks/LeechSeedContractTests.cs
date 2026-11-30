@@ -4,13 +4,7 @@ using creaturegame.Tests.TestSupport;
 
 namespace creaturegame.Tests.Integration.Gen1Attacks;
 
-/// <summary>
-/// Leech Seed plants a seed on hit (no damage), then each end-of-turn drains 1/16 of the seeded
-/// creature's max HP and heals the seeder by the same amount. Application is tested at the
-/// <c>AttackAction</c> level; the per-turn drain/heal lives in <c>Battle</c> (it needs to see both
-/// creatures), so it's proven in a full battle. The Grass-type immunity lives in
-/// <see cref="ImmunityContractTests"/>.
-/// </summary>
+/// <summary>Leech Seed's planting and its drain after each of the seeded creature's turns; Grass immunity is in <see cref="ImmunityContractTests"/>.</summary>
 [Collection(MovesCollection.Name)]
 public class LeechSeedContractTests(MovesFixture moves) : Gen1MoveContract(moves)
 {
@@ -143,9 +137,7 @@ public class LeechSeedContractTests(MovesFixture moves) : Gen1MoveContract(moves
     [Fact]
     public async Task DrainsTheTargetAndHealsTheSeederEachTurn()
     {
-        // Full battle: player seeds the enemy and out-speeds it; the enemy only Splashes (no damage),
-        // so every end-of-turn the enemy loses 1/16 of its max HP and the player heals that much,
-        // until the enemy is drained to faint. Player starts at 1 HP so the heal is unmistakable.
+        // The Splashing foe loses 1/16 after each of its turns; the 1-HP seeder heals that much.
         var player = TestCreatures.Make("Player", type1: DamageType.Grass, hp: 400, speed: 200);
         player.Attributes.HP = 1;
         player.AddAttack(Move("leech-seed"));
@@ -237,6 +229,36 @@ public class LeechSeedContractTests(MovesFixture moves) : Gen1MoveContract(moves
             .FirstOrDefault(d => d.DrainedName == "Enemy");
         Assert.NotNull(drain);
         Assert.Equal(80 / 8, drain!.Damage); // follows the overridden leech member (1/8), not poison (1/16)
+    }
+
+    // core.asm:546-591: on a badly poisoned creature the drain is a Toxic tick too, so the counter rises twice a turn.
+    [Theory]
+    [InlineData(false, new[] { 10, 20, 40 }, new[] { 10, 30 })]
+    [InlineData(true, new[] { 10, 10, 10 }, new[] { 10, 20 })]
+    public async Task OnABadlyPoisonedFoe_TheDrainReadsAndAdvancesTheToxicCounter(
+        bool flat,
+        int[] drains,
+        int[] toxicTicks
+    )
+    {
+        var player = TestCreatures.Make("Player", type1: DamageType.Grass, hp: 400, speed: 200);
+        player.AddAttack(Move("leech-seed"));
+        player.AddAttack(Move("toxic"));
+        player.AddAttack(Move("splash"));
+        var enemy = TestCreatures.Make("Enemy", type1: DamageType.Water, hp: 160, speed: 1);
+        enemy.AddAttack(Move("splash"));
+        var rules = new ScriptableRules().Deterministic();
+
+        var result = await new BattleScenario()
+            .Player(player)
+            .Enemy(enemy)
+            .PlayerUses("leech-seed", "toxic", "splash")
+            .EnemyUses("splash")
+            .Rules(flat ? rules.FlatLeechSeed() : rules)
+            .RunAsync();
+
+        Assert.Equal(drains, result.All<LeechSeedDamage>().Take(3).Select(d => d.Damage));
+        Assert.Equal(toxicTicks, result.All<StatusDamage>().Take(2).Select(d => d.Damage));
     }
 
     /// <summary>Always-hit rules with the leech drain at 1/8 while poison stays 1/16 — the Gen 2 split.</summary>

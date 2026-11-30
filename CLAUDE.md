@@ -136,6 +136,7 @@ port (it never kills those); logs are in `.dev/backend.log` and `.dev/frontend.l
 .\test.ps1 -Dotnet            # .NET only
 .\test.ps1 -Filter <Name>     # .NET subset; a bare word is FullyQualifiedName~, a full --filter passes as-is
 .\test.ps1 -Filter <Name> -WaitForDebugger   # the test host prints its PID and waits (trace-turn skill)
+.\test.ps1 -Dotnet -HangTimeout 20           # a test running past 20 s is killed and named, not waited on
 ```
 E2E (Playwright, ~4 min, serial, needs the stack, the only suite with real flakes) runs only on Mo's request (G6):
 `.\e2e.ps1 -Spec <file>` for the narrowest run, `-Grep`, `-LastFailed`, `-Headed`, `-StartStack`, `-Bail`. Bare

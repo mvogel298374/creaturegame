@@ -157,13 +157,14 @@ public class BattleIntegrationTests
         Assert.Equal(playerHpBefore, player.Attributes.HP);
     }
 
-    [Fact]
-    public async Task Battle_EndOfTurnResidualSkipped_WhenOwnAttackFaintsTheOpponentThatTurn()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Battle_EndOfTurnResidualSkipped_WhenOwnAttackFaintsTheOpponentThatTurn(
+        bool atTurnEnd
+    )
     {
-        // Gen 1: "if a Pokémon faints, the turn ends there and then" (Smogon RBY Mechanics Guide) — the
-        // ENTIRE end-of-turn phase (poison, burn, Leech Seed, …) is skipped once either side faints during
-        // that turn's actions, not just for the side that fainted. Regression for a reported log where a
-        // poisoned attacker's own KO hit still let its poison tick — and log — before the win was recognized.
+        // A KO skips the attacker's own residual (GEN_DIFFERENCES.md, Status Quirks); regression for a reported log.
         var player = new Creature("Player") { Level = 50 };
         player.CalculateStats();
         player.Attributes.Attack = 999;
@@ -205,7 +206,9 @@ public class BattleIntegrationTests
             // Already poisoned entering the turn — the faster player one-shots the enemy this same turn.
             playerEntryStatus: new CarriedStatus(StatusCondition.Poison, 0),
             // No 1/256 miss: a miss would leave the enemy alive and let the poison tick.
-            rules: AlwaysHitRules.Instance,
+            rules: atTurnEnd
+                ? new ScriptableRules().AlwaysHit().ResidualAtTurnEnd()
+                : AlwaysHitRules.Instance,
             rng: new SeededRandomSource(0)
         );
         await battle.StartFightAsync();
