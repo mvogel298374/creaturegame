@@ -338,6 +338,8 @@ public class Creature
         Battle.HasLeechSeed = false;
         Battle.HasReflect = false;
         Battle.HasLightScreen = false;
+        Battle.ToxicOutlivedStatus = false;
+        Battle.ToxicCounter = 1;
 
         if (!preserveMajorStatus)
         {
@@ -347,23 +349,25 @@ public class Creature
 
             Battle.Status = StatusCondition.None;
             Battle.SleepTurns = 0;
-            Battle.ToxicCounter = 1;
             return;
         }
 
-        // Toxic still degrades to a regular Poison for the user too (pokered clears the "bad poison"
-        // bit for both sides) — only the ToxicCounter escalation stops, not the Poison itself.
+        // The user keeps its Poison and loses only the escalation (STATE_MODEL.md §2).
         if (Battle.Status == StatusCondition.BadPoison)
-        {
             Battle.Status = StatusCondition.Poison;
-            Battle.ToxicCounter = 1;
-        }
     }
 
     /// <summary>This creature's major status out of battle — the multi-creature carry model
     /// (STATE_MODEL.md §2). Permanent half, unlike the transient <see cref="Battle"/> status. Null = none.
     /// </summary>
     public CarriedStatus? CarriedStatus { get; set; }
+
+    /// <summary>Clears the major status in battle and the carried one (STATE_MODEL.md §2).</summary>
+    internal void ClearMajorStatus(bool keepsToxic = false)
+    {
+        Battle.ReplaceStatus(StatusCondition.None, keepsToxic);
+        CarriedStatus = null;
+    }
 
     /// <summary>The Gen 1 Poké Center heal (HP + PP + status, unconditional, free) — generation-invariant, so
     /// ordinary engine logic, not a seam.</summary>
@@ -372,10 +376,7 @@ public class Creature
         Attributes.HP = Attributes.MaxHP;
         foreach (var move in MoveSet)
             move.PowerPointsCurrent = move.Base.PowerPointsMax;
-        Battle.Status = StatusCondition.None;
-        Battle.SleepTurns = 0;
-        Battle.ToxicCounter = 1;
-        CarriedStatus = null; // clears the persisted out-of-battle status too — STATE_MODEL.md §2
+        ClearMajorStatus();
     }
 
     public IStatCalculator StatCalculator { get; set; } = Gen1StatCalculator.Instance;

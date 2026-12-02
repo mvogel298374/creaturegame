@@ -19,6 +19,21 @@ public sealed class BattleState
     // Gen 1 Toxic counter starts at 1 and escalates each turn; 1 is the reset baseline.
     public int ToxicCounter { get; set; } = 1;
 
+    // Set when a cure replaced BadPoison but left its escalation running (STATE_MODEL.md §2).
+    public bool ToxicOutlivedStatus { get; set; }
+
+    public bool IsBadlyPoisoned => Status == StatusCondition.BadPoison || ToxicOutlivedStatus;
+
+    /// <summary>Overwrites the major status; <paramref name="keepsToxic"/> leaves a running Toxic escalating.</summary>
+    internal void ReplaceStatus(StatusCondition status, bool keepsToxic)
+    {
+        ToxicOutlivedStatus = keepsToxic && IsBadlyPoisoned;
+        if (!ToxicOutlivedStatus)
+            ToxicCounter = 1;
+        Status = status;
+        SleepTurns = 0;
+    }
+
     // Stat stages, [-6, +6] per stat.
     public StatStages Stages { get; set; } = new StatStages();
 

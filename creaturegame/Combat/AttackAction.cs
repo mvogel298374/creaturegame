@@ -1020,6 +1020,10 @@ public class AttackAction : IBattleAction
         {
             StatusResolver.ClearRechargeOn(Target, RechargeClearingInfliction.Freeze, _rules);
         }
+        else if (attack.StatusEffect == StatusCondition.BadPoison)
+        {
+            Target.Battle.ToxicCounter = 1;
+        }
 
         _emitter?.Emit(new StatusApplied(Target.Name, Target.Id, attack.StatusEffect));
     }

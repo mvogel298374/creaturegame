@@ -80,6 +80,13 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool LeechSeedDrainUsesToxicCounter => _inner.LeechSeedDrainUsesToxicCounter;
 
+    public virtual bool BadPoisonScalesBurnAndPoison => _inner.BadPoisonScalesBurnAndPoison;
+
+    public virtual bool RestKeepsBadPoison => _inner.RestKeepsBadPoison;
+
+    public virtual bool StatusCureItemClearsBadPoison(bool alsoHealedHp) =>
+        _inner.StatusCureItemClearsBadPoison(alsoHealedHp);
+
     public virtual (int Numerator, int Denominator) StatStageRatio(int stage) =>
         _inner.StatStageRatio(stage);
 

@@ -46,6 +46,7 @@ Here is every field, what it represents in Gen 1 terms, and why it's transient.
 | `SleepTurns` | `int` | Turns remaining asleep. Gen 1 sleep lasts **1–7 turns** (`IBattleRules.RollSleepTurns`); decremented at the start of the sleeper's turn until it wakes. | Tied to the current `Sleep` status. |
 | `ConfusedTurns` | `int` | Turns remaining **confused**. Confusion is a *volatile* status (separate from the major status); each turn there's a 50% chance the creature hits itself instead of acting. | Volatile by definition — clears on switch/battle end in canonical Gen 1. |
 | `ToxicCounter` | `int` (starts at **1**) | **Bad Poison (Toxic)** escalation. Each tick deals `max(1, MaxHP/16) × counter` and then advances the counter, so Toxic ramps up; under Leech Seed the drain is a tick too, so the counter rises twice a turn (`GENERATION_SEAMS.md` §2, Residual). | Resets to 1 so a fresh battle starts the ramp over. |
+| `ToxicOutlivedStatus` | `bool` | A **Toxic whose status was replaced but whose escalation goes on** (pokered's `BADLY_POISONED` bit without the poison). `ReplaceStatus` sets it when Rest or a Full Restore below full HP overwrites a running Toxic and the seam keeps it, so a second Rest keeps it too; waking and thawing don't touch it. `IsBadlyPoisoned` (the `BadPoison` status or this flag) is what the ticks read. Rules: `GENERATION_SEAMS.md` §2, Toxic after a cure. | Volatile: the other cures, Haze on both sides, the per-battle reset and a send-in clear it. |
 | `Stages` | `StatStages` | The **stat-stage modifiers** in `[-6, +6]` for Attack, Defense, Special, Speed, Accuracy, Evasion — set by moves like Swords Dance (+2 Atk) or Growl (−1 Atk). | Gen 1 stat stages exist **only within a battle**. |
 | `Stats` | `InBattleStats?` | The **stored in-battle** Attack, Defense, Special and Speed (pokered `wBattleMonStats`), which carry the stages and the burn and paralysis penalties. Null until an event writes it; see *Stored stats* below. | Rebuilt from the unmodified stats on every send-in. |
 | `IsRecharging` | `bool` | The **Hyper Beam** recharge: after a damaging Hyper Beam, the user spends the next turn doing nothing (spent in `StatusResolver.CanAct`; sleep, freeze, flinch or a trap clears it). | Only meaningful between two consecutive turns of one battle. |
@@ -100,8 +101,8 @@ can transform it out of battle, e.g. Gen 1 Toxic → Poison).
 `Battle.Status` and `CarriedStatus`, and the next send-in / opening lead re-applies `CarriedStatus` — so every
 cure path (`HealingItemEffect.ClearStatus` for Antidote-line / Full Heal / Full Restore items and the quick-heal
 reward, `Creature.FullHeal`, Revive) must null it too, or the "cured" creature re-enters afflicted. The shared
-`ClearStatus` does this in one place; a new cure path should route through it rather than touching
-`Battle.Status` alone. The cure guards (`CanApply`, the reward's `CureStatus` check) test `Battle.Status` only,
+`Creature.ClearMajorStatus` does this in one place, with the sleep and Toxic counters; a new cure path should route
+through it rather than touching `Battle.Status` alone. The cure guards (`CanApply`, the reward's `CureStatus` check) test `Battle.Status` only,
 so they rely on the invariant that a creature's ailment is never in `CarriedStatus` alone — every capture and
 cure above maintains it, and a new path that breaks it would leave that creature uncurable.
 
@@ -109,7 +110,7 @@ cure above maintains it, and a new path that breaks it would leave that creature
 (pokered `engine/battle/move_effects/haze.asm`) only ever touches a specific field list — stat stages and the stored stats (both
 sides, back to the unmodified stats); the CONFUSED bit; Disable; Mist; Focus Energy; X Accuracy; Leech Seed; Reflect/Light Screen; and the
 "badly poisoned" bit (downgrades to regular Poison, both sides — only the escalation stops, the Poison itself
-is never cured on the user's own side). Everything else on `BattleState` — Substitute, Bide, Rampage/Thrash,
+is never cured on the user's own side; a Toxic that outlived its status stops too). Everything else on `BattleState` — Substitute, Bide, Rampage/Thrash,
 Rage, binding, Recharge, two-turn charging, Fly and Dig's `SemiInvulnerability`, Flinch, `LastMoveUsed`, and any
 Transform/Mimic identity swap — is left alone; a wholesale `Battle = new BattleState()` here would silently
 wipe all of that (the "full nuke, then allow-list a few fields back" mistake this narrow method exists to
@@ -224,6 +225,7 @@ public sealed class BattleState
     public int SleepTurns { get; set; }
     public int ConfusedTurns { get; set; }
     public int ToxicCounter { get; set; } = 1;   // Gen 1 Toxic starts at 1
+    public bool ToxicOutlivedStatus { get; set; }
     public StatStages Stages { get; set; } = new StatStages();
     public bool IsRecharging { get; set; }
     public bool IsFlinched { get; set; }

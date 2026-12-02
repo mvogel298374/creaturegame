@@ -302,7 +302,6 @@ internal static class TestAltProfile
         public override StatusCureStoredStats StatusCureItemStoredStats(bool alsoHealedHp) =>
             StatusCureStoredStats.Recompute;
 
-        // Gen 2 copies as Gen 1 does; flipped so the seam is falsifiable.
         public override bool TransformCopiesStoredStats => false;
 
         public override int CritStat(Creature creature, StageStat stat, BattleSide side) =>
@@ -318,6 +317,12 @@ internal static class TestAltProfile
         public override bool ResidualChecksFaintOnlyAtEnd => false;
 
         public override bool LeechSeedDrainUsesToxicCounter => false;
+
+        public override bool BadPoisonScalesBurnAndPoison => false;
+
+        public override bool RestKeepsBadPoison => false;
+
+        public override bool StatusCureItemClearsBadPoison(bool alsoHealedHp) => true;
 
         public override int BadPoisonDamage(int maxHp, int toxicCounter) =>
             (maxHp * toxicCounter + 15) / 16;

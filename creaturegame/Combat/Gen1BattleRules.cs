@@ -110,6 +110,15 @@ public sealed class Gen1BattleRules : IBattleRules
     // core.asm:546-591: every tick of a badly poisoned creature, Leech Seed's included, advances the counter.
     public bool LeechSeedDrainUsesToxicCounter => true;
 
+    // core.asm:546-591 reads only the BADLY_POISONED bit, not which status ticks.
+    public bool BadPoisonScalesBurnAndPoison => true;
+
+    // pokered move_effects/heal.asm:29-37 writes only the status byte.
+    public bool RestKeepsBadPoison => true;
+
+    // pokered item_effects.asm:904-905 clears the bit; the Full Restore heal path (:1153-1176) doesn't.
+    public bool StatusCureItemClearsBadPoison(bool alsoHealedHp) => !alsoHealedHp;
+
     // Gen 1: binding uses the multi-hit 2–5 odds (pokered effects.asm TrappingEffect).
     public int RollBindingTurns() =>
         _rng.Next(8) switch

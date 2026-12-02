@@ -103,6 +103,60 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Rest and a Full Restore below full HP keep Toxic's escalation, as in Gen 1 ✅ DONE (2026-12-03)
+
+*(found 2026-11-29 in the residual-phase design pass; designed 2026-12-02 against pokered and pokecrystal; S–M, Ready.)*
+pokered keeps Toxic as a `BADLY_POISONED` bit beside the status byte. Rest overwrites only the status byte
+(`move_effects/heal.asm:29-37`), and so does a Full Restore used below full HP (`item_effects.asm:1153-1176`), so the
+bit and the Toxic counter survive both. While the bit is set every burn, poison and Leech Seed tick is multiplied by the
+counter (`core.asm:546-591`). Ours stored Toxic as `StatusCondition.BadPoison`, so any cure ended the escalation.
+
+**DoR as shipped (rulings 2026-12-02: the five design-pass recommendations, Full Restore folded in).**
+- **1 Acceptance:** each in a full-battle test, with a seam-swap row for each new member: after Rest the Leech Seed
+  drain, a later poison and a later burn continue from the kept counter (160 max HP, Toxic ticks 10 and 20, Rest, wake,
+  Poison Powder: the tick is 30, not 10); a Full Restore below full HP keeps the counter and one at full HP clears it; a
+  new Toxic restarts the counter; Haze (both sides) and a switch-out clear the flag.
+- **2 Design:** `StatusCondition.BadPoison` stays, so the data, the wire and the client don't change. `BattleState`
+  gains one flag for a Toxic that outlived its status, set when Rest or a Full Restore replaces `BadPoison` and the seam
+  keeps it; an already set flag survives a second Rest. A tick escalates when the status is `BadPoison` or the flag is
+  set. Waking and thawing leave the flag alone. Cleared by the status cures (except the kept Full Restore case),
+  `ResetForHaze` on both sides, `FullHeal`, Revive and `ResetBattleState`. `CarryStatusOutOfBattle` is unchanged.
+  Inflicting `BadPoison` restarts the counter at 1, **inline by Mo's waiver (2026-12-02)**: it only sets the starting
+  value, and both games agree.
+- **3 Seam (`IBattleRules`):** `RestKeepsBadPoison` (Gen 1 true; Gen 2 false, `effect_commands.asm:6062-6064`);
+  `StatusCureItemClearsBadPoison(bool alsoHealedHp)` (Gen 1 `!alsoHealedHp`; Gen 2 true, `HealStatus` on both paths,
+  `item_effects.asm:1448-1454`, `:1600`); `BadPoisonScalesBurnAndPoison` (Gen 1 and Gen 2 true, pokecrystal
+  `ResidualDamage`, `core.asm:1033-1055`; `TestAltProfile` false). The Leech Seed drain stays on
+  `LeechSeedDrainUsesToxicCounter`.
+- **4 Gen 1 source:** the cites above; the cures that clear the bit, `item_effects.asm:888-912` (a Full Restore at full
+  HP joins them, `:976-990`); Haze, `move_effects/haze.asm:49-59`; a switch-in, `core.asm:1744-1749`; a new Toxic
+  zeroing the counter, `effects.asm:135-139`.
+- **5 Data vs runtime:** runtime only. **6 Quirks:** the escalation survives Rest, and a Full Restore below full HP; the
+  kept counter multiplies a burn or a regular poison, not only Toxic. **7 Dependencies:** the residual phase (§4.2,
+  2026-11-30).
+
+**Shipped (2026-12-03).**
+- `BattleState.ToxicOutlivedStatus`, `IsBadlyPoisoned` and `ReplaceStatus(status, keepsToxic)`; `Creature.ClearMajorStatus`,
+  the shared status reset. Rest, the cure items, Haze, the residual ticks and the Leech Seed drain use them. A new Toxic
+  restarts the counter in `AttackAction.InflictStatus`.
+- `IBattleRules`: `RestKeepsBadPoison`, `StatusCureItemClearsBadPoison(bool alsoHealedHp)`,
+  `BadPoisonScalesBurnAndPoison`.
+- Tests: `ToxicContractTests` (new), full battles with a seam-swap row for each new member; `ScriptedInput` gained
+  `UsesItemOnTurn`. Sabotage-checked: the counter restart, Haze clearing the flag, a second Rest, a Rest that touches
+  both creatures, and a Full Restore that leaves the status on.
+- **§7.3 watch item done with it:** "`Creature.FullHeal` and `ReviveItemEffect` duplicate `ClearStatus`'s reset instead
+  of routing through it" (moved from §3.2, V16): both now go through `Creature.ClearMajorStatus`.
+- Rulings from the reviews: the player-only scope of the Full Restore rule is a "Not modelled" note in
+  `GEN_DIFFERENCES.md`; Mo ruled to add the test that one side's Rest leaves the other side's Toxic alone; (2026-12-03,
+  `pr-review`) the Full Restore test also asserts the later tick comes from regular Poison, the outdated "Gen 2 copies
+  as Gen 1 does" comment in `TestAltProfile` is deleted, and the `pr-review` re-review was skipped. Two comment fixes
+  were made without a ruling (a Gen 2 comment this change had added to `TestAltProfile`, and the outdated
+  `ChooseTurnActionAsync` summary). E2E did not run.
+- Docs updated: `GENERATION_SEAMS.md` §2 (row "Toxic after a cure"), `STATE_MODEL.md` §2, `GEN_DIFFERENCES.md` (Status
+  Quirks), `PRODUCT_SPEC.md` ("Gen 1 status ticks and turn order").
+
+---
+
 ## §4.2 Gen 1 has no end-of-turn residual phase: each side's poison, burn and Leech Seed tick after its own action ✅ DONE (2026-11-30)
 
 *(designed 2026-11-29, pokered and pokecrystal; M–L, Ready.)* Verified against pret/pokered `engine/battle/core.asm`

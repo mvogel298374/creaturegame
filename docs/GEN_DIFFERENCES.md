@@ -466,6 +466,13 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   turns `BadPoison → Poison` and `ResetBattleState` clears the counter (`ToxicCounter` back to 1) on the way
   back in. (Corrected 2026-07-24: the earlier "switching does not reset the counter" line was wrong for Gen 1
   and already contradicted the Haze entry below.)
+- **Toxic outlives Rest and a Full Restore used below full HP** (verified 2026-12-02): both overwrite the status byte
+  and leave the `BADLY_POISONED` bit and its counter (`move_effects/heal.asm:29-37`, `item_effects.asm:1153-1176`).
+  The creature looks cured, but a Leech Seed drain, and any later burn or regular poison, ticks at `max(1, MaxHP/16) ×
+  counter` from where Toxic stopped. Every other status cure, a Full Restore at full HP, Haze and a switch-out clear
+  the bit; a new Toxic restarts the counter. Gen 2's Rest and items clear it. Seam: `GENERATION_SEAMS.md` §2, Toxic
+  after a cure. **Not modelled** (our foes use no items): a trainer's Full Restore or Full Heal always clears the bit,
+  below full HP too (`AICureStatus`, `trainer_ai.asm:463-464`, `:619-636`), so the item rule here is the player's only.
 - **Badge boosts**: your own Gym Badges passively boost corresponding stats in battle. **Not modelled** (no badges):
   pokered re-applies them to every stat on each player stat-up and each foe stat-down, so they stack
   (`effects.asm:497-499`, `:687-689`)

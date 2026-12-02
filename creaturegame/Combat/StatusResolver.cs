@@ -335,11 +335,16 @@ public static class StatusResolver
     {
         int maxHp = creature.Attributes.MaxHP;
         var source = creature.Battle.Status;
+        bool scales = creature.Battle.IsBadlyPoisoned && rules.BadPoisonScalesBurnAndPoison;
         int damage = source switch
         {
+            StatusCondition.BadPoison => NextToxicTick(creature, rules),
+            StatusCondition.Burn or StatusCondition.Poison when scales => NextToxicTick(
+                creature,
+                rules
+            ),
             StatusCondition.Burn => Math.Max(1, maxHp / rules.BurnDamageDenominator),
             StatusCondition.Poison => Math.Max(1, maxHp / rules.PoisonDamageDenominator),
-            StatusCondition.BadPoison => NextToxicTick(creature, rules),
             _ => 0,
         };
 
@@ -363,8 +368,7 @@ public static class StatusResolver
             return;
 
         int damage =
-            rules.LeechSeedDrainUsesToxicCounter
-            && drained.Battle.Status == StatusCondition.BadPoison
+            rules.LeechSeedDrainUsesToxicCounter && drained.Battle.IsBadlyPoisoned
                 ? NextToxicTick(drained, rules)
                 : Math.Max(1, drained.Attributes.MaxHP / rules.LeechSeedDrainDenominator);
         drained.Attributes.ReceiveDamage(damage);

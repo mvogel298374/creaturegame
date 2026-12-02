@@ -288,6 +288,15 @@ public interface IBattleRules
     /// <summary>Whether the Leech Seed drain on a badly poisoned creature is a Toxic tick, reading and advancing its counter. See GENERATION_SEAMS.md §2 (Residual).</summary>
     bool LeechSeedDrainUsesToxicCounter { get; }
 
+    /// <summary>Whether a burn or regular poison tick is a Toxic tick while a Toxic that outlived its status runs. See GENERATION_SEAMS.md §2 (Toxic after a cure).</summary>
+    bool BadPoisonScalesBurnAndPoison { get; }
+
+    /// <summary>Whether Rest replaces only the status, leaving a running Toxic escalating. See GENERATION_SEAMS.md §2 (Toxic after a cure).</summary>
+    bool RestKeepsBadPoison { get; }
+
+    /// <summary>Whether a status-cure item also ends a running Toxic; <paramref name="alsoHealedHp"/> for a Full Restore below full HP.</summary>
+    bool StatusCureItemClearsBadPoison(bool alsoHealedHp);
+
     // ── Stat stages ────────────────────────────────────────────────────────────
 
     /// <summary>The ratio a stat is multiplied by at a stage in [-6, +6]. See GENERATION_SEAMS.md §2 (Staged stats).</summary>

@@ -493,8 +493,7 @@ public sealed class RestEffect : IMoveEffect
                 : StatusCureStoredStats.Keep,
             ctx.Rules
         );
-        // Sleep overwrites any prior major status (Gen 1 allows only one) — Rest's documented cure.
-        ctx.Source.Battle.Status = StatusCondition.Sleep;
+        ctx.Source.Battle.ReplaceStatus(StatusCondition.Sleep, ctx.Rules.RestKeepsBadPoison);
         ctx.Source.Battle.SleepTurns = ctx.Rules.RestSleepTurns;
         ctx.Emitter?.Emit(
             new Healed(ctx.Source.Name, ctx.Source.Id, restored, ctx.Source.Attributes.HP)

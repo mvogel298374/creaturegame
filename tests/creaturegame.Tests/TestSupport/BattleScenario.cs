@@ -1,6 +1,7 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
+using creaturegame.Items;
 
 namespace creaturegame.Tests.TestSupport;
 
@@ -47,14 +48,20 @@ public sealed class ScriptedInput(params string[] moveNames) : IBattleInput
         return this;
     }
 
-    /// <summary>
-    /// The whole-turn choice. Consulted by <see cref="Battle"/> for the player side every free-choice turn (a true
-    /// lock-in bypasses it). Honours <see cref="TurnPlan"/> for a scripted SWITCH; otherwise FIGHT — and, exactly
-    /// like the interface default, returns Struggle without consuming a move when out of PP (so BAG/SWITCH stay the
-    /// reachable menu options an interactive player would see, while an automated script just Struggles).
-    /// </summary>
+    private readonly Dictionary<int, Item> _itemTurns = [];
+
+    /// <summary>Uses <paramref name="item"/> on that turn instead of a move; the turn consumes no script entry.</summary>
+    public ScriptedInput UsesItemOnTurn(int turn, Item item)
+    {
+        _itemTurns[turn] = item;
+        return this;
+    }
+
+    /// <summary>A <see cref="UsesItemOnTurn"/> item first, then the <see cref="TurnPlan"/>, else FIGHT (Struggle when out of PP).</summary>
     public async Task<TurnChoice> ChooseTurnActionAsync(TurnContext context)
     {
+        if (_itemTurns.TryGetValue(context.TurnNumber, out var item))
+            return new ItemTurnChoice(item);
         if (_turnPlan.Count > 0 && _turnPlan.Dequeue() is int switchIndex)
             return new SwitchTurnChoice(switchIndex);
         if (!context.Attacker.CanSelectAnyMove)

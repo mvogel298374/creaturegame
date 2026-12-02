@@ -97,34 +97,38 @@ public sealed class HealingItemEffect : IItemEffect
 
         if (CuresStatus(ctx.Item, target))
         {
-            BeforeActiveCure(ctx, target, alsoHealedHp: healed > 0);
-            ClearStatus(target, ctx.Emitter);
+            CureWithItem(ctx, target, alsoHealedHp: healed > 0);
         }
     }
 
-    // pokered item_effects.asm:897-899 touches the stored stats only for the creature in battle.
-    internal static void BeforeActiveCure(ItemEffectContext ctx, Creature target, bool alsoHealedHp)
+    // pokered item_effects.asm:897-905 touches the stored stats and the Toxic bit only for the creature in battle.
+    internal static void CureWithItem(ItemEffectContext ctx, Creature target, bool alsoHealedHp)
     {
-        if (ReferenceEquals(target, ctx.User))
+        bool active = ReferenceEquals(target, ctx.User);
+        if (active)
             StoredStats.BeforeStatusCure(
                 target,
                 ctx.Rules.StatusCureItemStoredStats(alsoHealedHp),
                 ctx.Rules
             );
+        ClearStatus(
+            target,
+            ctx.Emitter,
+            keepsToxic: active && !ctx.Rules.StatusCureItemClearsBadPoison(alsoHealedHp)
+        );
     }
 
     private static bool CuresStatus(Item item, Creature target) =>
         item.CuresAllStatus && target.Battle.Status != StatusCondition.None;
 
-    internal static void ClearStatus(Creature target, IBattleEventEmitter? emitter)
+    internal static void ClearStatus(
+        Creature target,
+        IBattleEventEmitter? emitter,
+        bool keepsToxic = false
+    )
     {
         var was = target.Battle.Status;
-        target.Battle.Status = StatusCondition.None;
-        target.Battle.SleepTurns = 0;
-        target.Battle.ToxicCounter = 1; // reset Gen 1 Toxic escalation baseline
-        // The persisted half too (STATE_MODEL.md §2, as Creature.FullHeal / Revive do): a benched member's switch-in
-        // and the next battle's opening lead both re-apply CarriedStatus, so leaving it set resurrects the ailment.
-        target.CarriedStatus = null;
+        target.ClearMajorStatus(keepsToxic);
         emitter?.Emit(new StatusCleared(target.Name, target.Id, was));
     }
 }
@@ -153,11 +157,8 @@ public sealed class StatusCureItemEffect : IItemEffect
             );
     }
 
-    public void Apply(ItemEffectContext ctx)
-    {
-        HealingItemEffect.BeforeActiveCure(ctx, ctx.ResolvedTarget, alsoHealedHp: false);
-        HealingItemEffect.ClearStatus(ctx.ResolvedTarget, ctx.Emitter);
-    }
+    public void Apply(ItemEffectContext ctx) =>
+        HealingItemEffect.CureWithItem(ctx, ctx.ResolvedTarget, alsoHealedHp: false);
 }
 
 /// <summary>Ether / Max Ether (one move) and Elixir / Max Elixir (all moves) — restore PP.</summary>
@@ -309,14 +310,7 @@ public sealed class ReviveItemEffect : IItemEffect
         int restored = Math.Max(1, target.Attributes.MaxHP * pct / 100);
         target.Attributes.HP = restored;
 
-        // A revived creature comes back statusless (Gen 1) — clear both the transient battle status and any
-        // persisted CarriedStatus (mirrors Creature.FullHeal, minus PP: Revive restores HP only). Without this
-        // the roster snapshot below repaints the just-revived member still afflicted, and a carried status would
-        // re-apply on its next send-in. A fainted member has no volatile per-battle state to wipe.
-        target.Battle.Status = StatusCondition.None;
-        target.Battle.SleepTurns = 0;
-        target.Battle.ToxicCounter = 1;
-        target.CarriedStatus = null;
+        target.ClearMajorStatus();
 
         ctx.Emitter?.Emit(new Revived(target.Name, target.Id, restored, target.Attributes.HP));
 

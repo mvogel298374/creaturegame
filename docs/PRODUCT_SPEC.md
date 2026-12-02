@@ -169,9 +169,13 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Leech Seed on a badly poisoned creature drains like Toxic: the drain is multiplied by the counter, and the
   counter rises on the drain too, so twice a turn. The seeder heals the full drain, up to its max HP.
 - A seeded creature that faints to poison is still drained, and its seeder heals.
-- Design detail → `GENERATION_SEAMS.md` §2 (Residual timing, Burn/Poison damage and Leech Seed drain rows),
+- Rest, and a Full Restore used below full HP, cure Toxic's status but not its escalation: a later Leech Seed drain,
+  burn or poison continues from the same counter (160 max HP, ticks of 10 and 20, Rest, then Poison Powder: 30). Any
+  other status cure, a Full Restore at full HP, Haze or a switch-out ends it, and a new Toxic starts again at 1.
+- Design detail → `GENERATION_SEAMS.md` §2 (Residual timing, Burn/Poison damage, Toxic after a cure and Leech Seed drain rows),
   `GEN_DIFFERENCES.md` → Status Quirks.  History → `TODO_ARCHIVE.md` → *§4.2 Gen 1 has no end-of-turn residual
-  phase: each side's poison, burn and Leech Seed tick after its own action*.
+  phase: each side's poison, burn and Leech Seed tick after its own action* and *§3.1 Rest and a Full Restore below full
+  HP keep Toxic's escalation, as in Gen 1*.
 
 ### Gen 1 battle roll order and immunity
 - An attacking move rolls crit, then damage, then accuracy, so a miss has already used its crit and damage rolls; a
