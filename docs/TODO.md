@@ -60,13 +60,13 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 **A. Confirm the drafted lines, then Ready**
 
-None open.
+| Item | Cost | Ready? | Next step / what it unblocks |
+|:-----|:----:|:-------|:-----------------------------|
+| **Rest keeps Toxic's escalation** (§3.1) | S–M | ✅ | Designed 2026-12-02; carries the Full Restore case. Awaits your greenlight. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-| Item | Cost | Ready? | Next step / what it unblocks |
-|:-----|:----:|:-------|:-----------------------------|
-| **Rest keeps Toxic's escalation** (§3.1) | S–M | ✗ 2, 3 | A design pass on splitting the Toxic flag from the status. The residual phase has shipped (`LeechSeedDrainUsesToxicCounter` and `BadPoisonDamage` exist). |
+None open.
 
 **C. Needs a `/plan` or a verify slice**
 
@@ -157,18 +157,35 @@ data/engine item usually also means updating the test that pins the wrong value.
     the client (`timeline.ts`) and the console emitter, keyed on event fields (e.g. `MoveUnaffected.Cause`), not on a
     seam. Decide whether battle text moves to the presentation catalog (§4.3) or a seam; the same question covers
     the Counter-failure and Dream Eater `MoveMissed` lines.
-- **Rest keeps Toxic's escalation (found 2026-11-29, residual-phase design pass; source-confirmed) — S–M, ✗ not
-  Ready.** pokered keeps Toxic as a `BADLY_POISONED` bit beside the status byte, and Rest overwrites only the status
-  byte (`move_effects/heal.asm:29-37`), so the bit and `wPlayerToxicCounter` survive Rest. Every later
-  `HandlePoisonBurnLeechSeed_DecreaseOwnHP` call multiplies by the counter while the bit is set (`core.asm:546-591`),
-  so a Toxic'd creature that Rests keeps an escalating Leech Seed drain, and a burn or poison after it wakes
-  escalates from the kept counter. Ours stores Toxic as `StatusCondition.BadPoison`, so Rest drops it.
-  **DoR:** ✗ gaps **2, 3**. *Drafted:* 1: a Toxic'd creature that Rests keeps the counter, its Leech Seed drain
-  and a later burn or poison escalate from it, and a switch-out clears it. 2: a design pass on a Toxic volatile in
-  `BattleState` apart from `Status`, and what clears it (switch, Haze, the cure items, battle end, carry-over).
-  3: an `IBattleRules` member; Gen 2's Rest against `SUBSTATUS_TOXIC` is unchecked in pokecrystal. 4: the cites
-  above. 5: runtime only. 6: the escalation survives Rest. 7: the residual phase (shipped 2026-11-30,
-  `TODO_ARCHIVE.md`), which built `LeechSeedDrainUsesToxicCounter` and `BadPoisonDamage`; the dependency is met.
+- **Rest keeps Toxic's escalation (found 2026-11-29, designed 2026-12-02; source-confirmed) — S–M, ✅ Ready.** pokered
+  keeps Toxic as a `BADLY_POISONED` bit beside the status byte. Rest overwrites only the status byte
+  (`move_effects/heal.asm:29-37`), and so does a Full Restore used below full HP (`item_effects.asm:1153-1176`), so the
+  bit and the Toxic counter survive both. While the bit is set every burn, poison and Leech Seed tick is multiplied by
+  the counter (`core.asm:546-591`). Ours stores Toxic as `StatusCondition.BadPoison`, so any cure ends the escalation.
+  **DoR:** ✅ Ready (rulings 2026-12-02: the five recommendations of the design pass, Full Restore folded in).
+  - **1 Acceptance:** each in a full-battle test, with a seam-swap row for each new member: after Rest the Leech Seed
+    drain, a later poison and a later burn continue from the kept counter (160 max HP, Toxic ticks 10 and 20, Rest,
+    wake, Poison Powder: the tick is 30, not 10); a Full Restore below full HP keeps the counter and one at full HP
+    clears it; a new Toxic restarts the counter; Haze (both sides) and a switch-out clear the flag.
+  - **2 Design (pass 2026-12-02, pokered and pokecrystal):** `StatusCondition.BadPoison` stays, so the data, the wire
+    and the client don't change. `BattleState` gains one flag for a Toxic that outlived its status, set when Rest or a
+    Full Restore replaces `BadPoison` and the seam keeps it; an already set flag survives a second Rest. A tick
+    escalates when the status is `BadPoison` or the flag is set. Waking and thawing leave the flag alone. Cleared by
+    `ClearStatus` (except the kept Full Restore case), `ResetForHaze` on both sides, `FullHeal`, Revive and
+    `ResetBattleState`. `CarryStatusOutOfBattle` is unchanged. Inflicting `BadPoison` restarts the counter at 1,
+    **inline by Mo's waiver (2026-12-02)**: it only sets the starting value, and both games agree.
+  - **3 Seam (`IBattleRules`):** `RestKeepsBadPoison` (Gen 1 true; Gen 2 false, `effect_commands.asm:6062-6064`);
+    `StatusCureItemClearsBadPoison(bool alsoHealedHp)` (Gen 1 `!alsoHealedHp`; Gen 2 true, `HealStatus` on both
+    paths, `item_effects.asm:1448-1454`, `:1600`); `BadPoisonScalesBurnAndPoison` (Gen 1 and Gen 2 true, pokecrystal
+    `ResidualDamage`, `core.asm:1033-1055`; `TestAltProfile` false). The Leech Seed drain stays on
+    `LeechSeedDrainUsesToxicCounter`.
+  - **4 Gen 1 source:** the cites above; the cures that clear the bit, `item_effects.asm:888-912` (a Full Restore at
+    full HP joins them, `:976-990`); Haze, `move_effects/haze.asm:49-59`; a switch-in, `core.asm:1744-1749`; a new
+    Toxic zeroing the counter, `effects.asm:135-139`.
+  - **5 Data vs runtime:** runtime only.
+  - **6 Quirks:** the escalation survives Rest, and a Full Restore below full HP; the kept counter multiplies a burn or
+    a regular poison, not only Toxic.
+  - **7 Dependencies:** none open; the residual phase shipped 2026-11-30 (`TODO_ARCHIVE.md`).
 - **Binding and miss lines follow pokered's text (found 2026-11-13, binding continuation item; read-confirmed, not
   run) — S, ✗ not Ready.** Starting a trap prints "<foe> was squeezed by WRAP!" (`timeline.ts` and
   `ConsoleBattleEventEmitter.cs`, `BindingStarted`); pokered's `TrappingEffect` prints nothing (`effects.asm:1081-1104`),
