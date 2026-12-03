@@ -103,6 +103,29 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Audit of the inline battle rules: the read-only slice ✅ DONE (2026-12-03)
+
+The first slice of "Audit the inline battle rules and put each behind a seam" (user ruling 2026-10-31: battle logic always on
+a seam, even where the generations checked agree; only out-of-battle or ancillary behaviour may stay inline). The slice was
+read-only and ran nothing. It found **56 inline rules** (at least 15 differ in Gen 2) and **seven Gen 1 bugs**. The work
+continues in `TODO.md` §3.1 as eight entries, "Inline rules A–H", plus five bug entries.
+
+**Entry as it stood before the slice.** `GENERATION_SEAMS.md` documented deliberate inline rules: the freeze thaw and
+Explosion/Self-Destruct fainting on a miss ("inline in `AttackAction`"), Disable's target move and Conversion ("not yet a
+seam"), Confuse's never-re-rolled counter ("gen-agnostic and inline in `ConfuseEffect`"), and `SubstituteEffect`'s can't-pay
+check (Gen 1 fails only below the cost, Gen 2 at exactly the cost too). Mirror Move's inline Struggle check had already been
+deleted (see "Counter keys on the foe's selected move"). The pass was to reword the carve-outs rule 4 contradicts:
+`GENERATION_SEAMS.md` §5.0, `pr-review.md`, `DEFINITION_OF_DONE.md`, `ARCHITECTURE.md`. Battle message wording was ruled
+(2026-10-31) to live in the client and the console emitter, keyed on event fields, with the placement question left open.
+
+**Rulings 2026-12-03.** (1) The seven bugs are filed as five entries, ahead of the seam work: Bide; Rage and flinch;
+two-turn PP; Psybeam and Confusion through a Substitute; five silent failures. (2) One entry per rule group, in the order B,
+A, D, F, C, E, G, H, each with its own design pass and greenlight. (3) A calculation that never varies in parts gets one seam
+member. (4) The waiver list goes in §9. (5) Text placement: the seam picks which battle line prints, the client and the
+console emitter hold the words; Counter's and Dream Eater's failure lines join "Binding and miss lines".
+
+---
+
 ## §3.1 Rest and a Full Restore below full HP keep Toxic's escalation, as in Gen 1 ✅ DONE (2026-12-03)
 
 *(found 2026-11-29 in the residual-phase design pass; designed 2026-12-02 against pokered and pokecrystal; S–M, Ready.)*
