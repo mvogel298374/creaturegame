@@ -227,7 +227,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
   not; one a Substitute survives does, and a Rage copied by Mirror Move follows the same rule. A later miss keeps the
   lock.
 - Sleep and paralysis moves land through a Substitute. A poison move on one prints "It didn't affect", and a confusion or
-  stat-down move prints "But it failed!", as it does on a miss. A statused target, or a poison, confusion or stat-down
+  stat-down move prints "But it failed!", as it does on a miss. Psybeam's and Confusion's chance to confuse works through
+  a Substitute that survives the hit, but not on the hit that breaks it. A statused target, or a poison, confusion or stat-down
   move stopped by a Substitute, draws no accuracy roll. A Fire hit doesn't thaw a frozen target behind a Substitute.
 - Mist stops only a stat-down move, printing "But it failed!"; a damaging move's secondary drop still lands.
 - A hit on a Substitute still prints "Critical hit!" and its effectiveness line after the Substitute lines. A multi-hit

@@ -960,8 +960,6 @@ public class AttackAction : IBattleAction
         return true;
     }
 
-    // The shield flag consumed by the foe-directed secondaries (status / stat-drop / confusion);
-    // see the _targetShieldedAtImpact field for the Gen 1 rationale.
     private bool TargetShieldedBySubstitute => _targetShieldedAtImpact;
 
     private bool BreakCancels(MoveEffect effect, DamageCategory category) =>

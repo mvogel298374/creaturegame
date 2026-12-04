@@ -103,6 +103,29 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Psybeam and Confusion confuse through a Substitute, as in Gen 1 ✅ DONE (2026-12-04)
+
+*(filed 2026-12-03 from the inline-rules audit; S, drafted lines confirmed.)* pokered's `ConfusionSideEffect` has no Substitute
+check (`effects.asm:1115-1119`), so the 10% confusion of Psybeam and Confusion lands while the decoy survives the hit. A hit
+that breaks the Substitute zeroes the attacker's effect byte (`core.asm:4895-4901`), so it confuses nobody. Supersonic and
+Confuse Ray still fail against a Substitute. Ours stopped at any Substitute (`MoveEffects.cs:629`).
+
+**DoR as shipped.**
+- **1 Acceptance:** a Psybeam or Confusion whose 10% roll lands confuses a target whose Substitute survives the hit, and not one
+  whose Substitute it breaks.
+- **2 Design:** no design pass; one member read in `ConfuseEffect.Apply`; `Gen1BattleRules.SubstituteBreakCancels` gained
+  `MoveEffect.Confuse`.
+- **3 Seam:** `IBattleRules.SubstituteStopsSecondaryConfusion` (Gen 1 false). Gen 2 true, and on the breaking hit too
+  (pokecrystal `effect_commands.asm:1851-1874`, `:5733-5743`; command order `data/moves/effects.asm:976-995`).
+- **4 Source:** the cites above.
+- **5 Data/runtime:** runtime only; `GEN_DIFFERENCES.md` corrected.
+- **6 Quirk tests:** three full-battle theories in `SubstituteContractTests`, each for Psybeam and Confusion: a surviving decoy,
+  a seam swap (`TestAltProfile`), a breaking hit. Sabotage-checked: removing `Confuse` from `SubstituteBreakCancels` fails both
+  breaking-hit cases; the surviving cases failed before the fix. The seam-swap theory was not separately sabotaged.
+- **7 Dependencies:** none. Settled rule D8 of "Inline rules D".
+
+---
+
 ## §3.1 Audit of the inline battle rules: the read-only slice ✅ DONE (2026-12-03)
 
 The first slice of "Audit the inline battle rules and put each behind a seam" (user ruling 2026-10-31: battle logic always on

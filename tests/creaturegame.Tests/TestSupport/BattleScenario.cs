@@ -471,6 +471,18 @@ public sealed class ScriptableRules : DelegatingBattleRules
     public override bool LeechSeedDrainUsesToxicCounter =>
         !_flatLeechSeed && base.LeechSeedDrainUsesToxicCounter;
 
+    private bool? _substituteStopsSecondaryConfusion;
+
+    /// <summary>Overrides whether a Substitute up when a damaging move connects stops its confusion.</summary>
+    public ScriptableRules SubstituteStopsConfusion(bool stops)
+    {
+        _substituteStopsSecondaryConfusion = stops;
+        return this;
+    }
+
+    public override bool SubstituteStopsSecondaryConfusion =>
+        _substituteStopsSecondaryConfusion ?? base.SubstituteStopsSecondaryConfusion;
+
     public override int GetHitThreshold(int acc, int accStage, int evaStage) =>
         _alwaysHit ? 256 : base.GetHitThreshold(acc, accStage, evaStage);
 

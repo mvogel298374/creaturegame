@@ -8,7 +8,7 @@ namespace creaturegame.Tests.Integration.Gen1Attacks;
 /// <summary>
 /// Substitute (Gen 1): the user spends floor(maxHP/4) HP to raise a decoy with floor(maxHP/4)+1 HP.
 /// While it stands, the foe's hits strike the decoy (the user takes nothing, and overflow damage is
-/// lost), and the foe's poison, stat drops and confusion are shielded. It fails if a Substitute is
+/// lost), and the foe's poison, stat drops and confusion moves are shielded. It fails if a Substitute is
 /// already up or the user can't pay the HP cost. The decoy persists across turns, so the last test
 /// drives a full <see cref="Battle"/> to prove it soaks real enemy attacks on later turns and protects
 /// the user's HP until it breaks.
@@ -294,6 +294,79 @@ public class SubstituteContractTests(MovesFixture moves) : Gen1MoveContract(move
 
         Assert.Equal(0, result.Defender.Battle.ConfusedTurns);
         Assert.False(result.Has<ConfusionStarted>());
+    }
+
+    private async Task<RecordingEmitter> FightASubstituteUser(
+        string move,
+        int special,
+        IBattleRules rules
+    )
+    {
+        var player = TestCreatures.Make("Player", special: special, speed: 1);
+        player.AddAttack(Move(move));
+        var foe = TestCreatures.Make("Foe", hp: 310, speed: 200);
+        foe.AddAttack(Move("substitute"));
+        return await FullBattle.Fight(
+            player,
+            foe,
+            new ScriptedInput(move),
+            new ScriptedInput("substitute"),
+            rules
+        );
+    }
+
+    private static bool ConfusedBehindItsFirstDecoy(RecordingEmitter events) =>
+        events
+            .Events.TakeWhile(e => e is not SubstituteBroke)
+            .Any(e => e is ConfusionStarted { TargetName: "Foe" });
+
+    // pokered effects.asm ConfusionSideEffect never calls CheckTargetSubstitute.
+    [Theory]
+    [InlineData("psybeam")]
+    [InlineData("confusion")]
+    public async Task ADamagingMovesConfusionLandsThroughADecoyThatSurvivesTheHit(string move)
+    {
+        var events = await FightASubstituteUser(
+            move,
+            special: 100,
+            new ScriptableRules().Deterministic().ForceSecondary()
+        );
+
+        Assert.NotEmpty(events.Of<SubstituteBroke>());
+        Assert.True(ConfusedBehindItsFirstDecoy(events));
+    }
+
+    [Theory]
+    [InlineData("psybeam")]
+    [InlineData("confusion")]
+    public async Task TheRulesCanMakeASurvivingDecoyStopADamagingMovesConfusion(string move)
+    {
+        bool stops = TestAltProfile.Instance.BattleRules.SubstituteStopsSecondaryConfusion;
+
+        var events = await FightASubstituteUser(
+            move,
+            special: 100,
+            new ScriptableRules().Deterministic().ForceSecondary().SubstituteStopsConfusion(stops)
+        );
+
+        Assert.NotEmpty(events.Of<SubstituteBroke>());
+        Assert.False(ConfusedBehindItsFirstDecoy(events));
+    }
+
+    // Every hit breaks a decoy until the last, which knocks the foe out.
+    [Theory]
+    [InlineData("psybeam")]
+    [InlineData("confusion")]
+    public async Task ADamagingMovesConfusionIsCancelledByTheHitThatBreaksTheDecoy(string move)
+    {
+        var events = await FightASubstituteUser(
+            move,
+            special: 400,
+            new ScriptableRules().Deterministic().ForceSecondary()
+        );
+
+        Assert.Equal(4, events.Of<SubstituteBroke>().Count());
+        Assert.Empty(events.Of<ConfusionStarted>());
     }
 
     // Gen 1: the shield holds even on the exact hit that breaks the decoy — a damaging move's

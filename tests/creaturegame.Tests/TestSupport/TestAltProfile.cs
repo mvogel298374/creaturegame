@@ -212,6 +212,8 @@ internal static class TestAltProfile
 
         public override bool SubstituteStopsPureStatusMove(Attack move) => true;
 
+        public override bool SubstituteStopsSecondaryConfusion => true;
+
         public override bool MistStopsStatDrop(bool isSecondary) => true;
 
         public override MistBlockAnnouncement MistBlockAnnouncement =>

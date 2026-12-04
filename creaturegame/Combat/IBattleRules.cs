@@ -407,6 +407,9 @@ public interface IBattleRules
     /// <summary>Whether a Substitute stops this pure status move. See GENERATION_SEAMS.md §2.</summary>
     bool SubstituteStopsPureStatusMove(Attack move);
 
+    /// <summary>Whether a Substitute up when a damaging move connects stops its secondary confusion. See GENERATION_SEAMS.md §2.</summary>
+    bool SubstituteStopsSecondaryConfusion { get; }
+
     /// <summary>Whether Mist stops a primary or secondary stat drop. See GENERATION_SEAMS.md §2.</summary>
     bool MistStopsStatDrop(bool isSecondary);
 

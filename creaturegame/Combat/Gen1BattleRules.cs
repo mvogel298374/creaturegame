@@ -507,6 +507,9 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool SubstituteStopsPureStatusMove(Attack move) =>
         move.StatusEffect is not (StatusCondition.Sleep or StatusCondition.Paralysis);
 
+    // pokered effects.asm ConfusionSideEffect never calls CheckTargetSubstitute.
+    public bool SubstituteStopsSecondaryConfusion => false;
+
     // pokered core.asm MoveHitTest: the Mist check covers only the primary stat-down effects.
     public bool MistStopsStatDrop(bool isSecondary) => !isSecondary;
 
@@ -522,6 +525,7 @@ public sealed class Gen1BattleRules : IBattleRules
                 or MoveEffect.PayDay
                 or MoveEffect.MultiHit
                 or MoveEffect.Rage
+                or MoveEffect.Confuse
         || category is DamageCategory.Drain or DamageCategory.SelfDestruct;
 
     public MoveFailureAnnouncement PrimaryEffectFailureAnnouncement =>

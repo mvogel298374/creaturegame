@@ -31,10 +31,7 @@ public sealed class MoveEffectContext
     public required IRandomSource Rng { get; init; }
     public IBattleEventEmitter? Emitter { get; init; }
 
-    /// <summary>
-    /// True while a foe-directed secondary should be blocked because the Target was hiding behind a
-    /// Substitute when the move connected (Gen 1: the decoy shields the user from confusion here).
-    /// </summary>
+    /// <summary>Whether the Target had a Substitute up when the move connected, the breaking hit included.</summary>
     public required bool TargetShieldedBySubstitute { get; init; }
 
     /// <summary>Whether a flee move can end this battle (false for Elite/Boss); see GENERATION_SEAMS.md §2.</summary>
@@ -622,17 +619,19 @@ public sealed class ConfuseEffect : IMoveEffect
 
     public void Apply(MoveEffectContext ctx)
     {
-        // Confusion is independent of major status (both can apply) and doesn't stack (Gen 1: only if not
-        // already confused). EffectChance gates secondary confusion on damaging moves (Psybeam 10%); pure
-        // confusion moves (Supersonic, Confuse Ray) have no chance ⇒ always land. A Substitute shields the
-        // foe's confusion while it stands (Gen 1).
-        if (!ctx.Target.IsAlive() || ctx.TargetShieldedBySubstitute)
+        if (!ctx.Target.IsAlive())
+            return;
+
+        bool isDedicatedConfusionMove = ctx.Attack.BaseDamage == 0;
+        bool substituteStops = isDedicatedConfusionMove
+            ? ctx.Rules.SubstituteStopsPureStatusMove(ctx.Attack)
+            : ctx.Rules.SubstituteStopsSecondaryConfusion;
+        if (ctx.TargetShieldedBySubstitute && substituteStops)
             return;
 
         // Already confused: never re-rolled (pokered checks CONFUSED first); only a dedicated move announces it.
         if (ctx.Target.Battle.ConfusedTurns > 0)
         {
-            bool isDedicatedConfusionMove = ctx.Attack.BaseDamage == 0;
             if (isDedicatedConfusionMove)
             {
                 BattleEvent announcement = ctx.Rules.RedundantConfusionAnnouncement switch

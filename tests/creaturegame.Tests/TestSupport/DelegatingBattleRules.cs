@@ -190,6 +190,9 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual bool SubstituteStopsPureStatusMove(Attack move) =>
         _inner.SubstituteStopsPureStatusMove(move);
 
+    public virtual bool SubstituteStopsSecondaryConfusion =>
+        _inner.SubstituteStopsSecondaryConfusion;
+
     public virtual bool MistStopsStatDrop(bool isSecondary) =>
         _inner.MistStopsStatDrop(isSecondary);
 

@@ -504,7 +504,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   Explosion faint, exempts multi-hit moves, and reduces recoil and drain to 1 HP after any Substitute hit. Seam:
   `GENERATION_SEAMS.md` §2 (`SubstituteBreakCancels`).
   - **Secondary effects on the breaking hit.** pokered skips them because the byte is zeroed; ours skips the foe-targeted
-    ones through the impact-time shield snapshot instead (the flinch entry above). The break does not gate a
+    ones through the impact-time shield snapshot instead (the flinch entry above), and confusion through
+    `SubstituteBreakCancels`, since a surviving decoy doesn't stop it. The break does not gate a
     self-targeted secondary; no Gen 1 move has one.
 - **Rage locks its user in only once it connects (Gen 1).** `RageEffect` (`engine/battle/effects.asm`), the only
   setter of `USING_RAGE`, runs from the `AlwaysHappenSideEffects` dispatch after the damage. A miss jumps from
@@ -550,8 +551,15 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Leech Seed lands through a Substitute** in the English RBY this engine targets (reported blocked only in the
   Japanese games and Pokémon Stadium, which is unverified). pokered `engine/battle/move_effects/leech_seed.asm` has no
   Substitute check (verified by `requirements-review` 2026-10-29). `LeechSeedEffect` is therefore not
-  gated on `TargetShieldedBySubstitute`, unlike the foe's status, stat and confusion secondaries; don't
+  gated on `TargetShieldedBySubstitute`, unlike the foe's status and stat secondaries; don't
   "consistency-fix" it. Later generations block it (unverified).
+- **Psybeam and Confusion confuse through a Substitute (Gen 1).** `ConfusionSideEffect` goes from its 10% roll straight
+  to the infliction, with no `CheckTargetSubstitute` (pokered `engine/battle/effects.asm:1115-1119`), so the confusion
+  lands while the decoy holds. A hit that breaks the decoy zeroes the effect byte first and confuses nobody
+  (`core.asm:4895-4901`). Supersonic and Confuse Ray do check, and fail. Gen 2's Substitute stops the secondary too
+  (pokecrystal `engine/battle/effect_commands.asm:5742-5743`), on the breaking hit as well: `effectchance` tests it before
+  the damage (`:1851-1874`). Seam: `GENERATION_SEAMS.md` §2 (`SubstituteStopsSecondaryConfusion`,
+  `SubstituteBreakCancels`).
 
 #### Battle Items
 - A booster with nothing to do is **used up anyway**: a second Dire Hit, Guard Spec or X Accuracy only re-sets its
