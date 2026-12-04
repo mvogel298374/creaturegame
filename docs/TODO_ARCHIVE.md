@@ -103,6 +103,57 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Bide releases on its 3rd or 4th turn and starts with its line, as in Gen 1 ✅ DONE (2026-12-05)
+
+*(filed 2026-12-03 from the inline-rules audit; S–M, design approved 2026-12-04.)* pokered sets Bide's counter to 2–3 on the
+first turn and first counts it down on the second, so the release comes on the 3rd or 4th turn (`effects.asm:764-789`,
+`core.asm:3498-3500`). Ours rolled 2–3 (`Gen1BattleRules.cs:213`) and counted down on the first turn too
+(`LockInMechanics.cs:209-227`), so it released on the 2nd or 3rd: the Thrash bug fixed 2026-11-03. The first turn also
+printed only "is storing energy!" and was not recorded as the last move (`AttackAction.cs:121-129`), so Mirror Move
+couldn't copy Bide until the release. *(Line numbers in this paragraph are from before the fix.)*
+
+**Design (rulings 2026-12-04).** The first turn goes through the normal "used" path, which records the move; the counter is
+set there and first counted on the next turn. `BideAnnouncement(BideTurn)` picks the store and release lines. Two gaps
+found by the pass were folded in: a turn that skips the "used" line records nothing (ours recorded Thrash and Wrap repeat
+turns, so a Mirror Move after a switch copied Thrash), and Counter answers Bide's release, which has power 1 in pokered.
+
+**DoR as shipped** *(confirmed 2026-12-04)*:
+- **1 Acceptance:** Bide releases on its 3rd or 4th turn. Turn 1 prints "used BIDE!" and records the move; store turns print
+  nothing; the release prints "unleashed energy!" and no "used" line. A foe's Mirror Move copies Bide from turn 1 on. An
+  unannounced turn (Thrash, Wrap, Bide's release) records nothing. Counter answers the release and still misses on the
+  first and store turns.
+- **2 Design:** the design above.
+- **3 Seam:** `RollBideTurns` (3–4, the release turn included, as `RollRampageTurns`); `IBattleRules.BideAnnouncement(BideTurn)`
+  returning a `BideLine`: Gen 1 silent store turns, Gen 2 "storing energy!" (pokecrystal `move_effects/bide.asm:65-67`),
+  "unleashed energy!" in both; `CounterQualifies` takes a third argument, whether the foe's loaded move is a released Bide
+  (`MoveRecord.BideReleased`, cleared when a move loads). New event `BideUnleashed` (console, SignalR, client `timeline.ts`).
+- **4 Source:** `effects.asm:764-789`, `core.asm:3481-3529` (enemy `:5856-5903`), `:3531-3552`, `:4547-4591`,
+  `used_move_text.asm:9-19`; pokecrystal `move_effects/bide.asm`, `data/moves/effects.asm:795-809`.
+- **5 Data/runtime:** runtime and client text. `DATA_IMPORT.md:187` and Bide's description say it stores for 2–3 turns, which
+  this makes true (ruling 2026-12-04: the wording stays).
+- **6 Quirk tests:** full battles for both length rolls, all the lines, Mirror Move against a storing foe and after a switch,
+  and Counter against the release, with `TestAltProfile` rows. Tests that expected "storing" on turn 1 changed, and
+  `RepeatTurnStillRecordsTheMoveForMirrorMove` was reversed. 13 new or changed cases failed against the unchanged engine, the
+  guard rows passed before and after, and the Wrap record test failed with the old recording put back. Added by ruling
+  2026-12-05 after `requirements-review`: a Bide called by Metronome or Mirror Move, sleep in the middle of Bide, and Counter
+  against a fully paralysed foe after the release; each passed first run and was seen failing with the turn count off by one
+  (the Counter one also with its flag cleared on read).
+- **7 Dependencies:** none.
+
+**Also shipped.** `AttackAction` records `LastMoveUsed` only on a turn that announces "used", so Thrash and binding repeats and
+Bide's release record nothing, and Mirror Move after a switch fails against a foe still locked in. The client's four "line,
+wait, lunge" cases in `timeline.ts` share one helper, `announceThenLunge`, with no behaviour change.
+
+**Review history.** `requirements-review` found no Gen 1 behaviour errors and four findings: the `RollBideTurns` summary (fixed),
+the Wrap test seen failing (done), the three tests above (added), and a `GENERATION_PROFILE.md` "Counter misses it" cell and
+the `DATA_IMPORT.md` wording (no change; the cell describes `TestAltProfile`). It ran before those tests were added.
+`pr-review` returned PR-READY with five recommendations, all done: the lock-in comments in `LockInMechanics.cs` and
+`AttackAction.cs`, the `MoveRecord` line in `STATE_MODEL.md`, F10 (the last-move record rule stays inline for now, filed in
+`TODO.md` Inline rules F by ruling 2026-12-05), `BideInteractionTests` forcing 3 turns, and the client helper. Neither review was
+re-run after its follow-up changes.
+
+---
+
 ## §3.1 Five moves fail without a line: Reflect, Light Screen, Mist, Focus Energy and Disable print "But it failed!" ✅ DONE (2026-12-04)
 
 *(filed 2026-12-03 from the inline-rules audit; S, drafted lines confirmed 2026-12-04.)* Reflect, Light Screen, Mist and Focus

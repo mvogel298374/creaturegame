@@ -111,6 +111,7 @@ public class AttackAction : IBattleAction
                 Emitter = _emitter,
                 IsContinuation = isLockedInContinuation,
                 LastDamage = _lastDamage,
+                OwnMoves = _ownMoves,
             };
 
         // PP decremented on the first turn only — a lock-in continuation already paid on turn 1.
@@ -122,14 +123,14 @@ public class AttackAction : IBattleAction
         if (commit == LockInFlow.Halt)
             return;
 
+        // pokered UsedMoveText: only an announcement records, and a called move overwrites its caller.
         if (commit != LockInFlow.ProceedUnannounced)
+        {
             _emitter?.Emit(new MoveUsed(Source.Name, Source.Id, attackToUse.Name ?? ""));
+            Source.Battle.LastMoveUsed = attackToUse;
+        }
 
-        // pokered UsedMoveText: every announcement records, and a called move overwrites its caller.
-        Source.Battle.LastMoveUsed = attackToUse;
-
-        // Release phase: the mechanic may unleash its own damage and end the turn (bide), or set up its
-        // lock (rampage/rage) and let the normal attack pipeline run.
+        // Release phase: the mechanic may end the turn here, with or without its own damage.
         if (lockIn is not null)
         {
             var release = lockIn.OnRelease(lockCtx!);

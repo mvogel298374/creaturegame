@@ -121,8 +121,11 @@ public class RampageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.Contains(emitter.Events, IsPlayerConfusionMessage);
     }
 
-    [Fact]
-    public async Task RepeatTurnStillRecordsTheMoveForMirrorMove()
+    // pokered records the last move only in UsedMoveText (used_move_text.asm:9-19).
+    [Theory]
+    [InlineData(true, "tackle")]
+    [InlineData(false, "thrash")]
+    public async Task ARepeatTurnRecordsTheMoveOnlyWhenItPrintsUsed(bool gen1, string recorded)
     {
         var attacker = TestCreatures.Make("A");
         attacker.Battle.RampageTurnsRemaining = 2;
@@ -130,13 +133,14 @@ public class RampageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         attacker.Battle.LastMoveUsed = Move("tackle");
 
         var result = await new MoveScenario()
+            .Rules(gen1 ? new FixedRampageRules(3) : AltRules())
             .Attacker(attacker)
             .Defender(TestCreatures.Make("D", hp: 9999))
             .Use(Move("thrash"));
 
-        Assert.True(result.Has<RampageContinues>());
-        Assert.False(result.Has<MoveUsed>());
-        Assert.Equal("thrash", result.Attacker.Battle.LastMoveUsed?.Name);
+        Assert.Equal(gen1, result.Has<RampageContinues>());
+        Assert.Equal(!gen1, result.Has<MoveUsed>());
+        Assert.Equal(recorded, result.Attacker.Battle.LastMoveUsed?.Name);
     }
 
     // pokered core.asm:3545-3550 writes a fresh 2-5 counter even over a running one.

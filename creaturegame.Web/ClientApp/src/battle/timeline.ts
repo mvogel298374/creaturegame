@@ -420,6 +420,18 @@ function fledMsg(name: string, slug: string): string {
 export function expandEvent(eventType: string, payload: Payload, ctx: ExpandContext): Expansion {
   const side = (id: number): Side => (id === ctx.playerId ? 'player' : 'enemy');
 
+  // Gen 1 order: the line first, then the lunge; the hit and HP drain follow in DamageDealt.
+  const announceThenLunge = (line: string, attackerId: number): Expansion => {
+    const attackerSide = side(attackerId);
+    const targetSide: Side = attackerSide === 'player' ? 'enemy' : 'player';
+    return { steps: [
+      d(log(line)),
+      w(400),
+      emit({ type: 'playMoveAnimation', attackerSide, targetSide }),
+      anim(),
+    ] };
+  };
+
   switch (eventType) {
     // ── Control plane ──────────────────────────────────────────────────────────
     case 'BattleStarted': {
@@ -802,41 +814,17 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     case 'MoveUsed': {
       const attacker = payload.attackerName as string;
       const moveName = payload.moveName as string;
-      const attackerSide = side(payload.attackerId as number);
-      const targetSide: Side = attackerSide === 'player' ? 'enemy' : 'player';
-      // Gen 1 cadence: announce the move FIRST, brief beat, THEN the lunge. The
-      // hit sound + incremental HP drain follow in the DamageDealt event, so the
-      // bar never moves before the "used" line. (Was animating before the text.)
-      return { steps: [
-        d(log(`${attacker} used ${formatMoveName(moveName)}!`)),
-        w(400),
-        emit({ type: 'playMoveAnimation', attackerSide, targetSide }),
-        anim(),
-      ] };
+      return announceThenLunge(`${attacker} used ${formatMoveName(moveName)}!`, payload.attackerId as number);
     }
 
     case 'RampageContinues': {
       const cName = payload.creatureName as string;
-      const attackerSide = side(payload.creatureId as number);
-      const targetSide: Side = attackerSide === 'player' ? 'enemy' : 'player';
-      return { steps: [
-        d(log(`${cName} is thrashing about!`)),
-        w(400),
-        emit({ type: 'playMoveAnimation', attackerSide, targetSide }),
-        anim(),
-      ] };
+      return announceThenLunge(`${cName} is thrashing about!`, payload.creatureId as number);
     }
 
     case 'BindingContinues': {
       const cName = payload.creatureName as string;
-      const attackerSide = side(payload.creatureId as number);
-      const targetSide: Side = attackerSide === 'player' ? 'enemy' : 'player';
-      return { steps: [
-        d(log(`${cName}'s attack continues!`)),
-        w(400),
-        emit({ type: 'playMoveAnimation', attackerSide, targetSide }),
-        anim(),
-      ] };
+      return announceThenLunge(`${cName}'s attack continues!`, payload.creatureId as number);
     }
 
     case 'MoveMissed': {
@@ -1317,6 +1305,11 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     case 'BideStoring': {
       const cName = payload.creatureName as string;
       return { steps: [w(120), d(log(`${cName} is storing energy!`))] };
+    }
+
+    case 'BideUnleashed': {
+      const cName = payload.creatureName as string;
+      return announceThenLunge(`${cName} unleashed energy!`, payload.creatureId as number);
     }
 
     case 'LeechSeedApplied': {

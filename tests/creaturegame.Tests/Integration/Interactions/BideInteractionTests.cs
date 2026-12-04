@@ -27,10 +27,10 @@ public class BideInteractionTests(MovesFixture moves) : InteractionTest(moves)
             .Enemy(enemy)
             .PlayerUses("bide")
             .EnemyUses("tackle")
-            .Rules(new ScriptableRules().Deterministic().BideTurns(2))
+            .Rules(new ScriptableRules().Deterministic().BideTurns(3))
             .RunAsync();
 
-        Assert.Contains(result.All<BideStoring>(), e => e.CreatureName == "Player");
+        Assert.Contains(result.All<BideUnleashed>(), e => e.CreatureName == "Player");
 
         // Bide is the player's only damaging move, so the first damage dealt to the foe is the unleash.
         var events = result.Events.ToList();

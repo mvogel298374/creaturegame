@@ -278,8 +278,11 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual MoveFailureAnnouncement OneHitKoFailureAnnouncement =>
         _inner.OneHitKoFailureAnnouncement;
 
-    public virtual bool CounterQualifies(Attack? foeSelected, Attack? foeLoaded) =>
-        _inner.CounterQualifies(foeSelected, foeLoaded);
+    public virtual bool CounterQualifies(
+        Attack? foeSelected,
+        Attack? foeLoaded,
+        bool foeReleasedBide
+    ) => _inner.CounterQualifies(foeSelected, foeLoaded, foeReleasedBide);
 
     public virtual int CounterDamage(int lastDamage) => _inner.CounterDamage(lastDamage);
 
@@ -299,6 +302,8 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual int ScreenDefenseMultiplier => _inner.ScreenDefenseMultiplier;
 
     public virtual int RollBideTurns() => _inner.RollBideTurns();
+
+    public virtual BideLine BideAnnouncement(BideTurn turn) => _inner.BideAnnouncement(turn);
 
     public virtual int BideDamageMultiplier => _inner.BideDamageMultiplier;
 

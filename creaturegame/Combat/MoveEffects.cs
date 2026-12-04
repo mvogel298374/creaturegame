@@ -261,7 +261,7 @@ public sealed class CounterEffect : IMoveEffect
     ) =>
         target.IsAlive()
         && lastDamage.Value > 0
-        && rules.CounterQualifies(foeMoves.Selected, foeMoves.Loaded);
+        && rules.CounterQualifies(foeMoves.Selected, foeMoves.Loaded, foeMoves.BideReleased);
 }
 
 /// <summary>Mist: the opponent can't lower the user's stats until the battle ends.</summary>

@@ -966,6 +966,17 @@ public class WebEventContractTests
     }
 
     [Fact]
+    public void BideUnleashed_Projection_CarriesCreature()
+    {
+        var (type, payload) = SignalRBattleEventEmitter.MapEvent(new BideUnleashed("ONIX", 5));
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal("BideUnleashed", type);
+        Assert.Equal("ONIX", doc.RootElement.GetProperty("CreatureName").GetString());
+        Assert.Equal(5, doc.RootElement.GetProperty("CreatureId").GetInt32());
+    }
+
+    [Fact]
     public void BindingContinues_Projection_CarriesCreatureAndMove()
     {
         var evt = new BindingContinues("ARBOK", 4, "wrap");

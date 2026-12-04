@@ -315,6 +315,10 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine($"{e.CreatureName} is storing energy!");
                 break;
 
+            case BideUnleashed e:
+                Console.WriteLine($"{e.CreatureName} unleashed energy!");
+                break;
+
             case LeechSeedApplied e:
                 Console.WriteLine($"{e.TargetName} was seeded!");
                 break;

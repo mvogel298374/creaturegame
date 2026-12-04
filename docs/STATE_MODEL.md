@@ -25,9 +25,9 @@ field-by-field wipe.** That one design choice is the whole point of this model, 
 section 4 explains why. One field outlives a switch: `SubstituteRemnant` belongs to the side, not the creature, so
 `Battle.BringInMember` carries it to the incoming creature (`GEN_DIFFERENCES.md`, Substitute). Only the player side
 switches today; when enemy parties land, the enemy's switch must carry it too. `Battle` also keeps each side's
-`MoveRecord` (the last selected and loaded move Counter reads) across a switch, and a send-out clears the foe's
-`LastMoveUsed` as well as the incoming creature's (`SendOutClearsBothLastMoves`); an enemy send-out must read the same
-member (`GENERATION_SEAMS.md` §2, Counter and Mirror Move).
+`MoveRecord` (the last selected and loaded move Counter reads, and whether the loaded one is a released Bide) across a
+switch, and a send-out clears the foe's `LastMoveUsed` as well as the incoming creature's
+(`SendOutClearsBothLastMoves`); an enemy send-out must read the same member (`GENERATION_SEAMS.md` §2, Counter and Mirror Move).
 
 ---
 

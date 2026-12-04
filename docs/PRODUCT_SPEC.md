@@ -254,7 +254,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - A sleep or frozen turn erases the move Mirror Move would copy, and so does any switch-in, on both sides. Replacing a
   binder frees the foe it held.
 - Mirror Move fails when the foe hasn't moved or last used Mirror Move, including one that failed; it copies a foe's
-  Struggle, recoil included.
+  Struggle, recoil included. It copies Bide from Bide's first turn on. A turn that prints no "used" line doesn't count as
+  a move to copy, so after a switch it fails against a foe still locked into Thrash or Bide.
 - Metronome can call any move but Metronome and Struggle, Mirror Move included; a called Mirror Move copies the foe's
   last move, or fails as Mirror Move does.
 - Counter strikes back for twice the battle's last damage when the foe's move this turn was a Normal or Fighting move
@@ -262,7 +263,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   nothing was dealt. It answers a hit its user's Substitute soaked; against a fully paralysed foe it doubles its own
   last Counter again, and against a foe hurting itself in confusion it doubles that self-hit; an enemy's Counter on the
   player's item or switch turn reads the player's previous move and can hit the incoming Pokémon. A move picked while
-  asleep or frozen doesn't count as the foe's move for Counter.
+  asleep or frozen doesn't count as the foe's move for Counter. Counter answers Bide's release, not its earlier turns.
 - A Pokémon on its Fly or Dig charge turn is out of reach. A move that runs the hit test misses it with no accuracy roll
   and prints its usual miss line, and X Accuracy and Struggle miss too. Swift, Bide's release, Roar, Whirlwind,
   Transform, Haze and self-targeting moves land; Mimic and Conversion print "But it failed!". Solar Beam's charge turn
@@ -289,6 +290,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - A Bide user or a binder (Wrap, Bind, Clamp, Fire Spin) gets the full battle menu; FIGHT continues the lock at once
   with no move list, and BAG and SWITCH are offered. Rage, Thrash/Petal Dance, a two-turn charge and a Hyper Beam
   recharge turn get no menu: no switch or item on those turns.
+- Bide releases on its 3rd or 4th turn. The first turn prints "<user> used BIDE!", the storing turns print nothing, and the
+  release prints "<user> unleashed energy!", then the miss line if nothing was stored.
 - Bide adds the battle's last computed damage on each of its own turns, store and release alike, not each hit as it
   lands. A foe's move that skips the damage calculation (Splash, Thunder Wave, Toxic, Leech Seed, Recover, Reflect...),
   a failed Counter or a turn the foe can't move counts the previous hit again; a Growl or sleep move stores 0, and
@@ -303,7 +306,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   cure is visible to the foe's choice).
 - Design detail → `GENERATION_SEAMS.md` §2 (*Roll order*, *Pre-move checks*, *Fly and Dig out of reach*), `GEN_DIFFERENCES.md` → *Roll Order*, *Fly / Dig*, *Binding*, *Type-reduced zero damage*, *Bide*.  History →
   `TODO_ARCHIVE.md` → *Gen 1 roll order in `AttackAction`, behind a seam* and *Failure announcements: a failed OHKO and
-  a trainer-battle Roar/Whirlwind say "unaffected"* and *Roar/Whirlwind: the scared-off side still acts* and *Recover and Soft-Boiled fail cases* and *Gen 1 confusion self-hit damage* and *Rampage edge gaps* and *Self-hit and crash damage strike the foe's Substitute* and *Substitute prints Gen 1's lines* and *Pre-move checks follow Gen 1* and *Snapping out of confusion prints only "confused no more!"* and *Fly and Dig put the user out of reach* and *Breaking a Substitute cancels the attacker's post-damage effects* and *A Rage that misses or breaks a Substitute no longer starts raging* and *Binding continuation turns follow Gen 1* and *A trapped Pokémon can switch out in Gen 1* and *A binder or a Bide user still gets the battle menu* and *Bide stores on its own turn, not on each hit*.
+  a trainer-battle Roar/Whirlwind say "unaffected"* and *Roar/Whirlwind: the scared-off side still acts* and *Recover and Soft-Boiled fail cases* and *Gen 1 confusion self-hit damage* and *Rampage edge gaps* and *Self-hit and crash damage strike the foe's Substitute* and *Substitute prints Gen 1's lines* and *Pre-move checks follow Gen 1* and *Snapping out of confusion prints only "confused no more!"* and *Fly and Dig put the user out of reach* and *Breaking a Substitute cancels the attacker's post-damage effects* and *A Rage that misses or breaks a Substitute no longer starts raging* and *Binding continuation turns follow Gen 1* and *A trapped Pokémon can switch out in Gen 1* and *A binder or a Bide user still gets the battle menu* and *Bide stores on its own turn, not on each hit* and *Bide releases on its 3rd or 4th turn and starts with its line, as in Gen 1*.
 
 ### The player chooses what Mimic copies
 - The player's Mimic opens a "Which technique?" picker listing the foe's move names in slot order, with no cancel

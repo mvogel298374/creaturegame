@@ -167,10 +167,10 @@ public sealed class Gen1BattleRules : IBattleRules
         MoveFailureAnnouncement.Unaffected;
 
     // pokered core.asm:4566-4582 HandleCounterMove.
-    public bool CounterQualifies(Attack? foeSelected, Attack? foeLoaded) =>
+    public bool CounterQualifies(Attack? foeSelected, Attack? foeLoaded, bool foeReleasedBide) =>
         foeSelected?.Effect != MoveEffect.Counter
         && foeLoaded is not null
-        && HasGen1Power(foeLoaded)
+        && (foeReleasedBide || HasGen1Power(foeLoaded)) // .UnleashEnergy sets power 1 (:3508)
         && foeLoaded.DamageType is DamageType.Normal or DamageType.Fighting;
 
     // core.asm:4594-4604: doubled in place, capped at $FFFF.
@@ -209,8 +209,12 @@ public sealed class Gen1BattleRules : IBattleRules
     // Gen 1: Reflect / Light Screen double the relevant defensive stat (crits ignore it).
     public int ScreenDefenseMultiplier => 2;
 
-    // Gen 1: Bide commits the user for 2–3 turns, then unleashes double the damage absorbed.
-    public int RollBideTurns() => _rng.Next(2, 4);
+    // pokered BideEffect sets 2-3 (effects.asm:764-789); .BideCheck first counts it on the next turn.
+    public int RollBideTurns() => _rng.Next(3, 5);
+
+    // pokered .BideCheck prints nothing until .UnleashEnergy (core.asm:3481-3507).
+    public BideLine BideAnnouncement(BideTurn turn) =>
+        turn == BideTurn.Release ? BideLine.UnleashedEnergy : BideLine.Silent;
 
     public int BideDamageMultiplier => 2;
 

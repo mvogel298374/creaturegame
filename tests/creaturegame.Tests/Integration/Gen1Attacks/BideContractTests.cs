@@ -16,9 +16,75 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             .Defender(TestCreatures.Make("D", hp: 500))
             .Use(Move("bide"));
 
-        Assert.True(result.Has<BideStoring>());
+        Assert.Equal("bide", result.First<MoveUsed>()?.MoveName);
+        Assert.False(result.Has<BideStoring>());
         Assert.False(result.Has<DamageDealt>(), "Bide deals no damage while storing");
-        Assert.True(result.Attacker.Battle.BideTurnsRemaining > 0, "the user is committed to Bide");
+        Assert.InRange(result.Attacker.Battle.BideTurnsRemaining, 2, 3); // 3-4, less this turn
+    }
+
+    // pokered: the first turn sets the counter to 2-3 and the second is the first to count it down.
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 4)]
+    public async Task TheRealRollReleasesOnTheThirdOrFourthTurn(bool highRoll, int releaseTurn)
+    {
+        IRandomSource roll = highRoll ? new HighestRollSource() : new LowestRollSource();
+
+        var (log, unleashed) = await BideAgainstAsync(
+            Foe("tackle"),
+            new ScriptableRules(roll).Deterministic(),
+            ["tackle"]
+        );
+
+        int turn = log
+            .Events.TakeWhile(e => e is not DamageDealt { TargetName: "Enemy" })
+            .Count(e => e is TurnStarted);
+        Assert.Equal(releaseTurn, turn);
+        Assert.Equal(2 * HitsOn(log, "Player").Sum(), unleashed);
+    }
+
+    private static List<string> BideLines(RecordingEmitter log) =>
+        log
+            .Events.Where(e =>
+                e
+                    is MoveUsed { AttackerName: "Player" }
+                        or BideStoring
+                        or BideUnleashed
+                        or MoveMissed { AttackerName: "Player" }
+            )
+            .Select(e => e.GetType().Name)
+            .ToList();
+
+    [Fact]
+    public async Task Gen1PrintsUsedThenNothingThenUnleashed()
+    {
+        var (log, _) = await BideAgainstAsync(Foe("tackle"), new FixedBideRules(4), ["tackle"]);
+
+        Assert.Equal([nameof(MoveUsed), nameof(BideUnleashed)], BideLines(log));
+    }
+
+    [Fact]
+    public async Task TheSeamPicksTheStoreAndReleaseLines()
+    {
+        var (log, _) = await BideAgainstAsync(Foe("tackle"), new AltBideLineRules(), ["tackle"]);
+
+        Assert.Equal([nameof(MoveUsed), nameof(BideStoring), nameof(BideStoring)], BideLines(log));
+    }
+
+    [Fact]
+    public async Task AReleaseWithNothingStoredPrintsUnleashedThenMisses()
+    {
+        var (log, _) = await BideAgainstAsync(
+            Foe("splash"),
+            new FixedBideRules(3),
+            ["splash"],
+            ["bide", "bide", "bide", "strength"]
+        );
+
+        Assert.Equal(
+            [nameof(MoveUsed), nameof(BideUnleashed), nameof(MoveMissed), nameof(MoveUsed)],
+            BideLines(log)
+        );
     }
 
     [Fact]
@@ -54,7 +120,7 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         );
         await battle.StartFightAsync();
 
-        Assert.Contains(emitter.Events, e => e is BideStoring);
+        Assert.Single(emitter.Of<BideUnleashed>());
         Assert.Equal(2, input.CallCount); // asked every turn — the menu shows under Bide; FIGHT continues it
         Assert.False(enemy.IsAlive());
 
@@ -394,7 +460,69 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.Equal(2 * HitsOn(emitter, "Player").Single(), unleashed);
     }
 
-    // A faster player plays playerMoves (Bide last: store, store, release) at a foe playing foeMoves; returns the unleash.
+    // Mirror Move copies the foe's own Bide, which rolls 2 turns and so misses on turn 2 with nothing stored.
+    [Theory]
+    [InlineData("metronome", "tackle", new[] { 4 })]
+    [InlineData("mirror-move", "bide", new[] { 2, 4 })]
+    public async Task ACalledBideRunsItsFullLengthAndReleases(
+        string caller,
+        string foeFirstMove,
+        int[] bideRolls
+    )
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 1);
+        player.AddAttack(Move(caller));
+        var enemy = TestCreatures.Make("Enemy", hp: 1, speed: 200);
+        foreach (var move in new[] { "bide", "tackle" })
+            enemy.AddAttack(Move(move));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput(caller),
+            new ScriptedInput(foeFirstMove, "tackle"),
+            new ScriptedBideRollRules(bideRolls),
+            movePool: [Move("bide")]
+        );
+
+        Assert.Equal(
+            [caller, "bide"],
+            log.Of<MoveUsed>().Where(m => m.AttackerName == "Player").Select(m => m.MoveName)
+        );
+        Assert.Equal(4, TurnOfRelease(log));
+        int stored = log
+            .Events.SkipWhile(e => e is not MoveUsed { AttackerName: "Player", MoveName: "bide" })
+            .OfType<DamageDealt>()
+            .Where(d => d.TargetName == "Player")
+            .Sum(d => d.Damage);
+        Assert.True(stored > 0);
+        Assert.Equal(2 * stored, HitsOn(log, "Enemy").Single());
+        Assert.Equal(Move(caller).PowerPointsMax - 1, player.MoveSet.Single().PowerPointsCurrent);
+    }
+
+    // Turn 1's Sleep Powder costs turns 2 and 3; turn 4 stores turn 3's hit and turn 5 turn 4's.
+    [Fact]
+    public async Task SleepPausesBideAndItResumesOnWaking()
+    {
+        var (log, unleashed) = await BideAgainstAsync(
+            Foe("sleep-powder", "tackle"),
+            new ScriptableRules().Deterministic().BideTurns(3).SleepTurns(2),
+            ["sleep-powder", "tackle"]
+        );
+
+        Assert.Equal(5, TurnOfRelease(log));
+        Assert.Single(log.Of<MoveUsed>(), m => m.AttackerName == "Player");
+        var hits = HitsOn(log, "Player");
+        Assert.Equal(3, hits.Count);
+        Assert.Equal(2 * (hits[1] + hits[2]), unleashed);
+    }
+
+    private static int TurnOfRelease(RecordingEmitter log) =>
+        log
+            .Events.TakeWhile(e => e is not BideUnleashed { CreatureName: "Player" })
+            .Count(e => e is TurnStarted);
+
+    // A faster player plays playerMoves (Bide last) at a foe playing foeMoves; returns the unleash.
     private async Task<(RecordingEmitter Emitter, int Unleashed)> BideAgainstAsync(
         Creature enemy,
         IBattleRules rules,
@@ -410,7 +538,7 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         player.Attributes.HP = player.Attributes.MaxHP = 2000;
         player.Attributes.Defense = 50; // a 0 DV leaves 5, and three hits then break the Substitute
         player.Attributes.Speed = 200;
-        foreach (var move in playerMoves)
+        foreach (var move in playerMoves.Distinct())
             player.AddAttack(Move(move));
         setUp?.Invoke(player);
 
@@ -476,6 +604,23 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         public override double GetCritChance(Creature a, Attack m) => 0.0;
 
         public override int RollDamageVariance() => DamageVarianceDivisor;
+    }
+
+    private sealed class ScriptedBideRollRules(params int[] rolls) : NoVarianceNoCritHitRules
+    {
+        private int _next;
+
+        public override int RollBideTurns() => rolls[_next++];
+    }
+
+    private sealed class AltBideLineRules : NoVarianceNoCritHitRules
+    {
+        public override int RollBideTurns() => 4;
+
+        public override BideLine BideAnnouncement(BideTurn turn) =>
+            TestAltProfile
+                .Instance.BuildBattleRules(new SeededRandomSource(0))
+                .BideAnnouncement(turn);
     }
 
     /// <summary>Always-hit, no-crit, no-variance; a 2-turn Bide, and only the second confusion check self-hits.</summary>

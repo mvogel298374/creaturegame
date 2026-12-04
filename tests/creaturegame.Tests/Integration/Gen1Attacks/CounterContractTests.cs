@@ -140,7 +140,11 @@ public class CounterContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     {
         public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;
 
-        public override bool CounterQualifies(Attack? foeSelected, Attack? foeLoaded) => true;
+        public override bool CounterQualifies(
+            Attack? foeSelected,
+            Attack? foeLoaded,
+            bool foeReleasedBide
+        ) => true;
     }
 
     private sealed class ForcedMissRules(bool? missZeroes = null) : DelegatingBattleRules
@@ -630,7 +634,7 @@ public class CounterContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             .ToList();
         var wrong = physical
             .Where(m =>
-                Gen1BattleRules.Instance.CounterQualifies(null, m)
+                Gen1BattleRules.Instance.CounterQualifies(null, m, foeReleasedBide: false)
                 == PokeredZeroPower.Contains(m.Name!)
             )
             .Select(m => m.Name)
@@ -669,6 +673,90 @@ public class CounterContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             );
     }
 
+    // Bide: first turn, store, release, then Splash (0 power, leaves the last damage) and Strength to finish.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CounterAnswersBidesReleaseUnlessTheSeamSaysNot(bool gen1)
+    {
+        var bider = TestCreatures.Make("Bider", hp: 9999, attack: 999, speed: 200);
+        foreach (var move in new[] { "bide", "splash", "strength" })
+            bider.AddAttack(Move(move));
+        var user = TestCreatures.Make("User", hp: 2000, attack: 60, speed: 1);
+        user.AddAttack(Move("tackle"));
+        user.AddAttack(Move("counter"));
+
+        var log = await FullBattle.Fight(
+            bider,
+            user,
+            new ScriptedInput("bide", "bide", "bide", "splash", "strength"),
+            new ScriptedInput("tackle", "counter"),
+            new BideCounterRules(gen1)
+        );
+
+        var firstFourTurns = log.Events.TakeWhile(e => e is not TurnStarted { TurnNumber: 5 });
+        var hits = firstFourTurns.OfType<DamageDealt>().ToList();
+        int release = hits.Single(h => h.TargetName == "User").Damage;
+        var taken = hits.Where(h => h.TargetName == "Bider").Select(h => h.Damage).ToList();
+        Assert.Equal(gen1 ? [taken[0], 2 * release] : [taken[0]], taken);
+    }
+
+    // No move loads on the paralysed turn 4, except that the player's menu loads its pick (core.asm:2901).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CounterStillAnswersAReleasedBideOnAFullyParalysedFoe(bool playerCounters)
+    {
+        var bider = TestCreatures.Make("Bider", hp: 500, speed: 200);
+        foreach (var move in new[] { "bide", "splash" })
+            bider.AddAttack(Move(move));
+        var user = TestCreatures.Make("User", hp: 9999, attack: 60, speed: 1);
+        foreach (var move in new[] { "thunder-wave", "tackle", "counter" })
+            user.AddAttack(Move(move));
+
+        var log = await FightAs(
+            playerCounters,
+            user,
+            bider,
+            new ScriptedInput("thunder-wave", "tackle", "counter", "counter", "tackle"),
+            playerCounters
+                ? new ScriptedInput("bide", "splash")
+                : new ScriptedInput("bide", "bide", "bide", "splash"),
+            new CounterDuelRules(fullParalysisFrom: 3) { BideTurns = 3 }
+        );
+
+        var taken = log
+            .Events.TakeWhile(e => e is not TurnStarted { TurnNumber: 5 })
+            .OfType<DamageDealt>()
+            .Where(d => d.TargetName == "Bider")
+            .Select(d => d.Damage)
+            .ToList();
+        int release = HitsOn(log, "User").Single();
+        Assert.Equal(2 * taken[0], release);
+        Assert.Equal(
+            playerCounters ? [taken[0], 2 * release, 4 * release] : [taken[0], 2 * release],
+            taken
+        );
+    }
+
+    private sealed class BideCounterRules(bool gen1) : NoVarianceNoCritHitRules
+    {
+        private static readonly IBattleRules Alt = TestAltProfile.Instance.BuildBattleRules(
+            new SeededRandomSource(0)
+        );
+
+        public override int RollBideTurns() => 3;
+
+        public override bool CounterQualifies(
+            Attack? foeSelected,
+            Attack? foeLoaded,
+            bool foeReleasedBide
+        ) =>
+            gen1
+                ? base.CounterQualifies(foeSelected, foeLoaded, foeReleasedBide)
+                : Alt.CounterQualifies(foeSelected, foeLoaded, foeReleasedBide);
+    }
+
     // The Counter user is slow and bulky; its strong Strength ends the battle once the case has played out.
     private (Creature User, Creature Foe) Duel(params string[] foeMoves)
     {
@@ -705,6 +793,7 @@ public class CounterContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         public bool AlwaysHits { get; init; }
         public bool ForcesSecondary { get; init; }
         public int? SleepTurns { get; init; }
+        public int? BideTurns { get; init; }
         public int? SelfHitPercent { get; init; }
         public int? ConfusionTurns { get; init; }
         public bool? SkipsSelection { get; init; }
@@ -727,6 +816,8 @@ public class CounterContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             ForcesSecondary ? 100 : base.GetSecondaryEffectChance(m, e);
 
         public override int RollSleepTurns() => SleepTurns ?? base.RollSleepTurns();
+
+        public override int RollBideTurns() => BideTurns ?? base.RollBideTurns();
 
         public override int ConfusionSelfHitPercent =>
             SelfHitPercent ?? base.ConfusionSelfHitPercent;

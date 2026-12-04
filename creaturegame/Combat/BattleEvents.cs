@@ -484,6 +484,8 @@ public record FocusEnergyApplied(string CreatureName, int CreatureId) : BattleEv
 // --- Bide ---
 public record BideStoring(string CreatureName, int CreatureId) : BattleEvent;
 
+public record BideUnleashed(string CreatureName, int CreatureId) : BattleEvent;
+
 // --- Leech Seed ---
 public record LeechSeedApplied(string TargetName, int TargetId) : BattleEvent;
 

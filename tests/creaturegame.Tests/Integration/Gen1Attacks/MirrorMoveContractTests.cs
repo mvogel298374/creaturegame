@@ -120,6 +120,81 @@ public class MirrorMoveContractTests(MovesFixture moves) : Gen1MoveContract(move
         );
     }
 
+    [Fact]
+    public async Task MirrorMoveCopiesBideFromItsFirstTurn()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 1);
+        player.AddAttack(Move("mirror-move"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 300, speed: 200);
+        enemy.AddAttack(Move("bide"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mirror-move", "mirror-move", "mirror-move", "strength"),
+            new ScriptedInput("bide"),
+            new ScriptableRules().Deterministic().BideTurns(3)
+        );
+
+        var firstTurn = log.Events.TakeWhile(e => e is not TurnEnded).OfType<MoveUsed>();
+        Assert.Equal(
+            [("Enemy", "bide"), ("Player", "mirror-move"), ("Player", "bide")],
+            firstTurn.Select(m => (m.AttackerName, m.MoveName))
+        );
+    }
+
+    // Turn 2's send-out erases the record; Thrash's repeats and Bide's turn-3 release print no "used" to restore it.
+    [Theory]
+    [InlineData("thrash")]
+    [InlineData("bide")]
+    public async Task AfterASwitch_MirrorMoveFailsOnALockInThatPrintsNoUsedLine(string lockIn)
+    {
+        var lead = TestCreatures.Make("Lead", hp: 9999, speed: 1);
+        lead.AddAttack(Move("splash"));
+        var bench = TestCreatures.Make("Bench", hp: 9999, attack: 999, speed: 300);
+        foreach (var move in new[] { "splash", "mirror-move", "strength" })
+            bench.AddAttack(Move(move));
+        var party = new Party(lead);
+        party.Add(bench);
+        var enemy = TestCreatures.Make("Enemy", hp: 300, speed: 200);
+        enemy.AddAttack(Move(lockIn));
+
+        var log = await FullBattle.Fight(
+            lead,
+            enemy,
+            new ScriptedInput("splash", "splash", "mirror-move", "strength").TurnPlan(null, 1),
+            new ScriptedInput(lockIn),
+            new ScriptableRules().Deterministic().RampageTurns(6).BideTurns(3),
+            playerParty: party
+        );
+
+        Assert.Single(
+            log.Of<MoveMissed>(),
+            m => m.AttackerName == "Bench" && m.MoveName == "mirror-move"
+        );
+        Assert.DoesNotContain(
+            log.Of<MoveUsed>(),
+            m => m.AttackerName == "Bench" && m.MoveName == lockIn
+        );
+    }
+
+    [Fact]
+    public async Task ABindingRepeatLeavesTheLastMoveRecordAlone()
+    {
+        var binder = TestCreatures.Make("Binder");
+        var victim = TestCreatures.Make("Victim", hp: 500);
+        binder.Battle.BindingTarget = victim;
+        binder.Battle.BindingMove = new PokemonAttack(Move("wrap"));
+        binder.Battle.LastMoveUsed = Move("tackle");
+        victim.Battle.BindingTurnsRemaining = 2;
+
+        var result = await new MoveScenario().Attacker(binder).Defender(victim).Use(Move("wrap"));
+
+        Assert.True(result.Has<BindingContinues>());
+        Assert.Equal("tackle", binder.Battle.LastMoveUsed?.Name);
+    }
+
     private sealed class StruggleNotCopyableRules : DelegatingBattleRules
     {
         public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;

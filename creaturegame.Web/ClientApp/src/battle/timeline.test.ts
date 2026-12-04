@@ -942,6 +942,12 @@ describe('expandEvent — Screens, Focus Energy & Bide', () => {
     expect(logLines(expandEvent('BideStoring', { creatureName: 'MEW' }, CTX).steps))
       .toEqual(['MEW is storing energy!']);
   });
+  it('BideUnleashed logs the release line, then plays the lunge', () => {
+    const { steps } = expandEvent('BideUnleashed', { creatureName: 'MEW', creatureId: 2 }, CTX);
+    expect(logLines(steps)).toEqual(['MEW unleashed energy!']);
+    expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'awaitAnim']);
+    expect(emits(steps)).toEqual([{ type: 'playMoveAnimation', attackerSide: 'enemy', targetSide: 'player' }]);
+  });
 });
 
 describe('expandEvent — confusion & coins', () => {

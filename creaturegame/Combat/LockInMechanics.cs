@@ -24,6 +24,8 @@ public sealed class LockInContext
     public required bool IsContinuation { get; init; }
 
     public LastDamage LastDamage { get; init; } = new();
+
+    public MoveRecord OwnMoves { get; init; } = new();
 }
 
 /// <summary>Whether the turn keeps running the normal attack pipeline after a lock-in hook.</summary>
@@ -32,10 +34,10 @@ public enum LockInFlow
     /// <summary>Keep going — announce the move / run the normal attack.</summary>
     Proceed,
 
-    /// <summary>The mechanic finished the turn here (charging, storing, or Bide's unleash).</summary>
+    /// <summary>The mechanic finished the turn here (a charge, any Bide turn, a binding replay).</summary>
     Halt,
 
-    /// <summary>Run the normal attack, but the mechanic already announced the turn in place of "MoveUsed".</summary>
+    /// <summary>Keep going without "MoveUsed" and without recording the last move.</summary>
     ProceedUnannounced,
 }
 
@@ -72,18 +74,10 @@ public interface ILockInMechanic
     /// <summary>Whether the creature is mid-lock (a continuation turn). Defaults to "has a forced move."</summary>
     bool IsLockedIn(Creature c) => ForcedMove(c) != null;
 
-    /// <summary>
-    /// Before "MoveUsed" is announced: charge / store / commit. <see cref="LockInFlow.Halt"/> ends the
-    /// turn now (two-turn charge, bide store); <see cref="LockInFlow.Proceed"/> announces the move and
-    /// continues; <see cref="LockInFlow.ProceedUnannounced"/> continues without it (a rampage repeat turn).
-    /// </summary>
+    /// <summary>Runs before "MoveUsed" and decides whether the turn ends here, is announced, or goes on unannounced.</summary>
     LockInResult OnCommit(LockInContext ctx) => LockInResult.Proceed;
 
-    /// <summary>
-    /// After the move is announced, before the normal attack pipeline: set up counters (rampage) and
-    /// <see cref="LockInFlow.Proceed"/> to run the attack, or do the mechanic's own damage and
-    /// <see cref="LockInFlow.Halt"/> (bide unleash).
-    /// </summary>
+    /// <summary>Runs after any announcement: Proceed runs the normal attack, Halt ends the turn with the mechanic's own damage, if any.</summary>
     LockInResult OnRelease(LockInContext ctx) => LockInResult.Proceed;
 
     /// <summary>After the move connects and its post-damage effects run, unless a Substitute break cancels them.</summary>
@@ -198,7 +192,7 @@ public sealed class RageMechanic : ILockInMechanic
     }
 }
 
-/// <summary>Bide: commits for 2–3 turns storing damage taken, then unleashes double.</summary>
+/// <summary>Bide: stores the damage taken, then unleashes it doubled; GENERATION_SEAMS.md §2 (Bide's turns).</summary>
 public sealed class BideMechanic : ILockInMechanic
 {
     public MoveEffect Effect => MoveEffect.Bide;
@@ -209,28 +203,28 @@ public sealed class BideMechanic : ILockInMechanic
     public LockInResult OnCommit(LockInContext ctx)
     {
         if (!ctx.IsContinuation)
-        {
-            ctx.Source.Battle.BideTurnsRemaining = ctx.Rules.RollBideTurns();
-            ctx.Source.Battle.BideDamageAccumulated = 0;
-            ctx.Source.Battle.BideMove = ctx.Move;
-            ctx.LastDamage.Value = 0;
-        }
-        else if (ctx.Rules.BideAccumulation == BideAccumulation.LastDamageOnOwnTurn)
+            return LockInResult.Proceed;
+
+        if (ctx.Rules.BideAccumulation == BideAccumulation.LastDamageOnOwnTurn)
             ctx.Source.Battle.BideDamageAccumulated += ctx.LastDamage.Value;
         ctx.Source.Battle.BideTurnsRemaining--;
-        if (ctx.Source.Battle.BideTurnsRemaining > 0)
-        {
-            ctx.Emitter?.Emit(new BideStoring(ctx.Source.Name, ctx.Source.Id));
-            return LockInResult.Halt;
-        }
-        return LockInResult.Proceed; // committed turns done — release this turn
+        bool storing = ctx.Source.Battle.BideTurnsRemaining > 0;
+        Announce(ctx, storing ? BideTurn.Store : BideTurn.Release);
+        return storing ? LockInResult.Halt : LockInResult.ProceedUnannounced;
     }
 
     public LockInResult OnRelease(LockInContext ctx)
     {
-        // Unleash double the absorbed damage. Typeless and never recorded as counterable (it passes no
-        // type to the damage helper); fails if nothing was stored. BideMove clears so Battle stops
-        // auto-repeating.
+        if (!ctx.IsContinuation)
+        {
+            ctx.Source.Battle.BideTurnsRemaining = ctx.Rules.RollBideTurns() - 1;
+            ctx.Source.Battle.BideDamageAccumulated = 0;
+            ctx.Source.Battle.BideMove = ctx.Move;
+            ctx.LastDamage.Value = 0;
+            return LockInResult.Halt;
+        }
+
+        ctx.OwnMoves.BideReleased = true;
         int unleashed = ctx.Source.Battle.BideDamageAccumulated * ctx.Rules.BideDamageMultiplier;
         ctx.Source.Battle.BideMove = null;
         if (unleashed > 0 && ctx.Target.IsAlive())
@@ -238,6 +232,19 @@ public sealed class BideMechanic : ILockInMechanic
 
         ctx.Emitter?.Emit(new MoveMissed(ctx.Source.Name, ctx.Source.Id, ctx.MoveName));
         return LockInResult.Halt;
+    }
+
+    private static void Announce(LockInContext ctx, BideTurn turn)
+    {
+        switch (ctx.Rules.BideAnnouncement(turn))
+        {
+            case BideLine.StoringEnergy:
+                ctx.Emitter?.Emit(new BideStoring(ctx.Source.Name, ctx.Source.Id));
+                break;
+            case BideLine.UnleashedEnergy:
+                ctx.Emitter?.Emit(new BideUnleashed(ctx.Source.Name, ctx.Source.Id));
+                break;
+        }
     }
 }
 

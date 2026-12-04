@@ -73,7 +73,7 @@ public class BattleMenuUnderLockInTests
         );
 
         Assert.Equal([1, 2, 3], input.ConsultedTurns.Take(3));
-        Assert.Single(recorder.Of<BideStoring>());
+        Assert.Single(recorder.Of<MoveUsed>(), m => m.MoveName == "bide");
         Assert.Equal(1, TurnOf(recorder, e => e is ItemUsed));
         Assert.Equal(2, TurnOf(recorder, e => e is DamageDealt { TargetName: "Foe" }));
         var foeHits = recorder.Of<DamageDealt>().Where(d => d.TargetName == "Player").ToList();

@@ -754,6 +754,7 @@ public sealed class SignalRBattleEventEmitter(
             ),
             FocusEnergyApplied e => ("FocusEnergyApplied", new { e.CreatureName, e.CreatureId }),
             BideStoring e => ("BideStoring", new { e.CreatureName, e.CreatureId }),
+            BideUnleashed e => ("BideUnleashed", new { e.CreatureName, e.CreatureId }),
             LeechSeedApplied e => ("LeechSeedApplied", new { e.TargetName, e.TargetId }),
             LeechSeedDamage e => (
                 "LeechSeedDamage",

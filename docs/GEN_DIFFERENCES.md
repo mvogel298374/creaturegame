@@ -253,6 +253,11 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   carries the last move used; when Metronome or Mirror Move called the Hyper Beam it isn't in the moveset, so the
   first usable move stands in, and a Quick Attack there sorts the recharging side first. Only the message order
   changes ("must recharge" before the foe's move).
+- **Bide releases on its 3rd or 4th turn.** `BideEffect` sets a counter of 2 or 3 on the first turn
+  (`engine/battle/effects.asm:764-789`) and the next turn is the first to count it down (`core.asm:3481-3503`). The first
+  turn prints "used BIDE!", store turns print nothing, and the release prints "unleashed energy!" with no "used" line.
+  Gen 2 has the same length and release line but prints "storing energy!" on a store turn (pokecrystal
+  `engine/battle/move_effects/bide.asm:65-68`). Seams: `RollBideTurns`, `BideAnnouncement`.
 - **Bide stores the last damage on its own turn, not each hit.** `.BideCheck` adds `wDamage`, shared by both sides,
   on each of the Bide user's turns (`core.asm:3482-3500`). A foe's landed Thunder Wave, Splash or other
   `ResidualEffects1` move, a failed Counter, or a turn it can't move, leaves the value alone, so the previous hit
@@ -378,7 +383,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   Counter again when the foe is fully paralysed (the foe's loaded move is still its last executed one,
   `GetCurrentMove` runs after the status checks, `:3091-3095`), and both Counters miss when both sides use it. An
   enemy's Counter on the player's item or switch turn reads the player's previous selection and can hit the
-  incoming Pokémon. Seam: `GENERATION_SEAMS.md` §2, Counter.
+  incoming Pokémon. Bide's release counts as a Normal move with power (`:3508-3509`), so Counter answers it, but not
+  Bide's earlier turns. Seam: `GENERATION_SEAMS.md` §2, Counter.
 - **An asleep, frozen or recharging Pokémon selects nothing.** The player's move menu and `SelectEnemyMove` both
   skip it (`core.asm:310-312`, `:2938-2947`), so a pick made that turn leaves Counter's record as it was; a Struggle
   pick likewise loads nothing until Struggle runs. Seam: `SkipsMoveSelection`.
@@ -388,7 +394,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Not modelled: the move menu's cursor rewrites the selection.** pokered updates `wPlayerSelectedMove` whenever
   the cursor rests on a move (`core.asm:2869`), so backing out of FIGHT and switching changes what an enemy Counter
   reads. Our menu has no hover state, so the record keeps the last move actually picked.
-- **Mirror Move copies the last announced move.** A failed Mirror Move stays the user's last move, so the foe's Mirror
+- **Mirror Move copies the last announced move.** A turn with no "used" line records nothing, so after a switch Mirror
+  Move fails against a foe still thrashing. A failed Mirror Move stays the user's last move, so the foe's Mirror
   Move fails against it; Struggle is recorded and copyable; any send-out erases both sides' last move
   (`MirrorMoveCopyMove`, `:4961-4989`; `UsedMoveText`, `engine/battle/used_move_text.asm:9-18`; `SendOutMon`
   `:1741`). Seam: `GENERATION_SEAMS.md` §2, Mirror Move.

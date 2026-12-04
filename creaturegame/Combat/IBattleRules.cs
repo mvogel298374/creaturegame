@@ -178,6 +178,26 @@ public enum SemiInvulnerableHit
     Fails,
 }
 
+/// <summary>A Bide turn after the first, for <see cref="IBattleRules.BideAnnouncement"/>.</summary>
+public enum BideTurn
+{
+    Store,
+    Release,
+}
+
+/// <summary>Which line a Bide turn after the first prints. See GENERATION_SEAMS.md §2.</summary>
+public enum BideLine
+{
+    /// <summary>No line.</summary>
+    Silent,
+
+    /// <summary>"&lt;USER&gt; is storing energy!" (<see cref="BideStoring"/>).</summary>
+    StoringEnergy,
+
+    /// <summary>"&lt;USER&gt; unleashed energy!" (<see cref="BideUnleashed"/>).</summary>
+    UnleashedEnergy,
+}
+
 /// <summary>How a Bide user stores damage (<see cref="IBattleRules.BideAccumulation"/>).</summary>
 public enum BideAccumulation
 {
@@ -532,8 +552,8 @@ public interface IBattleRules
     /// <summary>The line a one-hit KO move prints when <see cref="OneHitKoSucceeds"/> is false. See GENERATION_SEAMS.md §2.</summary>
     MoveFailureAnnouncement OneHitKoFailureAnnouncement { get; }
 
-    /// <summary>Whether Counter can strike back, given the foe's last selected and last loaded move. See GENERATION_SEAMS.md §2 (Counter).</summary>
-    bool CounterQualifies(Attack? foeSelected, Attack? foeLoaded);
+    /// <summary>Whether Counter can strike back, given the foe's last selected and last loaded move and whether that loaded move is a released Bide. See GENERATION_SEAMS.md §2 (Counter).</summary>
+    bool CounterQualifies(Attack? foeSelected, Attack? foeLoaded, bool foeReleasedBide);
 
     /// <summary>The damage Counter deals from the shared last damage. See GENERATION_SEAMS.md §2 (Counter).</summary>
     int CounterDamage(int lastDamage);
@@ -562,8 +582,11 @@ public interface IBattleRules
     /// <summary>Factor on the defender's stat while the matching screen is up; crits ignore it (in the calculator).</summary>
     int ScreenDefenseMultiplier { get; }
 
-    /// <summary>Number of turns a Bide commitment lasts (storing turns plus the release turn).</summary>
+    /// <summary>Total turns a Bide lasts, its first turn and its release included.</summary>
     int RollBideTurns();
+
+    /// <summary>The line a Bide turn after the first prints. See GENERATION_SEAMS.md §2.</summary>
+    BideLine BideAnnouncement(BideTurn turn);
 
     /// <summary>Multiplier on the total damage a Bide user absorbed when it unleashes.</summary>
     int BideDamageMultiplier { get; }

@@ -281,6 +281,15 @@ internal static class TestAltProfile
 
         public override BideAccumulation BideAccumulation => BideAccumulation.EachHitTaken;
 
+        public override BideLine BideAnnouncement(BideTurn turn) =>
+            turn == BideTurn.Store ? BideLine.StoringEnergy : BideLine.Silent;
+
+        public override bool CounterQualifies(
+            Attack? foeSelected,
+            Attack? foeLoaded,
+            bool foeReleasedBide
+        ) => !foeReleasedBide && base.CounterQualifies(foeSelected, foeLoaded, foeReleasedBide);
+
         public override bool SkipsDamageCalculation(Attack move) => false;
 
         public override bool MissZeroesLastDamage => false;

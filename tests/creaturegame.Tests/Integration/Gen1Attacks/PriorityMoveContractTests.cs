@@ -62,16 +62,16 @@ public class PriorityMoveContractTests(MovesFixture moves) : Gen1MoveContract(mo
     }
 
     [Fact]
-    public async Task ASlowerBideUserStoresOnlyAfterTheFasterFoeMoves()
+    public async Task ASlowerBideUserStartsOnlyAfterTheFasterFoeMoves()
     {
         var events = (
             await RunBattleAsync("bide", playerSpeed: 1, enemySpeed: 250)
         ).Events.ToList();
 
         int foeMoves = events.FindIndex(e => e is MoveUsed { AttackerName: "Enemy" });
-        int bideStores = events.FindIndex(e => e is BideStoring { CreatureName: "Player" });
+        int bideStarts = events.FindIndex(e => e is MoveUsed { AttackerName: "Player" });
 
-        Assert.InRange(foeMoves, 0, bideStores - 1);
+        Assert.InRange(foeMoves, 0, bideStarts - 1);
     }
 
     [Fact]
