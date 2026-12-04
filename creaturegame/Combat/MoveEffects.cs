@@ -138,15 +138,7 @@ public sealed class LeechSeedEffect : IMoveEffect
     }
 
     private static void Fail(MoveEffectContext ctx, LeechSeedFailure failure) =>
-        ctx.Emitter?.Emit(
-            MoveFailureEvents.For(
-                ctx.Rules.LeechSeedFailureAnnouncement(failure),
-                ctx.Source,
-                ctx.Target,
-                ctx.Attack.Name ?? "",
-                UnaffectedCause.StatusMove
-            )
-        );
+        MoveFailureEvents.Emit(ctx, ctx.Rules.LeechSeedFailureAnnouncement(failure), ctx.Target);
 }
 
 /// <summary>Binding (Wrap, Bind, Clamp, Fire Spin): start the Gen 1 partial trap on a hit.</summary>
@@ -227,20 +219,21 @@ public sealed class DisableEffect : IMoveEffect
 
     public void Apply(MoveEffectContext ctx)
     {
+        if (!ctx.Target.IsAlive())
+            return;
+
         // Gen 1: a random PP-bearing move; fails if one is already disabled or none qualifies.
-        if (ctx.Target.IsAlive() && ctx.Target.Battle.DisableTurnsRemaining == 0)
+        var disableable = ctx.Target.MoveSet.Where(m => m.PowerPointsCurrent > 0).ToList();
+        if (ctx.Target.Battle.DisableTurnsRemaining > 0 || disableable.Count == 0)
         {
-            var disableable = ctx.Target.MoveSet.Where(m => m.PowerPointsCurrent > 0).ToList();
-            if (disableable.Count > 0)
-            {
-                var locked = disableable[ctx.Rng.Next(disableable.Count)];
-                ctx.Target.Battle.DisabledMove = locked;
-                ctx.Target.Battle.DisableTurnsRemaining = ctx.Rules.RollDisableTurns();
-                ctx.Emitter?.Emit(
-                    new MoveDisabled(ctx.Target.Name, ctx.Target.Id, locked.Base.Name ?? "")
-                );
-            }
+            MoveFailureEvents.Emit(ctx, ctx.Rules.PrimaryEffectFailureAnnouncement, ctx.Target);
+            return;
         }
+
+        var locked = disableable[ctx.Rng.Next(disableable.Count)];
+        ctx.Target.Battle.DisabledMove = locked;
+        ctx.Target.Battle.DisableTurnsRemaining = ctx.Rules.RollDisableTurns();
+        ctx.Emitter?.Emit(new MoveDisabled(ctx.Target.Name, ctx.Target.Id, locked.Base.Name ?? ""));
     }
 }
 
@@ -279,11 +272,14 @@ public sealed class MistEffect : IMoveEffect
     public void Apply(MoveEffectContext ctx)
     {
         // Self-targeting; the opponent's stat-drops are then blocked in TryApplyStatEffect.
-        if (!ctx.Source.Battle.HasMist)
+        if (ctx.Source.Battle.HasMist)
         {
-            ctx.Source.Battle.HasMist = true;
-            ctx.Emitter?.Emit(new MistApplied(ctx.Source.Name, ctx.Source.Id));
+            MoveFailureEvents.EmitAlreadyActive(ctx);
+            return;
         }
+
+        ctx.Source.Battle.HasMist = true;
+        ctx.Emitter?.Emit(new MistApplied(ctx.Source.Name, ctx.Source.Id));
     }
 }
 
@@ -294,11 +290,14 @@ public sealed class ReflectEffect : IMoveEffect
 
     public void Apply(MoveEffectContext ctx)
     {
-        if (!ctx.Source.Battle.HasReflect)
+        if (ctx.Source.Battle.HasReflect)
         {
-            ctx.Source.Battle.HasReflect = true;
-            ctx.Emitter?.Emit(new ScreenApplied(ctx.Source.Name, ctx.Source.Id, "Reflect"));
+            MoveFailureEvents.EmitAlreadyActive(ctx);
+            return;
         }
+
+        ctx.Source.Battle.HasReflect = true;
+        ctx.Emitter?.Emit(new ScreenApplied(ctx.Source.Name, ctx.Source.Id, "Reflect"));
     }
 }
 
@@ -309,11 +308,14 @@ public sealed class LightScreenEffect : IMoveEffect
 
     public void Apply(MoveEffectContext ctx)
     {
-        if (!ctx.Source.Battle.HasLightScreen)
+        if (ctx.Source.Battle.HasLightScreen)
         {
-            ctx.Source.Battle.HasLightScreen = true;
-            ctx.Emitter?.Emit(new ScreenApplied(ctx.Source.Name, ctx.Source.Id, "Light Screen"));
+            MoveFailureEvents.EmitAlreadyActive(ctx);
+            return;
         }
+
+        ctx.Source.Battle.HasLightScreen = true;
+        ctx.Emitter?.Emit(new ScreenApplied(ctx.Source.Name, ctx.Source.Id, "Light Screen"));
     }
 }
 
@@ -325,11 +327,14 @@ public sealed class FocusEnergyEffect : IMoveEffect
     public void Apply(MoveEffectContext ctx)
     {
         // The bug itself lives in Gen1BattleRules.GetCritChance.
-        if (!ctx.Source.Battle.HasFocusEnergy)
+        if (ctx.Source.Battle.HasFocusEnergy)
         {
-            ctx.Source.Battle.HasFocusEnergy = true;
-            ctx.Emitter?.Emit(new FocusEnergyApplied(ctx.Source.Name, ctx.Source.Id));
+            MoveFailureEvents.EmitAlreadyActive(ctx);
+            return;
         }
+
+        ctx.Source.Battle.HasFocusEnergy = true;
+        ctx.Emitter?.Emit(new FocusEnergyApplied(ctx.Source.Name, ctx.Source.Id));
     }
 }
 
@@ -366,15 +371,7 @@ public sealed class HealEffect : IMoveEffect
     {
         if (!ctx.Rules.HealFails(ctx.Source.Attributes.HP, ctx.Source.Attributes.MaxHP))
             return false;
-        ctx.Emitter?.Emit(
-            MoveFailureEvents.For(
-                ctx.Rules.HealFailureAnnouncement,
-                ctx.Source,
-                ctx.Source,
-                ctx.Attack.Name ?? "",
-                UnaffectedCause.StatusMove
-            )
-        );
+        MoveFailureEvents.Emit(ctx, ctx.Rules.HealFailureAnnouncement, ctx.Source);
         return true;
     }
 }

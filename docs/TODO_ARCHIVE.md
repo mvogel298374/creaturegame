@@ -103,6 +103,33 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Five moves fail without a line: Reflect, Light Screen, Mist, Focus Energy and Disable print "But it failed!" ✅ DONE (2026-12-04)
+
+*(filed 2026-12-03 from the inline-rules audit; S, drafted lines confirmed 2026-12-04.)* Reflect, Light Screen, Mist and Focus
+Energy used again while already up, and a Disable on a target that already has a disabled move or has no PP left, printed
+nothing (`MoveEffects.cs:231-243`, `:282`, `:297`, `:312`, `:328`, before the fix). pokered prints "But it failed!" for all five
+(`move_effects/reflect_light_screen.asm:29-33`, `mist.asm:14-15`, `focus_energy.asm:14-17`, `effects.asm:1299-1303`, `:1338`,
+`:1365-1368`).
+
+**DoR as shipped.**
+- **1 Acceptance:** each of the six cases prints "But it failed!" and changes nothing. Focus Energy after a Dire Hit and Mist
+  after a Guard Spec. fail too, since each item sets its move's flag.
+- **2 Design:** no design pass; one new member for the four self-targeting moves. Disable reuses
+  `PrimaryEffectFailureAnnouncement`, because its miss and these failures share one exit in both games
+  (`effects.asm:1365-1368`, `disable.asm:69-70`). `MoveFailureEvents` gained `Emit` and `EmitAlreadyActive`; Leech Seed and the
+  Recover/Soft-Boiled/Rest check use `Emit` too (ruling 2026-12-04), with no behaviour change.
+- **3 Seam:** `IBattleRules.AlreadyActiveFailureAnnouncement`: Gen 1 `Failed`, `TestAltProfile` `DoesntAffect`; Gen 2 also prints
+  "But it failed!" (pokecrystal `move_effects/mist.asm:11-13`, `focus_energy.asm:11-13`, `effect_commands.asm:6186-6188`).
+  `PrimaryEffectFailureAnnouncement` now also covers Disable's two other failures.
+- **4 Source:** the cites above, and the items' flags (`item_effects.asm:1614-1636`).
+- **5 Data/runtime:** runtime only; `GEN_DIFFERENCES.md`'s note on Disable and a foe's PP gained the line.
+- **6 Quirk tests:** 14 full-battle cases in `FailureAnnouncementTests`: each of the four moves used twice, each item followed by
+  its move, both Disable failures, and a `TestAltProfile` row per member. All 14 failed before the engine change; no separate
+  sabotage run followed it.
+- **7 Dependencies:** none.
+
+---
+
 ## §3.1 Psybeam and Confusion confuse through a Substitute, as in Gen 1 ✅ DONE (2026-12-04)
 
 *(filed 2026-12-03 from the inline-rules audit; S, drafted lines confirmed.)* pokered's `ConfusionSideEffect` has no Substitute

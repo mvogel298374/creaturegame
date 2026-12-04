@@ -422,7 +422,7 @@ public interface IBattleRules
     /// <summary>Whether a hit that breaks a Substitute cancels this post-damage effect of the attacker's move. See GENERATION_SEAMS.md §2.</summary>
     bool SubstituteBreakCancels(MoveEffect effect, DamageCategory category);
 
-    /// <summary>The line a stat-down or confusion move prints when a Substitute stops it or it misses, and Disable or Mimic when it misses. See GENERATION_SEAMS.md §2.</summary>
+    /// <summary>The line a Substitute-stopped or missed stat-down or confusion move, a failed Disable or a missed Mimic prints. See GENERATION_SEAMS.md §2.</summary>
     MoveFailureAnnouncement PrimaryEffectFailureAnnouncement { get; }
 
     /// <summary>The checks a creature runs before it moves, in order. See GENERATION_SEAMS.md §2.</summary>
@@ -555,6 +555,9 @@ public interface IBattleRules
 
     /// <summary>The line a failed Recover, Soft-Boiled or Rest prints. See GENERATION_SEAMS.md §2.</summary>
     MoveFailureAnnouncement HealFailureAnnouncement { get; }
+
+    /// <summary>The line Reflect, Light Screen, Mist or Focus Energy prints when its effect is already up. See GENERATION_SEAMS.md §2.</summary>
+    MoveFailureAnnouncement AlreadyActiveFailureAnnouncement { get; }
 
     /// <summary>Factor on the defender's stat while the matching screen is up; crits ignore it (in the calculator).</summary>
     int ScreenDefenseMultiplier { get; }

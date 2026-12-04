@@ -1,6 +1,7 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
+using creaturegame.Items;
 using creaturegame.Tests.Integration.Interactions;
 using creaturegame.Tests.TestSupport;
 
@@ -209,6 +210,220 @@ public class FailureAnnouncementTests(MovesFixture moves) : InteractionTest(move
         Assert.True(healed.Has<Healed>());
         Assert.Equal(moveName, failed.First<MoveMissed>()?.MoveName);
         Assert.False(failed.Has<MoveFailed>());
+    }
+
+    private static readonly Item DireHit = new()
+    {
+        Id = 56,
+        Name = "dire-hit",
+        Category = ItemCategory.BattleStatBoost,
+        BoostsCrit = true,
+    };
+
+    private static readonly Item GuardSpec = new()
+    {
+        Id = 55,
+        Name = "guard-spec",
+        Category = ItemCategory.BattleStatBoost,
+        SetsMist = true,
+    };
+
+    private static bool IsUp(string moveName, Creature user) =>
+        moveName switch
+        {
+            "reflect" => user.Battle.HasReflect,
+            "light-screen" => user.Battle.HasLightScreen,
+            "mist" => user.Battle.HasMist,
+            "focus-energy" => user.Battle.HasFocusEnergy,
+            _ => throw new ArgumentOutOfRangeException(nameof(moveName), moveName, null),
+        };
+
+    // Turn 1 raises the effect, by the move or the item; the move on turn 2 finds it up.
+    private async Task<(RecordingEmitter Log, bool UpAfterwards)> UseWhileAlreadyUp(
+        string moveName,
+        IBattleRules rules,
+        Item? raisedBy = null
+    )
+    {
+        var player = Mon(
+            "Player",
+            hp: 300,
+            attack: 999,
+            speed: 200,
+            DamageType.Normal,
+            moveName,
+            "tackle"
+        );
+        var enemy = Mon("Enemy", hp: 1, attack: 1, speed: 1, DamageType.Normal, "splash");
+        var bag = new Bag();
+        var input = new ScriptedInput(moveName, moveName, "tackle");
+        if (raisedBy is not null)
+        {
+            bag.Add(raisedBy.Id);
+            input = new ScriptedInput(moveName, "tackle").UsesItemOnTurn(1, raisedBy);
+        }
+
+        bool upAfterwards = false;
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            input,
+            new ScriptedInput("splash"),
+            rules,
+            playerBag: bag,
+            onEvent: e =>
+            {
+                if (e is TurnEnded)
+                    upAfterwards = IsUp(moveName, player);
+            }
+        );
+        return (log, upAfterwards);
+    }
+
+    private static int EffectsAnnounced(RecordingEmitter log) =>
+        log.Events.Count(e => e is ScreenApplied or MistApplied or FocusEnergyApplied);
+
+    private static BattleEvent LineAfterLastUse(RecordingEmitter log, string moveName) =>
+        log.Events.Reverse().TakeWhile(e => e is not MoveUsed u || u.MoveName != moveName).Last();
+
+    [Theory]
+    [InlineData("reflect")]
+    [InlineData("light-screen")]
+    [InlineData("mist")]
+    [InlineData("focus-energy")]
+    public async Task Gen1ASecondUseWhileTheEffectIsUpSaysButItFailed(string moveName)
+    {
+        var (log, upAfterwards) = await UseWhileAlreadyUp(
+            moveName,
+            new ScriptableRules().Deterministic()
+        );
+
+        Assert.IsType<MoveFailed>(LineAfterLastUse(log, moveName));
+        Assert.Single(log.Of<MoveFailed>());
+        Assert.Equal(1, EffectsAnnounced(log));
+        Assert.True(upAfterwards);
+    }
+
+    [Theory]
+    [InlineData("focus-energy")]
+    [InlineData("mist")]
+    public async Task Gen1TheMoveFailsWhenItsItemAlreadySetTheEffect(string moveName)
+    {
+        var (log, upAfterwards) = await UseWhileAlreadyUp(
+            moveName,
+            new ScriptableRules().Deterministic(),
+            raisedBy: moveName == "mist" ? GuardSpec : DireHit
+        );
+
+        Assert.Single(log.Of<ItemUsed>());
+        Assert.IsType<MoveFailed>(LineAfterLastUse(log, moveName));
+        Assert.Equal(0, EffectsAnnounced(log));
+        Assert.True(upAfterwards);
+    }
+
+    [Theory]
+    [InlineData("reflect")]
+    [InlineData("light-screen")]
+    [InlineData("mist")]
+    [InlineData("focus-energy")]
+    public async Task TheSeamPicksTheAlreadyActiveLine(string moveName)
+    {
+        var (log, _) = await UseWhileAlreadyUp(moveName, new AltEffectFailureRules());
+
+        var line = Assert.IsType<MoveHadNoEffect>(LineAfterLastUse(log, moveName));
+        Assert.Equal("Player", line.TargetName);
+        Assert.Empty(log.Of<MoveFailed>());
+    }
+
+    // The foe's only move is Splash: locked by the first Disable, or out of PP from the start.
+    private async Task<(RecordingEmitter Log, PokemonAttack? Locked, int Turns)> FailingDisable(
+        bool foeOutOfPp,
+        IBattleRules rules
+    )
+    {
+        var player = Mon(
+            "Player",
+            hp: 300,
+            attack: 999,
+            speed: 200,
+            DamageType.Normal,
+            "disable",
+            "tackle"
+        );
+        var enemy = Mon("Enemy", hp: 100, attack: 1, speed: 1, DamageType.Normal, "splash");
+        if (foeOutOfPp)
+            enemy.MoveSet[0].PowerPointsCurrent = 0;
+
+        PokemonAttack? locked = null;
+        int turns = 0;
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            foeOutOfPp
+                ? new ScriptedInput("disable", "tackle")
+                : new ScriptedInput("disable", "disable", "tackle"),
+            new ScriptedInput("splash"),
+            rules,
+            onEvent: e =>
+            {
+                if (e is MoveFailed)
+                    (locked, turns) = (
+                        enemy.Battle.DisabledMove,
+                        enemy.Battle.DisableTurnsRemaining
+                    );
+            }
+        );
+        return (log, locked, turns);
+    }
+
+    [Fact]
+    public async Task Gen1DisableOnAFoeWithADisabledMoveSaysButItFailed()
+    {
+        var (log, locked, turns) = await FailingDisable(
+            foeOutOfPp: false,
+            new ScriptableRules().Deterministic().DisableTurns(5)
+        );
+
+        Assert.IsType<MoveFailed>(LineAfterLastUse(log, "disable"));
+        Assert.Single(log.Of<MoveDisabled>());
+        Assert.Equal("splash", locked?.Base.Name);
+        Assert.Equal(4, turns); // 5, less the foe's own turn-1 countdown
+    }
+
+    [Fact]
+    public async Task Gen1DisableOnAFoeWithNoPpLeftSaysButItFailed()
+    {
+        var (log, locked, turns) = await FailingDisable(
+            foeOutOfPp: true,
+            new ScriptableRules().Deterministic().DisableTurns(5)
+        );
+
+        Assert.IsType<MoveFailed>(LineAfterLastUse(log, "disable"));
+        Assert.Empty(log.Of<MoveDisabled>());
+        Assert.Null(locked);
+        Assert.Equal(0, turns);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSeamPicksAFailedDisablesLine(bool foeOutOfPp)
+    {
+        var (log, _, _) = await FailingDisable(foeOutOfPp, new AltEffectFailureRules());
+
+        Assert.IsType<MoveMissed>(LineAfterLastUse(log, "disable"));
+        Assert.Empty(log.Of<MoveFailed>());
+    }
+
+    private sealed class AltEffectFailureRules : NoVarianceNoCritHitRules
+    {
+        public override int RollDisableTurns() => 5;
+
+        public override MoveFailureAnnouncement AlreadyActiveFailureAnnouncement =>
+            AltRules().AlreadyActiveFailureAnnouncement;
+
+        public override MoveFailureAnnouncement PrimaryEffectFailureAnnouncement =>
+            AltRules().PrimaryEffectFailureAnnouncement;
     }
 
     private sealed class AltHealRules : DelegatingBattleRules

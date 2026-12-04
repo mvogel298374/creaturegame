@@ -292,6 +292,10 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual MoveFailureAnnouncement HealFailureAnnouncement =>
         _inner.HealFailureAnnouncement;
+
+    public virtual MoveFailureAnnouncement AlreadyActiveFailureAnnouncement =>
+        _inner.AlreadyActiveFailureAnnouncement;
+
     public virtual int ScreenDefenseMultiplier => _inner.ScreenDefenseMultiplier;
 
     public virtual int RollBideTurns() => _inner.RollBideTurns();

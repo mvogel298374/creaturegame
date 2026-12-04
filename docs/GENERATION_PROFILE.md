@@ -162,7 +162,8 @@ test is green, and the first real second generation discovers the whole thing le
 
 **The mitigation: a deliberately fake second profile, in the test project only.**
 
-`TestAltProfile` flips a handful of values purely so every seam has **two** implementations:
+`TestAltProfile` flips values purely so every seam has **two** implementations. This table is a selection, not the full
+list; the rules themselves are in `GENERATION_SEAMS.md` §2:
 
 | Slice | Gen 1 | `TestAltProfile` | What it proves |
 |:--|:--|:--|:--|
@@ -179,6 +180,7 @@ test is green, and the first real second generation discovers the whole thing le
 | Pre-hit checks | a damageless move checks Substitute, status and Mist before accuracy; sleep and paralysis pass a Substitute; Mist stops only a primary drop, "But it failed!" | accuracy first; a Substitute stops all status moves but not a thaw; Mist stops secondary drops too, with its own line | `AttackAction` asks the seven Pre-hit members (`SubstituteContractTests`, `MistContractTests`, `RollOrderContractTests`) |
 | Hit lines | "Critical hit!", "One-hit KO!", "It's super effective!"; a soaked hit still prints them; effectiveness on every strike | "A critical hit!", "It's a one-hit KO!", "It's super-effective!"; a soaked hit prints nothing extra; effectiveness on the first strike | `AttackAction` asks `HitLineWording`, `SoakedHitPrintsCritAndEffectiveness` and `EffectivenessLineRepeatsOnEveryStrike` (`SubstituteContractTests`, `RollOrderContractTests`, `timeline.test.ts`) |
 | Heal failure | Recover / Rest fail at full HP and on pokered's low-byte bug (255 or 511 below max across a high-byte boundary), "But it failed!" | full HP only, "missed" | `HealEffect` and `RestEffect` ask `HealFails` and `HealFailureAnnouncement` (`FailureAnnouncementTests`) |
+| Already-active failure | Reflect, Light Screen, Mist or Focus Energy used while up prints "But it failed!" | "doesn't affect", unlike a failed Disable's "missed" | the four effects ask `AlreadyActiveFailureAnnouncement` and `DisableEffect` asks `PrimaryEffectFailureAnnouncement` (`FailureAnnouncementTests`) |
 | Special stat | combined | split (Sp.Atk/Sp.Def) | `OffensiveStage`/`DefensiveStage` and `CritStat` are actually routed through |
 | Type roster | 15 | 17 (adds Dark, Steel) | nothing hardcodes "15 types" |
 | Content scope | everything (identity) | only catalog ids ≤ 20 | every catalog read *asks* the scope — invisible under Gen 1's identity |

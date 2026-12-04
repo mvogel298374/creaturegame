@@ -10,8 +10,8 @@ namespace creaturegame.Tests.TestSupport;
 
 /// <summary>
 /// A deliberately fake second <see cref="GenerationProfile"/> — the falsification harness from
-/// <c>docs/GENERATION_PROFILE.md</c> §3 (the unfalsifiability problem it exists to solve, and the full
-/// slice-by-slice table of what each falsification leg below proves, are documented there — not repeated here).
+/// <c>docs/GENERATION_PROFILE.md</c> §3 (the unfalsifiability problem it exists to solve, and a table of selected
+/// legs and what each proves, are documented there — not repeated here).
 /// </summary>
 /// <remarks>
 /// <b>⚠️ THIS IS NOT GEN 2, AND IT MAKES NO FIDELITY CLAIM.</b> Its values are chosen to be <i>different
@@ -333,6 +333,9 @@ internal static class TestAltProfile
 
         public override MoveFailureAnnouncement HealFailureAnnouncement =>
             MoveFailureAnnouncement.Missed;
+
+        public override MoveFailureAnnouncement AlreadyActiveFailureAnnouncement =>
+            MoveFailureAnnouncement.DoesntAffect;
 
         // No participant split: proves the seam, not Battle, decides the division.
         public override ExperienceRules Experience { get; } =

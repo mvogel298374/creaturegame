@@ -270,7 +270,10 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Any charge move's release and a confusion self-hit end the out-of-reach state; Haze does not. Full paralysis on the
   Fly or Dig release turn does not: the Pokémon stays out of reach until it next completes a charge move or leaves the
   field.
-- A missed Disable or Mimic prints "But it failed!".
+- A missed Disable or Mimic prints "But it failed!", and so does a Disable on a target that already has a disabled move
+  or has no PP left.
+- Reflect, Light Screen, Mist or Focus Energy used while its effect is already up prints "But it failed!". A Guard Spec.
+  counts as Mist and a Dire Hit as Focus Energy.
 - Every turn of a Wrap, Bind, Clamp or Fire Spin after the first prints "<user>'s attack continues!" instead of "used
   <move>". It always lands: no accuracy, crit or damage roll and no PP. It repeats the first strike's damage (a crit's
   included) through the normal damage path, so a Substitute soaks it and, once broken, the next turn hits the foe for the

@@ -547,7 +547,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
     whatever move it now holds (the slot is in the high nibble of `wPlayerDisabledMove`, `core.asm:2845-2852`); here
     the menu block falls away with the old moveset. It needs a Mew disabled before it transforms.
   - Not modelled: against a foe, pokered's Disable ignores PP and can pick a move the foe has run out of
-    (`effects.asm:1324-1344`, non-link enemies skip the PP check); here it picks only a move with PP left.
+    (`effects.asm:1324-1344`, non-link enemies skip the PP check); here it picks only a move with PP left, and prints
+    "But it failed!" when the foe has none.
 - **Leech Seed lands through a Substitute** in the English RBY this engine targets (reported blocked only in the
   Japanese games and Pokémon Stadium, which is unverified). pokered `engine/battle/move_effects/leech_seed.asm` has no
   Substitute check (verified by `requirements-review` 2026-10-29). `LeechSeedEffect` is therefore not

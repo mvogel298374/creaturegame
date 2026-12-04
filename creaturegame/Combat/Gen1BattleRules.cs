@@ -203,6 +203,9 @@ public sealed class Gen1BattleRules : IBattleRules
 
     public MoveFailureAnnouncement HealFailureAnnouncement => MoveFailureAnnouncement.Failed;
 
+    public MoveFailureAnnouncement AlreadyActiveFailureAnnouncement =>
+        MoveFailureAnnouncement.Failed;
+
     // Gen 1: Reflect / Light Screen double the relevant defensive stat (crits ignore it).
     public int ScreenDefenseMultiplier => 2;
 
