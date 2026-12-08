@@ -31,4 +31,35 @@ public class BindingContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.Equal(result.Defender.Name, binding!.TargetName);
         Assert.InRange(result.Defender.Battle.BindingTurnsRemaining, 2, 5);
     }
+
+    [Theory]
+    [InlineData(false, TrapStartLine.Silent)]
+    [InlineData(true, TrapStartLine.Squeezed)]
+    public async Task TheRulesPickTheTrapStartLine(bool alt, TrapStartLine expected)
+    {
+        var player = TestCreatures.Make("Player", hp: 500, attack: 200, speed: 200);
+        player.AddAttack(Move("wrap"));
+        var enemy = TestCreatures.Make("Enemy", hp: 300, speed: 1);
+        enemy.AddAttack(Move("splash"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("wrap"),
+            new ScriptedInput("splash"),
+            new TrapLineRules(alt)
+        );
+
+        Assert.NotEmpty(log.Of<BindingStarted>());
+        Assert.All(log.Of<BindingStarted>(), b => Assert.Equal(expected, b.Line));
+        Assert.False(enemy.IsAlive());
+    }
+
+    private sealed class TrapLineRules(bool alt) : NoVarianceNoCritHitRules
+    {
+        public override TrapStartLine TrapStartLine =>
+            alt
+                ? TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0)).TrapStartLine
+                : base.TrapStartLine;
+    }
 }

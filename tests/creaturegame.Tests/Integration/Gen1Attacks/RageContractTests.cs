@@ -155,6 +155,53 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         );
     }
 
+    [Fact]
+    public async Task Gen1EachBuildBelowPlusSixPrintsTheRageLineBeforeTheRise()
+    {
+        // 100 Attack reaches +6 at 400, below the 999 cap, so the hits after +6 build nothing.
+        var log = await RageAgainstPound(playerAttack: 100, new RageLineRules(alt: false));
+
+        Assert.True(HitsOnPlayer(log) >= 7, "at least one hit lands at +6");
+        Assert.Equal(6, AttackRises(log));
+        Assert.Equal(6, log.Of<RageBuilding>().Count(r => r.CreatureName == "Player"));
+        var events = log.Events.ToList();
+        Assert.All(
+            events.Select((e, i) => (e, i)).Where(x => IsPlayerAttackRise(x.e)),
+            x => Assert.IsType<RageBuilding>(events[x.i - 1])
+        );
+    }
+
+    [Fact]
+    public async Task Gen1ABuildThatFailsAtTheStatCapStillPrintsTheRageLine()
+    {
+        var log = await RageAgainstPound(playerAttack: 500, new RageLineRules(alt: false));
+
+        Assert.Equal(HitsOnPlayer(log), log.Of<RageBuilding>().Count());
+        Assert.Equal(HitsOnPlayer(log) - 2, log.Of<ButNothingHappened>().Count());
+        var events = log.Events.ToList();
+        Assert.All(
+            events.Select((e, i) => (e, i)).Where(x => x.e is ButNothingHappened),
+            x => Assert.IsType<RageBuilding>(events[x.i - 1])
+        );
+    }
+
+    [Fact]
+    public async Task TheRulesCanSilenceTheRageLine()
+    {
+        var log = await RageAgainstPound(playerAttack: 100, new RageLineRules(alt: true));
+
+        Assert.Equal(6, AttackRises(log));
+        Assert.Empty(log.Of<RageBuilding>());
+    }
+
+    private static bool IsPlayerAttackRise(BattleEvent e) =>
+        e is StatStageChanged { CreatureName: "Player", Stat: "Attack", Delta: > 0 };
+
+    private sealed class RageLineRules(bool alt) : NoVarianceNoCritHitRules
+    {
+        public override RageBuildLine RageBuildLine => alt ? Alt.RageBuildLine : base.RageBuildLine;
+    }
+
     private static int HitsOnPlayer(RecordingEmitter log) =>
         log.Of<DamageDealt>().Count(d => d.TargetName == "Player");
 

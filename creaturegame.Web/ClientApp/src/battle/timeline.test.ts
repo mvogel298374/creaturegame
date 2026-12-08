@@ -91,8 +91,8 @@ describe('expandEvent — move-name formatting', () => {
     expect(emits(steps)).toEqual([{ type: 'playMoveAnimation', attackerSide: 'enemy', targetSide: 'player' }]);
   });
 
-  it('formats the slug in "missed" lines', () => {
-    const { steps } = expandEvent('MoveMissed', { attackerName: 'ARTICUNO', moveName: 'rolling-kick' }, CTX);
+  it('formats the slug in a move-named "missed" line', () => {
+    const { steps } = expandEvent('MoveMissed', { attackerName: 'ARTICUNO', moveName: 'rolling-kick', line: 'MoveNamed' }, CTX);
     expect(logLines(steps)).toEqual(["ARTICUNO's ROLLING KICK missed!"]);
   });
 
@@ -947,6 +947,29 @@ describe('expandEvent — Screens, Focus Energy & Bide', () => {
     expect(logLines(steps)).toEqual(['MEW unleashed energy!']);
     expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'awaitAnim']);
     expect(emits(steps)).toEqual([{ type: 'playMoveAnimation', attackerSide: 'enemy', targetSide: 'player' }]);
+  });
+});
+
+describe('expandEvent — miss, trap start, Mirror Move and Rage lines', () => {
+  it('an AttackMissed miss names the user, not the move', () => {
+    const { steps } = expandEvent('MoveMissed', { attackerName: 'ARTICUNO', moveName: 'rolling-kick', line: 'AttackMissed' }, CTX);
+    expect(logLines(steps)).toEqual(["ARTICUNO's attack missed!"]);
+  });
+  it('a Silent trap start prints nothing', () => {
+    const { steps } = expandEvent('BindingStarted', { targetName: 'PIDGEY', targetId: 1, moveName: 'wrap', line: 'Silent' }, CTX);
+    expect(logLines(steps)).toEqual([]);
+  });
+  it('a Squeezed trap start prints the squeezed line', () => {
+    const { steps } = expandEvent('BindingStarted', { targetName: 'PIDGEY', targetId: 1, moveName: 'wrap', line: 'Squeezed' }, CTX);
+    expect(logLines(steps)).toEqual(['PIDGEY was squeezed by WRAP!']);
+  });
+  it('MirrorMoveFailed prints the Mirror Move failure line', () => {
+    expect(logLines(expandEvent('MirrorMoveFailed', { attackerName: 'PIDGEOT', attackerId: 2 }, CTX).steps))
+      .toEqual(['The MIRROR MOVE failed!']);
+  });
+  it('RageBuilding prints the build line', () => {
+    expect(logLines(expandEvent('RageBuilding', { creatureName: 'MANKEY', creatureId: 2 }, CTX).steps))
+      .toEqual(["MANKEY's RAGE is building!"]);
   });
 });
 

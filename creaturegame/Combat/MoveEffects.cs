@@ -168,7 +168,9 @@ public sealed class BindingEffect : IMoveEffect
         binder.Battle.BindingMove = move;
         binder.Battle.BindingTarget = victim;
         binder.Battle.BindingDamage = damage;
-        emitter?.Emit(new BindingStarted(victim.Name, victim.Id, move.Base.Name ?? ""));
+        emitter?.Emit(
+            new BindingStarted(victim.Name, victim.Id, move.Base.Name ?? "", rules.TrapStartLine)
+        );
     }
 }
 
@@ -244,9 +246,7 @@ public sealed class CounterEffect : IMoveEffect
         if (Qualifies(ctx.Target, ctx.Rules, ctx.FoeMoves, ctx.LastDamage))
             ctx.DealDamage(ctx.Rules.CounterDamage(ctx.LastDamage.Value), 1.0, false);
         else
-            ctx.Emitter?.Emit(
-                new MoveMissed(ctx.Source.Name, ctx.Source.Id, ctx.Attack.Name ?? "")
-            );
+            ctx.Emitter?.Emit(MoveFailureEvents.Miss(ctx.Rules, ctx.Source, ctx.Attack.Name ?? ""));
     }
 
     internal static bool Qualifies(
@@ -549,6 +549,7 @@ public sealed class ForceFleeEffect : IMoveEffect
         {
             ctx.Emitter?.Emit(
                 MoveFailureEvents.For(
+                    ctx.Rules,
                     ctx.Rules.ForceFleeTrainerFailureAnnouncement,
                     ctx.Source,
                     ctx.Target,
@@ -563,6 +564,7 @@ public sealed class ForceFleeEffect : IMoveEffect
         {
             ctx.Emitter?.Emit(
                 MoveFailureEvents.For(
+                    ctx.Rules,
                     ctx.Rules.ForceFleeWildFailureAnnouncement,
                     ctx.Source,
                     ctx.Target,
@@ -591,6 +593,7 @@ public sealed class TeleportEffect : IMoveEffect
         {
             ctx.Emitter?.Emit(
                 MoveFailureEvents.For(
+                    ctx.Rules,
                     ctx.Rules.TeleportFailureAnnouncement,
                     ctx.Source,
                     ctx.Target,

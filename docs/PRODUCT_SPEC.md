@@ -180,10 +180,10 @@ the linked design doc instead — pull it there and leave only the pointer here.
 ### Gen 1 battle roll order and immunity
 - An attacking move rolls crit, then damage, then accuracy, so a miss has already used its crit and damage rolls; a
   slower one-hit-KO user stops after the crit roll.
-- A move against a target that is immune by type shows "It doesn't affect <target>!", never "missed", whatever the
-  accuracy roll.
-- A one-hit-KO move from a slower user fails with "<target>'s unaffected!", not "missed"; a real accuracy miss still
-  says "missed". Roar or Whirlwind against an Elite or Boss foe fails with "<target> is unaffected!".
+- A move against a target that is immune by type shows "It doesn't affect <target>!", never "<user>'s attack missed!",
+  whatever the accuracy roll.
+- A one-hit-KO move from a slower user fails with "<target>'s unaffected!", not "<user>'s attack missed!"; a real
+  accuracy miss still says that. Roar or Whirlwind against an Elite or Boss foe fails with "<target> is unaffected!".
 - In a wild battle a Roar or Whirlwind that lands ends the battle at once: the other side doesn't act and the user's
   own poison, burn or Leech Seed doesn't tick that turn (a faster foe's tick has already run). A user of lower level than its target succeeds only on a level-based roll and
   otherwise fails with "It didn't affect <target>!". Neither move rolls accuracy, so Whirlwind never misses.
@@ -284,6 +284,11 @@ the linked design doc instead — pull it there and leave only the pointer here.
   <move>". It always lands: no accuracy, crit or damage roll and no PP. It repeats the first strike's damage (a crit's
   included) through the normal damage path, so a Substitute soaks it and, once broken, the next turn hits the foe for the
   same amount; Rage builds and Counter can answer it.
+- Every miss reads "<user>'s attack missed!" without the move's name: a plain miss, a failed Counter or Dream Eater, an
+  empty Bide release and a type-zeroed hit. A Wrap, Bind, Clamp or Fire Spin starts with no line (the Ghost lock's first
+  turn too). A Mirror Move with nothing to copy, a called one included, reads "The MIRROR MOVE failed!". Each Rage build
+  below +6 prints "<user>'s RAGE is building!" before the Attack rise, also before "Nothing happened!" at a staged 999;
+  none at +6.
 - Wrap or Bind on a Ghost whose accuracy roll passes prints "It doesn't affect <foe>!" and still locks both sides in
   for the rolled turns, each continuation dealing 0. A failed roll locks no one.
 - A non-immune hit whose damage the type multiplier rounds to 0 is a miss: the accuracy roll is still drawn, the ordinary
@@ -296,7 +301,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   with no move list, and BAG and SWITCH are offered. Rage, Thrash/Petal Dance, a two-turn charge and a Hyper Beam
   recharge turn get no menu: no switch or item on those turns.
 - Bide releases on its 3rd or 4th turn. The first turn prints "<user> used BIDE!", the storing turns print nothing, and the
-  release prints "<user> unleashed energy!", then the miss line if nothing was stored.
+  release prints "<user> unleashed energy!", then "<user>'s attack missed!" if nothing was stored.
 - Bide adds the battle's last computed damage on each of its own turns, store and release alike, not each hit as it
   lands. A foe's move that skips the damage calculation (Splash, Thunder Wave, Toxic, Leech Seed, Recover, Reflect...),
   a failed Counter or a turn the foe can't move counts the previous hit again; a Growl or sleep move stores 0, and
@@ -311,7 +316,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   cure is visible to the foe's choice).
 - Design detail → `GENERATION_SEAMS.md` §2 (*Roll order*, *Pre-move checks*, *Fly and Dig out of reach*), `GEN_DIFFERENCES.md` → *Roll Order*, *Fly / Dig*, *Binding*, *Type-reduced zero damage*, *Bide*, *Rage*.  History →
   `TODO_ARCHIVE.md` → *Gen 1 roll order in `AttackAction`, behind a seam* and *Failure announcements: a failed OHKO and
-  a trainer-battle Roar/Whirlwind say "unaffected"* and *Roar/Whirlwind: the scared-off side still acts* and *Recover and Soft-Boiled fail cases* and *Gen 1 confusion self-hit damage* and *Rampage edge gaps* and *Self-hit and crash damage strike the foe's Substitute* and *Substitute prints Gen 1's lines* and *Pre-move checks follow Gen 1* and *Snapping out of confusion prints only "confused no more!"* and *Fly and Dig put the user out of reach* and *Breaking a Substitute cancels the attacker's post-damage effects* and *A Rage that misses or breaks a Substitute no longer starts raging* and *Binding continuation turns follow Gen 1* and *A trapped Pokémon can switch out in Gen 1* and *A binder or a Bide user still gets the battle menu* and *Bide stores on its own turn, not on each hit* and *Bide releases on its 3rd or 4th turn and starts with its line, as in Gen 1* and *Rage builds after every strike that passes the hit test, and a raging player keeps a flinch, as in Gen 1*.
+  a trainer-battle Roar/Whirlwind say "unaffected"* and *Roar/Whirlwind: the scared-off side still acts* and *Recover and Soft-Boiled fail cases* and *Gen 1 confusion self-hit damage* and *Rampage edge gaps* and *Self-hit and crash damage strike the foe's Substitute* and *Substitute prints Gen 1's lines* and *Pre-move checks follow Gen 1* and *Snapping out of confusion prints only "confused no more!"* and *Fly and Dig put the user out of reach* and *Breaking a Substitute cancels the attacker's post-damage effects* and *A Rage that misses or breaks a Substitute no longer starts raging* and *Binding continuation turns follow Gen 1* and *A trapped Pokémon can switch out in Gen 1* and *A binder or a Bide user still gets the battle menu* and *Bide stores on its own turn, not on each hit* and *Bide releases on its 3rd or 4th turn and starts with its line, as in Gen 1* and *Rage builds after every strike that passes the hit test, and a raging player keeps a flinch, as in Gen 1* and *Binding and miss lines follow pokered's text*.
 
 ### The player chooses what Mimic copies
 - The player's Mimic opens a "Which technique?" picker listing the foe's move names in slot order, with no cancel

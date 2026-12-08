@@ -830,7 +830,9 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     case 'MoveMissed': {
       const aName = payload.attackerName as string;
       const mName = payload.moveName as string;
-      return { steps: [w(200), d(log(`${aName}'s ${formatMoveName(mName)} missed!`))] };
+      const line =
+        payload.line === 'AttackMissed' ? `${aName}'s attack missed!` : `${aName}'s ${formatMoveName(mName)} missed!`;
+      return { steps: [w(200), d(log(line))] };
     }
 
     case 'MoveHadNoEffect': {
@@ -1193,6 +1195,10 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       return { steps: [w(120), d(log('But it failed!'))] };
     }
 
+    case 'MirrorMoveFailed': {
+      return { steps: [w(120), d(log('The MIRROR MOVE failed!'))] };
+    }
+
     case 'ConfusionMessage': {
       const cName = payload.creatureName as string;
       return { steps: [w(120), d(log(`${cName} is confused!`))] };
@@ -1312,6 +1318,11 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       return announceThenLunge(`${cName} unleashed energy!`, payload.creatureId as number);
     }
 
+    case 'RageBuilding': {
+      const cName = payload.creatureName as string;
+      return { steps: [w(120), d(log(`${cName}'s RAGE is building!`))] };
+    }
+
     case 'LeechSeedApplied': {
       const tName = payload.targetName as string;
       return { steps: [w(120), d(log(`${tName} was seeded!`))] };
@@ -1334,6 +1345,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'BindingStarted': {
+      if (payload.line !== 'Squeezed') return {};
       const tName = payload.targetName as string;
       const mName = payload.moveName as string;
       return { steps: [w(120), d(log(`${tName} was squeezed by ${formatMoveName(mName)}!`))] };

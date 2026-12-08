@@ -860,6 +860,30 @@ public class WebEventContractTests
         Assert.Equal("Long", doc.RootElement.GetProperty("Wording").GetString());
     }
 
+    /// <summary>The client picks the miss and trap-start lines by the <c>Line</c> string, so pin each value.</summary>
+    [Theory]
+    [InlineData(MissLine.AttackMissed, TrapStartLine.Silent, "AttackMissed", "Silent")]
+    [InlineData(MissLine.MoveNamed, TrapStartLine.Squeezed, "MoveNamed", "Squeezed")]
+    public void MissAndTrapStartLines_Project_AsTheirNames(
+        MissLine miss,
+        TrapStartLine trap,
+        string expectedMiss,
+        string expectedTrap
+    )
+    {
+        var (_, missPayload) = SignalRBattleEventEmitter.MapEvent(
+            new MoveMissed("ONIX", 7, "tackle", miss)
+        );
+        var (_, trapPayload) = SignalRBattleEventEmitter.MapEvent(
+            new BindingStarted("ONIX", 7, "wrap", trap)
+        );
+        using var missDoc = JsonDocument.Parse(JsonSerializer.Serialize(missPayload));
+        using var trapDoc = JsonDocument.Parse(JsonSerializer.Serialize(trapPayload));
+
+        Assert.Equal(expectedMiss, missDoc.RootElement.GetProperty("Line").GetString());
+        Assert.Equal(expectedTrap, trapDoc.RootElement.GetProperty("Line").GetString());
+    }
+
     [Theory]
     [InlineData(true, false, false, HitLineWording.Short, "Short")]
     [InlineData(false, true, false, HitLineWording.Long, "Long")]

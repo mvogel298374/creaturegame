@@ -465,6 +465,7 @@ public sealed class SignalRBattleEventEmitter(
                     e.AttackerName,
                     e.AttackerId,
                     e.MoveName,
+                    Line = e.Line.ToString(),
                 }
             ),
             MoveHadNoEffect e => (
@@ -661,6 +662,7 @@ public sealed class SignalRBattleEventEmitter(
             ConfusionStarted e => ("ConfusionStarted", new { e.TargetName, e.TargetId }),
             ConfusionAlready e => ("ConfusionAlready", new { e.TargetName, e.TargetId }),
             MoveFailed => ("MoveFailed", new { }),
+            MirrorMoveFailed e => ("MirrorMoveFailed", new { e.AttackerName, e.AttackerId }),
             ConfusionMessage e => ("ConfusionMessage", new { e.CreatureName, e.CreatureId }),
             ConfusionDamage e => (
                 "ConfusionDamage",
@@ -755,6 +757,7 @@ public sealed class SignalRBattleEventEmitter(
             FocusEnergyApplied e => ("FocusEnergyApplied", new { e.CreatureName, e.CreatureId }),
             BideStoring e => ("BideStoring", new { e.CreatureName, e.CreatureId }),
             BideUnleashed e => ("BideUnleashed", new { e.CreatureName, e.CreatureId }),
+            RageBuilding e => ("RageBuilding", new { e.CreatureName, e.CreatureId }),
             LeechSeedApplied e => ("LeechSeedApplied", new { e.TargetName, e.TargetId }),
             LeechSeedDamage e => (
                 "LeechSeedDamage",
@@ -784,6 +787,7 @@ public sealed class SignalRBattleEventEmitter(
                     e.TargetName,
                     e.TargetId,
                     e.MoveName,
+                    Line = e.Line.ToString(),
                 }
             ),
             BindingBlocked e => ("BindingBlocked", new { e.CreatureName, e.CreatureId }),

@@ -195,6 +195,9 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool RageBuildsOn(RageTrigger trigger, Attack move) =>
         trigger != RageTrigger.ZeroPowerMove || move.Effect == MoveEffect.Disable;
 
+    // pokered core.asm:4941-4943, BuildingRageText before the rise.
+    public RageBuildLine RageBuildLine => RageBuildLine.Building;
+
     // pokered core.asm:293-300 skips both resets while the player rages or owes a recharge.
     public bool FlinchesSurviveTurnEnd(Creature player) =>
         player.Battle.IsRaging || player.Battle.IsRecharging;
@@ -642,6 +645,16 @@ public sealed class Gen1BattleRules : IBattleRules
         || creature.Battle.IsTwoTurnCharging;
 
     public HitLineWording HitLineWording => HitLineWording.Short;
+
+    // pokered data/text/text_2.asm _AttackMissedText.
+    public MissLine MissLine => MissLine.AttackMissed;
+
+    // pokered effects.asm TrappingEffect prints nothing.
+    public TrapStartLine TrapStartLine => TrapStartLine.Silent;
+
+    // pokered core.asm MirrorMoveCopyMove, _MirrorMoveFailedText.
+    public MoveFailureAnnouncement MirrorMoveFailureAnnouncement =>
+        MoveFailureAnnouncement.MirrorMoveFailed;
 
     // pokered core.asm AttackSubstitute: the byte wraps; damage above 255 breaks without writing it.
     public SubstituteStrike StrikeSubstituteByte(int remnant, int damage)

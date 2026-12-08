@@ -199,9 +199,7 @@ public class MetronomeTests
         );
 
         var events = emitter.Events.ToList();
-        int failed = events.FindIndex(e =>
-            e is MoveMissed { AttackerName: "Player", MoveName: "mirror-move" }
-        );
+        int failed = events.FindIndex(e => e is MirrorMoveFailed { AttackerName: "Player" });
         int copied = events.FindIndex(e =>
             e is MoveUsed { AttackerName: "Player", MoveName: "tackle" }
         );

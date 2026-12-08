@@ -205,6 +205,13 @@ internal static class TestAltProfile
 
         public override HitLineWording HitLineWording => HitLineWording.Long;
 
+        public override MissLine MissLine => MissLine.MoveNamed;
+
+        public override TrapStartLine TrapStartLine => TrapStartLine.Squeezed;
+
+        public override MoveFailureAnnouncement MirrorMoveFailureAnnouncement =>
+            MoveFailureAnnouncement.Failed;
+
         public override bool PrimaryEffectChecksPrecedeHitTest => false;
 
         public override bool PureStatusMoveCanAffect(Creature target, StatusCondition status) =>
@@ -227,6 +234,8 @@ internal static class TestAltProfile
             trigger is not (RageTrigger.MissedSelfDestruct or RageTrigger.ZeroPowerMove);
 
         public override bool FlinchesSurviveTurnEnd(Creature player) => player.Battle.IsRecharging;
+
+        public override RageBuildLine RageBuildLine => RageBuildLine.Silent;
 
         public override bool BindingContinuationReplaysDamage => false;
 

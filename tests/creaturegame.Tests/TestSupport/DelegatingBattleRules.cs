@@ -181,6 +181,13 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual HitLineWording HitLineWording => _inner.HitLineWording;
 
+    public virtual MissLine MissLine => _inner.MissLine;
+
+    public virtual TrapStartLine TrapStartLine => _inner.TrapStartLine;
+
+    public virtual MoveFailureAnnouncement MirrorMoveFailureAnnouncement =>
+        _inner.MirrorMoveFailureAnnouncement;
+
     public virtual bool PrimaryEffectChecksPrecedeHitTest =>
         _inner.PrimaryEffectChecksPrecedeHitTest;
 
@@ -294,6 +301,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool RageBuildsOn(RageTrigger trigger, Attack move) =>
         _inner.RageBuildsOn(trigger, move);
+
+    public virtual RageBuildLine RageBuildLine => _inner.RageBuildLine;
 
     public virtual bool FlinchesSurviveTurnEnd(Creature player) =>
         _inner.FlinchesSurviveTurnEnd(player);

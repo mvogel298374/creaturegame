@@ -222,6 +222,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - User is **locked into the move** for 2–5 turns (2 and 3 at 3/8 each, 4 and 5 at 1/8 each — pokered
   `engine/battle/effects.asm` `TrappingEffect`)
 - **No residual chip.** The only damage is the binder's own move each turn (the 1/16 chip is Gen 2's).
+- **No start line.** `TrappingEffect` prints nothing, so a trap starts silently; Gen 2 prints a line per move
+  ("used BIND on", "was WRAPPED by", pokecrystal `data/text/battle.asm`). Seam: `TrapStartLine`.
 - **The duration is drawn before the hit test.** `TrappingEffect` draws the 2–5 turns before `MoveHitTest`
   (`effects.asm:1095-1103`), so a missed or immune Wrap still consumes those draws; ours draws `RollBindingTurns` only
   when the lock starts (`BindingEffect.Start`). Not modelled: it changes only the RNG stream, never a visible outcome

@@ -576,7 +576,7 @@ public class PreMoveCheckContractTests(MovesFixture moves) : Gen1MoveContract(mo
             .RunAsync();
 
         // Asleep on turn 2, awake but moveless on turn 3; the copy works once the foe has tackled again.
-        Assert.Equal(2, result.Count<MoveMissed>());
+        Assert.Equal(2, result.Count<MirrorMoveFailed>());
         Assert.Contains(
             result.All<MoveUsed>(),
             m => m.AttackerName == "Player" && m.MoveName == "tackle"

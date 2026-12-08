@@ -291,7 +291,8 @@ public record LeadChanged(string Name, int Id, int SpeciesId) : BattleEvent;
 // --- Move actions ---
 public record MoveUsed(string AttackerName, int AttackerId, string MoveName) : BattleEvent;
 
-public record MoveMissed(string AttackerName, int AttackerId, string MoveName) : BattleEvent;
+public record MoveMissed(string AttackerName, int AttackerId, string MoveName, MissLine Line)
+    : BattleEvent;
 
 /// <summary>The move hit but the target is immune (type-based) so nothing happened — "It doesn't affect …".</summary>
 public record MoveHadNoEffect(string TargetName, int TargetId, string MoveName) : BattleEvent;
@@ -428,6 +429,8 @@ public record ConfusionAlready(string TargetName, int TargetId) : BattleEvent;
 // confusion move (Confuse Ray / Supersonic) that fails on an already-confused target.
 public record MoveFailed : BattleEvent;
 
+public record MirrorMoveFailed(string AttackerName, int AttackerId) : BattleEvent;
+
 public record ConfusionMessage(string CreatureName, int CreatureId) : BattleEvent;
 
 public record ConfusionDamage(string CreatureName, int CreatureId, int Damage, int HpAfter)
@@ -486,6 +489,9 @@ public record BideStoring(string CreatureName, int CreatureId) : BattleEvent;
 
 public record BideUnleashed(string CreatureName, int CreatureId) : BattleEvent;
 
+// --- Rage ---
+public record RageBuilding(string CreatureName, int CreatureId) : BattleEvent;
+
 // --- Leech Seed ---
 public record LeechSeedApplied(string TargetName, int TargetId) : BattleEvent;
 
@@ -499,7 +505,8 @@ public record LeechSeedHealed(string HealedName, int HealedId, int Amount, int H
 public record Recharging(string CreatureName, int CreatureId) : BattleEvent;
 
 // --- Binding (Wrap, Bind, Clamp, Fire Spin) ---
-public record BindingStarted(string TargetName, int TargetId, string MoveName) : BattleEvent;
+public record BindingStarted(string TargetName, int TargetId, string MoveName, TrapStartLine Line)
+    : BattleEvent;
 
 public record BindingBlocked(string CreatureName, int CreatureId) : BattleEvent;
 

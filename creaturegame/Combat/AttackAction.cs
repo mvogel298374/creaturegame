@@ -169,7 +169,16 @@ public class AttackAction : IBattleAction
                 await ExecuteInner(ReferenceEquals(last, Target.Struggle) ? null : last);
                 return;
             }
-            _emitter?.Emit(new MoveMissed(Source.Name, Source.Id, attackToUse.Name ?? ""));
+            _emitter?.Emit(
+                MoveFailureEvents.For(
+                    _rules,
+                    _rules.MirrorMoveFailureAnnouncement,
+                    Source,
+                    Target,
+                    attackToUse.Name ?? "",
+                    UnaffectedCause.StatusMove
+                )
+            );
             return;
         }
 
@@ -392,7 +401,7 @@ public class AttackAction : IBattleAction
             _rng.NextDouble(); // see GEN_DIFFERENCES.md → Roll Order (Counter)
             if (!CounterEffect.Qualifies(Target, _rules, _foeMoves, _lastDamage))
             {
-                _emitter?.Emit(new MoveMissed(Source.Name, Source.Id, move.Name ?? ""));
+                _emitter?.Emit(MoveFailureEvents.Miss(_rules, Source, move.Name ?? ""));
                 return false;
             }
             return true;
@@ -406,6 +415,7 @@ public class AttackAction : IBattleAction
             return false;
         _emitter?.Emit(
             MoveFailureEvents.For(
+                _rules,
                 _rules.OneHitKoFailureAnnouncement,
                 Source,
                 Target,
@@ -466,7 +476,7 @@ public class AttackAction : IBattleAction
         LockInContext? lockCtx
     )
     {
-        _emitter?.Emit(new MoveMissed(Source.Name, Source.Id, move.Name ?? ""));
+        _emitter?.Emit(MoveFailureEvents.Miss(_rules, Source, move.Name ?? ""));
         LockDespiteTypeMiss(move, lockCtx);
         ApplyFailedHitSideEffects(move, category, crashes: true);
         lockIn?.OnTurnEnd(lockCtx!);
@@ -498,7 +508,7 @@ public class AttackAction : IBattleAction
     {
         if (move.Effect == MoveEffect.DreamEater && Target.Battle.Status != StatusCondition.Sleep)
         {
-            _emitter?.Emit(new MoveMissed(Source.Name, Source.Id, move.Name ?? ""));
+            _emitter?.Emit(MoveFailureEvents.Miss(_rules, Source, move.Name ?? ""));
             return false;
         }
 
@@ -556,7 +566,7 @@ public class AttackAction : IBattleAction
         {
             if (_rules.MissZeroesLastDamage)
                 _lastDamage.Value = 0;
-            _emitter?.Emit(MissLine(move, IsStatusMove(move, category, usingStruggle)));
+            _emitter?.Emit(MissEvent(move, IsStatusMove(move, category, usingStruggle)));
             ApplyFailedHitSideEffects(move, category, crashes: true);
             lockIn?.OnTurnEnd(lockCtx!);
             return false;
@@ -644,7 +654,7 @@ public class AttackAction : IBattleAction
             _emitter?.Emit(StatusMoveFailure(_rules.StatusMoveNoOpAnnouncement, move));
     }
 
-    private BattleEvent MissLine(Attack move, bool isStatusMove)
+    private BattleEvent MissEvent(Attack move, bool isStatusMove)
     {
         if (move.Effect == MoveEffect.LeechSeed)
             return StatusMoveFailure(
@@ -661,11 +671,12 @@ public class AttackAction : IBattleAction
             )
         )
             return StatusMoveFailure(_rules.PrimaryEffectFailureAnnouncement, move);
-        return new MoveMissed(Source.Name, Source.Id, move.Name ?? "");
+        return MoveFailureEvents.Miss(_rules, Source, move.Name ?? "");
     }
 
     private BattleEvent StatusMoveFailure(MoveFailureAnnouncement announcement, Attack move) =>
         MoveFailureEvents.For(
+            _rules,
             announcement,
             Source,
             Target,
@@ -846,6 +857,8 @@ public class AttackAction : IBattleAction
         int newStage = ApplyStageChange(Target, StageStat.Attack, delta);
         if (newStage == before)
             return;
+        if (_rules.RageBuildLine == RageBuildLine.Building)
+            _emitter?.Emit(new RageBuilding(Target.Name, Target.Id));
         if (failsAtClamp)
         {
             ApplyStageChange(Target, StageStat.Attack, before - newStage);

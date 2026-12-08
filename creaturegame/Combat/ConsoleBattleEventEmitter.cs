@@ -68,8 +68,12 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine($"{e.AttackerName} used {e.MoveName}!");
                 break;
 
-            case MoveMissed:
-                Console.WriteLine("The attack missed!");
+            case MoveMissed e:
+                Console.WriteLine(
+                    e.Line == MissLine.AttackMissed
+                        ? $"{e.AttackerName}'s attack missed!"
+                        : $"{e.AttackerName}'s {e.MoveName} missed!"
+                );
                 break;
 
             case MoveHadNoEffect e:
@@ -200,6 +204,10 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine("But it failed!");
                 break;
 
+            case MirrorMoveFailed:
+                Console.WriteLine("The MIRROR MOVE failed!");
+                break;
+
             case ConfusionMessage e:
                 Console.WriteLine($"{e.CreatureName} is confused!");
                 break;
@@ -319,6 +327,10 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine($"{e.CreatureName} unleashed energy!");
                 break;
 
+            case RageBuilding e:
+                Console.WriteLine($"{e.CreatureName}'s RAGE is building!");
+                break;
+
             case LeechSeedApplied e:
                 Console.WriteLine($"{e.TargetName} was seeded!");
                 break;
@@ -339,7 +351,7 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine($"{e.CreatureName} must recharge!");
                 break;
 
-            case BindingStarted e:
+            case BindingStarted { Line: TrapStartLine.Squeezed } e:
                 Console.WriteLine($"{e.TargetName} was squeezed by {e.MoveName}!");
                 break;
 

@@ -103,6 +103,52 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Binding and miss lines follow pokered's text ✅ DONE (2026-12-08)
+
+*(found 2026-11-13, binding continuation item; S, Ready and greenlit 2026-12-08; the last of the five inline-rules-audit bugs.)*
+Starting a trap printed "<foe> was squeezed by WRAP!" (`BindingStarted`); pokered's `TrappingEffect` prints nothing
+(`effects.asm:1081-1104`), and since the Ghost-lock item the line also showed on the Ghost lock's first turn. Every miss
+printed "<user>'s <MOVE> missed!" (`MoveMissed`); pokered prints "<user>'s attack missed!" (`data/text/text_2.asm:1122-1125`).
+**Merged in:** Mirror Move's failure line (ruling 2026-11-21, found by `requirements-review` in the Metronome item): a Mirror
+Move with nothing to copy emitted `MoveMissed`; pokered's `MirrorMoveCopyMove` prints "The MIRROR MOVE failed!"
+(`_MirrorMoveFailedText`), and Metronome can call it too. Rage's build line (ruling 2026-11-27, found by `requirements-review`
+in staged-stats item C): below +6 each build prints "<user>'s RAGE is building!" before the rise (`_BuildingRageText`,
+`core.asm:4941-4943`). Counter's and Dream Eater's failure lines (ruling 2026-12-03): both emitted `MoveMissed`; pokered prints
+"<user>'s attack missed!" for both (`PrintMoveFailureText`, `core.asm:3718-3736`).
+
+**Text ruling 2026-12-03:** the seam picks which line prints; the client and the console emitter hold the words, as
+`HitLineWording` and `MoveFailureAnnouncement` already do.
+
+**Design (rulings 2026-12-08).** Four members on `IBattleRules`:
+- `TrapStartLine` (`Silent`, `Squeezed`; Gen 1 `Silent`), a `Line` field on `BindingStarted`, which stays since state and tests use it.
+- `MissLine` (`AttackMissed`, `MoveNamed`; Gen 1 `AttackMissed`), a `Line` field on `MoveMissed`, one member for every miss site: a
+  plain miss, a failed Counter, a failed Dream Eater, an empty Bide release and a type-zeroed hit.
+- `MirrorMoveFailureAnnouncement` with a new `MoveFailureAnnouncement.MirrorMoveFailed` and event `MirrorMoveFailed`, through
+  `MoveFailureEvents`.
+- `RageBuildLine` (`Silent`, `Building`; Gen 1 `Building`) and event `RageBuilding`, before the Attack rise and also before
+  "Nothing happened!" at a staged 999; none at +6.
+
+**DoR as shipped:**
+- **1 Acceptance:** a trap starts with no line, every miss reads "<user>'s attack missed!", a Mirror Move with nothing to copy
+  (a called one too) reads "The MIRROR MOVE failed!", and a Rage build below +6 prints "<user>'s RAGE is building!" before the
+  rise (no line and no rise at +6).
+- **2 Design:** the design above.
+- **3 Seam:** the four members. Gen 2 (pokecrystal `data/text/battle.asm`): the same miss, Mirror Move and Rage text; the trap
+  start line is per move ("used BIND on", "was WRAPPED by", "was CLAMPED by", "was trapped!"), added with Gen 2, so this item adds
+  only `Silent` and `Squeezed`; Gen 2 prints the Rage line after each counter rise (`BattleCommand_BuildOpponentRage`).
+- **4 Source:** the cites above.
+- **5 Data/runtime:** runtime only (rules, client and console text).
+- **6 Quirk tests:** full battles: a Wrap start carries `Silent`; a miss, a Counter failure and a Dream Eater failure carry
+  `AttackMissed`; a first-turn Mirror Move emits `MirrorMoveFailed`; `RageBuilding` precedes the rise and is absent at +6; a
+  `TestAltProfile` row flips each member. Vitest pins each line. No E2E spec asserts these lines.
+- **7 Dependencies:** none.
+
+**Review history.** `requirements-review` raised four questions: two were refuted from pret/pokered `core.asm` verbatim and two
+were doc fixes. `pr-review` was PR-READY; by Mo's ruling a Rage ordering assertion, the private rename `MissLine` to `MissEvent`
+in `AttackAction` and a Bide `MissLine` assertion were added, and one doc advisory was fixed; no re-review.
+
+---
+
 ## §3.1 Two-turn moves pay PP on the release, not the charge turn, as in Gen 1 ✅ DONE (2026-12-08)
 
 *(filed 2026-12-03 from the inline-rules audit; S, design approved 2026-12-08.)* pokered's charge turn jumps to the move

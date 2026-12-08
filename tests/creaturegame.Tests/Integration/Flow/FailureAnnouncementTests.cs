@@ -415,6 +415,73 @@ public class FailureAnnouncementTests(MovesFixture moves) : InteractionTest(move
         Assert.Empty(log.Of<MoveFailed>());
     }
 
+    // The faster player opens with the move under test, then Tackle fells the foe.
+    private Task<BattleScenarioResult> OpeningMoveBattle(string moveName, IBattleRules rules)
+    {
+        var player = Mon(
+            "Player",
+            hp: 300,
+            attack: 999,
+            speed: 200,
+            DamageType.Normal,
+            moveName,
+            "tackle"
+        );
+        var enemy = Mon("Enemy", hp: 100, attack: 1, speed: 1, DamageType.Normal, "splash");
+        return new BattleScenario()
+            .Rules(rules)
+            .Player(player)
+            .Enemy(enemy)
+            .PlayerUses(moveName, "tackle")
+            .EnemyUses("splash")
+            .RunAsync();
+    }
+
+    // Rock Throw misses the forced roll, Counter faces a foe that hasn't moved, Dream Eater an awake foe.
+    [Theory]
+    [InlineData("rock-throw", false)]
+    [InlineData("counter", false)]
+    [InlineData("dream-eater", false)]
+    [InlineData("rock-throw", true)]
+    [InlineData("counter", true)]
+    [InlineData("dream-eater", true)]
+    public async Task EveryMissPrintsTheSeamsMissLine(string moveName, bool alt)
+    {
+        var result = await OpeningMoveBattle(moveName, new SeamLineRules(alt));
+
+        var miss = Assert.Single(result.All<MoveMissed>());
+        Assert.Equal(moveName, miss.MoveName);
+        Assert.Equal(alt ? MissLine.MoveNamed : MissLine.AttackMissed, miss.Line);
+        Assert.Equal("Player", result.Winner);
+    }
+
+    [Fact]
+    public async Task Gen1MirrorMoveWithNothingToCopySaysTheMirrorMoveFailed()
+    {
+        var result = await OpeningMoveBattle("mirror-move", new SeamLineRules(alt: false));
+
+        Assert.Single(result.All<MirrorMoveFailed>(), e => e.AttackerName == "Player");
+        Assert.False(result.Has<MoveMissed>());
+        Assert.False(result.Has<MoveFailed>());
+    }
+
+    [Fact]
+    public async Task TheSeamPicksMirrorMovesFailureLine()
+    {
+        var result = await OpeningMoveBattle("mirror-move", new SeamLineRules(alt: true));
+
+        Assert.Single(result.All<MoveFailed>());
+        Assert.False(result.Has<MirrorMoveFailed>());
+    }
+
+    private sealed class SeamLineRules(bool alt) : MissesBelowEightyRules
+    {
+        public override MissLine MissLine => alt ? AltRules().MissLine : base.MissLine;
+
+        public override MoveFailureAnnouncement MirrorMoveFailureAnnouncement =>
+            alt ? AltRules().MirrorMoveFailureAnnouncement : base.MirrorMoveFailureAnnouncement;
+    }
+
     private sealed class AltEffectFailureRules : NoVarianceNoCritHitRules
     {
         public override int RollDisableTurns() => 5;

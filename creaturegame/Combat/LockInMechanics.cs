@@ -237,7 +237,7 @@ public sealed class BideMechanic : ILockInMechanic
         if (unleashed > 0 && ctx.Target.IsAlive())
             return LockInResult.Unleash(unleashed);
 
-        ctx.Emitter?.Emit(new MoveMissed(ctx.Source.Name, ctx.Source.Id, ctx.MoveName));
+        ctx.Emitter?.Emit(MoveFailureEvents.Miss(ctx.Rules, ctx.Source, ctx.MoveName));
         return LockInResult.Halt;
     }
 

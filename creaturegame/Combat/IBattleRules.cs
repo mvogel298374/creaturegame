@@ -55,7 +55,7 @@ public enum TwoTurnPpTurn
 /// <summary>Which line a move that fails on a precondition prints. See GENERATION_SEAMS.md §2.</summary>
 public enum MoveFailureAnnouncement
 {
-    /// <summary>"&lt;USER&gt;'s &lt;MOVE&gt; missed!" (<see cref="MoveMissed"/>).</summary>
+    /// <summary>The miss line (<see cref="MoveMissed"/>), worded by <see cref="IBattleRules.MissLine"/>.</summary>
     Missed,
 
     /// <summary><see cref="MoveHadNoEffect"/>; its lines are in GENERATION_SEAMS.md §2 (Failure announcements).</summary>
@@ -72,6 +72,39 @@ public enum MoveFailureAnnouncement
 
     /// <summary>"&lt;TARGET&gt; evaded attack!" (<see cref="MoveEvaded"/>).</summary>
     Evaded,
+
+    /// <summary>"The MIRROR MOVE failed!" (<see cref="MirrorMoveFailed"/>).</summary>
+    MirrorMoveFailed,
+}
+
+/// <summary>The wording of the miss line (<see cref="MoveMissed"/>). See GENERATION_SEAMS.md §2.</summary>
+public enum MissLine
+{
+    /// <summary>"&lt;USER&gt;'s attack missed!". Gen 1.</summary>
+    AttackMissed,
+
+    /// <summary>"&lt;USER&gt;'s &lt;MOVE&gt; missed!".</summary>
+    MoveNamed,
+}
+
+/// <summary>The line a trap prints when it starts (<see cref="BindingStarted"/>). See GENERATION_SEAMS.md §2.</summary>
+public enum TrapStartLine
+{
+    /// <summary>No line. Gen 1.</summary>
+    Silent,
+
+    /// <summary>"&lt;TARGET&gt; was squeezed by &lt;MOVE&gt;!".</summary>
+    Squeezed,
+}
+
+/// <summary>The line before a Rage build's Attack rise (<see cref="RageBuilding"/>). See GENERATION_SEAMS.md §2.</summary>
+public enum RageBuildLine
+{
+    /// <summary>No line.</summary>
+    Silent,
+
+    /// <summary>"&lt;USER&gt;'s RAGE is building!". Gen 1.</summary>
+    Building,
 }
 
 /// <summary>Why a Leech Seed failed to plant; each cause picks its own line. See GENERATION_SEAMS.md §2.</summary>
@@ -531,6 +564,15 @@ public interface IBattleRules
     /// <summary>The wording of the crit, one-hit KO and effectiveness lines. See GENERATION_SEAMS.md §2.</summary>
     HitLineWording HitLineWording { get; }
 
+    /// <summary>The wording of every miss line. See GENERATION_SEAMS.md §2.</summary>
+    MissLine MissLine { get; }
+
+    /// <summary>The line a trap prints when it starts. See GENERATION_SEAMS.md §2.</summary>
+    TrapStartLine TrapStartLine { get; }
+
+    /// <summary>The line a Mirror Move with nothing to copy prints. See GENERATION_SEAMS.md §2.</summary>
+    MoveFailureAnnouncement MirrorMoveFailureAnnouncement { get; }
+
     /// <summary>The byte a strike leaves and whether it broke. See GENERATION_SEAMS.md §2.</summary>
     SubstituteStrike StrikeSubstituteByte(int remnant, int damage);
 
@@ -592,6 +634,9 @@ public interface IBattleRules
 
     /// <summary>Whether <paramref name="move"/> builds a raging target's Rage on <paramref name="trigger"/>. See GENERATION_SEAMS.md §2 (Rage).</summary>
     bool RageBuildsOn(RageTrigger trigger, Attack move);
+
+    /// <summary>The line before a Rage build's Attack rise. See GENERATION_SEAMS.md §2 (Rage).</summary>
+    RageBuildLine RageBuildLine { get; }
 
     /// <summary>Whether both sides' flinches outlast the turn, judged on the player's creature. See GENERATION_SEAMS.md §2 (Rage).</summary>
     bool FlinchesSurviveTurnEnd(Creature player);

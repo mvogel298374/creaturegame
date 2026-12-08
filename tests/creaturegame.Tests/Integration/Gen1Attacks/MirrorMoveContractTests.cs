@@ -28,7 +28,8 @@ public class MirrorMoveContractTests(MovesFixture moves) : Gen1MoveContract(move
 
         var result = await new MoveScenario().Defender(defender).Use(Move("mirror-move"));
 
-        Assert.True(result.Has<MoveMissed>());
+        Assert.True(result.Has<MirrorMoveFailed>());
+        Assert.False(result.Has<MoveMissed>());
         Assert.False(result.Has<DamageDealt>());
     }
 
@@ -55,8 +56,8 @@ public class MirrorMoveContractTests(MovesFixture moves) : Gen1MoveContract(move
             playerParty: party
         );
 
-        Assert.Single(log.Of<MoveMissed>(), m => m.AttackerName == "Enemy");
-        Assert.Single(log.Of<MoveMissed>(), m => m.AttackerName == "Bench");
+        Assert.Single(log.Of<MirrorMoveFailed>(), m => m.AttackerName == "Enemy");
+        Assert.Single(log.Of<MirrorMoveFailed>(), m => m.AttackerName == "Bench");
         Assert.False(enemy.IsAlive());
     }
 
@@ -114,10 +115,7 @@ public class MirrorMoveContractTests(MovesFixture moves) : Gen1MoveContract(move
         bool benchCopiedTackle = log.Of<MoveUsed>()
             .Any(m => m.AttackerName == "Bench" && m.MoveName == "tackle");
         Assert.Equal(!clearsBoth, benchCopiedTackle);
-        Assert.Equal(
-            clearsBoth,
-            log.Of<MoveMissed>().Any(m => m.AttackerName == "Bench" && m.MoveName == "mirror-move")
-        );
+        Assert.Equal(clearsBoth, log.Of<MirrorMoveFailed>().Any(m => m.AttackerName == "Bench"));
     }
 
     [Fact]
@@ -169,10 +167,7 @@ public class MirrorMoveContractTests(MovesFixture moves) : Gen1MoveContract(move
             playerParty: party
         );
 
-        Assert.Single(
-            log.Of<MoveMissed>(),
-            m => m.AttackerName == "Bench" && m.MoveName == "mirror-move"
-        );
+        Assert.Single(log.Of<MirrorMoveFailed>(), m => m.AttackerName == "Bench");
         Assert.DoesNotContain(
             log.Of<MoveUsed>(),
             m => m.AttackerName == "Bench" && m.MoveName == lockIn

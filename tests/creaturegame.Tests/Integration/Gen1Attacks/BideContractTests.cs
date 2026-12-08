@@ -85,6 +85,7 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             [nameof(MoveUsed), nameof(BideUnleashed), nameof(MoveMissed), nameof(MoveUsed)],
             BideLines(log)
         );
+        Assert.Equal(MissLine.AttackMissed, log.Of<MoveMissed>().Single().Line);
     }
 
     [Fact]
