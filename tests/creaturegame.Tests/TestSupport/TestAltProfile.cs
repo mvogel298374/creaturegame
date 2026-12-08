@@ -223,6 +223,11 @@ internal static class TestAltProfile
 
         public override bool RageStartsBeforeHitTest => true;
 
+        public override bool RageBuildsOn(RageTrigger trigger, Attack move) =>
+            trigger is not (RageTrigger.MissedSelfDestruct or RageTrigger.ZeroPowerMove);
+
+        public override bool FlinchesSurviveTurnEnd(Creature player) => player.Battle.IsRecharging;
+
         public override bool BindingContinuationReplaysDamage => false;
 
         public override bool BindingLockSurvivesTypeMiss => false;

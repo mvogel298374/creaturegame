@@ -135,6 +135,16 @@ public enum RechargeClearingInfliction
     Trap,
 }
 
+/// <summary>What can build a raging target's Rage. See GENERATION_SEAMS.md §2 (Rage).</summary>
+public enum RageTrigger
+{
+    Strike,
+    LaterStrike,
+    SoakedStrike,
+    MissedSelfDestruct,
+    ZeroPowerMove,
+}
+
 /// <summary>The line printed when Mist stops a stat drop. See GENERATION_SEAMS.md §2.</summary>
 public enum MistBlockAnnouncement
 {
@@ -566,6 +576,12 @@ public interface IBattleRules
 
     /// <summary>Whether Rage locks its user in before the hit test, so a miss still locks. See GENERATION_SEAMS.md §2.</summary>
     bool RageStartsBeforeHitTest { get; }
+
+    /// <summary>Whether <paramref name="move"/> builds a raging target's Rage on <paramref name="trigger"/>. See GENERATION_SEAMS.md §2 (Rage).</summary>
+    bool RageBuildsOn(RageTrigger trigger, Attack move);
+
+    /// <summary>Whether both sides' flinches outlast the turn, judged on the player's creature. See GENERATION_SEAMS.md §2 (Rage).</summary>
+    bool FlinchesSurviveTurnEnd(Creature player);
 
     /// <summary>Fraction of max HP a Recover-family move (Recover, Soft-Boiled) restores. See GENERATION_SEAMS.md §2.</summary>
     double RecoverHealFraction { get; }

@@ -141,6 +141,7 @@ public class AttackAction : IBattleAction
                     ReplayHit(release.Damage);
                 else if (release.Damage > 0)
                     DealDamageToTarget(release.Damage, 1.0, false);
+                BuildRageAfterStrike(attackToUse);
                 return;
             }
         }
@@ -181,6 +182,9 @@ public class AttackAction : IBattleAction
         );
         bool immune =
             effectiveness == 0 && ChecksTypeImmunity(attackToUse, category, usingStruggle);
+
+        if (IsStatusMove(attackToUse, category, usingStruggle))
+            BuildRage(RageTrigger.ZeroPowerMove, attackToUse);
 
         if (SleepsRechargingTarget(attackToUse, category, usingStruggle))
             return;
@@ -290,6 +294,8 @@ public class AttackAction : IBattleAction
             _emitter?.Emit(new RecoilDamage(Source.Name, Source.Id, recoil, Source.Attributes.HP));
         }
 
+        BuildRageAfterStrike(attackToUse);
+
         // Recharge (Hyper Beam) only when damage landed AND not a KO — IBattleRules.FaintEndsTurnImmediately;
         // TODO_ARCHIVE.md → "End-of-turn residual … fired even after a same-turn faint" for why the KO check
         // matters (a forced switch-in reuses the same EnemyCreature instance, never reset mid-battle).
@@ -313,6 +319,7 @@ public class AttackAction : IBattleAction
             TryApplyMoveEffect(attackToUse, damage, mimicChoice);
             lockIn?.OnConnect(lockCtx!);
         }
+        BuildRageAfterStrike(attackToUse); // Counter strikes from its post-damage effect
 
         lockIn?.OnTurnEnd(lockCtx!); // confuse the user if this was the rampage's last turn
     }
@@ -668,7 +675,10 @@ public class AttackAction : IBattleAction
     private void ApplyFailedHitSideEffects(Attack move, DamageCategory category, bool crashes)
     {
         if (category == DamageCategory.SelfDestruct)
+        {
             Source.Attributes.ReceiveDamage(Source.Attributes.HP);
+            BuildRage(RageTrigger.MissedSelfDestruct, move);
+        }
 
         if (crashes && move.Effect == MoveEffect.Crash)
         {
@@ -726,7 +736,6 @@ public class AttackAction : IBattleAction
                     bool isMultiHit = !usingStruggle && move.Effect == MoveEffect.MultiHit;
                     int recorded = 0;
                     int landed = 0;
-                    bool dealtRealDamage = false;
                     bool cutShort = false;
                     for (int i = 0; i < first.Hits && Target.IsAlive() && !cutShort; i++)
                     {
@@ -735,19 +744,17 @@ public class AttackAction : IBattleAction
                         if (i > 0 && !_rules.MultiHitRepeatsFirstStrike)
                             hitDamage = RollCritAndDamage(move, category, screenMult, out isCrit);
                         _laterStrike = i > 0;
-                        if (DealDamageToTarget(hitDamage, effectiveness, isCrit))
-                            dealtRealDamage = true;
+                        DealDamageToTarget(hitDamage, effectiveness, isCrit);
                         recorded += _lastDamage.Value;
                         landed++;
+                        if (isMultiHit)
+                            BuildRageAfterStrike(move);
                         cutShort = i == 0 && isMultiHit && BreakCancels(move.Effect, category);
                     }
+                    _laterStrike = false;
 
                     if (isMultiHit && !cutShort)
                         _emitter?.Emit(new MultiHitCompleted(landed));
-
-                    // Once per connecting attack, not per multi-hit strike; a Substitute soak doesn't enrage.
-                    if (dealtRealDamage)
-                        BuildRage();
 
                     if (
                         category == DamageCategory.Drain
@@ -811,10 +818,21 @@ public class AttackAction : IBattleAction
         return damage;
     }
 
-    // GENERATION_SEAMS.md §2 (Rage; Staged stats).
-    private void BuildRage()
+    // GENERATION_SEAMS.md §2 (Rage): ends every strike.
+    private void BuildRageAfterStrike(Attack move)
     {
-        if (!Target.Battle.IsRaging || !Target.IsAlive())
+        if (!_strikePending)
+            return;
+        _strikePending = false;
+        if (_laterStrike && !_rules.RageBuildsOn(RageTrigger.LaterStrike, move))
+            return;
+        BuildRage(_strikeSoaked ? RageTrigger.SoakedStrike : RageTrigger.Strike, move);
+    }
+
+    // GENERATION_SEAMS.md §2 (Rage; Staged stats).
+    private void BuildRage(RageTrigger trigger, Attack move)
+    {
+        if (!Target.Battle.IsRaging || !Target.IsAlive() || !_rules.RageBuildsOn(trigger, move))
             return;
         int delta = _rules.RageAttackStagesPerHit;
         bool failsAtClamp = StagedStats.ChangeFailsAtTheClamp(
@@ -850,8 +868,7 @@ public class AttackAction : IBattleAction
     private void ReplayHit(int damage)
     {
         _hitRange = DamageRange.Exact(damage);
-        if (DealDamageToTarget(damage, 1.0, false))
-            BuildRage();
+        DealDamageToTarget(damage, 1.0, false);
     }
 
     // Runs a called move on a temporary wrapper, so it costs no PP of its own; null runs Struggle.
@@ -895,9 +912,15 @@ public class AttackAction : IBattleAction
 
     private bool _ohkoStrike;
 
+    // Set by every DealDamageToTarget, consumed by BuildRageAfterStrike.
+    private bool _strikePending;
+    private bool _strikeSoaked;
+
     // Every damage category lands here, so the Substitute soak is never missed (GEN_DIFFERENCES.md, Substitute).
-    private bool DealDamageToTarget(int dmg, double effectiveness, bool isCrit)
+    private void DealDamageToTarget(int dmg, double effectiveness, bool isCrit)
     {
+        _strikePending = true;
+        _strikeSoaked = Target.Battle.SubstituteHp > 0;
         _lastDamage.Value = dmg;
         bool printsCritLine = isCrit && !(_laterStrike && _rules.MultiHitRepeatsFirstStrike);
         bool printsEffectivenessLine =
@@ -932,7 +955,7 @@ public class AttackAction : IBattleAction
                         _rules.HitLineWording
                     )
                 );
-            return false;
+            return;
         }
 
         int hpBefore = Target.Attributes.HP;
@@ -958,7 +981,6 @@ public class AttackAction : IBattleAction
                 _rules.HitLineWording
             )
         );
-        return true;
     }
 
     private bool TargetShieldedBySubstitute => _targetShieldedAtImpact;

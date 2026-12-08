@@ -57,7 +57,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 12 | E2E and CI | `e2e/`, workflows, scripts | CI E2E + fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
-| 15 | Gen 1 move bugs from the inline-rules audit | `LockInMechanics`, `AttackAction`, `MoveEffects` | Rage · Two-turn PP |
+| 15 | Gen 1 move bugs from the inline-rules audit | `LockInMechanics`, `AttackAction`, `MoveEffects` | Two-turn PP |
 
 **A. Confirm the drafted lines, then Ready**
 
@@ -69,14 +69,13 @@ Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follo
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Rage builds on too few hits, and a raging player drops a flinch** (§3.1) | S–M | ✗ 2, rest drafted | Design pass. Settles rules A6 and E12. |
 | **Two-turn moves pay PP on the charge turn** (§3.1) | S | ✗ 2, rest drafted | Design pass. Settles rule C4. |
 | **Binding and miss lines follow pokered's text** (§3.1) | S | ✗ 2, rest drafted | Your text ruling of 2026-12-03 unblocked it; the design names the members. |
 | **Inline rules B: Haze** (§3.1) | S–M | ✗ 2, 3, 6 | Design pass; also rewords the docs that allow inline rules. |
 | **Inline rules A: status and pre-move checks** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
 | **Inline rules D: screens, Mist, Focus Energy, Substitute** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules F: copying moves, Struggle, single moves** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
-| **Inline rules C: lock-in moves** (§3.1) | M | ✗ 2, 3, 6 | Design pass; after the Rage and two-turn PP fixes. |
+| **Inline rules C: lock-in moves** (§3.1) | M | ✗ 2, 3, 6 | Design pass; after the two-turn PP fix. |
 | **Inline rules E: damage** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass; one member per whole calculation. |
 | **Inline rules G: turn order** (§3.1) | S–M | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules H: residual damage and battle items** (§3.1) | M | ✗ 2, 3, 4, 6 | Design pass. |
@@ -150,27 +149,9 @@ data/engine item usually also means updating the test that pins the wrong value.
   tests move; after each, recommend `.\e2e.ps1 -Spec voluntary-switch`, `-Spec cadence` and `-Spec encounter-map`.
   A (the integer damage pipeline and level-doubling crit), B (accuracy and evasion ratios), C (staged stats) and D (drain, recoil and Struggle on HP lost) shipped 2026-11-27, and E (stored in-battle stats) and the Transformed crit stats shipped 2026-11-29; all are archived.
 - **Five Gen 1 bugs from the inline-rules audit (2026-12-03).** The audit slice compared our engine with pokered and
-  found seven gaps, filed as five entries (ruling 2026-12-03: ahead of the seam work); the Bide, Substitute-confusion and
-  silent-failure entries shipped (2026-12-04 and 2026-12-05) and are archived, two remain below. All are
+  found seven gaps, filed as five entries (ruling 2026-12-03: ahead of the seam work); the Bide, Substitute-confusion,
+  silent-failure and Rage entries shipped (2026-12-04 to 2026-12-08) and are archived, one remains below. All are
   source-confirmed and were not run; each fix starts with a failing test.
-- **Rage builds on too few hits, and a raging player drops a flinch — S–M, ✗ not Ready.** pokered runs
-  `HandleBuildingRage` after every strike of every landed attack while the target has HP, with no Substitute check, and
-  after a missed Explosion (`core.asm:3222-3251`, `:4913-4953`). Ours builds once per attack, only from a Standard or Drain
-  hit or a binding replay, and never through a Substitute (`AttackAction.cs:748-750`, `:849-855`). So Seismic Toss, Sonic
-  Boom, Super Fang, Psywave, Counter, Explosion and Bide's release build nothing, and Double Kick builds once, not
-  twice. Separately, pokered skips the flinch reset while the **player** is raging (`core.asm:293-300`), so a flinch
-  from a slower foe costs the player's next turn; ours clears both sides' flinch at turn end (`Battle.cs:237-240`).
-  **DoR:** ✗ gap **2** (design pass: one build call after each strike; the player-only flinch). *Drafted:*
-  - 1: each landed strike builds Rage once while the target has HP, a soaked strike and a missed Explosion included; a
-    raging player flinched by a slower foe loses its next turn, a raging foe doesn't.
-  - 3: which hits build Rage, and whether a raging side keeps its flinch, are members. Gen 2 also builds on every
-    strike and has no Substitute check, but builds a counter, not Attack (pokecrystal `effect_commands.asm:2422-2449`);
-    it skips the flinch reset only for a recharge (`core.asm:581-589`).
-  - 4: the cites above.
-  - 5: runtime only.
-  - 6: full battles for Double Kick, Seismic Toss, Counter, a soaked hit, a missed Explosion and the player's and the
-    foe's flinch, each with a `TestAltProfile` row.
-  - 7: none. It settles rules A6 and E12 below. "Rage is building!" stays with the binding and miss lines entry.
 - **Two-turn moves pay PP on the charge turn — S, ✗ not Ready.** pokered's charge turn leaves before `DecrementPP`, and the
   release pays (`core.asm:3102-3122`), so a charge lost to full paralysis or a confusion self-hit costs nothing
   (`:3459-3464`). Ours pays on the charge turn (`AttackAction.cs:117-119`).
@@ -190,7 +171,7 @@ data/engine item usually also means updating the test that pins the wrong value.
   and since that item the line also shows on the Ghost lock's first turn. Every miss prints "<user>'s <MOVE> missed!"
   (`timeline.ts`, `MoveMissed`); pokered prints "<user>'s attack missed!" (`data/text/text_2.asm:1122-1125`).
   **Merged in (ruling 2026-11-21): Mirror Move's failure line** (found by `requirements-review`, Metronome item). A
-  Mirror Move with nothing to copy emits `MoveMissed` ("<user>'s Mirror Move missed!", `AttackAction.cs:170`,
+  Mirror Move with nothing to copy emits `MoveMissed` ("<user>'s Mirror Move missed!", `AttackAction.cs:171`,
   `timeline.ts:830-833`); pokered's `MirrorMoveCopyMove` prints "The MIRROR MOVE failed!" (`_MirrorMoveFailedText`).
   Metronome can now call Mirror Move, so this shows there too.
   **Merged in (ruling 2026-11-27): Rage's build line** (found by `requirements-review`, staged-stats item C). Below
@@ -236,29 +217,28 @@ This group goes first, so it also rewords the docs that still allow inline battl
 | B3 A cured sleeper or frozen target loses its turn | Creature.cs:329-358, HazeSuppressedStatus | me/haze.asm:27-31 | **Differs**: no such rule (ec:6002-6031) |
 
 **Inline rules A: status and pre-move checks — M, ✗ not Ready** (gaps **2, 3, 6**).
-A6 is settled by the Rage entry. Doc rows: `GENERATION_SEAMS.md:104` (thaw) and `:113` (confusion).
+A6 (the flinch reset) shipped 2026-12-08 and is archived. Doc rows: `GENERATION_SEAMS.md:104` (thaw) and `:113` (confusion).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
 | A1 Waking up costs the turn | StatusResolver.cs:81-103 | core:3333-3353 | **Differs**: acts on waking (ec:153-175) |
-| A2 A thaw follows the damage and needs a surviving target | AttackAction.cs:688-701 | effects:202-204, core:3238-3242 | (unchecked) |
-| A3 One major status at a time | AttackAction.cs:973-979 | effects:202-204, :89-92 | (unchecked) |
-| A4 A running confusion is never re-rolled | MoveEffects.cs:630-645 | effects:1139-1141 | Same (ec:5744-5747, :5763-5769) |
+| A2 A thaw follows the damage and needs a surviving target | AttackAction.cs:698-711 | effects:202-204, core:3238-3242 | (unchecked) |
+| A3 One major status at a time | AttackAction.cs:995-1001 | effects:202-204, :89-92 | (unchecked) |
+| A4 A running confusion is never re-rolled | MoveEffects.cs:626-641 | effects:1139-1141 | Same (ec:5744-5747, :5763-5769) |
 | A5 Confusion counts down before its check, and the ending turn acts | StatusResolver.cs:177-188 | core:3408-3419 | (unchecked) |
-| A6 Flinch is dropped at turn end | Battle.cs:237-240 | core:293-300 (Rage entry) | Skipped only while recharging (core:581-588) |
 
 **Inline rules D: screens, Mist, Focus Energy, Substitute — M–L, ✗ not Ready** (gaps **2, 3, 4** (D9) and **6**).
-D8 (secondary confusion) shipped 2026-12-04 and is archived. Doc rows: `GEN_DIFFERENCES.md:500` (flinch) and `:527` (the cost).
+D8 (secondary confusion) shipped 2026-12-04 and is archived. Doc rows: `GEN_DIFFERENCES.md:500` (flinch) and `:543` (the cost).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
-| D1 Screens last until the user leaves | MoveEffects.cs:287-320 | me/reflect_light_screen.asm | **Differs**: 5 turns, held by the side (ec:6147-6180, core:1620-1683) |
-| D2 Mist and Focus Energy last until the user leaves | MoveEffects.cs:268-338 | me/mist.asm, focus_energy.asm | Same shape (me/mist.asm, focus_energy.asm) |
-| D3 Substitute costs 1/4 max HP | MoveEffects.cs:513-521 | me/substitute.asm:20-34 | Same (me/substitute.asm:17-27) |
-| D4 Substitute fails only below its cost | MoveEffects.cs:513-521 | me/substitute.asm:39-40 | **Differs**: at exactly the cost too (me/substitute.asm:33-36) |
-| D5 The decoy falls only when damage exceeds its HP | MoveEffects.cs:513-521 | core:4873-4877 | (unchecked) |
-| D6 A Substitute stops a flinch | MoveEffects.cs:103 | effects:972-974 | Same (ec:5357-5359) |
-| D7 A Substitute stops a secondary status or stat drop | AttackAction.cs:982-987, :1049 | effects:87-88, :197-198, :556-557 | (unchecked) |
+| D1 Screens last until the user leaves | MoveEffects.cs:283-316 | me/reflect_light_screen.asm | **Differs**: 5 turns, held by the side (ec:6147-6180, core:1620-1683) |
+| D2 Mist and Focus Energy last until the user leaves | MoveEffects.cs:264-334 | me/mist.asm, focus_energy.asm | Same shape (me/mist.asm, focus_energy.asm) |
+| D3 Substitute costs 1/4 max HP | MoveEffects.cs:509-517 | me/substitute.asm:20-34 | Same (me/substitute.asm:17-27) |
+| D4 Substitute fails only below its cost | MoveEffects.cs:509-517 | me/substitute.asm:39-40 | **Differs**: at exactly the cost too (me/substitute.asm:33-36) |
+| D5 The decoy falls only when damage exceeds its HP | MoveEffects.cs:509-517 | core:4873-4877 | (unchecked) |
+| D6 A Substitute stops a flinch | MoveEffects.cs:99 | effects:972-974 | Same (ec:5357-5359) |
+| D7 A Substitute stops a secondary status or stat drop | AttackAction.cs:1004-1009, :1071 | effects:87-88, :197-198, :556-557 | (unchecked) |
 | D9 Which screen guards which category | DamageCalculator.cs:17-21 | (unchecked) | (unchecked) |
 
 **Inline rules F: copying moves, Struggle and single moves — M–L, ✗ not Ready** (gaps **2, 3, 4** (F4, F7) and **6**).
@@ -267,19 +247,19 @@ it) and `:121` (Conversion).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
-| F1 Disable takes a random move with PP | MoveEffects.cs:226-233 | effects:1304-1343 | **Differs**: the last-used move (me/disable.asm:19-44) |
-| F2 Conversion copies the target's types | MoveEffects.cs:453-469 | me/conversion.asm:16-21 | **Differs**: a type of the user's own moves (me/conversion.asm) |
-| F3 What Transform copies, 5 PP a move | MoveEffects.cs:409-444 | me/transform.asm:57-132 | **Differs**: also fails on a transformed target (me/transform.asm:3-6) |
-| F4 A Mimic copy keeps the slot's PP | MoveEffects.cs:388-401 | Not re-read for this slice | **Differs**: 5 PP, and it copies the last-used move (me/mimic.asm:15-41) |
+| F1 Disable takes a random move with PP | MoveEffects.cs:222-229 | effects:1304-1343 | **Differs**: the last-used move (me/disable.asm:19-44) |
+| F2 Conversion copies the target's types | MoveEffects.cs:449-465 | me/conversion.asm:16-21 | **Differs**: a type of the user's own moves (me/conversion.asm) |
+| F3 What Transform copies, 5 PP a move | MoveEffects.cs:405-440 | me/transform.asm:57-132 | **Differs**: also fails on a transformed target (me/transform.asm:3-6) |
+| F4 A Mimic copy keeps the slot's PP | MoveEffects.cs:384-397 | Not re-read for this slice | **Differs**: 5 PP, and it copies the last-used move (me/mimic.asm:15-41) |
 | F5 Struggle is a Normal move with STAB and the type chart | Creature.cs:36-44 | data/moves/moves.asm:178, core:5101-5185 | **Differs**: neither (ec:1214-1219) |
-| F6 Struggle never rolls accuracy (known gap) | AttackAction.cs:512 | Rolls like any move (GEN_DIFFERENCES.md:123-126) | (unchecked) |
+| F6 Struggle never rolls accuracy (known gap) | AttackAction.cs:519 | Rolls like any move (GEN_DIFFERENCES.md:123-126) | (unchecked) |
 | F7 When Struggle is forced | Creature.cs:243-249, AiBattleInput | (unchecked) | (unchecked) |
-| F8 Splash's line | MoveEffects.cs:537-541 | effects:1283-1285 | (unchecked) |
-| F9 Rest heals fully and replaces any status | MoveEffects.cs:477-496 | me/heal.asm:24-49 | (unchecked) |
+| F8 Splash's line | MoveEffects.cs:533-537 | effects:1283-1285 | (unchecked) |
+| F9 Rest heals fully and replaces any status | MoveEffects.cs:473-492 | me/heal.asm:24-49 | (unchecked) |
 | F10 Only a turn that prints "used" records the last move | AttackAction.cs:126-131 | used_move_text.asm:9-19 | **Differs**: "used" records nothing while the user is charging (used_move_text.asm, `CheckUserIsCharging`) |
 
 **Inline rules C: lock-in moves — M, ✗ not Ready** (gaps **2, 3, 6**).
-After the Rage and two-turn PP entries. C4 is settled by the two-turn PP entry.
+After the two-turn PP entry. C4 is settled by the two-turn PP entry.
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
@@ -292,7 +272,7 @@ After the Rage and two-turn PP entries. C4 is settled by the two-turn PP entry.
 
 **Inline rules E: damage — M–L, ✗ not Ready** (gaps **2, 3, 4** (E2, E7, E14) and **6**).
 Ruling 2026-12-03: a calculation that never varies in parts gets one member, so the whole base formula is one member,
-not one each for the `/50` and the `+2`. E12 is settled by the Rage entry. Doc rows: `GENERATION_SEAMS.md:104`
+not one each for the `/50` and the `+2`. E12 (which hits build Rage) shipped 2026-12-08 and is archived. Doc rows: `GENERATION_SEAMS.md:104`
 (Explosion) and `:116` (the stage clamp).
 
 | Rule | Code | Gen 1 | Gen 2 |
@@ -300,15 +280,14 @@ not one each for the `/50` and the `+2`. E12 is settled by the Rage entry. Doc r
 | E1 The base formula: 2L/5+2, /50, +2, minimum stats of 1 | DamageCalculator.cs:216-222 | core:4343-4459 | Same, plus an item boost (ec:2948-3101) |
 | E2 The /4 in the stat scaling | DamageCalculator.cs:227-243 | Read in the staged stats item | (unchecked) |
 | E3 STAB first, then the types | DamageCalculator.cs:176-181 | core:5101-5185 | (unchecked past the STAB check) |
-| E4 Which damage kinds a type immunity stops | AttackAction.cs:337-353 | core:3136-3147 | (unchecked) |
+| E4 Which damage kinds a type immunity stops | AttackAction.cs:344-360 | core:3136-3147 | (unchecked) |
 | E5 Super Fang halves HP, minimum 1 | DamageCalculator.cs:292, Ai/MoveEvaluators.cs:47-48 | core:4624-4641 | Same (ec:3180-3201) |
 | E6 Seismic Toss and Night Shade deal the user's level | DamageCalculator.cs:296, Ai/MoveEvaluators.cs:47-48 | core:4642-4650 | Same (ec:3141-3146) |
-| E7 A one-hit KO deals the target's HP | AttackAction.cs:781-788 | (unchecked) | (unchecked) |
-| E8 Explosion faints its user, on a miss too | AttackAction.cs:670-671, :796-797 | core:3222-3237 | Same (data/moves/effects.asm:139-151) |
-| E9 A multi-hit move stops when the target faints | AttackAction.cs:731 | core:3238-3242 | (unchecked) |
-| E10 A drain heals at least 1 | AttackAction.cs:758 | me/drain_hp.asm:9-13 | Same (ec:3847-3850) |
-| E11 Dream Eater needs a sleeping target | AttackAction.cs:491-495 | core:5240-5246 | Same (ec:1625-1636) |
-| E12 Which hits build Rage | AttackAction.cs:748-750, :854 | Every landed strike (Rage entry) | Same hits, but a counter, not Attack (ec:2422-2449) |
+| E7 A one-hit KO deals the target's HP | AttackAction.cs:788-795 | (unchecked) | (unchecked) |
+| E8 Explosion faints its user, on a miss too | AttackAction.cs:677-681, :803-804 | core:3222-3237 | Same (data/moves/effects.asm:139-151) |
+| E9 A multi-hit move stops when the target faints | AttackAction.cs:740 | core:3238-3242 | (unchecked) |
+| E10 A drain heals at least 1 | AttackAction.cs:765 | me/drain_hp.asm:9-13 | Same (ec:3847-3850) |
+| E11 Dream Eater needs a sleeping target | AttackAction.cs:498-502 | core:5240-5246 | Same (ec:1625-1636) |
 | E13 Stat stages stop at 6 either way | StatStages.cs:38, ItemEffects.cs:234 | effects:590-592, core:4928-4930 | (unchecked) |
 | E14 A confusion self-hit deals at least 1 | DamageCalculator.cs:288 | (unchecked) | (unchecked) |
 
@@ -319,8 +298,8 @@ Doc row: `GENERATION_SEAMS.md:381` (`ItemPriority`).
 |:--|:--|:--|:--|
 | G1 Priority, then Speed, then 50/50 | Battle.cs:204-221 | core:370-412 | Same without held items (core:477-557) |
 | G2 Items act at priority 6, switches at 7 | ItemAction.cs:28, SwitchAction.cs:19 | (unchecked) | The player's menu action goes first (core:477-480) |
-| G3 A replacement doesn't act that turn | Battle.cs:733-763 | (unchecked) | (unchecked) |
-| G4 The trap counts down at turn end | Battle.cs:244-248 | core:467 | Between turns (core:262) |
+| G3 A replacement doesn't act that turn | Battle.cs:735-765 | (unchecked) | (unchecked) |
+| G4 The trap counts down at turn end | Battle.cs:246-250 | core:467 | Between turns (core:262) |
 
 **Inline rules H: residual damage and battle items — M, ✗ not Ready** (gaps **2, 3, 4** (H3, H4, H5) and **6**).
 Doc row: `GENERATION_SEAMS.md:398` (item target scope).

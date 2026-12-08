@@ -103,6 +103,67 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Rage builds after every strike that passes the hit test, and a raging player keeps a flinch, as in Gen 1 ✅ DONE (2026-12-08)
+
+*(filed 2026-12-03 from the inline-rules audit; S–M, design approved 2026-12-08.)* pokered runs `HandleBuildingRage` as the
+last step of every strike that passed the hit test, while the target has HP and its Attack is below +6, with no Substitute
+check (`core.asm:3236-3243`, `:5643`, `:4913-4953`). It runs after the always-happen effects (drain, recoil, Explosion's
+self-faint, Pay Day; `data/battle/always_happen_effects.asm`) and before the secondary effects. A multi-hit move loops back
+through it, so each strike builds. A missed Explosion still reaches it (`:3222-3225`), a type-immune one included; Bide's
+release builds when it deals damage (`:3508-3528`); a Counter that lands builds (`:3141-3142`). Disable, the only 0-power
+move outside `ResidualEffects1/2`, skips the damage step but reaches the build before its own hit test, so it builds hit or
+miss. Ours built once per attack, only from a Standard or Drain hit or a binding replay, and never through a Substitute
+(`AttackAction.cs:748-750`, `:849-855`). So Seismic Toss, Sonic Boom, Super Fang, Psywave, Counter, Explosion, Bide's release
+and Disable built nothing, and Double Kick built once, not twice. Separately, pokered skips the turn's flinch reset for
+**both** sides while the **player** is raging or owes a recharge (`core.asm:293-300`), so a flinch from a slower foe costs a
+raging player its next turn; ours cleared both sides' flinch at turn end (`Battle.cs:237-240`). The recharge half is
+unreachable in Gen 1, since a flinch clears the recharge (`effects.asm:992-993`, ours `MoveEffects.cs:111`). *(Line numbers
+in this paragraph are from before the fix.)*
+
+**Design (rulings 2026-12-08).**
+- *Seam.* `bool RageBuildsOn(RageTrigger trigger, Attack move)`, triggers `Strike`, `LaterStrike`, `SoakedStrike`,
+  `MissedSelfDestruct`, `ZeroPowerMove`; Gen 1 all true (`ZeroPowerMove` only for Disable). The `move` parameter was added by
+  Mo's ruling during implementation. `bool FlinchesSurviveTurnEnd(Creature player)`; Gen 1 true while the player is raging or
+  recharging, and `Battle.cs` clears both flinches only when it is false. `RageAttackStagesPerHit` is unchanged. The
+  recharge half is carried whole although Gen 1 can't reach it.
+- *Placement.* One `BuildRage(trigger, move)` in `AttackAction`, called where a strike ends, through a pending-strike
+  mechanism instead of a `MoveEffectContext` hook (ruling; documented in `GENERATION_SEAMS.md` §2): `DealDamageToTarget`
+  marks the strike and whether a Substitute soaked it, and `BuildRageAfterStrike` consumes it: per strike in the multi-hit loop
+  (the once-per-attack call and its `dealtRealDamage` gate went), once after a single strike's damage and Struggle's recoil
+  (before recharge, thaw, status and stat effects), after Counter's post-damage effect, after Bide's release and after a
+  binding replay; `ApplyFailedHitSideEffects` builds for a missed, immune or type-zeroed Explosion; Disable builds before its
+  hit test. `_laterStrike` is reset after the multi-hit loop.
+- *Build before the secondary effects; known order gap.* Recoil moves and Pay Day apply in `TryApplyMoveEffect`, after the
+  secondary effects, so against a raging target their line prints after the Attack rise; pokered prints it before. Noted, not
+  fixed (ruling): a "not modelled" note in `GEN_DIFFERENCES.md` → Rage.
+- Disable's build is included (ruling), and it builds whether the Disable hits, misses or finds a move already disabled.
+
+**DoR as shipped:**
+- **1 Acceptance:** each strike that passes the hit test builds Rage once while the target has HP, a soaked strike included;
+  a missed or immune Explosion, Bide's release with damage, a landed Counter and Disable (hit or miss) build too. A raging
+  player flinched by a slower foe loses its next turn; a raging foe's flinch is cleared.
+- **2 Design:** the design above.
+- **3 Seam:** the two members above. Gen 2 (`TestAltProfile`): each strike builds, through a Substitute too, but a missed
+  Explosion doesn't (pokecrystal `effect_commands.asm:2426-2428`) and Disable doesn't (`data/moves/effects.asm:1163-1169`); it
+  builds a counter, not Attack (`effect_commands.asm:2422-2449`); it skips the flinch reset only for a player recharge
+  (`core.asm:581-583`).
+- **4 Source:** the cites above.
+- **5 Data/runtime:** runtime only.
+- **6 Quirk tests:** `RageContractTests` full battles for Double Kick, Seismic Toss, Counter, a soaked hit, a binding replay
+  into a Substitute, Bide's release, a missed Explosion, Absorb (heal line before the Rage rise), and the player's and the
+  foe's flinch, each with a `TestAltProfile` or seam-swap row; the flinch member's recharge half by a seam swap only. Landed and
+  failed-check Disable rows and a flinch-timing note were added by ruling after `requirements-review`. The existing Rage
+  tests keep their assertions.
+- **7 Dependencies:** none. It settled rules A6 and E12 of the inline-rules audit; "Rage is building!" stays with the binding
+  and miss lines entry.
+
+**Review history.** `requirements-review` led to the landed and failed-check Disable rows and the flinch-timing note
+(`GEN_DIFFERENCES.md` → Rage). `pr-review` findings, all ruled on by Mo: the `STATE_MODEL.md` `IsFlinched` row, three test
+renames, the `MoveEffects` doc comment and the `AttackAction` helper comment were fixed inline, `_laterStrike` is reset after
+the multi-hit loop, and moving the `AttackAction` paragraph out of the `GENERATION_SEAMS.md` Rage row was waived.
+
+---
+
 ## §3.1 Bide releases on its 3rd or 4th turn and starts with its line, as in Gen 1 ✅ DONE (2026-12-05)
 
 *(filed 2026-12-03 from the inline-rules audit; S–M, design approved 2026-12-04.)* pokered sets Bide's counter to 2–3 on the

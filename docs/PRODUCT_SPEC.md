@@ -226,6 +226,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Rage locks its user in only when it connects. A Rage that misses, hits a type-immune foe or breaks a Substitute does
   not; one a Substitute survives does, and a Rage copied by Mirror Move follows the same rule. A later miss keeps the
   lock.
+- A raging Pokémon's Attack rises once for every strike that lands on it, a strike its Substitute takes included: twice
+  for Double Kick, once for Seismic Toss, Counter or Bide's release. A missed Explosion and a Disable, hit or miss, raise
+  it too. A raging player flinched by a slower foe loses its next turn.
 - Sleep and paralysis moves land through a Substitute. A poison move on one prints "It didn't affect", and a confusion or
   stat-down move prints "But it failed!", as it does on a miss. Psybeam's and Confusion's chance to confuse works through
   a Substitute that survives the hit, but not on the hit that breaks it. A statused target, or a poison, confusion or stat-down
@@ -304,9 +307,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
   (it won't throw a Normal move at a Ghost switch-in), and a slower foe's move lands on the switch-in.
 - An item you use takes effect before the foe chooses its move: the foe's pick sees your state after it (an Antidote's
   cure is visible to the foe's choice).
-- Design detail → `GENERATION_SEAMS.md` §2 (*Roll order*, *Pre-move checks*, *Fly and Dig out of reach*), `GEN_DIFFERENCES.md` → *Roll Order*, *Fly / Dig*, *Binding*, *Type-reduced zero damage*, *Bide*.  History →
+- Design detail → `GENERATION_SEAMS.md` §2 (*Roll order*, *Pre-move checks*, *Fly and Dig out of reach*), `GEN_DIFFERENCES.md` → *Roll Order*, *Fly / Dig*, *Binding*, *Type-reduced zero damage*, *Bide*, *Rage*.  History →
   `TODO_ARCHIVE.md` → *Gen 1 roll order in `AttackAction`, behind a seam* and *Failure announcements: a failed OHKO and
-  a trainer-battle Roar/Whirlwind say "unaffected"* and *Roar/Whirlwind: the scared-off side still acts* and *Recover and Soft-Boiled fail cases* and *Gen 1 confusion self-hit damage* and *Rampage edge gaps* and *Self-hit and crash damage strike the foe's Substitute* and *Substitute prints Gen 1's lines* and *Pre-move checks follow Gen 1* and *Snapping out of confusion prints only "confused no more!"* and *Fly and Dig put the user out of reach* and *Breaking a Substitute cancels the attacker's post-damage effects* and *A Rage that misses or breaks a Substitute no longer starts raging* and *Binding continuation turns follow Gen 1* and *A trapped Pokémon can switch out in Gen 1* and *A binder or a Bide user still gets the battle menu* and *Bide stores on its own turn, not on each hit* and *Bide releases on its 3rd or 4th turn and starts with its line, as in Gen 1*.
+  a trainer-battle Roar/Whirlwind say "unaffected"* and *Roar/Whirlwind: the scared-off side still acts* and *Recover and Soft-Boiled fail cases* and *Gen 1 confusion self-hit damage* and *Rampage edge gaps* and *Self-hit and crash damage strike the foe's Substitute* and *Substitute prints Gen 1's lines* and *Pre-move checks follow Gen 1* and *Snapping out of confusion prints only "confused no more!"* and *Fly and Dig put the user out of reach* and *Breaking a Substitute cancels the attacker's post-damage effects* and *A Rage that misses or breaks a Substitute no longer starts raging* and *Binding continuation turns follow Gen 1* and *A trapped Pokémon can switch out in Gen 1* and *A binder or a Bide user still gets the battle menu* and *Bide stores on its own turn, not on each hit* and *Bide releases on its 3rd or 4th turn and starts with its line, as in Gen 1* and *Rage builds after every strike that passes the hit test, and a raging player keeps a flinch, as in Gen 1*.
 
 ### The player chooses what Mimic copies
 - The player's Mimic opens a "Which technique?" picker listing the foe's move names in slot order, with no cancel

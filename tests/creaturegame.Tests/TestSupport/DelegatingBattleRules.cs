@@ -289,6 +289,13 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual int SelfDestructDefenseDivisor => _inner.SelfDestructDefenseDivisor;
     public virtual int RageAttackStagesPerHit => _inner.RageAttackStagesPerHit;
     public virtual bool RageStartsBeforeHitTest => _inner.RageStartsBeforeHitTest;
+
+    public virtual bool RageBuildsOn(RageTrigger trigger, Attack move) =>
+        _inner.RageBuildsOn(trigger, move);
+
+    public virtual bool FlinchesSurviveTurnEnd(Creature player) =>
+        _inner.FlinchesSurviveTurnEnd(player);
+
     public virtual double RecoverHealFraction => _inner.RecoverHealFraction;
 
     public virtual bool HealFails(int currentHp, int maxHp) => _inner.HealFails(currentHp, maxHp);

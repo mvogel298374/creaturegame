@@ -483,6 +483,50 @@ public sealed class ScriptableRules : DelegatingBattleRules
     public override bool SubstituteStopsSecondaryConfusion =>
         _substituteStopsSecondaryConfusion ?? base.SubstituteStopsSecondaryConfusion;
 
+    private Func<RageTrigger, Attack, bool>? _rageBuildsOn;
+
+    /// <summary>Overrides which triggers build a raging target's Rage.</summary>
+    public ScriptableRules RageBuilds(Func<RageTrigger, Attack, bool> rule)
+    {
+        _rageBuildsOn = rule;
+        return this;
+    }
+
+    /// <summary>Stops <paramref name="trigger"/> from building Rage; every other trigger keeps its rule.</summary>
+    public ScriptableRules WithholdsRage(RageTrigger trigger)
+    {
+        _rageBuildsOn = (t, m) => t != trigger && base.RageBuildsOn(t, m);
+        return this;
+    }
+
+    public override bool RageBuildsOn(RageTrigger trigger, Attack move) =>
+        _rageBuildsOn?.Invoke(trigger, move) ?? base.RageBuildsOn(trigger, move);
+
+    private Func<Creature, bool>? _flinchesSurviveTurnEnd;
+
+    /// <summary>Overrides whether both sides' flinches outlast the turn, judged on the player's creature.</summary>
+    public ScriptableRules FlinchesSurvive(Func<Creature, bool> rule)
+    {
+        _flinchesSurviveTurnEnd = rule;
+        return this;
+    }
+
+    public override bool FlinchesSurviveTurnEnd(Creature player) =>
+        _flinchesSurviveTurnEnd?.Invoke(player) ?? base.FlinchesSurviveTurnEnd(player);
+
+    private bool _flinchKeepsRecharge;
+
+    /// <summary>Leaves a pending recharge in place when a flinch lands.</summary>
+    public ScriptableRules FlinchKeepsRecharge()
+    {
+        _flinchKeepsRecharge = true;
+        return this;
+    }
+
+    public override bool InflictionClearsRecharge(RechargeClearingInfliction infliction) =>
+        !(_flinchKeepsRecharge && infliction == RechargeClearingInfliction.Flinch)
+        && base.InflictionClearsRecharge(infliction);
+
     public override int GetHitThreshold(int acc, int accStage, int evaStage) =>
         _alwaysHit ? 256 : base.GetHitThreshold(acc, accStage, evaStage);
 

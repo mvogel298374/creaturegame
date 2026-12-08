@@ -520,6 +520,22 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   takes the same miss path, so neither starts the lock; a Substitute break zeroes the effect byte the dispatch reads.
   Once raging, `.RageCheck` zeroes the effect each turn and the bit stays set, so a later miss keeps the lock. Seam:
   `GENERATION_SEAMS.md` §2 (`RageStartsBeforeHitTest`, `SubstituteBreakCancels`).
+- **Rage builds after every strike that passes the hit test (Gen 1).** `HandleBuildingRage` ends each strike while the
+  target has HP (`core.asm:3236-3243`), so Double Kick builds twice, fixed-damage moves, Super Fang, Psywave, Counter and
+  Bide's release build, and so does a strike a Substitute soaks. A missed or type-immune Explosion still reaches it
+  (`:3222-3225`), and Disable reaches it before its own hit test, so a Disable that misses still builds. A raging
+  **player** keeps a flinch from a slower foe into the next turn, because the turn-start reset is skipped for both sides
+  while the player rages or owes a recharge (`core.asm:293-300`); a raging foe's flinch is cleared. Gen 2 builds on
+  the same strikes but not on a missed Explosion or Disable, and skips the reset only for a recharge. Seam:
+  `GENERATION_SEAMS.md` §2 (`RageBuildsOn`, `FlinchesSurviveTurnEnd`).
+  - *Not modelled:* the line order of recoil moves and Pay Day against a raging target. pokered applies recoil and Pay
+    Day among the always-happen effects, before the build; ours applies them in the post-damage effects, after the
+    secondary effects, so "hit with recoil" and "Coins scattered everywhere!" print after the Attack rise instead of
+    before (ruling 2026-12-08: noted, not fixed with the Rage item).
+  - Disable builds before any of `DisableEffect`'s checks, so one that hits, misses or finds a move already disabled
+    builds alike. Ours clears flinches at the end of the turn, pokered at the start of the next (`core.asm:289-300`);
+    nothing runs between them that changes the outcome, since a replacement's battle state starts clear and Rage can't
+    flinch.
 - **Substitute (Gen 1):** costs ⌊MaxHP/4⌋ and fails only when HP is *below* the cost, so a user with exactly the
   cost raises the decoy and is left at 0 HP, fainting itself (pokered `move_effects/substitute.asm:34-43`, a
   documented bug). The decoy holds ⌊MaxHP/4⌋ and breaks only on an underflow (`core.asm:4873-4877`): damage equal to

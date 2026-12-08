@@ -159,7 +159,8 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         log.Of<DamageDealt>().Count(d => d.TargetName == "Player");
 
     private static int AttackRises(RecordingEmitter log) =>
-        log.Of<StatStageChanged>().Count(s => s.CreatureName == "Player" && s.Stat == "Attack");
+        log.Of<StatStageChanged>()
+            .Count(s => s.CreatureName == "Player" && s.Stat == "Attack" && s.Delta > 0);
 
     private sealed class RageClampRules(bool? failsAtClamp) : NoVarianceNoCritHitRules
     {
@@ -225,6 +226,11 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     private sealed class HitScriptRules(params bool[] hits) : DelegatingBattleRules
     {
         private int _roll;
+
+        public Func<RageTrigger, Attack, bool>? Rage { get; init; }
+
+        public override bool RageBuildsOn(RageTrigger trigger, Attack move) =>
+            Rage?.Invoke(trigger, move) ?? base.RageBuildsOn(trigger, move);
 
         public override int GetHitThreshold(int acc, int accStage, int evaStage)
         {
@@ -341,6 +347,284 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
 
         Assert.True(result.Has<MoveHadNoEffect>());
         Assert.True(result.Attacker.Battle.IsRaging);
+    }
+
+    // --- What builds Rage: every strike that passes the hit test (pokered core.asm:3236-3243) ---
+
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BuildBattleRules(
+        new SeededRandomSource(0)
+    );
+
+    // The faster player rages from its Rage turn on; the foe runs its script, then Splash, until Rage fells it.
+    private async Task<RecordingEmitter> RagingPlayerFaces(
+        IBattleRules rules,
+        string[] foeMoves,
+        string[]? playerMoves = null,
+        DamageType playerType = DamageType.Normal
+    )
+    {
+        var player = TestCreatures.Make("Player", type1: playerType, hp: 2000, speed: 200);
+        foreach (var m in (playerMoves ?? ["rage"]).Distinct())
+            player.AddAttack(Move(m));
+        var enemy = TestCreatures.Make("Enemy", hp: 300, speed: 1);
+        foreach (var m in foeMoves.Append("splash").Distinct())
+            enemy.AddAttack(Move(m));
+
+        return await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput(playerMoves ?? ["rage"]),
+            new ScriptedInput([.. foeMoves, "splash"]),
+            rules
+        );
+    }
+
+    [Theory]
+    [InlineData("double-kick", 2)]
+    [InlineData("seismic-toss", 1)]
+    [InlineData("counter", 1)]
+    public async Task EveryStrikeThatLandsBuildsRage(string foeMove, int rises)
+    {
+        var log = await RagingPlayerFaces(new ScriptableRules().Deterministic(), [foeMove]);
+
+        Assert.Equal(rises, AttackRises(log));
+    }
+
+    [Theory]
+    [InlineData("double-kick", RageTrigger.LaterStrike, 1)]
+    [InlineData("seismic-toss", RageTrigger.Strike, 0)]
+    [InlineData("counter", RageTrigger.Strike, 0)]
+    public async Task TheRulesDecideWhichStrikesBuildRage(
+        string foeMove,
+        RageTrigger withheld,
+        int rises
+    )
+    {
+        var rules = new ScriptableRules().Deterministic().WithholdsRage(withheld);
+
+        var log = await RagingPlayerFaces(rules, [foeMove]);
+
+        Assert.Equal(rises, AttackRises(log));
+    }
+
+    // The player's Substitute goes up first; its Rage then draws the foe's Pound into the decoy.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task AStrikeASubstituteSoaksStillBuildsRageUnlessTheRulesSayNot(
+        bool soakedBuilds,
+        int rises
+    )
+    {
+        var rules = new ScriptableRules().Deterministic();
+        if (!soakedBuilds)
+            rules.WithholdsRage(RageTrigger.SoakedStrike);
+
+        var log = await RagingPlayerFaces(
+            rules,
+            ["splash", "pound"],
+            playerMoves: ["substitute", "rage"]
+        );
+
+        Assert.Single(log.Of<SubstituteAbsorbedHit>(), h => h.CreatureName == "Player");
+        Assert.Equal(rises, AttackRises(log));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EveryBindingStrikeIntoASubstituteBuildsRageUnlessTheRulesSayNot(
+        bool soakedBuilds
+    )
+    {
+        var rules = new ScriptableRules().Deterministic().BindingTurns(3);
+        if (!soakedBuilds)
+            rules.WithholdsRage(RageTrigger.SoakedStrike);
+
+        var log = await RagingPlayerFaces(
+            rules,
+            ["splash", "wrap"],
+            playerMoves: ["substitute", "rage"]
+        );
+
+        int soaked = log.Of<SubstituteAbsorbedHit>().Count(h => h.CreatureName == "Player");
+        Assert.Equal(3, soaked);
+        Assert.Equal(soakedBuilds ? soaked : 0, AttackRises(log));
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task BidesReleaseBuildsRageUnlessTheRulesSayNot(bool strikeBuilds, int rises)
+    {
+        var rules = new ScriptableRules().Deterministic().BideTurns(3);
+        if (!strikeBuilds)
+            rules.WithholdsRage(RageTrigger.Strike);
+
+        var log = await RagingPlayerFaces(rules, ["bide"]);
+
+        Assert.NotEmpty(log.Of<BideUnleashed>());
+        Assert.Equal(rises, AttackRises(log));
+    }
+
+    // pokered core.asm:3222-3225: a missed Explosion still reaches HandleBuildingRage.
+    [Fact]
+    public async Task AMissedExplosionBuildsRage()
+    {
+        var log = await RagingPlayerFaces(new HitScriptRules(true, false), ["explosion"]);
+
+        Assert.Contains(log.Of<MoveMissed>(), m => m.AttackerName == "Enemy");
+        Assert.Equal(1, AttackRises(log));
+    }
+
+    // A Ghost's immunity is a miss in pokered, so it builds too; the alt profile's builds only on a hit.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task AnExplosionAGhostIsImmuneToBuildsRageUnlessTheRulesSayNot(bool alt, int rises)
+    {
+        var rules = new ScriptableRules().Deterministic();
+        if (alt)
+            rules.RageBuilds(Alt.RageBuildsOn);
+
+        var log = await RagingPlayerFaces(rules, ["explosion"], playerType: DamageType.Ghost);
+
+        Assert.Contains(log.Of<MoveHadNoEffect>(), e => e.MoveName == "explosion");
+        Assert.Equal(rises, AttackRises(log));
+    }
+
+    // Disable has 0 power yet reaches HandleBuildingRage before DisableEffect's own hit test.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task AMissedDisableBuildsRageUnlessTheRulesSayNot(bool alt, int rises)
+    {
+        var rules = new HitScriptRules(true, false) { Rage = alt ? Alt.RageBuildsOn : null };
+
+        var log = await RagingPlayerFaces(rules, ["disable"]);
+
+        Assert.Contains(
+            log.Of<MoveUsed>(),
+            m => m.AttackerName == "Enemy" && m.MoveName == "disable"
+        );
+        Assert.NotEmpty(log.Of<MoveFailed>());
+        Assert.Equal(rises, AttackRises(log));
+    }
+
+    // The build precedes DisableEffect's own checks: a second Disable finds Rage still disabled and fails.
+    [Theory]
+    [InlineData(1, false, 1)]
+    [InlineData(2, false, 2)]
+    [InlineData(1, true, 0)]
+    public async Task ADisableThatLandsOrFailsItsOwnCheckBuildsRage(
+        int disables,
+        bool alt,
+        int rises
+    )
+    {
+        var rules = new ScriptableRules().Deterministic().DisableTurns(3);
+        if (alt)
+            rules.RageBuilds(Alt.RageBuildsOn);
+
+        var log = await RagingPlayerFaces(rules, [.. Enumerable.Repeat("disable", disables)]);
+
+        Assert.Single(log.Of<MoveDisabled>(), d => d.TargetName == "Player");
+        Assert.Equal(disables - 1, log.Of<MoveFailed>().Count());
+        Assert.Equal(rises, AttackRises(log));
+    }
+
+    [Fact]
+    public async Task AStatusMoveThatLandsBuildsNoRage()
+    {
+        var rules = new ScriptableRules().Deterministic().StatDownHandicap(fails: false);
+
+        var log = await RagingPlayerFaces(rules, ["growl"]);
+
+        Assert.Contains(log.Of<StatStageChanged>(), s => s.CreatureName == "Player" && s.Delta < 0);
+        Assert.Equal(0, AttackRises(log));
+    }
+
+    // pokered runs DrainHPEffect among the always-happen effects, before HandleBuildingRage.
+    [Fact]
+    public async Task AbsorbHealsBeforeTheRageBuilds()
+    {
+        var log = await RagingPlayerFaces(new ScriptableRules().Deterministic(), ["absorb"]);
+
+        var events = log.Events.ToList();
+        int heal = events.FindIndex(e => e is DrainHealed { SourceName: "Enemy" });
+        int rise = events.FindIndex(e =>
+            e is StatStageChanged { CreatureName: "Player", Stat: "Attack" }
+        );
+        Assert.True(heal >= 0 && rise >= 0, "Absorb healed and the Rage built");
+        Assert.True(heal < rise, "the heal line precedes the Rage rise");
+    }
+
+    // --- The flinch reset: pokered core.asm:293-300 keeps both flinches while the player rages or recharges ---
+
+    private static bool Flinched(RecordingEmitter log, string name) =>
+        log.Of<FlinchBlocked>().Any(f => f.CreatureName == name);
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ARagingPlayerFlinchedByASlowerFoeLosesItsNextTurn(bool alt, bool flinched)
+    {
+        var rules = new ScriptableRules().Deterministic().ForceSecondary();
+        if (alt)
+            rules.FlinchesSurvive(Alt.FlinchesSurviveTurnEnd);
+
+        var log = await RagingPlayerFaces(rules, ["bite"]);
+
+        Assert.Equal(flinched, Flinched(log, "Player"));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task ARagingFoeFlinchedByASlowerPlayerKeepsItsTurnUnlessTheRulesSayNot(
+        bool allSurvive,
+        bool flinched
+    )
+    {
+        var rules = new ScriptableRules().Deterministic().ForceSecondary();
+        if (allSurvive)
+            rules.FlinchesSurvive(_ => true);
+        var player = TestCreatures.Make("Player", hp: 2000, speed: 1);
+        player.AddAttack(Move("bite"));
+        var enemy = TestCreatures.Make("Enemy", hp: 300, speed: 200);
+        enemy.AddAttack(Move("rage"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("bite"),
+            new ScriptedInput("rage"),
+            rules
+        );
+
+        Assert.Equal(flinched, Flinched(log, "Enemy"));
+    }
+
+    // Gen 1 can't reach this half (a flinch clears the recharge), so the swap keeps the recharge.
+    [Fact]
+    public async Task AFlinchOnAPlayerOwingARechargeOutlastsTheTurn()
+    {
+        var rules = new ScriptableRules().Deterministic().ForceSecondary().FlinchKeepsRecharge();
+        var player = TestCreatures.Make("Player", hp: 2000, speed: 200);
+        player.AddAttack(Move("hyper-beam"));
+        var enemy = TestCreatures.Make("Enemy", hp: 300, defense: 400, speed: 1);
+        enemy.AddAttack(Move("bite"));
+        enemy.AddAttack(Move("splash"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("hyper-beam"),
+            new ScriptedInput("bite", "splash"),
+            rules
+        );
+
+        Assert.True(Flinched(log, "Player"));
     }
 
     /// <summary>Records how many times the engine asked for a move; always picks one fixed index.</summary>

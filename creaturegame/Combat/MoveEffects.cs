@@ -40,12 +40,8 @@ public sealed class MoveEffectContext
     /// <summary>The index into <see cref="MimicEffect.Copyable"/> the user picked; null means a random slot.</summary>
     public int? MimicChoice { get; init; }
 
-    /// <summary>
-    /// Applies damage to the Target through <see cref="AttackAction"/>'s shared helper (Substitute soak +
-    /// Bide accumulation + the shared last damage). Signature mirrors <c>DealDamageToTarget</c>:
-    /// (damage, effectiveness, isCrit) → true when the real creature took the hit.
-    /// </summary>
-    public required Func<int, double, bool, bool> DealDamage { get; init; }
+    /// <summary>AttackAction's DealDamageToTarget: Substitute soak, Bide, last damage and the pending Rage strike; GENERATION_SEAMS.md §2 (Rage).</summary>
+    public required Action<int, double, bool> DealDamage { get; init; }
 
     /// <summary>The last damage either side's move produced (pokered's <c>wDamage</c>).</summary>
     public required LastDamage LastDamage { get; init; }

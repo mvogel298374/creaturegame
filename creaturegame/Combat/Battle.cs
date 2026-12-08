@@ -234,10 +234,12 @@ public class Battle
             PlayerCreature.Battle.HazeSuppressedStatus = null;
             EnemyCreature.Battle.HazeSuppressedStatus = null;
 
-            // Same for flinch: set by a SLOWER attacker (after the target already acted) it was never consumed
-            // this turn, and must not make the target forfeit its next turn's action.
-            PlayerCreature.Battle.IsFlinched = false;
-            EnemyCreature.Battle.IsFlinched = false;
+            // A flinch from the slower attacker was never consumed; GENERATION_SEAMS.md §2 (Rage).
+            if (!_rules.FlinchesSurviveTurnEnd(PlayerCreature))
+            {
+                PlayerCreature.Battle.IsFlinched = false;
+                EnemyCreature.Battle.IsFlinched = false;
+            }
 
             if (!FleeEndsTurn())
             {

@@ -191,6 +191,14 @@ public sealed class Gen1BattleRules : IBattleRules
     // pokered effects.asm RageEffect runs from the post-damage dispatch, which a miss skips.
     public bool RageStartsBeforeHitTest => false;
 
+    // pokered core.asm:3236-3243, soaked strikes and a missed Explosion (:3222-3225) included; GEN_DIFFERENCES.md → Rage.
+    public bool RageBuildsOn(RageTrigger trigger, Attack move) =>
+        trigger != RageTrigger.ZeroPowerMove || move.Effect == MoveEffect.Disable;
+
+    // pokered core.asm:293-300 skips both resets while the player rages or owes a recharge.
+    public bool FlinchesSurviveTurnEnd(Creature player) =>
+        player.Battle.IsRaging || player.Battle.IsRecharging;
+
     // Gen 1: Recover / Soft-Boiled restore half of max HP.
     public double RecoverHealFraction => 0.5;
 
