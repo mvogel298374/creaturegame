@@ -34,8 +34,178 @@ public class TwoTurnMoveContractTests(MovesFixture moves) : Gen1MoveContract(mov
         Assert.True(turns[1].Has<DamageDealt>());
         Assert.True(turns[1].TotalDamage > 0);
 
-        // PP is spent once (on the charge turn), not twice.
+        // PP is spent once, on the release, not twice.
         Assert.Equal(move.PowerPointsMax - 1, turns[1].Move.PowerPointsCurrent);
+    }
+
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BuildBattleRules(
+        new SeededRandomSource(0)
+    );
+
+    private static ScriptableRules PpRules(bool alt)
+    {
+        var rules = new ScriptableRules().Deterministic();
+        return alt ? rules.TwoTurnPpPaidOn(Alt.TwoTurnMovePaysPpOn) : rules;
+    }
+
+    // The player's first slot's PP after each turn, read from the next turn's prompt and, for the last turn, the slot.
+    private async Task<(int[] Pp, RecordingEmitter Log)> PpAfterEachTurn(
+        Creature player,
+        string[] playerScript,
+        string[] foeScript,
+        IBattleRules rules,
+        int foeSpeed = 1,
+        IReadOnlyList<Attack>? movePool = null
+    )
+    {
+        var enemy = TestCreatures.Make("Enemy", hp: 9999, speed: foeSpeed);
+        foreach (var m in foeScript.Distinct())
+            enemy.AddAttack(Move(m));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput(playerScript),
+            new ScriptedInput(foeScript),
+            rules,
+            movePool: movePool
+        );
+
+        return (
+            [
+                .. log.Of<TurnStarted>().Skip(1).Select(t => t.PlayerMoves[0].PpCurrent),
+                player.MoveSet[0].PowerPointsCurrent,
+            ],
+            log
+        );
+    }
+
+    [Theory]
+    [InlineData("razor-wind", false)]
+    [InlineData("fly", false)]
+    [InlineData("solar-beam", false)]
+    [InlineData("dig", false)]
+    [InlineData("skull-bash", false)]
+    [InlineData("sky-attack", false)]
+    [InlineData("fly", true)]
+    public async Task TheReleasePaysTheMovesPpUnlessTheRulesSayTheCharge(string moveName, bool alt)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 200);
+        player.AddAttack(Move(moveName));
+        int max = player.MoveSet[0].Base.PowerPointsMax;
+
+        // Charge on turn 1, release on turn 2, charge again on turn 3, when the foe explodes.
+        var (pp, _) = await PpAfterEachTurn(
+            player,
+            [moveName],
+            ["splash", "splash", "explosion"],
+            PpRules(alt)
+        );
+
+        Assert.Equal(alt ? [max - 1, max - 1, max - 2] : [max, max - 1, max - 1], pp);
+    }
+
+    [Fact]
+    public async Task AChargeLostToFullParalysisCostsNoPp()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 1);
+        player.AddAttack(Move("fly"));
+        int max = player.MoveSet[0].Base.PowerPointsMax;
+
+        // Paralyzed on turn 1, charges, loses its release on turn 2; the foe explodes into the stranded flyer.
+        var (pp, log) = await PpAfterEachTurn(
+            player,
+            ["fly"],
+            ["thunder-wave", "splash", "explosion"],
+            new FullyParalyzedOnAttempt(2),
+            foeSpeed: 200
+        );
+
+        Assert.Single(log.Of<ChargingUp>(), e => e.CreatureName == "Player");
+        Assert.Single(log.Of<ActionBlocked>(), e => e.CreatureName == "Player");
+        Assert.Equal([max, max, max], pp);
+    }
+
+    [Fact]
+    public async Task AChargeLostToAConfusionSelfHitCostsNoPp()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 200);
+        player.AddAttack(Move("solar-beam"));
+        int max = player.MoveSet[0].Base.PowerPointsMax;
+
+        // Charges on turn 1 and is confused; hits itself on turns 2 and 3; the foe explodes on turn 3.
+        var (pp, log) = await PpAfterEachTurn(
+            player,
+            ["solar-beam"],
+            ["confuse-ray", "splash", "explosion"],
+            new ScriptableRules().Deterministic().ConfusionTurns(5).SelfHitsWhenConfused()
+        );
+
+        Assert.Equal(2, log.Of<ConfusionDamage>().Count(e => e.CreatureName == "Player"));
+        Assert.Equal([max, max, max], pp);
+    }
+
+    [Fact]
+    public async Task AChargeStoppedByIsDisabledCostsNoPp()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 200);
+        player.AddAttack(Move("solar-beam"));
+        int max = player.MoveSet[0].Base.PowerPointsMax;
+
+        // Charges on turn 1 and is disabled; the release stops at "is disabled!"; turn 3 struggles.
+        var (pp, log) = await PpAfterEachTurn(
+            player,
+            ["solar-beam"],
+            ["disable", "splash", "explosion"],
+            new ScriptableRules().Deterministic().DisableTurns(5)
+        );
+
+        Assert.Single(log.Of<MoveIsDisabled>(), e => e.CreatureName == "Player");
+        Assert.Equal([max, max, max], pp);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AMetronomeCalledFlyPaysFromTheMetronomeSlotOnTheRelease(bool alt)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 200);
+        player.AddAttack(Move("metronome"));
+        int max = player.MoveSet[0].Base.PowerPointsMax;
+
+        var (pp, _) = await PpAfterEachTurn(
+            player,
+            ["metronome"],
+            ["splash", "splash", "explosion"],
+            PpRules(alt),
+            movePool: [Move("fly")]
+        );
+
+        Assert.Equal(alt ? [max - 1, max - 1, max - 2] : [max, max - 1, max - 1], pp);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AMirrorMovedFlyPaysFromTheMirrorMoveSlotOnTheRelease(bool alt)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 1);
+        player.AddAttack(Move("mirror-move"));
+        int max = player.MoveSet[0].Base.PowerPointsMax;
+
+        // Turn 1 fails with nothing to copy, turn 2 copies the foe's Fly, turn 3 releases it.
+        var (pp, _) = await PpAfterEachTurn(
+            player,
+            ["mirror-move"],
+            ["fly", "splash", "explosion"],
+            PpRules(alt),
+            foeSpeed: 200
+        );
+
+        Assert.Equal(
+            alt ? [max - 1, max - 2, max - 2, max - 2] : [max - 1, max - 1, max - 2, max - 2],
+            pp
+        );
     }
 
     [Theory]

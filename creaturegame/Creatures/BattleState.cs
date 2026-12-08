@@ -77,6 +77,9 @@ public sealed class BattleState
     public bool IsTwoTurnCharging { get; set; }
     public PokemonAttack? ChargingMove { get; set; }
 
+    // The slot the release pays from; GENERATION_SEAMS.md §2 (Two-turn PP).
+    public PokemonAttack? ChargePpSlot { get; set; }
+
     public SemiInvulnerability SemiInvulnerability { get; set; }
 
     // Rampage (Thrash/Petal Dance): turns left locked into the move; the move auto-repeats while

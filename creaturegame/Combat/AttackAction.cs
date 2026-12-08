@@ -110,11 +110,12 @@ public class AttackAction : IBattleAction
                 Rules = _rules,
                 Emitter = _emitter,
                 IsContinuation = isLockedInContinuation,
+                PpSlot = CallingSlot ?? _selectedMove!,
                 LastDamage = _lastDamage,
                 OwnMoves = _ownMoves,
             };
 
-        // PP decremented on the first turn only — a lock-in continuation already paid on turn 1.
+        // A continuation never pays here; a two-turn release pays in TwoTurnMechanic (GENERATION_SEAMS.md §2, Two-turn PP).
         if (!usingStruggle && !isLockedInContinuation)
             _selectedMove!.PowerPointsCurrent--;
 

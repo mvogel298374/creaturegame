@@ -103,6 +103,50 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Two-turn moves pay PP on the release, not the charge turn, as in Gen 1 ✅ DONE (2026-12-08)
+
+*(filed 2026-12-03 from the inline-rules audit; S, design approved 2026-12-08.)* pokered's charge turn jumps to the move
+effect before `DisplayUsedMoveText` and `DecrementPP` (`core.asm:3098-3110`); the release runs `PlayerCanExecuteChargingMove`
+into `DecrementPP` (`:3112-3122`), so a charge lost to full paralysis, a confusion self-hit or "is disabled!" costs nothing
+(`:3459-3464`). A Fly called by Metronome or Mirror Move nets 0 on the charge, since `ReloadMoveData` refunds the caller
+(`IncrementMovePP`, `:4997-5007`, `:5043-5072`), and `DecrementPP` pays from the picked slot index (`decrement_pp.asm`),
+still the caller's, on the release. Ours paid on the charge turn (`AttackAction.cs:117-119`, before the fix).
+
+**Design (rulings 2026-12-08).**
+- *Seam.* `TwoTurnPpTurn TwoTurnMovePaysPpOn { get; }`, enum `ChargeTurn` / `ReleaseTurn`; Gen 1 `ReleaseTurn`,
+  `TestAltProfile` `ChargeTurn`.
+- *Mechanism.* `TwoTurnMechanic` owns it, so `AttackAction` gains no two-turn branch. `LockInContext.PpSlot` is the calling
+  Metronome or Mirror Move slot, else the move's own slot. Under `ReleaseTurn` the charge turn refunds the 1 PP
+  `AttackAction`'s existing payment took from `PpSlot` (pokered's `IncrementMovePP` for a called move; the same net as never
+  paying for a direct one) and stores it in a new `BattleState.ChargePpSlot`; the release pays 1 from it. A lost charge never
+  releases. `ChargePpSlot` is cleared with the charge: `StatusResolver.CancelLockIn`, the "is disabled!" path and the
+  switch-out reset (kept as state hygiene, by ruling after `requirements-review`).
+- *Enemy PP.* Both sides keep paying, as before, so the enemy's two-turn moves pay on the release too. pokered never
+  decrements the enemy's PP (`DecrementPP` runs only on the player's side, `core.asm:3119`): a "not modelled" note in
+  `GEN_DIFFERENCES.md`.
+
+**DoR as shipped:**
+- **1 Acceptance:** Fly, Dig, Solar Beam, Razor Wind, Skull Bash and Sky Attack pay 1 PP on the release and none if the charge
+  is lost. A Fly called by Metronome or Mirror Move pays 1 from the calling slot on the release and nets 0 on the charge.
+- **2 Design:** the design above.
+- **3 Seam:** the member above. Gen 2 pays on the charge turn: `doturn` precedes `charge`, and `checkcharge` skips it on the
+  release (pokecrystal `data/moves/effects.asm:1193-1197`); a called move pays once, via the caller's `doturn` and
+  `ResetTurn`'s `wPlayerCharging` (`effect_commands.asm:6269-6279`, `:954-956`).
+- **4 Source:** the cites above.
+- **5 Data/runtime:** runtime only.
+- **6 Quirk tests:** `TwoTurnMoveContractTests` full battles: the six moves, each unchanged after the charge and one less after
+  the release, with a `TestAltProfile` row that pays on the charge; a charge lost to full paralysis, to a confusion self-hit and
+  to "is disabled!"; a Metronome-called and a Mirror Move-copied Fly with alt rows. Harness: `ScriptableRules.TwoTurnPpPaidOn`
+  and `SelfHitsWhenConfused`. Sabotage-checked. `ChargesFirstTurnThenStrikes` keeps its total.
+- **7 Dependencies:** none. It settled rule C4 of the inline-rules audit.
+
+**Review history.** `requirements-review` led to the confusion and "is disabled!" lost-charge tests, the `ChargePpSlot` clears
+kept as state hygiene, the class-local `FullyParalyzedOnAttempt` accepted instead of a new `FullyParalyses()` setter (Mo's
+ruling), and the Gen 2 called-move cites, added after verification. `pr-review` led to the comment and `GEN_DIFFERENCES.md`
+placement fixes and the paralysis test's `ChargingUp` / `ActionBlocked` asserts, all ruled on by Mo.
+
+---
+
 ## §3.1 Rage builds after every strike that passes the hit test, and a raging player keeps a flinch, as in Gen 1 ✅ DONE (2026-12-08)
 
 *(filed 2026-12-03 from the inline-rules audit; S–M, design approved 2026-12-08.)* pokered runs `HandleBuildingRage` as the

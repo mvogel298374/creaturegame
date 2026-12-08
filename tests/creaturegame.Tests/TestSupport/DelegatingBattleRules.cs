@@ -218,6 +218,8 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move) =>
         _inner.ChargeGrantsSemiInvulnerability(move);
 
+    public virtual TwoTurnPpTurn TwoTurnMovePaysPpOn => _inner.TwoTurnMovePaysPpOn;
+
     public virtual SemiInvulnerableHit HitOnSemiInvulnerable(
         Attack move,
         SemiInvulnerability state

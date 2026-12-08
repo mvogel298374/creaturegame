@@ -340,6 +340,12 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Gen 2** splits the bit into flying and underground: Gust, Whirlwind, Thunder and Twister hit a flying Pokémon, and
   Earthquake, Fissure and Magnitude one underground (pokecrystal `engine/battle/effect_commands.asm` `.FlyDigMoves`).
   Seam: `GENERATION_SEAMS.md` §2, Fly and Dig out of reach.
+- **Every charge move pays its PP on the release.** The charge turn jumps to the move effect before
+  `DisplayUsedMoveText` and `DecrementPP` (`core.asm:3098-3110`), and the release pays (`:3112-3122`), so a charge lost
+  to full paralysis, a confusion self-hit or "is disabled!" costs no PP. A charge move called by Metronome or Mirror
+  Move nets 0 on its charge turn, since `ReloadMoveData` refunds the caller (`:4997-5007`, `:5043-5072`), and pays from
+  the calling slot on the release. Gen 2 pays on the charge turn: `doturn` runs before `charge` (pokecrystal
+  `data/moves/effects.asm:1193-1197`). Seam: `GENERATION_SEAMS.md` §2, Two-turn PP.
 
 #### "Doesn't affect" vs "didn't affect"
 - **Two lines, one word apart.** "It doesn't affect <TARGET>!" is type immunity only (`_DoesntAffectMonText`, pokered
@@ -483,7 +489,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Badge boosts**: your own Gym Badges passively boost corresponding stats in battle. **Not modelled** (no badges):
   pokered re-applies them to every stat on each player stat-up and each foe stat-down, so they stack
   (`effects.asm:497-499`, `:687-689`)
-- PP is **not enforced for AI trainers** — opponents can use moves infinitely
+- PP is **not enforced for AI trainers** — opponents can use moves infinitely: pokered calls `DecrementPP` only on the
+  player's side (`core.asm:3119`). **Not modelled:** our foes pay PP as the player does.
 - **Haze**: resets both battlers' stat stages, Confusion, Disable, Mist, Focus Energy, Leech Seed,
   Reflect, and Light Screen — but cures the non-volatile status (Sleep/Freeze/Burn/Paralysis/Poison)
   only on the **target**, never the user's own; a self-inflicted Toxic still downgrades to a regular

@@ -568,6 +568,9 @@ public sealed class Gen1BattleRules : IBattleRules
     // pokered core.asm:3437-3446 compares wPlayerDisabledMoveNumber with wPlayerSelectedMove.
     public bool DisabledMoveCheckMatchesMoveId => true;
 
+    // pokered core.asm:3098-3122: the charge turn leaves before DecrementPP.
+    public TwoTurnPpTurn TwoTurnMovePaysPpOn => TwoTurnPpTurn.ReleaseTurn;
+
     // pokered effects.asm ChargeEffect: Fly by its effect, Dig by its move number.
     public SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move) =>
         move.Name switch

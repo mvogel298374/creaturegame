@@ -17,11 +17,11 @@ public sealed class LockInContext
     public required IBattleRules Rules { get; init; }
     public IBattleEventEmitter? Emitter { get; init; }
 
-    /// <summary>
-    /// True when this turn continues an already-started lock — PP was spent on the first turn, so a
-    /// mechanic uses it to tell "begin the lock" from "carry it on."
-    /// </summary>
+    /// <summary>True when this turn continues an already-started lock: "carry it on", not "begin the lock".</summary>
     public required bool IsContinuation { get; init; }
+
+    /// <summary>The slot that paid this move's PP: the calling Metronome or Mirror Move slot, else <see cref="Move"/>.</summary>
+    public required PokemonAttack PpSlot { get; init; }
 
     public LastDamage LastDamage { get; init; } = new();
 
@@ -54,8 +54,7 @@ public readonly record struct LockInResult(LockInFlow Flow, int Damage = 0, bool
 }
 
 /// <summary>
-/// A move that, once started, auto-repeats (Battle force-selects it) and doesn't re-spend PP until it
-/// ends. The four Gen 1 lock-ins (two-turn, rampage, rage, bide) differ sharply turn-to-turn — one
+/// A move that, once started, auto-repeats (Battle force-selects it). The four Gen 1 lock-ins (two-turn, rampage, rage, bide) differ sharply turn-to-turn — one
 /// charges then strikes, one stores then unleashes, two strike every turn — so each owns its own
 /// charge/store/attack/end behaviour through these hooks rather than being branched inline in
 /// <see cref="AttackAction"/>.
@@ -102,6 +101,11 @@ public sealed class TwoTurnMechanic : ILockInMechanic
             // Charge turn: wind up and defer the strike to next turn.
             ctx.Source.Battle.IsTwoTurnCharging = true;
             ctx.Source.Battle.ChargingMove = ctx.Move;
+            if (ctx.Rules.TwoTurnMovePaysPpOn == TwoTurnPpTurn.ReleaseTurn)
+            {
+                ctx.PpSlot.PowerPointsCurrent++;
+                ctx.Source.Battle.ChargePpSlot = ctx.PpSlot;
+            }
             var away = ctx.Rules.ChargeGrantsSemiInvulnerability(ctx.Move.Base);
             if (away != SemiInvulnerability.None)
                 ctx.Source.Battle.SemiInvulnerability = away;
@@ -109,10 +113,13 @@ public sealed class TwoTurnMechanic : ILockInMechanic
             return LockInResult.Halt;
         }
 
-        // Release turn: clear the charge and let the attack run.
+        // Release turn: clear the charge, pay any PP the charge deferred, and let the attack run.
         ctx.Source.Battle.IsTwoTurnCharging = false;
         ctx.Source.Battle.ChargingMove = null;
         ctx.Source.Battle.SemiInvulnerability = SemiInvulnerability.None;
+        if (ctx.Source.Battle.ChargePpSlot is { } paying)
+            paying.PowerPointsCurrent--;
+        ctx.Source.Battle.ChargePpSlot = null;
         return LockInResult.Proceed;
     }
 }

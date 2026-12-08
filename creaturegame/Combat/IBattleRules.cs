@@ -42,6 +42,16 @@ public enum StatusCureStoredStats
     Recompute,
 }
 
+/// <summary>Which turn of a two-turn move pays its PP. See GENERATION_SEAMS.md §2 (Two-turn PP).</summary>
+public enum TwoTurnPpTurn
+{
+    /// <summary>The charge pays, and the release costs nothing.</summary>
+    ChargeTurn,
+
+    /// <summary>The release pays, so a lost charge costs nothing.</summary>
+    ReleaseTurn,
+}
+
 /// <summary>Which line a move that fails on a precondition prints. See GENERATION_SEAMS.md §2.</summary>
 public enum MoveFailureAnnouncement
 {
@@ -469,6 +479,9 @@ public interface IBattleRules
 
     /// <summary>Where this charge move's charge turn puts the user out of reach (Gen 1: Fly and Dig). See GENERATION_SEAMS.md §2.</summary>
     SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move);
+
+    /// <summary>Which turn of a two-turn move pays its PP, from the calling slot for a called move. See GENERATION_SEAMS.md §2 (Two-turn PP).</summary>
+    TwoTurnPpTurn TwoTurnMovePaysPpOn { get; }
 
     /// <summary>What this move does to a target out of reach. See GENERATION_SEAMS.md §2.</summary>
     SemiInvulnerableHit HitOnSemiInvulnerable(Attack move, SemiInvulnerability state);

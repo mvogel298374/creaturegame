@@ -223,6 +223,7 @@ public static class StatusResolver
         {
             creature.Battle.IsTwoTurnCharging = false;
             creature.Battle.ChargingMove = null;
+            creature.Battle.ChargePpSlot = null;
         }
         emitter?.Emit(new MoveIsDisabled(creature.Name, creature.Id, selectedMove.Base.Name ?? ""));
         return true;
@@ -254,6 +255,7 @@ public static class StatusResolver
         state.RampageMove = null;
         state.IsTwoTurnCharging = false;
         state.ChargingMove = null;
+        state.ChargePpSlot = null;
         ReleaseTrap(creature);
     }
 

@@ -527,6 +527,29 @@ public sealed class ScriptableRules : DelegatingBattleRules
         !(_flinchKeepsRecharge && infliction == RechargeClearingInfliction.Flinch)
         && base.InflictionClearsRecharge(infliction);
 
+    private TwoTurnPpTurn? _twoTurnPpTurn;
+
+    /// <summary>Overrides which turn of a two-turn move pays its PP.</summary>
+    public ScriptableRules TwoTurnPpPaidOn(TwoTurnPpTurn turn)
+    {
+        _twoTurnPpTurn = turn;
+        return this;
+    }
+
+    public override TwoTurnPpTurn TwoTurnMovePaysPpOn => _twoTurnPpTurn ?? base.TwoTurnMovePaysPpOn;
+
+    private bool _selfHitsWhenConfused;
+
+    /// <summary>Makes every confusion check a self-hit.</summary>
+    public ScriptableRules SelfHitsWhenConfused()
+    {
+        _selfHitsWhenConfused = true;
+        return this;
+    }
+
+    public override int ConfusionSelfHitPercent =>
+        _selfHitsWhenConfused ? 100 : base.ConfusionSelfHitPercent;
+
     public override int GetHitThreshold(int acc, int accStage, int evaStage) =>
         _alwaysHit ? 256 : base.GetHitThreshold(acc, accStage, evaStage);
 

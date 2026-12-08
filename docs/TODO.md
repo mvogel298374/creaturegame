@@ -57,7 +57,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 12 | E2E and CI | `e2e/`, workflows, scripts | CI E2E + fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
-| 15 | Gen 1 move bugs from the inline-rules audit | `LockInMechanics`, `AttackAction`, `MoveEffects` | Two-turn PP |
 
 **A. Confirm the drafted lines, then Ready**
 
@@ -69,13 +68,12 @@ Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follo
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Two-turn moves pay PP on the charge turn** (§3.1) | S | ✗ 2, rest drafted | Design pass. Settles rule C4. |
 | **Binding and miss lines follow pokered's text** (§3.1) | S | ✗ 2, rest drafted | Your text ruling of 2026-12-03 unblocked it; the design names the members. |
 | **Inline rules B: Haze** (§3.1) | S–M | ✗ 2, 3, 6 | Design pass; also rewords the docs that allow inline rules. |
 | **Inline rules A: status and pre-move checks** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
 | **Inline rules D: screens, Mist, Focus Energy, Substitute** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules F: copying moves, Struggle, single moves** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
-| **Inline rules C: lock-in moves** (§3.1) | M | ✗ 2, 3, 6 | Design pass; after the two-turn PP fix. |
+| **Inline rules C: lock-in moves** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
 | **Inline rules E: damage** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass; one member per whole calculation. |
 | **Inline rules G: turn order** (§3.1) | S–M | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules H: residual damage and battle items** (§3.1) | M | ✗ 2, 3, 4, 6 | Design pass. |
@@ -110,6 +108,7 @@ Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follo
 | **Level-up panel follow-ups** (§4.3) | S | ✗ 4 | Verify pokered's level-up stats box. |
 | **`voluntary-switch.spec.ts` is still slow** (§6) | S | ✗ 1, 7 | Investigate; likely waits on Dev Mode "force the first enemy". |
 | **The Continue card shows the starter's species** (§5) | S–M | ✗ 1, 2, 6 | Needs a persisted-shape change. |
+| **The bag's party picker can show no members** (§5) | S | ✗ 1 drafted, 2, 6 | Reproduce in the browser; find the cause. |
 
 **E. Waiting on you, parked or blocked**
 
@@ -150,28 +149,15 @@ data/engine item usually also means updating the test that pins the wrong value.
   A (the integer damage pipeline and level-doubling crit), B (accuracy and evasion ratios), C (staged stats) and D (drain, recoil and Struggle on HP lost) shipped 2026-11-27, and E (stored in-battle stats) and the Transformed crit stats shipped 2026-11-29; all are archived.
 - **Five Gen 1 bugs from the inline-rules audit (2026-12-03).** The audit slice compared our engine with pokered and
   found seven gaps, filed as five entries (ruling 2026-12-03: ahead of the seam work); the Bide, Substitute-confusion,
-  silent-failure and Rage entries shipped (2026-12-04 to 2026-12-08) and are archived, one remains below. All are
-  source-confirmed and were not run; each fix starts with a failing test.
-- **Two-turn moves pay PP on the charge turn — S, ✗ not Ready.** pokered's charge turn leaves before `DecrementPP`, and the
-  release pays (`core.asm:3102-3122`), so a charge lost to full paralysis or a confusion self-hit costs nothing
-  (`:3459-3464`). Ours pays on the charge turn (`AttackAction.cs:117-119`).
-  **DoR:** ✗ gap **2** (design pass: where the release pays, for a called move too). *Drafted:*
-  - 1: Fly, Dig, Solar Beam, Razor Wind, Skull Bash and Sky Attack pay 1 PP on the release and none if the charge is lost.
-    A Fly called by Metronome or Mirror Move pays from the calling slot on the release (`ReloadMoveData` gives the
-    caller's PP back, `:4995-5010`, `:5043-5072`).
-  - 3: one member for the paying turn; Gen 2 pays on the charge turn (pokecrystal `data/moves/effects.asm:1193-1197`).
-  - 4: the cites above.
-  - 5: runtime only.
-  - 6: PP after the charge, after the release and after a paralysed release, and the Metronome case, with a
-    `TestAltProfile` row. `TwoTurnMoveContractTests.ChargesFirstTurnThenStrikes` keeps its total; its comment changes.
-  - 7: none. It settles rule C4 below.
+  silent-failure, Rage and two-turn PP entries shipped (2026-12-04 to 2026-12-08) and are archived. The binding and
+  miss lines entry below is the remaining one.
 - **Binding and miss lines follow pokered's text (found 2026-11-13, binding continuation item; read-confirmed, not
   run) — S, ✗ not Ready.** Starting a trap prints "<foe> was squeezed by WRAP!" (`timeline.ts` and
   `ConsoleBattleEventEmitter.cs`, `BindingStarted`); pokered's `TrappingEffect` prints nothing (`effects.asm:1081-1104`),
   and since that item the line also shows on the Ghost lock's first turn. Every miss prints "<user>'s <MOVE> missed!"
   (`timeline.ts`, `MoveMissed`); pokered prints "<user>'s attack missed!" (`data/text/text_2.asm:1122-1125`).
   **Merged in (ruling 2026-11-21): Mirror Move's failure line** (found by `requirements-review`, Metronome item). A
-  Mirror Move with nothing to copy emits `MoveMissed` ("<user>'s Mirror Move missed!", `AttackAction.cs:171`,
+  Mirror Move with nothing to copy emits `MoveMissed` ("<user>'s Mirror Move missed!", `AttackAction.cs:172`,
   `timeline.ts:830-833`); pokered's `MirrorMoveCopyMove` prints "The MIRROR MOVE failed!" (`_MirrorMoveFailedText`).
   Metronome can now call Mirror Move, so this shows there too.
   **Merged in (ruling 2026-11-27): Rage's build line** (found by `requirements-review`, staged-stats item C). Below
@@ -222,8 +208,8 @@ A6 (the flinch reset) shipped 2026-12-08 and is archived. Doc rows: `GENERATION_
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
 | A1 Waking up costs the turn | StatusResolver.cs:81-103 | core:3333-3353 | **Differs**: acts on waking (ec:153-175) |
-| A2 A thaw follows the damage and needs a surviving target | AttackAction.cs:698-711 | effects:202-204, core:3238-3242 | (unchecked) |
-| A3 One major status at a time | AttackAction.cs:995-1001 | effects:202-204, :89-92 | (unchecked) |
+| A2 A thaw follows the damage and needs a surviving target | AttackAction.cs:699-712 | effects:202-204, core:3238-3242 | (unchecked) |
+| A3 One major status at a time | AttackAction.cs:996-1002 | effects:202-204, :89-92 | (unchecked) |
 | A4 A running confusion is never re-rolled | MoveEffects.cs:626-641 | effects:1139-1141 | Same (ec:5744-5747, :5763-5769) |
 | A5 Confusion counts down before its check, and the ending turn acts | StatusResolver.cs:177-188 | core:3408-3419 | (unchecked) |
 
@@ -238,7 +224,7 @@ D8 (secondary confusion) shipped 2026-12-04 and is archived. Doc rows: `GEN_DIFF
 | D4 Substitute fails only below its cost | MoveEffects.cs:509-517 | me/substitute.asm:39-40 | **Differs**: at exactly the cost too (me/substitute.asm:33-36) |
 | D5 The decoy falls only when damage exceeds its HP | MoveEffects.cs:509-517 | core:4873-4877 | (unchecked) |
 | D6 A Substitute stops a flinch | MoveEffects.cs:99 | effects:972-974 | Same (ec:5357-5359) |
-| D7 A Substitute stops a secondary status or stat drop | AttackAction.cs:1004-1009, :1071 | effects:87-88, :197-198, :556-557 | (unchecked) |
+| D7 A Substitute stops a secondary status or stat drop | AttackAction.cs:1005-1010, :1072 | effects:87-88, :197-198, :556-557 | (unchecked) |
 | D9 Which screen guards which category | DamageCalculator.cs:17-21 | (unchecked) | (unchecked) |
 
 **Inline rules F: copying moves, Struggle and single moves — M–L, ✗ not Ready** (gaps **2, 3, 4** (F4, F7) and **6**).
@@ -252,23 +238,22 @@ it) and `:121` (Conversion).
 | F3 What Transform copies, 5 PP a move | MoveEffects.cs:405-440 | me/transform.asm:57-132 | **Differs**: also fails on a transformed target (me/transform.asm:3-6) |
 | F4 A Mimic copy keeps the slot's PP | MoveEffects.cs:384-397 | Not re-read for this slice | **Differs**: 5 PP, and it copies the last-used move (me/mimic.asm:15-41) |
 | F5 Struggle is a Normal move with STAB and the type chart | Creature.cs:36-44 | data/moves/moves.asm:178, core:5101-5185 | **Differs**: neither (ec:1214-1219) |
-| F6 Struggle never rolls accuracy (known gap) | AttackAction.cs:519 | Rolls like any move (GEN_DIFFERENCES.md:123-126) | (unchecked) |
+| F6 Struggle never rolls accuracy (known gap) | AttackAction.cs:520 | Rolls like any move (GEN_DIFFERENCES.md:123-126) | (unchecked) |
 | F7 When Struggle is forced | Creature.cs:243-249, AiBattleInput | (unchecked) | (unchecked) |
 | F8 Splash's line | MoveEffects.cs:533-537 | effects:1283-1285 | (unchecked) |
 | F9 Rest heals fully and replaces any status | MoveEffects.cs:473-492 | me/heal.asm:24-49 | (unchecked) |
-| F10 Only a turn that prints "used" records the last move | AttackAction.cs:126-131 | used_move_text.asm:9-19 | **Differs**: "used" records nothing while the user is charging (used_move_text.asm, `CheckUserIsCharging`) |
+| F10 Only a turn that prints "used" records the last move | AttackAction.cs:127-132 | used_move_text.asm:9-19 | **Differs**: "used" records nothing while the user is charging (used_move_text.asm, `CheckUserIsCharging`) |
 
 **Inline rules C: lock-in moves — M, ✗ not Ready** (gaps **2, 3, 6**).
-After the two-turn PP entry. C4 is settled by the two-turn PP entry.
+C4 (when a two-turn move pays PP) shipped 2026-12-08 and is archived.
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
-| C1 Rage locks its user in until it leaves | LockInMechanics.cs:171 | core:3568-3579 | **Differs**: no lock (core:581-604) |
-| C2 A trap locks the binder in and repeats the hit | LockInMechanics.cs:256-267 | core:3554-3566 | **Differs**: the victim loses 1/16 a turn instead (ec:5612-5637, core:1209-1264) |
-| C3 A two-turn move charges exactly one turn | LockInMechanics.cs:98-117 | core:3096-3116 | Same (ec:5464-5489) |
-| C4 When a two-turn move pays PP | AttackAction.cs:117-119 | On release (two-turn PP entry) | **Differs**: on the charge turn (data/moves/effects.asm:1193-1197) |
-| C5 Bide's release is typeless and fails on nothing stored | LockInMechanics.cs:227-235 | core:3503-3529 | Same failure (me/bide.asm:45-50) |
-| C6 A missed rampage turn still counts | LockInMechanics.cs:146 | core:3531-3552 | Same (ec:4888-4902) |
+| C1 Rage locks its user in until it leaves | LockInMechanics.cs:178 | core:3568-3579 | **Differs**: no lock (core:581-604) |
+| C2 A trap locks the binder in and repeats the hit | LockInMechanics.cs:263-274 | core:3554-3566 | **Differs**: the victim loses 1/16 a turn instead (ec:5612-5637, core:1209-1264) |
+| C3 A two-turn move charges exactly one turn | LockInMechanics.cs:97-124 | core:3096-3116 | Same (ec:5464-5489) |
+| C5 Bide's release is typeless and fails on nothing stored | LockInMechanics.cs:234-242 | core:3503-3529 | Same failure (me/bide.asm:45-50) |
+| C6 A missed rampage turn still counts | LockInMechanics.cs:153 | core:3531-3552 | Same (ec:4888-4902) |
 
 **Inline rules E: damage — M–L, ✗ not Ready** (gaps **2, 3, 4** (E2, E7, E14) and **6**).
 Ruling 2026-12-03: a calculation that never varies in parts gets one member, so the whole base formula is one member,
@@ -280,14 +265,14 @@ not one each for the `/50` and the `+2`. E12 (which hits build Rage) shipped 202
 | E1 The base formula: 2L/5+2, /50, +2, minimum stats of 1 | DamageCalculator.cs:216-222 | core:4343-4459 | Same, plus an item boost (ec:2948-3101) |
 | E2 The /4 in the stat scaling | DamageCalculator.cs:227-243 | Read in the staged stats item | (unchecked) |
 | E3 STAB first, then the types | DamageCalculator.cs:176-181 | core:5101-5185 | (unchecked past the STAB check) |
-| E4 Which damage kinds a type immunity stops | AttackAction.cs:344-360 | core:3136-3147 | (unchecked) |
+| E4 Which damage kinds a type immunity stops | AttackAction.cs:345-361 | core:3136-3147 | (unchecked) |
 | E5 Super Fang halves HP, minimum 1 | DamageCalculator.cs:292, Ai/MoveEvaluators.cs:47-48 | core:4624-4641 | Same (ec:3180-3201) |
 | E6 Seismic Toss and Night Shade deal the user's level | DamageCalculator.cs:296, Ai/MoveEvaluators.cs:47-48 | core:4642-4650 | Same (ec:3141-3146) |
-| E7 A one-hit KO deals the target's HP | AttackAction.cs:788-795 | (unchecked) | (unchecked) |
-| E8 Explosion faints its user, on a miss too | AttackAction.cs:677-681, :803-804 | core:3222-3237 | Same (data/moves/effects.asm:139-151) |
-| E9 A multi-hit move stops when the target faints | AttackAction.cs:740 | core:3238-3242 | (unchecked) |
-| E10 A drain heals at least 1 | AttackAction.cs:765 | me/drain_hp.asm:9-13 | Same (ec:3847-3850) |
-| E11 Dream Eater needs a sleeping target | AttackAction.cs:498-502 | core:5240-5246 | Same (ec:1625-1636) |
+| E7 A one-hit KO deals the target's HP | AttackAction.cs:789-796 | (unchecked) | (unchecked) |
+| E8 Explosion faints its user, on a miss too | AttackAction.cs:678-682, :804-805 | core:3222-3237 | Same (data/moves/effects.asm:139-151) |
+| E9 A multi-hit move stops when the target faints | AttackAction.cs:741 | core:3238-3242 | (unchecked) |
+| E10 A drain heals at least 1 | AttackAction.cs:766 | me/drain_hp.asm:9-13 | Same (ec:3847-3850) |
+| E11 Dream Eater needs a sleeping target | AttackAction.cs:499-503 | core:5240-5246 | Same (ec:1625-1636) |
 | E13 Stat stages stop at 6 either way | StatStages.cs:38, ItemEffects.cs:234 | effects:590-592, core:4928-4930 | (unchecked) |
 | E14 A confusion self-hit deals at least 1 | DamageCalculator.cs:288 | (unchecked) | (unchecked) |
 
@@ -306,8 +291,8 @@ Doc row: `GENERATION_SEAMS.md:398` (item target scope).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
-| H1 Burn, poison and Leech Seed deal at least 1 | StatusResolver.cs:346-347, :373 | core:567-571 | (unchecked) |
-| H2 Leech Seed heals the full tick on an overkill | StatusResolver.cs:377-383 | core:616-617 | (unchecked) |
+| H1 Burn, poison and Leech Seed deal at least 1 | StatusResolver.cs:348-349, :375 | core:567-571 | (unchecked) |
+| H2 Leech Seed heals the full tick on an overkill | StatusResolver.cs:379-385 | core:616-617 | (unchecked) |
 | H3 Which statuses each cure item clears | ItemEffects.cs:148-157 | (unchecked) | (unchecked) |
 | H4 Revive rounds down, minimum 1 | ItemEffects.cs:308-311 | (unchecked) | (unchecked) |
 | H5 Who an item may target | ItemEffects.cs, GENERATION_SEAMS.md:398 | (unchecked) | (unchecked) |
@@ -532,6 +517,20 @@ surface: `/help` and the explainer describe the active generation, so they are p
   **the Continue card stays open here**: it reads a saved `Species` object from `localStorage` (`activeGame.ts`), so
   it needs a persisted-shape change. *DoR: ✗ not Ready — gaps 1, 2, 6 (acceptance, the saved shape, the quirk);
   its R1d-d dependency is met.*
+- **The bag's party picker can show no members (reported by Mo 2026-12-08, with a screenshot; needs-runtime).** In a run
+  with only the starter, using a Max Potion in battle opened "Use on which party member?" with an empty list and only
+  BACK, so the item could not be used. The picker draws `state.party` (`BattleScreen.tsx:1043-1088`), which is empty
+  until a `PartyUpdated` event or the `/party` hydrate after `conn.start()` fills it (`useBattleHub.ts:111-143`); the
+  server's `GetParty` returns a party of one for a lone starter (`GameSessionManager.cs:240`, `:654-668`). Leading
+  hypothesis (read only, not reproduced): `conn.start()` resolves after the handshake, before `OnConnectedAsync` ends, and
+  the first connection takes the session out of `_pending` (`GameSessionManager.cs:228`) before it enters `_active`
+  (`:288`), so a `/party` fetch in that window gets a 404, and the client never fetches again. A lone starter gets no
+  `PartyUpdated` until a level-up or an acquisition, so the empty list lasts. `/gold` shares the race. Seen in Dev Mode,
+  in an Elite trainer battle. *DoR: ✗ not Ready — gaps 1 (drafted: the picker lists every party member whenever the bag
+  opens, a lone starter included), 2 (confirm the race, e.g. a delay in that window; then pick the fix: publish to
+  `_active` before leaving `_pending`, or hydrate on `BattleStarted`),
+  6 (the test: a Vitest case for the cause, or an E2E spec if it only shows end to end); 3–5 N/A (client only, no
+  generation surface, runtime only); 7 none.*
 
 ---
 

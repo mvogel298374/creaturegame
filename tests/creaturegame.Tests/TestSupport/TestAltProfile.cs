@@ -258,6 +258,8 @@ internal static class TestAltProfile
         public override SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move) =>
             SemiInvulnerability.Underground;
 
+        public override TwoTurnPpTurn TwoTurnMovePaysPpOn => TwoTurnPpTurn.ChargeTurn;
+
         public override SemiInvulnerableHit HitOnSemiInvulnerable(
             Attack move,
             SemiInvulnerability state
