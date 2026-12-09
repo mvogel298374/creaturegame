@@ -103,6 +103,43 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §5 The bag's party picker can show no members: a failed hydrate retries ✅ DONE (2026-12-09)
+
+**Was** `TODO.md` §5 and the §1 tier B row. Reported by Mo 2026-12-08 with a screenshot: in a run with only the starter,
+using a Max Potion in battle opened "Use on which party member?" with an empty list and only BACK, so the item could not
+be used. Seen in Dev Mode, in an Elite trainer battle.
+
+**Cause (reproduced 2026-12-09).** The picker draws `state.party` (`BattleScreen.tsx`), which stays empty until a
+`PartyUpdated` event or the `/party` hydrate after `conn.start()` fills it. `conn.start()` resolves after the handshake,
+before `OnConnectedAsync` ends, and on the first connection `GameSessionManager.AttachConnection` takes the session out
+of `_pending` before it enters `_active`. A `/party` fetch in that window gets a 404, and the client ignored a non-OK
+answer and never fetched again. A lone starter gets no `PartyUpdated` until a level-up, a recovery or a switch, so the
+empty list lasted. `/gold` (`GetWallet`, `_active` only) shares the window. Not reproduced on 2026-12-08 (headless
+Puppeteer, Dev Mode: `/party` answered 200 about 10 ms after the hub connected). Reproduced on 2026-12-09 with a
+throwaway Node probe (scratchpad, not committed) that started runs against the dev backend, connected the hub with
+`@microsoft/signalr` and polled `/party`: on a cold backend every probe saw a 404 just after `start()` resolved (direct:
+404s from 46 to 69 ms, `start()` resolving at 44 ms); a warm backend showed one 404 in 2 of 10 runs; through the Vite
+proxy, as the browser goes, a fetch fired the moment `start()` resolved got a 404 on the cold run (1 of 10).
+
+**Fix (Mo's pick, greenlit 2026-12-09).** The client retries; the server-side alternative (keep the session readable
+until it is in `_active`) was not taken. New `ClientApp/src/hooks/hydrate.ts`: `fetchJsonWithRetry` retries a non-OK
+answer or a network error after 100, 250, 500, 1000 and 2000 ms (six attempts) and stops on teardown; `hydrateParty` and
+`hydrateGold` dispatch `PARTY_SET` and `SET_GOLD`. `useBattleHub.ts` calls them on `start()` and on every reconnect
+through one `rehydrate` closure. Design note: `RECONNECT_RESILIENCE.md` → *Hydrate retry*.
+
+**Tests.** `hooks/hydrate.test.ts` (Vitest): a 404 then a 200 fills the party and the gold; a network error is retried;
+it gives up after the last attempt, waiting each delay once; it stops when cancelled; the first OK body returns without
+waiting. The three retry tests failed with the delays emptied (sabotage). `.\test.ps1 -Web` PASS. E2E not run: the race
+needs a cold server to show end to end.
+
+**Gate record.** Client-only wiring, so the G3 review agents did not apply; format and lint N/A (no C#).
+
+*DoR (V16): ✅ Ready, greenlit by Mo 2026-12-09. 1: the picker lists every party member whenever the bag opens, a lone
+starter included. 2: cause confirmed, client fix picked. 6: Vitest on the extracted helper. 3-5 N/A (client only, no
+generation surface); 7 none.*
+
+---
+
 ## §3.1 Inline rules B: Haze sits behind three seam members, and prints pokered's line ✅ DONE (2026-12-09)
 
 *(design pass 2026-12-09, rulings by Mo 2026-12-09; S–M, Ready and greenlit; group B of the inline-rules work, first in the order B, A, D, F, C, E, G, H.)*

@@ -106,7 +106,6 @@ Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follo
 | **Level-up panel follow-ups** (§4.3) | S | ✗ 4 | Verify pokered's level-up stats box. |
 | **`voluntary-switch.spec.ts` is still slow** (§6) | S | ✗ 1, 7 | Investigate; likely waits on Dev Mode "force the first enemy". |
 | **The Continue card shows the starter's species** (§5) | S–M | ✗ 1, 2, 6 | Needs a persisted-shape change. |
-| **The bag's party picker can show no members** (§5) | S | ✗ 1 drafted, 2, 6 | Reproduce in the browser; find the cause. |
 
 **E. Waiting on you, parked or blocked**
 
@@ -482,25 +481,10 @@ surface: `/help` and the explainer describe the active generation, so they are p
   **the Continue card stays open here**: it reads a saved `Species` object from `localStorage` (`activeGame.ts`), so
   it needs a persisted-shape change. *DoR: ✗ not Ready — gaps 1, 2, 6 (acceptance, the saved shape, the quirk);
   its R1d-d dependency is met.*
-- **The bag's party picker can show no members (reported by Mo 2026-12-08, with a screenshot; needs-runtime).** In a run
-  with only the starter, using a Max Potion in battle opened "Use on which party member?" with an empty list and only
-  BACK, so the item could not be used. The picker draws `state.party` (`BattleScreen.tsx:1043-1088`), which is empty
-  until a `PartyUpdated` event or the `/party` hydrate after `conn.start()` fills it (`useBattleHub.ts:111-143`); the
-  server's `GetParty` returns a party of one for a lone starter (`GameSessionManager.cs:240`, `:654-668`). Leading
-  hypothesis (read only, not reproduced): `conn.start()` resolves after the handshake, before `OnConnectedAsync` ends, and
-  the first connection takes the session out of `_pending` (`GameSessionManager.cs:228`) before it enters `_active`
-  (`:288`), so a `/party` fetch in that window gets a 404, and the client never fetches again. A lone starter gets no
-  `PartyUpdated` until a level-up or an acquisition, so the empty list lasts. `/gold` shares the race. Seen in Dev Mode,
-  in an Elite trainer battle. **Not reproduced (2026-12-08, headless Puppeteer, Dev Mode):** a fresh Lv50 Pikachu run
-  fetched `/party` with a 200 about 10 ms after the hub connected, and the picker listed Pikachu in the first battle and
-  in the Elite trainer battle after an EXP gain. Every `PartyUpdated` emitter snapshots a real party. Not yet tried: a
-  level-up, an item found between battles, a reload or reconnect, MAP or CHECK POKEMON before the bag. An aside from the
-  same session, unconfirmed outside headless Chrome: the battle canvas logged Phaser's boot banner about 5,200 times in
-  6 s, as if it is re-created in a loop. *DoR: ✗ not Ready — gaps 1 (drafted: the picker lists every party member whenever the bag
-  opens, a lone starter included), 2 (confirm the race, e.g. a delay in that window; then pick the fix: publish to
-  `_active` before leaving `_pending`, or hydrate on `BattleStarted`),
-  6 (the test: a Vitest case for the cause, or an E2E spec if it only shows end to end); 3–5 N/A (client only, no
-  generation surface, runtime only); 7 none.*
+- **Unverified note, not an item (2026-12-08, headless Chrome only):** the battle canvas logged Phaser's boot banner about
+  5,200 times in 6 s, as if the Phaser game is re-created in a loop. Seen while chasing the bag's party-picker bug
+  (`TODO_ARCHIVE.md` → *§5 The bag's party picker*); unconfirmed in a real browser and not filed. If it reproduces
+  there, give it a real entry and a §1 row.
 
 ---
 

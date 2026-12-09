@@ -1,7 +1,7 @@
 import { useEffect, useRef, useReducer, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as signalR from '@microsoft/signalr';
-import { type Payload, type PartyMember, useBattleTimeline } from '../battle/timeline';
+import { type Payload, useBattleTimeline } from '../battle/timeline';
 import { battleReducer, initialState } from './battleReducer';
 import { FRESH_INTAKE, intakeEvent } from '../battle/eventIntake';
 import { clearActiveGame } from '../utils/activeGame';
@@ -9,6 +9,7 @@ import { submitTrackedPromptAnswer } from './answerPrompt';
 import { PROMPT_ANSWERS, type PromptRoute } from './promptAnswers';
 import type { PromptKey } from './battleReducer';
 import { E2E } from '../testEnv';
+import { hydrateGold, hydrateParty } from './hydrate';
 
 // The view-state shape + modal-prompt types live with the reducer now; re-export them so existing
 // consumers (BattleScreen) keep importing them from the hook.
@@ -94,27 +95,11 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
       // → ChooseReward). There is no auto-ack: the player's pick is what releases the run loop.
     });
 
-    // Pull the wallet balance for the gold HUD. Needed on first load and after a reconnect — events don't
-    // replay across a disconnect gap (the emitter drops them while offline), so the HUD must re-hydrate from
-    // the endpoint. A failure just leaves the HUD at its last value; it's not fatal to the run.
-    const hydrateGold = () => {
-      fetch(`/api/game/${gameId}/gold`)
-        .then(r => (r.ok ? r.json() : null))
-        .then((d: { gold: number } | null) => {
-          if (d && typeof d.gold === 'number') dispatch({ type: 'SET_GOLD', gold: d.gold });
-        })
-        .catch(() => { /* keep the current HUD value */ });
-    };
-
-    // Pull the party roster for the roster panel. Like the gold HUD, events (PartyUpdated) don't replay across a
-    // disconnect gap, so hydrate on first load and after a reconnect. A failure leaves the panel at its last value.
-    const hydrateParty = () => {
-      fetch(`/api/game/${gameId}/party`)
-        .then(r => (r.ok ? r.json() : null))
-        .then((members: unknown) => {
-          if (Array.isArray(members)) dispatch({ type: 'PARTY_SET', members: members as PartyMember[] });
-        })
-        .catch(() => { /* keep the current panel value */ });
+    // Gold and party hydrate on connect and reconnect, retrying a failure: RECONNECT_RESILIENCE.md → Hydrate retry.
+    const hydrateOpts = { cancelled: () => torndown };
+    const rehydrate = () => {
+      void hydrateGold(gameId, dispatch, hydrateOpts);
+      void hydrateParty(gameId, dispatch, hydrateOpts);
     };
 
     // Shared by both failure paths below — see each call site for which case it covers. Guarded by `torndown`
@@ -131,7 +116,7 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
       nav('/', { state: { notice: "Couldn't connect to the run — it may have expired." } });
     };
 
-    conn.onreconnected(() => { hydrateGold(); hydrateParty(); });
+    conn.onreconnected(rehydrate);
     // A HubException thrown from BattleHub.OnConnectedAsync (the unknown/expired-gameId rejection) closes the
     // connection AFTER the transport handshake completes — so conn.start() below RESOLVES, not rejects, and
     // only onclose ever sees the failure. The .catch() still matters for a failure before any transport
@@ -140,7 +125,7 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
     // found and fixed during this feature's manual verification — ARCHITECTURE.md §2.7.
     conn.onclose(err => bounceForFailedConnection(err));
     conn.start()
-      .then(() => { hydrateGold(); hydrateParty(); })
+      .then(rehydrate)
       .catch(bounceForFailedConnection);
     connRef.current = conn;
 

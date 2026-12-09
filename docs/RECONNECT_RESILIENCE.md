@@ -24,6 +24,19 @@ ignored unless it is still the current one (`OnGraceElapsed`).
 **Ordering.** (a) first — it was the only item that stranded a run (built 2026-10-26). (d) next
 (built 2026-10-27). (c) after the policy question is answered. The cross-cutting test plan at the end covers a, c and d plus the verification gaps.
 
+### Hydrate retry
+
+Events don't replay the party roster or the wallet, so `useBattleHub` pulls `/party` and `/gold` once
+`conn.start()` resolves and again on every reconnect (`hooks/hydrate.ts`). `start()` resolves after the handshake,
+before `BattleHub.OnConnectedAsync` finishes, and on the first connection `GameSessionManager.AttachConnection` takes
+the session out of `_pending` before it puts it in `_active`. A pull that lands in between gets a 404 (reproduced
+2026-12-09 with a probe against a cold backend: about 20 ms after `start()` resolved; `TODO_ARCHIVE.md`, the bag's
+party picker). A lone starter gets no `PartyUpdated` until a level-up, a recovery or a switch, so a lost pull left the
+bag's party picker empty. A failed pull, a non-OK answer or a network error, is therefore retried after 100, 250, 500,
+1000 and 2000 ms, six attempts in all, and dropped after the last; teardown stops it. The server-side alternative,
+keeping the session readable until it is in `_active`, was not taken (Mo, 2026-12-09): it touches the first-connect
+claim, and the retry also covers a failed pull after a reconnect.
+
 ## R1d-a. A refresh — or a blip — while a blocking prompt is open strands the run
 
 - **What is wrong (verified in code).** Eleven prompts park the run on a `SignalRInput` handshake:
