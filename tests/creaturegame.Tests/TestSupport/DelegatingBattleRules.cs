@@ -235,6 +235,9 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual MoveFailureAnnouncement PrimaryEffectFailureAnnouncement =>
         _inner.PrimaryEffectFailureAnnouncement;
 
+    public virtual MoveFailureAnnouncement CopyingMoveFailureAnnouncement =>
+        _inner.CopyingMoveFailureAnnouncement;
+
     public virtual IReadOnlyList<PreMoveCheck> PreMoveCheckOrder => _inner.PreMoveCheckOrder;
 
     public virtual bool PreMoveCheckCancelsLockIn(PreMoveCheck check) =>
@@ -247,7 +250,9 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move) =>
         _inner.ChargeGrantsSemiInvulnerability(move);
 
-    public virtual TwoTurnPpTurn TwoTurnMovePaysPpOn => _inner.TwoTurnMovePaysPpOn;
+    public virtual TwoTurnTurn TwoTurnMovePaysPpOn => _inner.TwoTurnMovePaysPpOn;
+
+    public virtual TwoTurnTurn TwoTurnMoveRecordedOn => _inner.TwoTurnMoveRecordedOn;
 
     public virtual SemiInvulnerableHit HitOnSemiInvulnerable(
         Attack move,
@@ -303,6 +308,21 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual bool RampageEndOverwritesConfusion => _inner.RampageEndOverwritesConfusion;
 
     public virtual int RollDisableTurns() => _inner.RollDisableTurns();
+
+    public virtual DisableTarget DisableTarget => _inner.DisableTarget;
+
+    public virtual ConversionSource ConversionSource => _inner.ConversionSource;
+
+    public virtual ConversionLine ConversionLine => _inner.ConversionLine;
+
+    public virtual TransformCopiedTraits TransformCopies => _inner.TransformCopies;
+
+    public virtual int TransformedMovePp(Attack move) => _inner.TransformedMovePp(move);
+
+    public virtual bool TransformFailsOnTransformedTarget =>
+        _inner.TransformFailsOnTransformedTarget;
+
+    public virtual bool TransformClearsUsersDisable => _inner.TransformClearsUsersDisable;
 
     public virtual bool OneHitKoSucceeds(Creature u, Creature t) => _inner.OneHitKoSucceeds(u, t);
 
@@ -379,6 +399,12 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual MimicPick MimicPickFor(BattleSide side) => _inner.MimicPickFor(side);
 
     public virtual bool MimicCanCopy(Attack move) => _inner.MimicCanCopy(move);
+
+    public virtual int? MimicCopyPp => _inner.MimicCopyPp;
+
+    public virtual bool MimicFailsOnKnownMove => _inner.MimicFailsOnKnownMove;
+
+    public virtual MimicSlot MimicWritesInto => _inner.MimicWritesInto;
 
     public virtual bool MetronomeCanCall(Attack move) => _inner.MetronomeCanCall(move);
 

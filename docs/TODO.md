@@ -64,11 +64,11 @@ None at the moment.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, and D, screens, Mist, Focus Energy and Substitute, are done; next F).
+Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves, are done; next F-b).
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Inline rules F: copying moves, Struggle, single moves** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
+| **Inline rules F-b: Struggle and single moves** (§3.1) | M | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules C: lock-in moves** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
 | **Inline rules E: damage** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass; one member per whole calculation. |
 | **Inline rules G: turn order** (§3.1) | S–M | ✗ 2, 3, 4, 6 | Design pass. |
@@ -151,7 +151,7 @@ data/engine item usually also means updating the test that pins the wrong value.
 
 Battle logic gets full generation separation: a rule goes on a seam even when the generations checked agree. The audit
 slice (done 2026-12-03, read-only, nothing run) found **56 rules still written inline**; at least 15 differ in Gen 2.
-Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, and D, screens, Mist, Focus Energy and Substitute, shipped 2026-12-09 and are archived; next is F); each
+Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves and the last-move record, shipped 2026-12-09 and are archived; next is F-b); each
 gets its own design pass and greenlight.
 
 **DoR shared by every group.** *Confirmed by the rulings:* 1: each rule in the table is reached through a seam member, Gen 1
@@ -164,22 +164,16 @@ Gen 2 cells.
 `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.
 "(unchecked)" means not read yet. Our line numbers are as of `cc71b41`.
 
-**Inline rules F: copying moves, Struggle and single moves — M–L, ✗ not Ready** (gaps **2, 3, 4** (F4, F7) and **6**).
-Doc rows: `GENERATION_SEAMS.md:125` (Disable; it also wrongly dates the last-used-move rule to Gen 3, and Gen 2 has
-it) and `:126` (Conversion).
+**Inline rules F-b: Struggle and single moves — M, ✗ not Ready** (gaps **2, 3, 4** (F7) and **6**). Split from F on
+2026-12-09 (F-a, copying moves, shipped and is archived); its design pass is next.
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
-| F1 Disable takes a random move with PP | MoveEffects.cs:222-229 | effects:1304-1343 | **Differs**: the last-used move (me/disable.asm:19-44) |
-| F2 Conversion copies the target's types | MoveEffects.cs:449-465 | me/conversion.asm:16-21 | **Differs**: a type of the user's own moves (me/conversion.asm) |
-| F3 What Transform copies, 5 PP a move | MoveEffects.cs:405-440 | me/transform.asm:57-132 | **Differs**: also fails on a transformed target (me/transform.asm:3-6) |
-| F4 A Mimic copy keeps the slot's PP | MoveEffects.cs:384-397 | Not re-read for this slice | **Differs**: 5 PP, and it copies the last-used move (me/mimic.asm:15-41) |
-| F5 Struggle is a Normal move with STAB and the type chart | Creature.cs:36-44 | data/moves/moves.asm:178, core:5101-5185 | **Differs**: neither (ec:1214-1219) |
-| F6 Struggle never rolls accuracy (known gap) | AttackAction.cs:530 | Rolls like any move (GEN_DIFFERENCES.md:123-126) | (unchecked) |
-| F7 When Struggle is forced | Creature.cs:243-249, AiBattleInput | (unchecked) | (unchecked) |
-| F8 Splash's line | MoveEffects.cs:533-537 | effects:1283-1285 | (unchecked) |
-| F9 Rest heals fully and replaces any status | MoveEffects.cs:473-492 | me/heal.asm:24-49 | (unchecked) |
-| F10 Only a turn that prints "used" records the last move | AttackAction.cs:127-132 | used_move_text.asm:9-19 | **Differs**: "used" records nothing while the user is charging (used_move_text.asm, `CheckUserIsCharging`) |
+| F5 Struggle is a Normal move with STAB and the type chart | Creature.cs:35-45 | data/moves/moves.asm:178, core:5101-5185 | **Differs**: neither (ec:1214-1219) |
+| F6 Struggle never rolls accuracy (known gap) | AttackAction.cs:532-537 | Rolls like any move (GEN_DIFFERENCES.md:123-126) | (unchecked) |
+| F7 When Struggle is forced | Creature.cs:243-255, AiBattleInput | (unchecked) | (unchecked) |
+| F8 Splash's line | MoveEffects.cs:630-639 | effects:1283-1285 | (unchecked) |
+| F9 Rest heals fully and replaces any status | MoveEffects.cs:566-590 | me/heal.asm:24-49 | (unchecked) |
 
 **Inline rules C: lock-in moves — M, ✗ not Ready** (gaps **2, 3, 6**).
 C4 (when a two-turn move pays PP) shipped 2026-12-08 and is archived.

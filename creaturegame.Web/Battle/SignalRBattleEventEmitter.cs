@@ -742,7 +742,10 @@ public sealed class SignalRBattleEventEmitter(
                 {
                     e.CreatureName,
                     e.CreatureId,
+                    e.TargetName,
+                    e.TargetId,
                     NewType = e.NewType.ToString(),
+                    Line = e.Line.ToString(),
                 }
             ),
             ScreenApplied e => (

@@ -475,8 +475,15 @@ public record TransformedInto(
     int IntoSpeciesId
 ) : BattleEvent;
 
-/// <summary>The user changed its type — Gen 1 Conversion copies the foe's primary type.</summary>
-public record ConvertedType(string CreatureName, int CreatureId, DamageType NewType) : BattleEvent;
+/// <summary>Conversion changed the user's type; <see cref="Line"/> picks the wording.</summary>
+public record ConvertedType(
+    string CreatureName,
+    int CreatureId,
+    string TargetName,
+    int TargetId,
+    DamageType NewType,
+    ConversionLine Line
+) : BattleEvent;
 
 // --- Reflect / Light Screen ---
 public record ScreenApplied(string CreatureName, int CreatureId, string ScreenName) : BattleEvent;

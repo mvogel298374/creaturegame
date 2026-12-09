@@ -325,6 +325,164 @@ public class DisableContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.False(enemy.IsAlive());
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task DisableNeverPicksAMoveWithoutPp(int seed)
+    {
+        // The enemy Disables the player, the direction pokered checks PP in (effects.asm:1319-1343).
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 1);
+        foreach (var name in new[] { "pound", "scratch", "tackle", "growl" })
+            player.AddAttack(Move(name));
+        foreach (var slot in player.MoveSet.Where(m => m.Base.Name != "scratch"))
+            slot.PowerPointsCurrent = 0;
+        var enemy = TestCreatures.Make("Enemy", hp: 150, defense: 20, speed: 200);
+        enemy.AddAttack(Move("disable"));
+        enemy.AddAttack(Move("splash"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("scratch"),
+            new ScriptedInput("disable", "splash"),
+            new CopyingMoveRules { DisableTurns = 3 },
+            new SeededRandomSource(seed)
+        );
+
+        var disabled = Assert.Single(log.Of<MoveDisabled>());
+        Assert.Equal(("Player", "scratch"), (disabled.TargetName, disabled.MoveName));
+    }
+
+    [Theory]
+    [InlineData("pound", "scratch")]
+    [InlineData("scratch", "pound")]
+    public async Task AnAltProfileDisableTakesTheFoesLastMove(string first, string then)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 1);
+        player.AddAttack(Move("disable"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 150, defense: 20, speed: 200);
+        enemy.AddAttack(Move("pound"));
+        enemy.AddAttack(Move("scratch"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("disable", "strength"),
+            new ScriptedInput(first, then),
+            new CopyingMoveRules
+            {
+                DisableTurns = 3,
+                DisablePick = CopyingMoveRules.Alt.DisableTarget,
+            }
+        );
+
+        Assert.Equal(first, Assert.Single(log.Of<MoveDisabled>()).MoveName);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAltProfileDisableFailsWhenTheFoeHasNotMovedOrStruggled(bool struggled)
+    {
+        var player = TestCreatures.Make(
+            "Player",
+            hp: 9999,
+            attack: 999,
+            speed: struggled ? 1 : 200
+        );
+        player.AddAttack(Move("disable"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 150, defense: 20, speed: struggled ? 200 : 1);
+        enemy.AddAttack(Move("pound"));
+        if (struggled)
+            enemy.MoveSet[0].PowerPointsCurrent = 0;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("disable", "strength"),
+            new ScriptedInput("pound"),
+            new CopyingMoveRules { DisablePick = CopyingMoveRules.Alt.DisableTarget }
+        );
+
+        Assert.Empty(log.Of<MoveDisabled>());
+        Assert.Single(log.Of<MoveFailed>());
+        Assert.Equal(
+            struggled,
+            log.Of<MoveUsed>().Any(m => m.AttackerName == "Enemy" && m.MoveName == "Struggle")
+        );
+    }
+
+    [Theory]
+    [InlineData(false, "scratch")]
+    [InlineData(true, null)]
+    public async Task AnAltProfileDisableFailsWhenTheLastMovesSlotHasNoPp(
+        bool alt,
+        string? disabled
+    )
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 1);
+        player.AddAttack(Move("disable"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 150, defense: 20, speed: 200);
+        enemy.AddAttack(Move("pound"));
+        enemy.AddAttack(Move("scratch"));
+        enemy.MoveSet[0].PowerPointsCurrent = 1;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("disable", "strength"),
+            new ScriptedInput("pound", "scratch"),
+            new CopyingMoveRules
+            {
+                DisableTurns = 3,
+                DisablePick = alt ? CopyingMoveRules.Alt.DisableTarget : null,
+            }
+        );
+
+        Assert.Equal(disabled, log.Of<MoveDisabled>().SingleOrDefault()?.MoveName);
+        Assert.Equal(alt, log.Of<MoveFailed>().Any());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAltProfileTransformClearsTheUsersDisable(bool alt)
+    {
+        var player = TestCreatures.Make("Player", hp: 2000, speed: 1);
+        player.AddAttack(Move("transform"));
+        player.AddAttack(Move("tackle"));
+        var enemy = TestCreatures.Make("Enemy", hp: 60, attack: 200, defense: 20, speed: 200);
+        enemy.AddAttack(Move("tackle"));
+        enemy.AddAttack(Move("disable"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("transform", "tackle"),
+            new ScriptedInput("disable", "tackle"),
+            new CopyingMoveRules
+            {
+                DisableTurns = 3,
+                TransformLiftsDisable = alt
+                    ? CopyingMoveRules.Alt.TransformClearsUsersDisable
+                    : null,
+            },
+            new HighestRollSource()
+        );
+
+        Assert.Equal("tackle", Assert.Single(log.Of<MoveDisabled>()).MoveName);
+        Assert.Equal(
+            !alt,
+            log.Of<MoveIsDisabled>().Any(e => e is { CreatureName: "Player", MoveName: "tackle" })
+        );
+        Assert.False(enemy.IsAlive());
+    }
+
     /// <summary>Always hits and locks Disable for a fixed number of turns — deterministic timeline.</summary>
     private sealed class FixedDisableRules(int turns, bool? matchesMoveId = null)
         : DelegatingBattleRules

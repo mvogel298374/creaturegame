@@ -264,6 +264,9 @@ internal static class TestAltProfile
         public override MoveFailureAnnouncement PrimaryEffectFailureAnnouncement =>
             MoveFailureAnnouncement.Missed;
 
+        public override MoveFailureAnnouncement CopyingMoveFailureAnnouncement =>
+            MoveFailureAnnouncement.DidntAffect;
+
         public override IReadOnlyList<PreMoveCheck> PreMoveCheckOrder { get; } =
         [
             PreMoveCheck.Recharge,
@@ -285,7 +288,9 @@ internal static class TestAltProfile
         public override SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move) =>
             SemiInvulnerability.Underground;
 
-        public override TwoTurnPpTurn TwoTurnMovePaysPpOn => TwoTurnPpTurn.ChargeTurn;
+        public override TwoTurnTurn TwoTurnMovePaysPpOn => TwoTurnTurn.ChargeTurn;
+
+        public override TwoTurnTurn TwoTurnMoveRecordedOn => TwoTurnTurn.ChargeTurn;
 
         public override SemiInvulnerableHit HitOnSemiInvulnerable(
             Attack move,
@@ -348,6 +353,29 @@ internal static class TestAltProfile
             StatusCureStoredStats.Recompute;
 
         public override bool TransformCopiesStoredStats => false;
+
+        public override TransformCopiedTraits TransformCopies =>
+            TransformCopiedTraits.All & ~TransformCopiedTraits.Stages;
+
+        public override int TransformedMovePp(Attack move) => 7;
+
+        public override bool TransformFailsOnTransformedTarget => true;
+
+        public override bool TransformClearsUsersDisable => true;
+
+        public override DisableTarget DisableTarget => DisableTarget.LastMoveUsed;
+
+        public override ConversionSource ConversionSource => ConversionSource.OwnMoveType;
+
+        public override ConversionLine ConversionLine => ConversionLine.TransformedIntoType;
+
+        public override MimicPick MimicPickFor(BattleSide side) => MimicPick.TargetsLastMove;
+
+        public override int? MimicCopyPp => 5;
+
+        public override bool MimicFailsOnKnownMove => true;
+
+        public override MimicSlot MimicWritesInto => MimicSlot.OwnMimicSlot;
 
         public override int CritStat(Creature creature, StageStat stat, BattleSide side) =>
             UnstagedStat(creature, stat) ?? throw new ArgumentOutOfRangeException(nameof(stat));

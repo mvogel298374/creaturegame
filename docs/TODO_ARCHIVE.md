@@ -140,6 +140,71 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 Inline rules F-a: copying moves and the last-move record sit behind seam members ✅ DONE (2026-12-09)
+
+*(group F-a of the inline-rules work, fourth in the order B, A, D, F, C, E, G, H; M–L, Ready and greenlit; F-b, Struggle and single moves, stays active in `TODO.md`.)* *(design pass 2026-12-09, rulings by Mo
+2026-12-09: all five recommendations; F was split into F-a and F-b for the pass).* Doc rows: `GENERATION_SEAMS.md:125`
+(Disable; it wrongly dates the last-used-move rule to Gen 3, and Gen 2 has it) and `:126` (Conversion; its Gen 2 cell is
+now confirmed). Code is named by method, since the audit's line numbers have shifted.
+
+| Rule | Code | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| F1 Disable takes a random move with PP | `DisableEffect.Apply` | effects:1287-1367 | **Differs**: the target's last-used move; fails on none, Struggle or a slot at 0 PP (me/disable.asm:19-44); 2–8 turns, already `RollDisableTurns` |
+| F2 Conversion copies the target's types, and its line | `ConversionEffect.Apply`; `timeline.ts` and the console emitter | me/conversion.asm; "Converted type to <TARGET>'s!" (data/text/text_3.asm:264-266). Ours prints "… changed its type to …!" | **Differs**: a random type of the user's own moves that it doesn't have, set as both types; "But it failed!" when none (me/conversion.asm); "<USER> transformed into the <TYPE>-type!" (data/text/battle.asm:853-857) |
+| F3 What Transform copies, 5 PP a move | `TransformEffect.Apply` | me/transform.asm:57-132, 5 PP at :105-117 | **Differs**: fails on a transformed target (me/transform.asm:3-6), clears the user's Disable (`ResetActorDisable`), Sketch gets 1 PP; the copied set is the same |
+| F4 A Mimic copy keeps the slot's PP and writes the calling slot | `MimicEffect.Apply`, `AttackAction` (the calling slot) | effects:1262-1267 writes only the move id, into the slot at `wPlayerMoveListIndex`; no known-move check (:1205-1267). Re-read this pass | **Differs**: the target's last-used move; fails on none, Struggle or a move the user knows; writes its own Mimic slot at 5 PP (me/mimic.asm); Metronome can't call it (data/moves/metronome_exception_moves.asm) |
+| F10 Only a turn that prints "used" records the last move | `AttackAction.ExecuteAsync`, `TwoTurnMechanic.OnCommit` | The charge turn skips `DisplayUsedMoveText` (core:3101-3116); used_move_text.asm:9-19 | **Differs** for a two-turn move: recorded on the charge turn (ec:5530-5537), not on release (used_move_text.asm:29-38). The rest is the same: Bide's release skips the line (me/bide.asm), a rampage continuation prints it (data/moves/effects.asm:811-816) |
+
+- **2 Design status:** designed (this entry). Gen 1 behaviour is unchanged except F2's line, which becomes pokered's (a
+  fidelity fix found by the pass). Three Gen 2 arms are new mechanics, built in full: Disable and Mimic keyed on the last
+  move share `Creature.LastMoveBesidesStruggle` (Disable then takes the slot holding that move by number); Conversion
+  draws from the user's own move types.
+- **3 Gen-variable surface:** `IBattleRules` members, each with a `TestAltProfile` value.
+  - F1: `DisableTarget DisableTarget`: `RandomMoveWithPp` (Gen 1) or `LastMoveUsed`, the target's slot holding its last
+    move, failing with `PrimaryEffectFailureAnnouncement` on none, on Struggle or on a slot at 0 PP.
+  - F2: `ConversionSource ConversionSource`: `TargetsTypes` (Gen 1) or `OwnMoveType`, a random type among the user's
+    moves' types that is neither of its types, set as both; "But it failed!" when none. `ConversionLine ConversionLine`:
+    `ConvertedToTargetsType` (Gen 1, "Converted type to <TARGET>'s!") or `TransformedIntoType` ("<USER> transformed into
+    the <TYPE>-type!"). `ConvertedType` gains the target's name and `Line`, wired in all four places.
+  - F3: `TransformCopiedTraits TransformCopies`, flags Species, Types, Stats, Stages, Moves; Gen 1 all, alt drops Stages.
+    Species carries base Speed; `TransformCopiesStoredStats` stays as it is. `int TransformedMovePp(Attack move)`: Gen 1
+    5, replacing `Math.Min(5, PowerPointsMax)` (no Gen 1 move a moveset holds has under 5 max PP; `moves.db` checked,
+    only Struggle has 1). `bool TransformFailsOnTransformedTarget`: Gen 1 `false`; alt `true` prints "But it failed!".
+    `bool TransformClearsUsersDisable`: Gen 1 `false`.
+  - F4: `int? MimicCopyPp`: Gen 1 `null`, the slot keeps its PP; alt 5. New `MimicPick.TargetsLastMove`: the target's
+    last move, failing on none or Struggle. `bool MimicFailsOnKnownMove`: Gen 1 `false`. `MimicSlot MimicWritesInto`:
+    `CallingSlot` (Gen 1) or `OwnMimicSlot`, the user's own Mimic slot, failing when it has none (pokecrystal's walk
+    past the move list is not modelled).
+  - F10: `TwoTurnTurn TwoTurnMoveRecordedOn`: Gen 1 `ReleaseTurn`; alt `ChargeTurn`, where the charge turn records and
+    the release doesn't. `TwoTurnPpTurn` is renamed `TwoTurnTurn` and shared with `TwoTurnMovePaysPpOn`.
+  - Not members, noted in `GEN_DIFFERENCES.md` for a Gen 2 sprint: Gen 2 keeps two last-move records that part only on
+    clears; its Mimic and Transform clear the user's own record (`ClearLastMove`).
+- **4 Gen 1 source of truth:** pokered as cited, F4 re-read in this pass; Gen 2 from pokecrystal as cited. Nothing
+  unchecked.
+- **6 Tests** (full battles; each Gen 1 row seen failing against a flipped value). Gen 1 quirks asserted: Disable never
+  picks a move at 0 PP; Transform gives 5 PP whatever the max; a transformer keeps its Disable; a Mimic copy spends
+  Mimic's PP; a two-turn move's charge turn leaves the last move as it was.
+  `DisableContractTests`: `DisableNeverPicksAMoveWithoutPp`, `AnAltProfileDisableTakesTheFoesLastMove`,
+  `AnAltProfileDisableFailsWhenTheFoeHasNotMovedOrStruggled`, `AnAltProfileDisableFailsWhenTheLastMovesSlotHasNoPp`,
+  `AnAltProfileTransformClearsTheUsersDisable`. `ConversionContractTests`: `AnAltProfileConversionTakesATypeFromItsOwnMoves`,
+  `AnAltProfileConversionFailsWhenItAlreadyHasEveryMoveType`, `ConversionPrintsTheSeamsLine`. `TransformContractTests`:
+  `TheSeamSetsEachCopiedMovesPp`, `AnAltProfileTransformFailsOnATransformedTarget`, `TheSeamDecidesWhatTransformCopies`.
+  `MimicContractTests`: `AnAltProfileMimicCopyHasFivePp`, `AnAltProfileMimicCopiesTheFoesLastMove`,
+  `AnAltProfileMimicFailsWhenTheFoeHasNotMovedOrStruggled`, `AnAltProfileMimicFailsOnAMoveTheUserKnows`,
+  `AnAltProfileMirrorMovedMimicWritesIntoTheUsersOwnMimicSlot`. `MirrorMoveContractTests`:
+  `TheSeamDecidesWhetherATwoTurnMoveIsRecordedOnItsChargeTurn`. `WebEventContractTests`: the `ConvertedType` projection.
+  Vitest: one case per Conversion line, the existing `ConvertedType` case moved to pokered's line.
+- **1, 5, 7:** the shared DoR above; runtime only; no dependencies.
+
+- **Shipped:** Disable's target, Conversion's source and line, Transform's copied traits, PP, transformed-target failure and Disable clear, Mimic's pick, PP, known-move failure and write slot, and the turn a two-turn move is recorded on all go through `IBattleRules`: `DisableTarget`, `ConversionSource`, `ConversionLine`, `TransformCopies` (flags `TransformCopiedTraits`), `TransformedMovePp`, `TransformFailsOnTransformedTarget`, `TransformClearsUsersDisable`, `MimicCopyPp`, `MimicFailsOnKnownMove`, `MimicWritesInto` (`MimicSlot`), `MimicPick.TargetsLastMove`, `TwoTurnMoveRecordedOn`, `CopyingMoveFailureAnnouncement`. `TwoTurnPpTurn` was renamed `TwoTurnTurn`. `TwoTurnMechanic` records on the charge and returns the new `LockInFlow.ProceedUnrecorded`. `MimicSwap` keeps the slot's own PP when `MimicCopyPp` replaced it. Test support: `CopyingMoveRules`.
+- **Player-visible change:** Conversion prints pokered's "Converted type to <TARGET>'s!". `ConvertedType` gained `TargetName`, `TargetId` and `Line`; the console, the SignalR projection and the client timeline word it. Everything else in Gen 1 is unchanged.
+- **Rulings by Mo, 2026-12-09:** the five design recommendations. After requirements-review: the Disable PP test turned around to the enemy-Disables-player direction; Conversion's alive check applied only under `TargetsTypes`; the untested Stages-without-Stats Transform branch dropped (the Curse `???` doc wording and a misplaced test comment were fixed without asking). After pr-review: all five fixes accepted: the `CopyingMoveFailureAnnouncement` seam, the Mimic PP restore, the record rule moved into `TwoTurnMechanic`, per-flag Transform rows, and an `OwnMimicSlot` no-slot test (wording fixes made without asking). Advisories left: older direct `MoveFailed` emits in `AttackAction` (pre-existing debt), profile mixes no generation uses, `LastOrDefault` vs a forward search, and Gen 2 Conversion's hit test (a Gen 2 sprint question).
+- **Docs in the item:** `GENERATION_SEAMS.md` §2 (Disable, Conversion, Transform, Mimic, Mirror Move and Failure announcements rows), `GENERATION_PROFILE.md` (Copying moves), `GEN_DIFFERENCES.md`, `STATE_MODEL.md` (`MimicSwaps`, Transform), `PRODUCT_SPEC.md` (Conversion line).
+
+**Gate record.** Format, lint, test, `requirements-review` and `pr-review` ran, with Mo's rulings above; each Gen 1 test row was seen failing against its flipped value. E2E did not run.
+
+---
+
 ## §3.1 Inline rules D: screens, Mist, Focus Energy and Substitute sit behind seam members ✅ DONE (2026-12-09)
 
 *(group D of the inline-rules work, third in the order B, A, D, F, C, E, G, H; M–L, Ready and greenlit.)* *(design pass 2026-12-09, rulings by Mo

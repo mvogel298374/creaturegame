@@ -128,7 +128,8 @@ public class AttackAction : IBattleAction
         if (commit != LockInFlow.ProceedUnannounced)
         {
             _emitter?.Emit(new MoveUsed(Source.Name, Source.Id, attackToUse.Name ?? ""));
-            Source.Battle.LastMoveUsed = attackToUse;
+            if (commit != LockInFlow.ProceedUnrecorded)
+                Source.Battle.LastMoveUsed = attackToUse;
         }
 
         // Release phase: the mechanic may end the turn here, with or without its own damage.
@@ -1208,6 +1209,7 @@ public class AttackAction : IBattleAction
                 TargetShieldedBySubstitute = TargetShieldedBySubstitute,
                 BattleEscapable = _battleEscapable,
                 MimicChoice = mimicChoice,
+                Side = _side,
                 DealDamage = DealDamageToTarget,
                 LastDamage = _lastDamage,
                 FoeMoves = _foeMoves,

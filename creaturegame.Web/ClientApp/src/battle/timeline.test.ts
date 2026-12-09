@@ -922,9 +922,15 @@ describe('expandEvent — Heal & Mimic', () => {
       { creatureName: 'MEWTWO', creatureId: 1, targetName: 'DITTO', targetId: 2, intoSpeciesId: 132 }, CTX);
     expect(emits(steps)).toContainEqual({ type: 'transformSprite', side: 'player', speciesId: 132 });
   });
-  it('ConvertedType reports the new type', () => {
-    expect(logLines(expandEvent('ConvertedType', { creatureName: 'PORYGON', newType: 'Water' }, CTX).steps))
-      .toEqual(['PORYGON changed its type to Water!']);
+  it('ConvertedType names the target under the ConvertedToTargetsType line', () => {
+    const payload = { creatureName: 'PORYGON', targetName: 'STARMIE', newType: 'Water', line: 'ConvertedToTargetsType' };
+    expect(logLines(expandEvent('ConvertedType', payload, CTX).steps))
+      .toEqual(["Converted type to STARMIE's!"]);
+  });
+  it('ConvertedType names the new type under the TransformedIntoType line', () => {
+    const payload = { creatureName: 'PORYGON', targetName: 'STARMIE', newType: 'Water', line: 'TransformedIntoType' };
+    expect(logLines(expandEvent('ConvertedType', payload, CTX).steps))
+      .toEqual(['PORYGON transformed into the WATER-type!']);
   });
 });
 

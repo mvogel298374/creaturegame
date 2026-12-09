@@ -210,4 +210,36 @@ public class MirrorMoveContractTests(MovesFixture moves) : Gen1MoveContract(move
 
         public override bool SendOutClearsBothLastMoves => clearsBoth;
     }
+
+    // Turn 2: the player charges Razor Wind, then the enemy's Mirror Move copies the player's last move.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSeamDecidesWhetherATwoTurnMoveIsRecordedOnItsChargeTurn(bool alt)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 200);
+        player.AddAttack(Move("tackle"));
+        player.AddAttack(Move("razor-wind"));
+        var enemy = TestCreatures.Make("Enemy", hp: 300, speed: 1);
+        enemy.AddAttack(Move("splash"));
+        enemy.AddAttack(Move("mirror-move"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("tackle", "razor-wind", "razor-wind", "tackle"),
+            new ScriptedInput("splash", "mirror-move", "splash"),
+            new CopyingMoveRules
+            {
+                TwoTurnRecordedOn = alt ? CopyingMoveRules.Alt.TwoTurnMoveRecordedOn : null,
+            }
+        );
+
+        var enemyTurn2 = log.InTurn(2).OfType<MoveUsed>().Where(m => m.AttackerName == "Enemy");
+        Assert.Equal(
+            alt ? ["mirror-move"] : ["mirror-move", "tackle"],
+            enemyTurn2.Select(m => m.MoveName)
+        );
+        Assert.Equal(alt, log.InTurn(2).OfType<ChargingUp>().Any(c => c.CreatureName == "Enemy"));
+    }
 }

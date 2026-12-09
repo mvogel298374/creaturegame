@@ -223,5 +223,5 @@ public sealed class IdentitySnapshot
         };
 }
 
-/// <summary>A slot Mimic wrote a copy into, and the move it held before.</summary>
-public sealed record MimicSwap(PokemonAttack Slot, Attack Original);
+/// <summary>A slot Mimic wrote a copy into, the move it held before, and its PP when the copy's PP replaced it.</summary>
+public sealed record MimicSwap(PokemonAttack Slot, Attack Original, int? OriginalPp);

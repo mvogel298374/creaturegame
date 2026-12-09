@@ -40,6 +40,9 @@ public sealed class MoveEffectContext
     /// <summary>The index into <see cref="MimicEffect.Copyable"/> the user picked; null means a random slot.</summary>
     public int? MimicChoice { get; init; }
 
+    /// <summary>The side the <see cref="Source"/> fights on.</summary>
+    public required BattleSide Side { get; init; }
+
     /// <summary>AttackAction's DealDamageToTarget: Substitute soak, Bide, last damage and the pending Rage strike; GENERATION_SEAMS.md §2 (Rage).</summary>
     public required Action<int, double, bool> DealDamage { get; init; }
 
@@ -216,18 +219,36 @@ public sealed class DisableEffect : IMoveEffect
         if (!ctx.Target.IsAlive())
             return;
 
-        // Gen 1: a random PP-bearing move; fails if one is already disabled or none qualifies.
-        var disableable = ctx.Target.MoveSet.Where(m => m.PowerPointsCurrent > 0).ToList();
-        if (ctx.Target.Battle.DisableTurnsRemaining > 0 || disableable.Count == 0)
+        var locked = ctx.Target.Battle.DisableTurnsRemaining > 0 ? null : PickMove(ctx);
+        if (locked is null)
         {
             MoveFailureEvents.Emit(ctx, ctx.Rules.PrimaryEffectFailureAnnouncement, ctx.Target);
             return;
         }
 
-        var locked = disableable[ctx.Rng.Next(disableable.Count)];
         ctx.Target.Battle.DisabledMove = locked;
         ctx.Target.Battle.DisableTurnsRemaining = ctx.Rules.RollDisableTurns();
         ctx.Emitter?.Emit(new MoveDisabled(ctx.Target.Name, ctx.Target.Id, locked.Base.Name ?? ""));
+    }
+
+    private static PokemonAttack? PickMove(MoveEffectContext ctx)
+    {
+        var target = ctx.Target;
+        switch (ctx.Rules.DisableTarget)
+        {
+            case DisableTarget.RandomMoveWithPp:
+                var withPp = target.MoveSet.Where(m => m.PowerPointsCurrent > 0).ToList();
+                return withPp.Count == 0 ? null : withPp[ctx.Rng.Next(withPp.Count)];
+            case DisableTarget.LastMoveUsed:
+                var last = target.LastMoveBesidesStruggle;
+                return
+                    target.MoveSet.FirstOrDefault(m => m.Base.Id == last?.Id)
+                        is { PowerPointsCurrent: > 0 } slot
+                    ? slot
+                    : null;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(ctx), ctx.Rules.DisableTarget, null);
+        }
     }
 }
 
@@ -379,17 +400,50 @@ public sealed class MimicEffect : IMoveEffect
 
     public void Apply(MoveEffectContext ctx)
     {
-        var copyable = Copyable(ctx.Target, ctx.Rules);
-        if (ctx.MoveSlot is not { } slot || copyable.Count == 0)
+        var slot = WriteSlot(ctx);
+        var chosen = slot is null ? null : Pick(ctx);
+        if (
+            slot is null
+            || chosen is null
+            || ctx.Rules.MimicFailsOnKnownMove
+                && ctx.Source.MoveSet.Any(m => m.Base.Id == chosen.Id)
+        )
         {
-            ctx.Emitter?.Emit(new MoveFailed());
+            MoveFailureEvents.Emit(ctx, ctx.Rules.CopyingMoveFailureAnnouncement, ctx.Target);
             return;
         }
 
-        var chosen = copyable[ctx.MimicChoice ?? ctx.Rng.Next(copyable.Count)];
-        ctx.Source.RecordMimicSwap(slot);
+        ctx.Source.RecordMimicSwap(slot, ctx.Rules.MimicCopyPp is not null);
         slot.Base = chosen;
+        if (ctx.Rules.MimicCopyPp is { } pp)
+            slot.PowerPointsCurrent = pp;
         ctx.Emitter?.Emit(new MimicLearned(ctx.Source.Name, ctx.Source.Id, chosen.Name ?? ""));
+    }
+
+    private static PokemonAttack? WriteSlot(MoveEffectContext ctx) =>
+        ctx.Rules.MimicWritesInto switch
+        {
+            MimicSlot.CallingSlot => ctx.MoveSlot,
+            MimicSlot.OwnMimicSlot => ctx.Source.MoveSet.LastOrDefault(m =>
+                m.Base.Effect == MoveEffect.Mimic
+            ),
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(ctx),
+                ctx.Rules.MimicWritesInto,
+                null
+            ),
+        };
+
+    private static Attack? Pick(MoveEffectContext ctx)
+    {
+        if (ctx.Rules.MimicPickFor(ctx.Side) == MimicPick.TargetsLastMove)
+            return ctx.Target.LastMoveBesidesStruggle is { } last && ctx.Rules.MimicCanCopy(last)
+                ? last
+                : null;
+        var copyable = Copyable(ctx.Target, ctx.Rules);
+        return copyable.Count == 0
+            ? null
+            : copyable[ctx.MimicChoice ?? ctx.Rng.Next(copyable.Count)];
     }
 }
 
@@ -401,62 +455,112 @@ public sealed class TransformEffect : IMoveEffect
     public void Apply(MoveEffectContext ctx)
     {
         // Copied and kept fields: STATE_MODEL.md §2 (Transform).
-        if (ctx.Target.IsAlive())
+        if (!ctx.Target.IsAlive())
+            return;
+        if (
+            ctx.Rules.TransformFailsOnTransformedTarget
+            && ctx.Target.Battle.TransformedFrom is not null
+        )
         {
-            ctx.Source.SnapshotIdentityForMutation();
-            ctx.Source.Battle.TransformedFrom = TransformSource.Of(ctx.Target);
-            ctx.Source.Type1 = ctx.Target.Type1;
-            ctx.Source.Type2 = ctx.Target.Type2;
-            ctx.Source.SpeciesId = ctx.Target.SpeciesId;
-            ctx.Source.BaseSpeed = ctx.Target.BaseSpeed;
-            ctx.Source.Attributes.Attack = ctx.Target.Attributes.Attack;
-            ctx.Source.Attributes.Defense = ctx.Target.Attributes.Defense;
-            ctx.Source.Attributes.Special = ctx.Target.Attributes.Special;
-            ctx.Source.Attributes.Speed = ctx.Target.Attributes.Speed;
-            ctx.Source.Battle.Stages = ctx.Target.Battle.Stages.Copy();
-            StoredStats.AfterTransform(ctx.Source, ctx.Target, ctx.Rules);
-            // Copy-on-write: build the copied moveset, then swap it onto Source via the engine entry
-            // point so a concurrent CHECK POKEMON read never enumerates a half-built list (see the
-            // MoveSet field comment on Creature).
-            ctx.Source.SetMoveSet(
-                ctx.Target.MoveSet.Select(copied => new PokemonAttack(copied.Base)
+            MoveFailureEvents.Emit(ctx, ctx.Rules.CopyingMoveFailureAnnouncement, ctx.Target);
+            return;
+        }
+
+        var user = ctx.Source;
+        var target = ctx.Target;
+        var copies = ctx.Rules.TransformCopies;
+        user.SnapshotIdentityForMutation();
+        user.Battle.TransformedFrom = TransformSource.Of(target);
+        if (copies.HasFlag(TransformCopiedTraits.Types))
+        {
+            user.Type1 = target.Type1;
+            user.Type2 = target.Type2;
+        }
+        if (copies.HasFlag(TransformCopiedTraits.Species))
+        {
+            user.SpeciesId = target.SpeciesId;
+            user.BaseSpeed = target.BaseSpeed;
+        }
+        if (copies.HasFlag(TransformCopiedTraits.Stats))
+        {
+            user.Attributes.Attack = target.Attributes.Attack;
+            user.Attributes.Defense = target.Attributes.Defense;
+            user.Attributes.Special = target.Attributes.Special;
+            user.Attributes.Speed = target.Attributes.Speed;
+        }
+        if (copies.HasFlag(TransformCopiedTraits.Stages))
+            user.Battle.Stages = target.Battle.Stages.Copy();
+        if (copies.HasFlag(TransformCopiedTraits.Stats))
+            StoredStats.AfterTransform(user, target, ctx.Rules);
+        // Copy-on-write swap: see the MoveSet field comment on Creature.
+        if (copies.HasFlag(TransformCopiedTraits.Moves))
+            user.SetMoveSet(
+                target.MoveSet.Select(copied => new PokemonAttack(copied.Base)
                 {
-                    PowerPointsCurrent = Math.Min(5, copied.Base.PowerPointsMax),
+                    PowerPointsCurrent = ctx.Rules.TransformedMovePp(copied.Base),
                 })
             );
-            ctx.Emitter?.Emit(
-                new TransformedInto(
-                    ctx.Source.Name,
-                    ctx.Source.Id,
-                    ctx.Target.Name,
-                    ctx.Target.Id,
-                    ctx.Target.SpeciesId
-                )
-            );
+        if (ctx.Rules.TransformClearsUsersDisable)
+        {
+            user.Battle.DisabledMove = null;
+            user.Battle.DisableTurnsRemaining = 0;
         }
+        ctx.Emitter?.Emit(
+            new TransformedInto(user.Name, user.Id, target.Name, target.Id, target.SpeciesId)
+        );
     }
 }
 
-/// <summary>Conversion: the user copies the target's types onto itself (Gen 1 behavior).</summary>
+/// <summary>Conversion: the user takes new types (<see cref="IBattleRules.ConversionSource"/>).</summary>
 public sealed class ConversionEffect : IMoveEffect
 {
     public MoveEffect Effect => MoveEffect.Conversion;
 
     public void Apply(MoveEffectContext ctx)
     {
-        // Snapshot first so Transform-then-Conversion still restores the true original at battle end.
-        if (ctx.Target.IsAlive())
+        if (ctx.Rules.ConversionSource == ConversionSource.TargetsTypes && !ctx.Target.IsAlive())
+            return;
+        if (NewTypes(ctx) is not { } types)
         {
-            ctx.Source.SnapshotIdentityForMutation();
-            ctx.Source.Type1 = ctx.Target.Type1;
-            ctx.Source.Type2 = ctx.Target.Type2;
-            ctx.Emitter?.Emit(
-                new ConvertedType(
-                    ctx.Source.Name,
-                    ctx.Source.Id,
-                    ctx.Source.Type1 ?? DamageType.Normal
-                )
-            );
+            MoveFailureEvents.Emit(ctx, ctx.Rules.CopyingMoveFailureAnnouncement, ctx.Target);
+            return;
+        }
+
+        // Snapshot first so Transform-then-Conversion still restores the true original at battle end.
+        ctx.Source.SnapshotIdentityForMutation();
+        ctx.Source.Type1 = types.Type1;
+        ctx.Source.Type2 = types.Type2;
+        ctx.Emitter?.Emit(
+            new ConvertedType(
+                ctx.Source.Name,
+                ctx.Source.Id,
+                ctx.Target.Name,
+                ctx.Target.Id,
+                types.Type1 ?? DamageType.Normal,
+                ctx.Rules.ConversionLine
+            )
+        );
+    }
+
+    private static (DamageType? Type1, DamageType? Type2)? NewTypes(MoveEffectContext ctx)
+    {
+        var user = ctx.Source;
+        switch (ctx.Rules.ConversionSource)
+        {
+            case ConversionSource.TargetsTypes:
+                return (ctx.Target.Type1, ctx.Target.Type2);
+            case ConversionSource.OwnMoveType:
+                var fresh = user
+                    .MoveSet.Select(m => m.Base.DamageType)
+                    .Where(t => t != user.Type1 && t != user.Type2)
+                    .ToList();
+                return fresh.Count == 0 ? null : (fresh[ctx.Rng.Next(fresh.Count)], null);
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(ctx),
+                    ctx.Rules.ConversionSource,
+                    null
+                );
         }
     }
 }

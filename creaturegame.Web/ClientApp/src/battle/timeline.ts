@@ -1295,8 +1295,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
 
     case 'ConvertedType': {
       const cName = payload.creatureName as string;
+      const tName = payload.targetName as string;
       const nType = payload.newType as string;
-      return { steps: [w(300), d(log(`${cName} changed its type to ${nType}!`))] };
+      const text = payload.line === 'ConvertedToTargetsType'
+        ? `Converted type to ${tName}'s!`
+        : `${cName} transformed into the ${nType.toUpperCase()}-type!`;
+      return { steps: [w(300), d(log(text))] };
     }
 
     case 'ScreenApplied': {

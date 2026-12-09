@@ -584,4 +584,243 @@ public class MimicContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.False(emitter.Of<MimicChoiceOffered>().Any());
         Assert.Equal("tackle", Assert.Single(emitter.Of<MimicLearned>()).MoveName);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAltProfileMimicCopyHasFivePp(bool alt)
+    {
+        var player = Fast("Player");
+        player.AddAttack(Move("mimic"));
+        var enemy = SlowAndFrail("Enemy");
+        enemy.AddAttack(Move("growl"));
+        enemy.AddAttack(Move("tackle"));
+        int pp = 0;
+
+        await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mimic", "tackle").PicksMimic(1),
+            new ScriptedInput("growl"),
+            new CopyingMoveRules { MimicPp = alt ? CopyingMoveRules.Alt.MimicCopyPp : null },
+            onEvent: e =>
+            {
+                if (e is MimicLearned)
+                    pp = player.MoveSet[0].PowerPointsCurrent;
+            }
+        );
+
+        Assert.Equal(alt ? 5 : Move("mimic").PowerPointsMax - 1, pp);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AMimicSlotGivenTheCopysPpGetsItsOwnPpBackAfterTheBattle(bool alt)
+    {
+        var player = Fast("Player");
+        player.AddAttack(Move("mimic"));
+        var enemy = SlowAndFrail("Enemy");
+        enemy.AddAttack(Move("growl"));
+        enemy.AddAttack(Move("tackle"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mimic", "tackle").PicksMimic(1),
+            new ScriptedInput("growl"),
+            new CopyingMoveRules { MimicPp = alt ? CopyingMoveRules.Alt.MimicCopyPp : null }
+        );
+
+        var tackles = log.Of<MoveUsed>()
+            .Count(m => m.AttackerName == "Player" && m.MoveName == "tackle");
+        Assert.True(tackles > 0);
+        Assert.Equal("mimic", player.MoveSet[0].Base.Name);
+        Assert.Equal(
+            Move("mimic").PowerPointsMax - 1 - (alt ? 0 : tackles),
+            player.MoveSet[0].PowerPointsCurrent
+        );
+    }
+
+    [Theory]
+    [InlineData(false, "growl")]
+    [InlineData(true, "tackle")]
+    public async Task AnAltProfileMimicCopiesTheFoesLastMove(bool alt, string copied)
+    {
+        var player = TestCreatures.Make("Player", hp: 2000, attack: 200, speed: 1);
+        player.AddAttack(Move("mimic"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 40, defense: 20, speed: 200);
+        enemy.AddAttack(Move("growl"));
+        enemy.AddAttack(Move("tackle"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mimic", "strength"),
+            new ScriptedInput("tackle"),
+            new CopyingMoveRules
+            {
+                MimicPicks = alt ? CopyingMoveRules.Alt.MimicPickFor(BattleSide.Player) : null,
+            }
+        );
+
+        Assert.Equal(copied, Assert.Single(log.Of<MimicLearned>()).MoveName);
+        Assert.Equal(!alt, log.Of<MimicChoiceOffered>().Any());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAltProfileMimicFailsWhenTheFoeHasNotMovedOrStruggled(bool struggled)
+    {
+        var player = TestCreatures.Make(
+            "Player",
+            hp: 2000,
+            attack: 200,
+            speed: struggled ? 1 : 200
+        );
+        player.AddAttack(Move("mimic"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 40, defense: 20, speed: struggled ? 200 : 1);
+        enemy.AddAttack(Move("tackle"));
+        if (struggled)
+            enemy.MoveSet[0].PowerPointsCurrent = 0;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mimic", "strength"),
+            new ScriptedInput("tackle"),
+            new CopyingMoveRules
+            {
+                MimicPicks = CopyingMoveRules.Alt.MimicPickFor(BattleSide.Player),
+            }
+        );
+
+        Assert.Empty(log.Of<MimicLearned>());
+        Assert.Single(log.Of<MoveFailed>());
+        Assert.Equal(
+            struggled,
+            log.Of<MoveUsed>().Any(m => m.AttackerName == "Enemy" && m.MoveName == "Struggle")
+        );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAltProfileMimicFailsOnAMoveTheUserKnows(bool alt)
+    {
+        var player = Fast("Player");
+        player.AddAttack(Move("mimic"));
+        player.AddAttack(Move("tackle"));
+        var enemy = SlowAndFrail("Enemy");
+        enemy.AddAttack(Move("tackle"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mimic", "tackle"),
+            new ScriptedInput("tackle"),
+            new CopyingMoveRules
+            {
+                MimicFailsOnKnown = alt ? CopyingMoveRules.Alt.MimicFailsOnKnownMove : null,
+            }
+        );
+
+        Assert.Equal(!alt, log.Of<MimicLearned>().Any());
+        Assert.Equal(alt, log.Of<MoveFailed>().Any());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSeamPicksTheLineOfAFailedMimic(bool alt)
+    {
+        var player = Fast("Player");
+        player.AddAttack(Move("mimic"));
+        player.AddAttack(Move("tackle"));
+        var enemy = SlowAndFrail("Enemy");
+        enemy.AddAttack(Move("tackle"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mimic", "tackle"),
+            new ScriptedInput("tackle"),
+            new CopyingMoveRules
+            {
+                MimicFailsOnKnown = true,
+                FailureLine = alt ? CopyingMoveRules.Alt.CopyingMoveFailureAnnouncement : null,
+            }
+        );
+
+        Assert.Equal(!alt, log.Of<MoveFailed>().Any());
+        Assert.Equal(alt, log.Of<MoveDidntAffect>().Any());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAltProfileMirrorMovedMimicFailsWithoutAMimicSlot(bool alt)
+    {
+        var player = TestCreatures.Make("Player", hp: 2000, attack: 200, speed: 1);
+        player.AddAttack(Move("mirror-move"));
+        player.AddAttack(Move("tackle"));
+        var enemy = TestCreatures.Make("Enemy", hp: 40, defense: 20, speed: 200);
+        enemy.AddAttack(Move("mimic"));
+        enemy.AddAttack(Move("tackle"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mirror-move", "tackle").PicksMimic(1),
+            new ScriptedInput("mimic", "tackle"),
+            new CopyingMoveRules
+            {
+                MimicWrites = alt ? CopyingMoveRules.Alt.MimicWritesInto : null,
+            },
+            new LowestRollSource()
+        );
+
+        Assert.Equal(!alt, log.Of<MimicLearned>().Any(e => e.CreatureName == "Player"));
+        Assert.Equal(alt, log.Of<MoveFailed>().Any());
+    }
+
+    [Theory]
+    [InlineData(false, new[] { "tackle", "mimic" })]
+    [InlineData(true, new[] { "mirror-move", "tackle" })]
+    public async Task AnAltProfileMirrorMovedMimicWritesIntoTheUsersOwnMimicSlot(
+        bool alt,
+        string[] moveset
+    )
+    {
+        var player = TestCreatures.Make("Player", hp: 2000, attack: 200, speed: 1);
+        player.AddAttack(Move("mirror-move"));
+        player.AddAttack(Move("mimic"));
+        var enemy = TestCreatures.Make("Enemy", hp: 40, defense: 20, speed: 200);
+        enemy.AddAttack(Move("mimic"));
+        enemy.AddAttack(Move("tackle"));
+        string[] afterCopy = [];
+
+        await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mirror-move", "tackle").PicksMimic(1),
+            new ScriptedInput("mimic", "tackle"),
+            new CopyingMoveRules
+            {
+                MimicWrites = alt ? CopyingMoveRules.Alt.MimicWritesInto : null,
+            },
+            new LowestRollSource(),
+            onEvent: e =>
+            {
+                if (e is MimicLearned { CreatureName: "Player" })
+                    afterCopy = player.MoveSet.Select(m => m.Base.Name ?? "").ToArray();
+            }
+        );
+
+        Assert.Equal(moveset, afterCopy);
+        Assert.False(enemy.IsAlive());
+    }
 }

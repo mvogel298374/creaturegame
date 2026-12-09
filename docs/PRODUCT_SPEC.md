@@ -282,6 +282,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   disabled!" costs nothing. A charge move called by Metronome or Mirror Move pays from that slot, on the release.
 - A missed Disable or Mimic prints "But it failed!", and so does a Disable on a target that already has a disabled move
   or has no PP left.
+- Conversion prints "Converted type to <TARGET>'s!" and gives its user the target's types.
 - Reflect, Light Screen, Mist or Focus Energy used while its effect is already up prints "But it failed!". A Guard Spec.
   counts as Mist and a Dire Hit as Focus Energy.
 - Every turn of a Wrap, Bind, Clamp or Fire Spin after the first prints "<user>'s attack continues!" instead of "used

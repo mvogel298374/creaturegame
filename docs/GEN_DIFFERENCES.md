@@ -407,12 +407,15 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   Move fails against a foe still thrashing. A failed Mirror Move stays the user's last move, so the foe's Mirror
   Move fails against it; Struggle is recorded and copyable; any send-out erases both sides' last move
   (`MirrorMoveCopyMove`, `:4961-4989`; `UsedMoveText`, `engine/battle/used_move_text.asm:9-18`; `SendOutMon`
-  `:1741`). Seam: `GENERATION_SEAMS.md` §2, Mirror Move.
+  `:1741`). A two-turn move is recorded on its release, the turn that prints "used" (`core.asm:3101-3116`). Seam:
+  `GENERATION_SEAMS.md` §2, Mirror Move (`TwoTurnMoveRecordedOn`).
 
 #### Mimic
 
 - The player chooses which of the foe's moves Mimic copies, from a menu of the foe's moves with no cancel; the
   enemy's Mimic copies a random filled slot (pokered `engine/battle/effects.asm:1211-1261`, `core.asm:2508-2556`).
+  It copies a move the user already knows too: there is no such check (`:1205-1267`). Seams: `MimicPickFor`,
+  `MimicCopyPp`, `MimicFailsOnKnownMove`, `MimicWritesInto` (`GENERATION_SEAMS.md` §2, Who picks what Mimic copies).
 - Any move can be copied, Mimic included, and a copied Mimic copies again. The copy keeps Mimic's PP: only the
   move id is written into the slot (`effects.asm:1262-1267`).
 - A missed accuracy roll prints "But it failed!", not "missed" (`:1207-1210`, `:1273-1274`).
@@ -574,7 +577,7 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   for the first strike, though every strike deals crit damage; its effectiveness line repeats on every strike. A
   one-hit KO never prints "Critical hit!" (the two share one slot), prints "One-hit KO!" only when the Speed check
   passes, and then prints its effectiveness. Seam: `GENERATION_SEAMS.md` §2.
-- **Disable** picks a random move with PP left, and the lock is enforced at move selection by slot (`Battle` and
+- **Disable** picks a random move with PP left (`DisableTarget`, `GENERATION_SEAMS.md` §2), and the lock is enforced at move selection by slot (`Battle` and
   `IBattleInput` skip `DisabledMove`) and again by the pre-move "is disabled!" check by move number: a move disabled
   after it was chosen, a Mimic copy of the disabled move in another slot, or a called move's continuation with that
   number (`core.asm:3437-3446`). Its countdown is in `GENERATION_SEAMS.md` §2, Pre-move checks.
@@ -585,6 +588,9 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   - Not modelled: against a foe, pokered's Disable ignores PP and can pick a move the foe has run out of
     (`effects.asm:1324-1344`, non-link enemies skip the PP check); here it picks only a move with PP left, and prints
     "But it failed!" when the foe has none.
+- **Conversion** copies both of the target's types and prints "Converted type to <TARGET>'s!" (pokered
+  `engine/battle/move_effects/conversion.asm`, `data/text/text_3.asm:264-266`); ours printed "<USER> changed its type to
+  <TYPE>!" until 2026-12-09. Seams: `ConversionSource`, `ConversionLine` (`GENERATION_SEAMS.md` §2, Conversion).
 - **Leech Seed lands through a Substitute** in the English RBY this engine targets (reported blocked only in the
   Japanese games and Pokémon Stadium, which is unverified). pokered `engine/battle/move_effects/leech_seed.asm` has no
   Substitute check (verified by `requirements-review` 2026-10-29). `LeechSeedEffect` is therefore not
@@ -688,6 +694,21 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Substitute fails at exactly its cost**, and **a hit that empties the decoy breaks it** (pokecrystal
   `engine/battle/move_effects/substitute.asm:33-36`, `engine/battle/effect_commands.asm:3514-3517`). Seam:
   `SubstituteFailsAtExactCost`, `DecoySurvivesAtZero`
+- **Disable and Mimic key on the target's last-used move.** Disable fails on none, Struggle or a slot at 0 PP; Mimic
+  fails on none, Struggle or a move the user knows, writes into its own Mimic slot and gives the copy 5 PP (pokecrystal
+  `engine/battle/move_effects/disable.asm:19-44`, `mimic.asm:15-41`). Disable lasts 2–8 turns (`disable.asm:45-50`).
+  Seams: `DisableTarget`, `MimicPickFor`, `MimicFailsOnKnownMove`, `MimicWritesInto`, `MimicCopyPp`
+- **Conversion takes a type of the user's own moves** that it doesn't already have, and prints "<USER> transformed into
+  the <TYPE>-type!" (pokecrystal `engine/battle/move_effects/conversion.asm`, `data/text/battle.asm:853-857`). Seams:
+  `ConversionSource`, `ConversionLine`
+- **Transform fails on a transformed target, lifts the user's Disable, and gives Sketch 1 PP** (pokecrystal
+  `engine/battle/move_effects/transform.asm:3-6`, `:27`, `:88-97`). Seams: `TransformFailsOnTransformedTarget`,
+  `TransformClearsUsersDisable`, `TransformedMovePp`
+- **A two-turn move is recorded on its charge turn**, not its release (pokecrystal
+  `engine/battle/effect_commands.asm:5530-5537`, `engine/battle/used_move_text.asm:29-38`). Seam: `TwoTurnMoveRecordedOn`.
+  Not modelled: Gen 2 keeps two last-move records (`LAST_MOVE` for Mirror Move, `LAST_COUNTER_MOVE` for Counter,
+  Disable and Mimic), written together and parted only by clears, and Mimic and Transform clear the user's own
+  (`ClearLastMove`, `effect_commands.asm:6118-6130`); ours has one record, kept for a Gen 2 sprint
 - A repeat Dire Hit, Guard Spec or X Accuracy is **refused** ("won't have any effect") and kept; an X-item at +6 is
   still used up (pokecrystal `engine/items/item_effects.asm:2089-2129`)
 

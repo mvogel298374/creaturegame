@@ -218,7 +218,7 @@ public class StoredStatContractTests(MovesFixture moves) : Gen1MoveContract(move
         var player = Mon("Player", attack: 100, speed: 200, "ember", "transform");
         var enemy = Mon("Enemy", attack: 100, speed: 1, "splash", "strength");
         enemy.Attributes.MaxHP = enemy.Attributes.HP = 150;
-        var rules = new StoredStatRules { TransformCopies = copies };
+        var rules = new StoredStatRules { TransformCopiesStored = copies };
         RecordingEmitter log = null!;
 
         var seen = await StoredAtEachTurnEnd(
@@ -489,7 +489,7 @@ public class StoredStatContractTests(MovesFixture moves) : Gen1MoveContract(move
         public bool? HazeReapplies { get; init; }
         public bool? RestRecomputes { get; init; }
         public StatusCureStoredStats? StatusCure { get; init; }
-        public bool? TransformCopies { get; init; }
+        public bool? TransformCopiesStored { get; init; }
         public int? BurnDivisor { get; init; }
 
         public override int StatusPenaltyDivisor(StageStat stat, StatusCondition status) =>
@@ -515,6 +515,6 @@ public class StoredStatContractTests(MovesFixture moves) : Gen1MoveContract(move
             StatusCure ?? base.StatusCureItemStoredStats(alsoHealedHp);
 
         public override bool TransformCopiesStoredStats =>
-            TransformCopies ?? base.TransformCopiesStoredStats;
+            TransformCopiesStored ?? base.TransformCopiesStoredStats;
     }
 }

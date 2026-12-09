@@ -917,6 +917,28 @@ public class WebEventContractTests
         Assert.Equal(expected, doc.RootElement.GetProperty("Line").GetString());
     }
 
+    /// <summary>The client picks Conversion's line by the <c>Line</c> string and names the target or the type.</summary>
+    [Theory]
+    [InlineData(ConversionLine.ConvertedToTargetsType, "ConvertedToTargetsType")]
+    [InlineData(ConversionLine.TransformedIntoType, "TransformedIntoType")]
+    public void ConvertedType_Projection_CarriesTheTargetTheTypeAndTheLine(
+        ConversionLine line,
+        string expected
+    )
+    {
+        var (type, payload) = SignalRBattleEventEmitter.MapEvent(
+            new ConvertedType("PORYGON", 3, "STARMIE", 8, DamageType.Water, line)
+        );
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal("ConvertedType", type);
+        Assert.Equal("PORYGON", doc.RootElement.GetProperty("CreatureName").GetString());
+        Assert.Equal("STARMIE", doc.RootElement.GetProperty("TargetName").GetString());
+        Assert.Equal(8, doc.RootElement.GetProperty("TargetId").GetInt32());
+        Assert.Equal("Water", doc.RootElement.GetProperty("NewType").GetString());
+        Assert.Equal(expected, doc.RootElement.GetProperty("Line").GetString());
+    }
+
     [Theory]
     [InlineData(true, false, false, HitLineWording.Short, "Short")]
     [InlineData(false, true, false, HitLineWording.Long, "Long")]

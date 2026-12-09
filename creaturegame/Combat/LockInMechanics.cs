@@ -39,6 +39,9 @@ public enum LockInFlow
 
     /// <summary>Keep going without "MoveUsed" and without recording the last move.</summary>
     ProceedUnannounced,
+
+    /// <summary>Keep going with "MoveUsed" but without recording the last move.</summary>
+    ProceedUnrecorded,
 }
 
 /// <summary>A lock-in hook's decision; with Halt, the damage Bide unleashes or a binding continuation replays.</summary>
@@ -47,6 +50,7 @@ public readonly record struct LockInResult(LockInFlow Flow, int Damage = 0, bool
     public static readonly LockInResult Proceed = new(LockInFlow.Proceed);
     public static readonly LockInResult Halt = new(LockInFlow.Halt);
     public static readonly LockInResult ProceedUnannounced = new(LockInFlow.ProceedUnannounced);
+    public static readonly LockInResult ProceedUnrecorded = new(LockInFlow.ProceedUnrecorded);
 
     public static LockInResult Unleash(int damage) => new(LockInFlow.Halt, damage);
 
@@ -101,11 +105,13 @@ public sealed class TwoTurnMechanic : ILockInMechanic
             // Charge turn: wind up and defer the strike to next turn.
             ctx.Source.Battle.IsTwoTurnCharging = true;
             ctx.Source.Battle.ChargingMove = ctx.Move;
-            if (ctx.Rules.TwoTurnMovePaysPpOn == TwoTurnPpTurn.ReleaseTurn)
+            if (ctx.Rules.TwoTurnMovePaysPpOn == TwoTurnTurn.ReleaseTurn)
             {
                 ctx.PpSlot.PowerPointsCurrent++;
                 ctx.Source.Battle.ChargePpSlot = ctx.PpSlot;
             }
+            if (ctx.Rules.TwoTurnMoveRecordedOn == TwoTurnTurn.ChargeTurn)
+                ctx.Source.Battle.LastMoveUsed = ctx.Move.Base;
             var away = ctx.Rules.ChargeGrantsSemiInvulnerability(ctx.Move.Base);
             if (away != SemiInvulnerability.None)
                 ctx.Source.Battle.SemiInvulnerability = away;
@@ -120,7 +126,9 @@ public sealed class TwoTurnMechanic : ILockInMechanic
         if (ctx.Source.Battle.ChargePpSlot is { } paying)
             paying.PowerPointsCurrent--;
         ctx.Source.Battle.ChargePpSlot = null;
-        return LockInResult.Proceed;
+        return ctx.Rules.TwoTurnMoveRecordedOn == TwoTurnTurn.ChargeTurn
+            ? LockInResult.ProceedUnrecorded
+            : LockInResult.Proceed;
     }
 }
 

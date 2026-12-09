@@ -7,7 +7,7 @@ namespace creaturegame.Tests.Integration.Gen1Attacks;
 
 /// <summary>
 /// Transform (Gen 1): the user becomes a copy of the target — its types, the four non-HP battle stats,
-/// current stat stages, SpeciesId, base Speed (crit rate) and full moveset (each copied move at 5 PP, capped at the move's max).
+/// current stat stages, SpeciesId, base Speed (crit rate) and full moveset (each copied move at 5 PP).
 /// HP, MaxHP and level stay the user's. The change is undone when the battle ends (and on the next battle
 /// boundary's <see cref="Creature.ResetBattleState"/>), so it never leaks into the permanent Creature.
 /// Haze does NOT revert it mid-battle — Gen 1's HazeEffect_ explicitly preserves the TRANSFORMED bit.
@@ -414,6 +414,180 @@ public class TransformContractTests(MovesFixture moves) : Gen1MoveContract(moves
 
         Assert.Equal(expected, log.FirstDamage("Enemy", "pound"));
     }
+
+    [Theory]
+    [InlineData(false, 5)]
+    [InlineData(true, 7)]
+    public async Task TheSeamSetsEachCopiedMovesPp(bool alt, int expected)
+    {
+        var (player, enemy) = TransformPair();
+        int[] pp = [];
+
+        await TransformBattle(
+            player,
+            enemy,
+            new CopyingMoveRules
+            {
+                TransformPp = alt ? CopyingMoveRules.Alt.TransformedMovePp(Move("tackle")) : null,
+            },
+            e =>
+            {
+                if (e is TransformedInto { CreatureName: "Player" })
+                    pp = player.MoveSet.Select(m => m.PowerPointsCurrent).ToArray();
+            }
+        );
+
+        Assert.Equal(new[] { expected, expected }, pp);
+        Assert.True(Move("tackle").PowerPointsMax > expected);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAltProfileTransformFailsOnATransformedTarget(bool alt)
+    {
+        var (player, enemy) = TransformPair();
+        enemy.AddAttack(Move("transform"));
+
+        var log = await TransformBattle(
+            player,
+            enemy,
+            new CopyingMoveRules
+            {
+                TransformFailsOnTransformed = alt
+                    ? CopyingMoveRules.Alt.TransformFailsOnTransformedTarget
+                    : null,
+            },
+            enemyFirst: "transform"
+        );
+
+        Assert.Single(log.Of<TransformedInto>(), e => e.CreatureName == "Enemy");
+        Assert.Equal(!alt, log.Of<TransformedInto>().Any(e => e.CreatureName == "Player"));
+        Assert.Equal(alt, log.Of<MoveFailed>().Any());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSeamPicksTheLineOfAFailedTransform(bool alt)
+    {
+        var (player, enemy) = TransformPair();
+        enemy.AddAttack(Move("transform"));
+
+        var log = await TransformBattle(
+            player,
+            enemy,
+            new CopyingMoveRules
+            {
+                TransformFailsOnTransformed = true,
+                FailureLine = alt ? CopyingMoveRules.Alt.CopyingMoveFailureAnnouncement : null,
+            },
+            enemyFirst: "transform"
+        );
+
+        Assert.Equal(!alt, log.Of<MoveFailed>().Any());
+        Assert.Equal(alt, log.Of<MoveDidntAffect>().Any());
+    }
+
+    // None is Gen 1's full copy; each other row drops one trait, which must stay the user's own.
+    [Theory]
+    [InlineData(TransformCopiedTraits.None)]
+    [InlineData(TransformCopiedTraits.Species)]
+    [InlineData(TransformCopiedTraits.Types)]
+    [InlineData(TransformCopiedTraits.Stats)]
+    [InlineData(TransformCopiedTraits.Stages)]
+    [InlineData(TransformCopiedTraits.Moves)]
+    public async Task TheSeamDecidesWhatTransformCopies(TransformCopiedTraits dropped)
+    {
+        var (player, enemy) = TransformPair();
+        enemy.AddAttack(Move("swords-dance"));
+        var own = TraitsOf(player);
+        Traits? target = null;
+        Traits? copied = null;
+
+        await TransformBattle(
+            player,
+            enemy,
+            new CopyingMoveRules
+            {
+                TransformTraits =
+                    dropped == TransformCopiedTraits.None
+                        ? null
+                        : TransformCopiedTraits.All & ~dropped,
+            },
+            e =>
+            {
+                if (e is not TransformedInto { CreatureName: "Player" })
+                    return;
+                copied = TraitsOf(player);
+                target = TraitsOf(enemy);
+            },
+            enemyFirst: "swords-dance"
+        );
+
+        Assert.NotNull(target);
+        var expected = new Traits(
+            dropped == TransformCopiedTraits.Species ? own.Species : target.Species,
+            dropped == TransformCopiedTraits.Types ? own.Types : target.Types,
+            dropped == TransformCopiedTraits.Stats ? own.Stats : target.Stats,
+            dropped == TransformCopiedTraits.Stages ? own.AttackStage : target.AttackStage,
+            dropped == TransformCopiedTraits.Moves ? own.Moves : target.Moves
+        );
+        Assert.Equal(expected, copied);
+    }
+
+    private sealed record Traits(
+        (int Id, int BaseSpeed) Species,
+        (DamageType? Type1, DamageType? Type2) Types,
+        (int Attack, int Defense, int Special, int Speed) Stats,
+        int AttackStage,
+        string Moves
+    );
+
+    private static Traits TraitsOf(Creature c) =>
+        new(
+            (c.SpeciesId, c.BaseSpeed),
+            (c.Type1, c.Type2),
+            (c.Attributes.Attack, c.Attributes.Defense, c.Attributes.Special, c.Attributes.Speed),
+            c.Battle.Stages.Attack,
+            string.Join(",", c.MoveSet.Select(m => m.Base.Name))
+        );
+
+    // The enemy moves first, so the player transforms into what it became that turn.
+    private (Creature Player, Creature Enemy) TransformPair()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 1);
+        player.AddAttack(Move("transform"));
+        player.AddAttack(Move("tackle"));
+        var enemy = TestCreatures.Make(
+            "Enemy",
+            hp: 150,
+            defense: 20,
+            speed: 200,
+            type1: DamageType.Water,
+            baseSpeed: 45
+        );
+        enemy.SpeciesId = 9;
+        enemy.AddAttack(Move("tackle"));
+        enemy.AddAttack(Move("splash"));
+        return (player, enemy);
+    }
+
+    private static Task<RecordingEmitter> TransformBattle(
+        Creature player,
+        Creature enemy,
+        IBattleRules rules,
+        Action<BattleEvent>? onEvent = null,
+        string enemyFirst = "splash"
+    ) =>
+        FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("transform", "tackle"),
+            new ScriptedInput(enemyFirst, "tackle"),
+            rules,
+            onEvent: onEvent
+        );
 
     // The target has Stat Exp and a higher level: Attack and Defense 151 and Special 126, recomputed as 74 and 59.
     private async Task<RecordingEmitter> TransformedEnemyBattle(string move, bool altRules)

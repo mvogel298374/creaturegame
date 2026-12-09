@@ -44,6 +44,10 @@ public class Creature
     };
     internal Attack Struggle => _struggle;
 
+    /// <summary>The move this creature last used, or null when it hasn't moved or it struggled.</summary>
+    internal Attack? LastMoveBesidesStruggle =>
+        ReferenceEquals(Battle.LastMoveUsed, _struggle) ? null : Battle.LastMoveUsed;
+
     /// <summary>Adds <paramref name="attack"/> to a free slot (max 4). Returns <c>false</c> for either of two
     /// different reasons — the moveset is full, <em>or</em> this move is already known — and does not
     /// distinguish them. Callers that route a <c>false</c> into a "moveset full, forget one?" prompt
@@ -248,11 +252,13 @@ public class Creature
     public bool CanSelect(PokemonAttack move) =>
         MoveSet.Contains(move) && move.PowerPointsCurrent > 0 && move != Battle.DisabledMove;
 
-    /// <summary>Remembers a slot's own move before Mimic writes a copy into it; a slot keeps its first original.</summary>
-    internal void RecordMimicSwap(PokemonAttack slot)
+    /// <summary>Remembers a slot's own move, and its PP when the copy overwrites it; a slot keeps its first original.</summary>
+    internal void RecordMimicSwap(PokemonAttack slot, bool keepsOwnPp)
     {
         if (Battle.MimicSwaps.All(s => s.Slot != slot))
-            Battle.MimicSwaps.Add(new MimicSwap(slot, slot.Base));
+            Battle.MimicSwaps.Add(
+                new MimicSwap(slot, slot.Base, keepsOwnPp ? slot.PowerPointsCurrent : null)
+            );
     }
 
     /// <summary>Undoes every transient Mimic copy. Safe to call when none is active. Reverts before
@@ -260,7 +266,11 @@ public class Creature
     public void RestoreMimickedMoves()
     {
         foreach (var swap in Battle.MimicSwaps)
+        {
             swap.Slot.Base = swap.Original;
+            if (swap.OriginalPp is { } pp)
+                swap.Slot.PowerPointsCurrent = pp;
+        }
         Battle.MimicSwaps.Clear();
     }
 

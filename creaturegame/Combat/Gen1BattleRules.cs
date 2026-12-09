@@ -171,6 +171,26 @@ public sealed class Gen1BattleRules : IBattleRules
     // Gen 1: Disable locks a move out for 1–8 turns (pokered DisableEffect: `and $7` / `inc a`).
     public int RollDisableTurns() => _rng.Next(8) + 1;
 
+    // pokered effects.asm:1304-1343 rolls slots until one holds a move with PP.
+    public DisableTarget DisableTarget => DisableTarget.RandomMoveWithPp;
+
+    // pokered move_effects/conversion.asm copies wEnemyMonType1 and Type2.
+    public ConversionSource ConversionSource => ConversionSource.TargetsTypes;
+
+    // pokered data/text/text_3.asm:264-266 _ConvertedTypeText.
+    public ConversionLine ConversionLine => ConversionLine.ConvertedToTargetsType;
+
+    // pokered move_effects/transform.asm:57-132: species, types, moves, DVs, stats and stat mods.
+    public TransformCopiedTraits TransformCopies => TransformCopiedTraits.All;
+
+    // pokered move_effects/transform.asm:105-117 gives every copied move 5 PP.
+    public int TransformedMovePp(Attack move) => 5;
+
+    public bool TransformFailsOnTransformedTarget => false;
+
+    // pokered move_effects/transform.asm never touches wPlayerDisabledMove.
+    public bool TransformClearsUsersDisable => false;
+
     // ── Move-specific damage quirks ──────────────────────────────────────────────
 
     // Gen 1: an OHKO fails when the target's in-battle Speed beats the user's (a Speed check, not level).
@@ -336,6 +356,13 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // effects.asm:1224-1234 retries only an empty slot, so any move is copyable, Mimic included.
     public bool MimicCanCopy(Attack move) => true;
+
+    // pokered effects.asm:1262-1267 writes only the move id, into the slot that ran the move.
+    public int? MimicCopyPp => null;
+
+    public bool MimicFailsOnKnownMove => false;
+
+    public MimicSlot MimicWritesInto => MimicSlot.CallingSlot;
 
     // pokered core.asm:5013-5035 MetronomePickMove rerolls only Metronome and Struggle.
     public bool MetronomeCanCall(Attack move) =>
@@ -595,6 +622,9 @@ public sealed class Gen1BattleRules : IBattleRules
     public MoveFailureAnnouncement PrimaryEffectFailureAnnouncement =>
         MoveFailureAnnouncement.Failed;
 
+    // pokered effects.asm:1274, Mimic's PrintButItFailedText_; Transform and Conversion never fail in Gen 1.
+    public MoveFailureAnnouncement CopyingMoveFailureAnnouncement => MoveFailureAnnouncement.Failed;
+
     // pokered core.asm CheckPlayerStatusConditions, top to bottom.
     public IReadOnlyList<PreMoveCheck> PreMoveCheckOrder { get; } =
     [
@@ -618,7 +648,10 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool DisabledMoveCheckMatchesMoveId => true;
 
     // pokered core.asm:3098-3122: the charge turn leaves before DecrementPP.
-    public TwoTurnPpTurn TwoTurnMovePaysPpOn => TwoTurnPpTurn.ReleaseTurn;
+    public TwoTurnTurn TwoTurnMovePaysPpOn => TwoTurnTurn.ReleaseTurn;
+
+    // pokered core.asm:3101-3116: the charge turn skips DisplayUsedMoveText, the release prints it.
+    public TwoTurnTurn TwoTurnMoveRecordedOn => TwoTurnTurn.ReleaseTurn;
 
     // pokered effects.asm ChargeEffect: Fly by its effect, Dig by its move number.
     public SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move) =>

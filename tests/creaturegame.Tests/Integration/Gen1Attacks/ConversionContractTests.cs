@@ -100,4 +100,121 @@ public class ConversionContractTests(MovesFixture moves) : Gen1MoveContract(move
         Assert.Equal(DamageType.Normal, attacker.Type1);
         Assert.Equal(40, attacker.Attributes.Attack);
     }
+
+    [Theory]
+    [InlineData(false, DamageType.Water, DamageType.Ground)]
+    [InlineData(true, DamageType.Fire, null)]
+    public async Task AnAltProfileConversionTakesATypeFromItsOwnMoves(
+        bool alt,
+        DamageType type1,
+        DamageType? type2
+    )
+    {
+        var player = Porygon("conversion", "tackle", "ember");
+        (DamageType?, DamageType?) converted = default;
+
+        var log = await ConversionBattle(
+            player,
+            new CopyingMoveRules
+            {
+                ConversionFrom = alt ? CopyingMoveRules.Alt.ConversionSource : null,
+            },
+            e =>
+            {
+                if (e is ConvertedType)
+                    converted = (player.Type1, player.Type2);
+            }
+        );
+
+        Assert.Equal(type1, Assert.Single(log.Of<ConvertedType>()).NewType);
+        Assert.Equal((type1, type2), converted);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAltProfileConversionFailsWhenItAlreadyHasEveryMoveType(bool alt)
+    {
+        var player = Porygon("conversion", "tackle");
+
+        var log = await ConversionBattle(
+            player,
+            new CopyingMoveRules
+            {
+                ConversionFrom = alt ? CopyingMoveRules.Alt.ConversionSource : null,
+            }
+        );
+
+        Assert.Equal(!alt, log.Of<ConvertedType>().Any());
+        Assert.Equal(alt, log.Of<MoveFailed>().Any());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSeamPicksTheLineOfAFailedConversion(bool alt)
+    {
+        var log = await ConversionBattle(
+            Porygon("conversion", "tackle"),
+            new CopyingMoveRules
+            {
+                ConversionFrom = ConversionSource.OwnMoveType,
+                FailureLine = alt ? CopyingMoveRules.Alt.CopyingMoveFailureAnnouncement : null,
+            }
+        );
+
+        Assert.Equal(!alt, log.Of<MoveFailed>().Any());
+        Assert.Equal(alt, log.Of<MoveDidntAffect>().Any());
+    }
+
+    [Theory]
+    [InlineData(false, ConversionLine.ConvertedToTargetsType)]
+    [InlineData(true, ConversionLine.TransformedIntoType)]
+    public async Task ConversionPrintsTheSeamsLine(bool alt, ConversionLine expected)
+    {
+        var log = await ConversionBattle(
+            Porygon("conversion", "tackle"),
+            new CopyingMoveRules
+            {
+                ConversionSays = alt ? CopyingMoveRules.Alt.ConversionLine : null,
+            }
+        );
+
+        var converted = Assert.Single(log.Of<ConvertedType>());
+        Assert.Equal(expected, converted.Line);
+        Assert.Equal(("Player", "Enemy"), (converted.CreatureName, converted.TargetName));
+    }
+
+    private Creature Porygon(params string[] moves)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 200);
+        foreach (var move in moves)
+            player.AddAttack(Move(move));
+        return player;
+    }
+
+    private async Task<RecordingEmitter> ConversionBattle(
+        Creature player,
+        IBattleRules rules,
+        Action<BattleEvent>? onEvent = null
+    )
+    {
+        var enemy = TestCreatures.Make(
+            "Enemy",
+            hp: 150,
+            defense: 20,
+            speed: 1,
+            type1: DamageType.Water,
+            type2: DamageType.Ground
+        );
+        enemy.AddAttack(Move("splash"));
+        return await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("conversion", "tackle"),
+            new ScriptedInput("splash"),
+            rules,
+            onEvent: onEvent
+        );
+    }
 }

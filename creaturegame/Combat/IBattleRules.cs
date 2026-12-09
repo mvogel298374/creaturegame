@@ -42,14 +42,67 @@ public enum StatusCureStoredStats
     Recompute,
 }
 
-/// <summary>Which turn of a two-turn move pays its PP. See GENERATION_SEAMS.md §2 (Two-turn PP).</summary>
-public enum TwoTurnPpTurn
+/// <summary>One turn of a two-turn move: when it pays PP, when it is recorded. See GENERATION_SEAMS.md §2 (Two-turn PP, Mirror Move).</summary>
+public enum TwoTurnTurn
 {
-    /// <summary>The charge pays, and the release costs nothing.</summary>
+    /// <summary>The charge turn.</summary>
     ChargeTurn,
 
-    /// <summary>The release pays, so a lost charge costs nothing.</summary>
+    /// <summary>The release turn.</summary>
     ReleaseTurn,
+}
+
+/// <summary>Which of the target's moves Disable locks (<see cref="IBattleRules.DisableTarget"/>). See GENERATION_SEAMS.md §2 (Disable).</summary>
+public enum DisableTarget
+{
+    /// <summary>A random move with PP left. Gen 1.</summary>
+    RandomMoveWithPp,
+
+    /// <summary>The move the target last used; it fails on none, Struggle or a slot at 0 PP.</summary>
+    LastMoveUsed,
+}
+
+/// <summary>Where Conversion takes the user's new type (<see cref="IBattleRules.ConversionSource"/>). See GENERATION_SEAMS.md §2 (Conversion).</summary>
+public enum ConversionSource
+{
+    /// <summary>Both of the target's types. Gen 1.</summary>
+    TargetsTypes,
+
+    /// <summary>A random type of the user's own moves that it doesn't have, as its only type.</summary>
+    OwnMoveType,
+}
+
+/// <summary>The line Conversion prints (<see cref="ConvertedType"/>). See GENERATION_SEAMS.md §2 (Conversion).</summary>
+public enum ConversionLine
+{
+    /// <summary>"Converted type to &lt;TARGET&gt;'s!". Gen 1.</summary>
+    ConvertedToTargetsType,
+
+    /// <summary>"&lt;USER&gt; transformed into the &lt;TYPE&gt;-type!".</summary>
+    TransformedIntoType,
+}
+
+/// <summary>What Transform copies from its target. See GENERATION_SEAMS.md §2 (Transform).</summary>
+[Flags]
+public enum TransformCopiedTraits
+{
+    None = 0,
+    Species = 1 << 0,
+    Types = 1 << 1,
+    Stats = 1 << 2,
+    Stages = 1 << 3,
+    Moves = 1 << 4,
+    All = Species | Types | Stats | Stages | Moves,
+}
+
+/// <summary>Which of the user's slots Mimic writes its copy into (<see cref="IBattleRules.MimicWritesInto"/>). See GENERATION_SEAMS.md §2 (Mimic).</summary>
+public enum MimicSlot
+{
+    /// <summary>The slot that ran this move, a Metronome or Mirror Move slot for a called Mimic. Gen 1.</summary>
+    CallingSlot,
+
+    /// <summary>The user's own Mimic slot; it fails when the user has none.</summary>
+    OwnMimicSlot,
 }
 
 /// <summary>Which line a move that fails on a precondition prints. See GENERATION_SEAMS.md §2.</summary>
@@ -349,6 +402,9 @@ public enum MimicPick
 
     /// <summary>A random filled slot of the target's moves.</summary>
     RandomSlot,
+
+    /// <summary>The move the target last used; it fails on none or Struggle.</summary>
+    TargetsLastMove,
 }
 
 public interface IBattleRules
@@ -605,6 +661,9 @@ public interface IBattleRules
     /// <summary>The line a Substitute-stopped or missed stat-down or confusion move, a failed Disable or a missed Mimic prints. See GENERATION_SEAMS.md §2.</summary>
     MoveFailureAnnouncement PrimaryEffectFailureAnnouncement { get; }
 
+    /// <summary>The line a Mimic, Transform or Conversion that fails in its effect prints. See GENERATION_SEAMS.md §2.</summary>
+    MoveFailureAnnouncement CopyingMoveFailureAnnouncement { get; }
+
     /// <summary>The checks a creature runs before it moves, in order. See GENERATION_SEAMS.md §2.</summary>
     IReadOnlyList<PreMoveCheck> PreMoveCheckOrder { get; }
 
@@ -621,7 +680,10 @@ public interface IBattleRules
     SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move);
 
     /// <summary>Which turn of a two-turn move pays its PP, from the calling slot for a called move. See GENERATION_SEAMS.md §2 (Two-turn PP).</summary>
-    TwoTurnPpTurn TwoTurnMovePaysPpOn { get; }
+    TwoTurnTurn TwoTurnMovePaysPpOn { get; }
+
+    /// <summary>Which turn of a two-turn move records it as the user's last move. See GENERATION_SEAMS.md §2 (Mirror Move).</summary>
+    TwoTurnTurn TwoTurnMoveRecordedOn { get; }
 
     /// <summary>What this move does to a target out of reach. See GENERATION_SEAMS.md §2.</summary>
     SemiInvulnerableHit HitOnSemiInvulnerable(Attack move, SemiInvulnerability state);
@@ -718,6 +780,27 @@ public interface IBattleRules
 
     /// <summary>How many turns Disable locks one of the target's moves out of selection.</summary>
     int RollDisableTurns();
+
+    /// <summary>Which of the target's moves Disable locks. See GENERATION_SEAMS.md §2 (Disable).</summary>
+    DisableTarget DisableTarget { get; }
+
+    /// <summary>Where Conversion takes the user's new type. See GENERATION_SEAMS.md §2 (Conversion).</summary>
+    ConversionSource ConversionSource { get; }
+
+    /// <summary>The line Conversion prints. See GENERATION_SEAMS.md §2 (Conversion).</summary>
+    ConversionLine ConversionLine { get; }
+
+    /// <summary>What Transform copies from its target. See GENERATION_SEAMS.md §2 (Transform).</summary>
+    TransformCopiedTraits TransformCopies { get; }
+
+    /// <summary>The PP each move Transform copies starts with. See GENERATION_SEAMS.md §2 (Transform).</summary>
+    int TransformedMovePp(Attack move);
+
+    /// <summary>Whether Transform fails on a target that has transformed. See GENERATION_SEAMS.md §2 (Transform).</summary>
+    bool TransformFailsOnTransformedTarget { get; }
+
+    /// <summary>Whether Transform lifts the user's own Disable. See GENERATION_SEAMS.md §2 (Transform).</summary>
+    bool TransformClearsUsersDisable { get; }
 
     // ── Move-specific damage quirks ──────────────────────────────────────────────
 
@@ -827,6 +910,15 @@ public interface IBattleRules
 
     /// <summary>Whether Mimic can copy this move from the target. See GENERATION_SEAMS.md §2.</summary>
     bool MimicCanCopy(Attack move);
+
+    /// <summary>The PP a Mimic copy starts with; null keeps the slot's PP. See GENERATION_SEAMS.md §2 (Mimic).</summary>
+    int? MimicCopyPp { get; }
+
+    /// <summary>Whether Mimic fails on a move the user already knows. See GENERATION_SEAMS.md §2 (Mimic).</summary>
+    bool MimicFailsOnKnownMove { get; }
+
+    /// <summary>Which of the user's slots Mimic writes its copy into. See GENERATION_SEAMS.md §2 (Mimic).</summary>
+    MimicSlot MimicWritesInto { get; }
 
     /// <summary>Whether Metronome may call this move. See GENERATION_SEAMS.md §2.</summary>
     bool MetronomeCanCall(Attack move);

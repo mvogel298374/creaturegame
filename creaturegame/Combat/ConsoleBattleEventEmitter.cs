@@ -310,7 +310,11 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 break;
 
             case ConvertedType e:
-                Console.WriteLine($"{e.CreatureName} changed its type to {e.NewType}!");
+                Console.WriteLine(
+                    e.Line == ConversionLine.ConvertedToTargetsType
+                        ? $"Converted type to {e.TargetName}'s!"
+                        : $"{e.CreatureName} transformed into the {e.NewType.ToString().ToUpperInvariant()}-type!"
+                );
                 break;
 
             case ScreenApplied e:
