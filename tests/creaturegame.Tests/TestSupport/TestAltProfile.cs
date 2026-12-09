@@ -219,7 +219,25 @@ internal static class TestAltProfile
 
         public override bool SubstituteStopsPureStatusMove(Attack move) => true;
 
-        public override bool SubstituteStopsSecondaryConfusion => true;
+        public override bool SubstituteStopsSecondary(SecondaryEffectKind kind) =>
+            kind == SecondaryEffectKind.Confuse;
+
+        public override int SubstituteCost(int maxHp) => maxHp / 2;
+
+        public override bool SubstituteFailsAtExactCost => true;
+
+        public override bool DecoySurvivesAtZero => false;
+
+        public override ScreenKind? ScreenFor(AttackType category) =>
+            category switch
+            {
+                AttackType.Physical => ScreenKind.LightScreen,
+                AttackType.Special => ScreenKind.Reflect,
+                _ => null,
+            };
+
+        public override GuardDuration GuardDuration(GuardEffect effect) =>
+            Combat.GuardDuration.TurnsOnSide(5);
 
         public override bool MistStopsStatDrop(bool isSecondary) => true;
 

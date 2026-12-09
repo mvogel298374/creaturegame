@@ -140,6 +140,88 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 Inline rules D: screens, Mist, Focus Energy and Substitute sit behind seam members ✅ DONE (2026-12-09)
+
+*(group D of the inline-rules work, third in the order B, A, D, F, C, E, G, H; M–L, Ready and greenlit.)* *(design pass 2026-12-09, rulings by Mo
+2026-12-09: all five recommendations).* D8 (secondary confusion) shipped 2026-12-04 and is archived. Doc rows:
+`GEN_DIFFERENCES.md` "Substitute (Gen 1)" (it still says the ¼ cost is inline) and "Substitute shields its holder from
+flinch". Code is named by method, since the audit's line numbers have shifted.
+
+| Rule | Code | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| D1 Screens last until the user leaves | `ReflectEffect`, `LightScreenEffect`; the switch-in's fresh `BattleState` (`Creature.ResetBattleState`) | me/reflect_light_screen.asm:10-22 | **Differs**: 5 turns, held by the side, counted down at turn end with "Your/Enemy #MON's REFLECT faded!" and "…LIGHT SCREEN fell!" (ec:6147-6180, core:1620-1683, `data/text/battle.asm:121-130`) |
+| D2 Mist and Focus Energy last until the user leaves | `MistEffect`, `FocusEnergyEffect`; the same reset | me/mist.asm, focus_energy.asm | Same (me/mist.asm, focus_energy.asm) |
+| D3 Substitute costs 1/4 max HP | `SubstituteEffect.Apply` | me/substitute.asm:19-31 | Same (me/substitute.asm:17-26) |
+| D4 Substitute fails only below its cost | `SubstituteEffect.Apply` | me/substitute.asm:32-39: only a borrow fails, so exactly the cost leaves 0 HP | **Differs**: exactly the cost fails too (me/substitute.asm:33-36) |
+| D5 The decoy falls only when damage exceeds its HP | `SubstituteEffect.Apply` (`cost + 1`), `SubstituteStrikes.StrikeDecoy` | core:4869-4877: a decoy at 0 still stands | **Differs**: it breaks at exactly 0 (ec:3514-3517) |
+| D6 A Substitute stops a flinch | `FlinchEffect.Apply` | effects:972-974 | Same (ec:5357-5359) |
+| D7 A Substitute stops a secondary status or stat drop | `AttackAction.TryApplyStatus`, `TryApplyStatEffect` | effects:87-88, :197-198, :556-557 | Same: `EffectChance` fails every secondary (ec:1854-1855), `StatDown` checks too (ec:4381-4382) |
+| D9 Which screen guards which category | `DamageCalculator.ScreenMultiplier`, `CalculateConfusionDamage` | Reflect for a type below `SPECIAL`, Light Screen otherwise (core:4040-4083, :4153-4196) | Same (ec:2543-2581) |
+
+- **2 Design status:** designed (this entry). Gen 1 behaviour is unchanged. D1 and D2 have no code of their own: a
+  switch-in replaces the whole `BattleState`, so the seam adds a lifetime rather than moving code behind a member.
+  **Seam gap found and fixed in this item:** `TryApplyStatEffect` stops every foe-targeted stat change behind a
+  Substitute, pure moves included, which `SubstituteStopsPureStatusMove` already decides before the hit test; an alt
+  profile letting Growl through a Substitute would still be stopped there. That check now asks the pure-move member for a
+  pure move and D7's member for a damaging one (`AttackAction.SubstituteStops`), as `TryApplyStatus` does.
+- **3 Gen-variable surface:** five `IBattleRules` members, one folded in, each with a `TestAltProfile` value.
+  - D1, D2: `GuardDuration GuardDuration(GuardEffect effect)`; `GuardEffect` is Reflect, LightScreen, Mist, FocusEnergy;
+    `GuardDuration` is `UntilUserLeaves` or `TurnsOnSide(n)`. Gen 1 `UntilUserLeaves` for all four (Focus Energy
+    included by ruling, though no generation varies it). `TurnsOnSide` is built in full: the flag belongs to the side
+    and survives a switch, carried by `Battle.BringInMember` as the Substitute byte is (only the player's side ever
+    switches); the count is set when the move lands and ticks in the end-of-turn phase, player side first, Light
+    Screen before Reflect, and not on a turn that ends in a faint under `FaintEndsTurnImmediately` (pokecrystal
+    `HandleBetweenTurnEffects`, core.asm:250-283; requirements-review findings 2 and 3, Mo 2026-12-09); at 0 the flag
+    clears and a new
+    event `GuardFaded(side, effect)` prints Gen 2's line, "Your #MON's REFLECT faded!" / "Enemy #MON's LIGHT SCREEN
+    fell!", and for Mist and Focus Energy the same shape, "…MIST faded!" / "…FOCUS ENERGY faded!" (no generation
+    prints those; they exist for the alt rows). Haze still clears the flags through `HazeClearedStates`.
+  - D3: `int SubstituteCost(int maxHp)`. Gen 1 `maxHp / 4`. Alt: another fraction.
+  - D4: `bool SubstituteFailsAtExactCost`. Gen 1 `false`. Alt `true`: a user with exactly the cost gets "too weak".
+  - D5: `bool DecoySurvivesAtZero`. Gen 1 `true`. The engine keeps "`SubstituteHp > 0` means a decoy is up" and stores
+    `cost + 1` only when this is true, `cost` otherwise. Alt `false`: a hit equal to the decoy's HP breaks it.
+  - D6, D7: `bool SubstituteStopsSecondary(SecondaryEffectKind kind)`, absorbing `SubstituteStopsSecondaryConfusion`
+    (the `Confuse` case; its override and test rows renamed). Gen 1 `true` for Status, Flinch and StatStage, `false`
+    for Confuse. Read by `FlinchEffect`, `TryApplyStatus` (damaging moves), `TryApplyStatEffect` (damaging moves) and
+    the secondary-confusion gate in `ConfuseEffect`.
+  - D9: `ScreenKind? ScreenFor(AttackType category)`. Gen 1 Physical → Reflect, Special → Light Screen. Read by
+    `DamageCalculator.ScreenMultiplier` and the confusion self-hit (`ScreenFactor`; requirements-review finding 1, Mo
+    2026-12-09). Alt: the mapping swapped.
+- **4 Gen 1 source of truth:** pokered `engine/battle/core.asm`, `effects.asm` and `move_effects/` as cited; Gen 2 from
+  pokecrystal `engine/battle/core.asm`, `effect_commands.asm`, `move_effects/substitute.asm` and `data/text/battle.asm`.
+  Nothing unchecked.
+- **6 Tests** (full battles; each Gen 1 row seen failing against a flipped value):
+  `ScreenContractTests`: `ReflectEndsWhenTheUserSwitchesOut`, `ReflectNeverFadesWhileTheUserStays`,
+  `AnAltProfileScreenFadesAfterItsTurns`, `AnAltProfileScreenStaysWithTheSideAcrossASwitch`,
+  `AnAltProfileReflectGuardsSpecialMoves`, `AnAltProfileScreenSkipsItsCountOnATurnThatEndsInAFaint`,
+  `AnAltProfileFadesLightScreenBeforeReflectAndThePlayerSideFirst`. `ConfusionAndInputTests`:
+  `SelfHit_AnAltProfileScreenMappingGuardsWithTheFoesLightScreen`. `MistContractTests`: `MistEndsWhenTheUserSwitchesOut`,
+  `MistNeverFadesWhileTheUserStays`, `AnAltProfileMistFadesAfterItsTurns`. `FocusEnergyContractTests`:
+  `FocusEnergyEndsWhenTheUserSwitchesOut`, `FocusEnergyNeverFadesWhileTheUserStays`,
+  `AnAltProfileFocusEnergyFadesAfterItsTurns`. `SubstituteContractTests`: `AnAltProfileSubstituteCostsItsOverride`,
+  `AnAltProfileSubstituteFailsAtExactlyTheCost`, `AHitEqualToTheDecoysHpLeavesItStanding`,
+  `AnAltProfileDecoyBreaksAtZero`, `TheRulesCanLetGrowlThroughASubstitute` (pins the seam gap; the alt profile's
+  Substitute stops every pure move, so a `ScriptableRules` swap), `AnAltProfileSecondaryStatusLandsThroughASubstitute`,
+  `ShieldsTheUserFromASecondaryStatDrop`, `AnAltProfileSecondaryStatDropLandsThroughASubstitute` (beside the Gen 1
+  Substitute-shield rows, not in `SecondaryStatusContractTests`). `FlinchContractTests`:
+  `AnAltProfileFlinchLandsThroughASubstitute`. `ItemActionBattleTests`: `AnAltProfileGuardSpecMistFadesAfterItsTurns`
+  (pr-review). The `GuardFaded` projection pinned (`WebEventContractTests`); Vitest per line, and an unknown guard
+  prints nothing.
+- **Rulings after pr-review (Mo 2026-12-09):** the later-generation comment in `Guards.cs` and a narrating comment in
+  `AttackAction.cs` fixed; the turn-end faint check shared as `Battle.TurnEndPhaseRuns`; the Guard Spec test added; an
+  unknown guard throws in the console and prints nothing in the client. Waived: renaming the `GuardDuration` member, the
+  stale `GuardTurnsLeft` count after Haze, a repeat item restarting a counted guard, and the decoy HP the Substitute
+  events carry (one high when the decoy survives at 0; the client never reads it).
+- **Docs in the item:** `GENERATION_SEAMS.md` §2 (the members), `GEN_DIFFERENCES.md` (the stale "inline" sentence; D5's
+  Gen 2 break at 0), `STATE_MODEL.md` (side-held guard flags), `GENERATION_PROFILE.md`.
+- **Cost:** M–L, about 250–350k tokens with the review gates (`pr-review` ~80–100k of it).
+
+**Gate record.** Format, lint, `.\test.ps1 -Dotnet -Web` (3429 passed, E2E not run), `requirements-review` and `pr-review` ran,
+with Mo's rulings above. Gen 1 play is unchanged: guards still last until the user leaves, and `GuardFaded` fires only under
+a turn-counted profile. New `Guards.cs` holds the raise, carry and tick of the four guards.
+
+---
+
 ## §3.1 Inline rules A: six status and pre-move rules sit behind seam members ✅ DONE (2026-12-09)
 
 *(design pass 2026-12-09, rulings by Mo 2026-12-09; M, Ready and greenlit; group A of the inline-rules work, second in the order B, A, D, F, C, E, G, H.)*

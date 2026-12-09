@@ -754,6 +754,10 @@ public sealed class SignalRBattleEventEmitter(
                     e.ScreenName,
                 }
             ),
+            GuardFaded e => (
+                "GuardFaded",
+                new { Side = e.Side.ToString(), Effect = e.Effect.ToString() }
+            ),
             FocusEnergyApplied e => ("FocusEnergyApplied", new { e.CreatureName, e.CreatureId }),
             BideStoring e => ("BideStoring", new { e.CreatureName, e.CreatureId }),
             BideUnleashed e => ("BideUnleashed", new { e.CreatureName, e.CreatureId }),

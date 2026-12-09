@@ -317,6 +317,20 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine($"{e.CreatureName} was protected by {e.ScreenName}!");
                 break;
 
+            case GuardFaded e:
+                Console.WriteLine(
+                    $"{(e.Side == BattleSide.Player ? "Your" : "Enemy")} POKéMON's "
+                        + e.Effect switch
+                        {
+                            GuardEffect.Reflect => "REFLECT faded!",
+                            GuardEffect.LightScreen => "LIGHT SCREEN fell!",
+                            GuardEffect.Mist => "MIST faded!",
+                            GuardEffect.FocusEnergy => "FOCUS ENERGY faded!",
+                            _ => throw new ArgumentOutOfRangeException(nameof(e), e.Effect, null),
+                        }
+                );
+                break;
+
             case FocusEnergyApplied e:
                 Console.WriteLine($"{e.CreatureName} is getting pumped!");
                 break;

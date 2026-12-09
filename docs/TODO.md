@@ -64,11 +64,10 @@ None at the moment.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, and A, status and pre-move checks, are done; next D).
+Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, and D, screens, Mist, Focus Energy and Substitute, are done; next F).
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Inline rules D: screens, Mist, Focus Energy, Substitute** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules F: copying moves, Struggle, single moves** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules C: lock-in moves** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
 | **Inline rules E: damage** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass; one member per whole calculation. |
@@ -152,7 +151,7 @@ data/engine item usually also means updating the test that pins the wrong value.
 
 Battle logic gets full generation separation: a rule goes on a seam even when the generations checked agree. The audit
 slice (done 2026-12-03, read-only, nothing run) found **56 rules still written inline**; at least 15 differ in Gen 2.
-Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, and A, status and pre-move checks, shipped 2026-12-09 and are archived; next is D); each
+Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, and D, screens, Mist, Focus Energy and Substitute, shipped 2026-12-09 and are archived; next is F); each
 gets its own design pass and greenlight.
 
 **DoR shared by every group.** *Confirmed by the rulings:* 1: each rule in the table is reached through a seam member, Gen 1
@@ -165,23 +164,9 @@ Gen 2 cells.
 `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.
 "(unchecked)" means not read yet. Our line numbers are as of `cc71b41`.
 
-**Inline rules D: screens, Mist, Focus Energy, Substitute — M–L, ✗ not Ready** (gaps **2, 3, 4** (D9) and **6**).
-D8 (secondary confusion) shipped 2026-12-04 and is archived. Doc rows: `GEN_DIFFERENCES.md:500` (flinch) and `:543` (the cost).
-
-| Rule | Code | Gen 1 | Gen 2 |
-|:--|:--|:--|:--|
-| D1 Screens last until the user leaves | MoveEffects.cs:283-316 | me/reflect_light_screen.asm | **Differs**: 5 turns, held by the side (ec:6147-6180, core:1620-1683) |
-| D2 Mist and Focus Energy last until the user leaves | MoveEffects.cs:264-334 | me/mist.asm, focus_energy.asm | Same shape (me/mist.asm, focus_energy.asm) |
-| D3 Substitute costs 1/4 max HP | MoveEffects.cs:509-517 | me/substitute.asm:20-34 | Same (me/substitute.asm:17-27) |
-| D4 Substitute fails only below its cost | MoveEffects.cs:509-517 | me/substitute.asm:39-40 | **Differs**: at exactly the cost too (me/substitute.asm:33-36) |
-| D5 The decoy falls only when damage exceeds its HP | MoveEffects.cs:509-517 | core:4873-4877 | (unchecked) |
-| D6 A Substitute stops a flinch | MoveEffects.cs:99 | effects:972-974 | Same (ec:5357-5359) |
-| D7 A Substitute stops a secondary status or stat drop | AttackAction.cs:1018-1023, :1085 | effects:87-88, :197-198, :556-557 | (unchecked) |
-| D9 Which screen guards which category | DamageCalculator.cs:17-21 | (unchecked) | (unchecked) |
-
 **Inline rules F: copying moves, Struggle and single moves — M–L, ✗ not Ready** (gaps **2, 3, 4** (F4, F7) and **6**).
-Doc rows: `GENERATION_SEAMS.md:120` (Disable; it also wrongly dates the last-used-move rule to Gen 3, and Gen 2 has
-it) and `:121` (Conversion).
+Doc rows: `GENERATION_SEAMS.md:125` (Disable; it also wrongly dates the last-used-move rule to Gen 3, and Gen 2 has
+it) and `:126` (Conversion).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
@@ -210,7 +195,7 @@ C4 (when a two-turn move pays PP) shipped 2026-12-08 and is archived.
 **Inline rules E: damage — M–L, ✗ not Ready** (gaps **2, 3, 4** (E2, E7, E14) and **6**).
 Ruling 2026-12-03: a calculation that never varies in parts gets one member, so the whole base formula is one member,
 not one each for the `/50` and the `+2`. E12 (which hits build Rage) shipped 2026-12-08 and is archived. Doc rows: `GENERATION_SEAMS.md:104`
-(Explosion) and `:116` (the stage clamp).
+(Explosion) and `:121` (the stage clamp).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
@@ -229,7 +214,7 @@ not one each for the `/50` and the `+2`. E12 (which hits build Rage) shipped 202
 | E14 A confusion self-hit deals at least 1 | DamageCalculator.cs:288 | (unchecked) | (unchecked) |
 
 **Inline rules G: turn order — S–M, ✗ not Ready** (gaps **2, 3, 4** (G2, G3) and **6**).
-Doc row: `GENERATION_SEAMS.md:381` (`ItemPriority`).
+Doc row: `GENERATION_SEAMS.md:388` (`ItemPriority`).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
@@ -239,7 +224,7 @@ Doc row: `GENERATION_SEAMS.md:381` (`ItemPriority`).
 | G4 The trap counts down at turn end | Battle.cs:246-250 | core:467 | Between turns (core:262) |
 
 **Inline rules H: residual damage and battle items — M, ✗ not Ready** (gaps **2, 3, 4** (H3, H4, H5) and **6**).
-Doc row: `GENERATION_SEAMS.md:398` (item target scope).
+Doc row: `GENERATION_SEAMS.md:405` (item target scope).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
@@ -247,7 +232,7 @@ Doc row: `GENERATION_SEAMS.md:398` (item target scope).
 | H2 Leech Seed heals the full tick on an overkill | StatusResolver.cs:379-385 | core:616-617 | (unchecked) |
 | H3 Which statuses each cure item clears | ItemEffects.cs:148-157 | (unchecked) | (unchecked) |
 | H4 Revive rounds down, minimum 1 | ItemEffects.cs:308-311 | (unchecked) | (unchecked) |
-| H5 Who an item may target | ItemEffects.cs, GENERATION_SEAMS.md:398 | (unchecked) | (unchecked) |
+| H5 Who an item may target | ItemEffects.cs, GENERATION_SEAMS.md:405 | (unchecked) | (unchecked) |
 
 ### 3.2 Data and importer
 

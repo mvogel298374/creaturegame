@@ -1,4 +1,5 @@
 using creaturegame.Attacks;
+using creaturegame.Combat;
 
 namespace creaturegame.Creatures;
 
@@ -101,8 +102,7 @@ public sealed class BattleState
     public int DisabledMoveId { get; private set; }
     public int DisableTurnsRemaining { get; set; }
 
-    // Mist (the move): while set, the opponent cannot lower this creature's stat stages.
-    // Gen 1 lasts until the battle ends, so it lives here and clears on the per-battle reset.
+    // Mist: while set, the opponent cannot lower this creature's stat stages. Lifetime: GENERATION_SEAMS.md §2 (Guards).
     public bool HasMist { get; set; }
 
     // Rage (the move): once it connects, the user is locked into Rage (auto-repeats every turn, like a
@@ -111,13 +111,15 @@ public sealed class BattleState
     public bool IsRaging { get; set; }
     public PokemonAttack? RageMove { get; set; }
 
-    // Reflect / Light Screen: while up, the holder's Defense / Special is doubled when taking
-    // physical / special damage (crits ignore it). Gen 1 lasts until the battle ends.
+    // Reflect / Light Screen: while up, the holder's guarded stat is doubled (IBattleRules.ScreenFor).
     public bool HasReflect { get; set; }
     public bool HasLightScreen { get; set; }
 
     // Focus Energy: set while the user is "focused" (Gen 1 quarters its crit rate — the famous bug).
     public bool HasFocusEnergy { get; set; }
+
+    // Turns left on each guard the side holds (IBattleRules.GuardDuration); empty in Gen 1.
+    public Dictionary<GuardEffect, int> GuardTurnsLeft { get; } = new();
 
     // X Accuracy under IBattleRules.XAccuracyBypassesAccuracyCheck: this creature's moves skip the accuracy roll.
     public bool UsingXAccuracy { get; set; }
@@ -134,9 +136,7 @@ public sealed class BattleState
     // Mimic: each slot whose Base holds a copy, with the move to put back (STATE_MODEL.md §2, Mimic).
     public List<MimicSwap> MimicSwaps { get; } = [];
 
-    // Substitute (the move): while > 0, this creature has a decoy that soaks incoming damage from the
-    // foe (Gen 1: the user takes nothing until the substitute breaks; overflow damage is lost). Created
-    // for floor(maxHP/4)+1 HP at a cost of floor(maxHP/4) of the user's own HP. Clears on battle reset.
+    // Substitute: while > 0, a decoy soaks the foe's damage; its HP and cost: GENERATION_SEAMS.md §2 (Substitute).
     public int SubstituteHp { get; set; }
 
     // The side's Substitute byte, left over once no decoy stands (GEN_DIFFERENCES.md, Substitute).

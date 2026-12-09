@@ -244,6 +244,33 @@ public enum RageTrigger
     ZeroPowerMove,
 }
 
+/// <summary>A lasting guard a move or item raises on its user. See GENERATION_SEAMS.md §2 (Guards).</summary>
+public enum GuardEffect
+{
+    Reflect,
+    LightScreen,
+    Mist,
+    FocusEnergy,
+}
+
+/// <summary>How long a guard lasts: until its user leaves (null), or a count of turns held by the side. See GENERATION_SEAMS.md §2 (Guards).</summary>
+public readonly record struct GuardDuration(int? Turns)
+{
+    /// <summary>Until the user switches out or the battle ends. Gen 1.</summary>
+    public static GuardDuration UntilUserLeaves => new(null);
+
+    public static GuardDuration TurnsOnSide(int turns) => new(turns);
+
+    public bool HeldBySide => Turns is not null;
+}
+
+/// <summary>The screen that guards a damage category. See GENERATION_SEAMS.md §2 (Guards).</summary>
+public enum ScreenKind
+{
+    Reflect,
+    LightScreen,
+}
+
 /// <summary>The line printed when Mist stops a stat drop. See GENERATION_SEAMS.md §2.</summary>
 public enum MistBlockAnnouncement
 {
@@ -551,8 +578,17 @@ public interface IBattleRules
     /// <summary>Whether a Substitute stops this pure status move. See GENERATION_SEAMS.md §2.</summary>
     bool SubstituteStopsPureStatusMove(Attack move);
 
-    /// <summary>Whether a Substitute up when a damaging move connects stops its secondary confusion. See GENERATION_SEAMS.md §2.</summary>
-    bool SubstituteStopsSecondaryConfusion { get; }
+    /// <summary>Whether a Substitute up when a damaging move connects stops this kind of secondary effect. See GENERATION_SEAMS.md §2.</summary>
+    bool SubstituteStopsSecondary(SecondaryEffectKind kind);
+
+    /// <summary>The HP a Substitute costs its user. See GENERATION_SEAMS.md §2 (Substitute).</summary>
+    int SubstituteCost(int maxHp);
+
+    /// <summary>Whether a user with exactly the cost left fails to raise a Substitute. See GENERATION_SEAMS.md §2 (Substitute).</summary>
+    bool SubstituteFailsAtExactCost { get; }
+
+    /// <summary>Whether a decoy struck down to exactly 0 HP still stands. See GENERATION_SEAMS.md §2 (Substitute).</summary>
+    bool DecoySurvivesAtZero { get; }
 
     /// <summary>Whether Mist stops a primary or secondary stat drop. See GENERATION_SEAMS.md §2.</summary>
     bool MistStopsStatDrop(bool isSecondary);
@@ -738,6 +774,12 @@ public interface IBattleRules
 
     /// <summary>Factor on the defender's stat while the matching screen is up; crits ignore it (in the calculator).</summary>
     int ScreenDefenseMultiplier { get; }
+
+    /// <summary>The screen that guards this damage category, or null. See GENERATION_SEAMS.md §2 (Guards).</summary>
+    ScreenKind? ScreenFor(AttackType category);
+
+    /// <summary>How long this guard lasts. See GENERATION_SEAMS.md §2 (Guards).</summary>
+    GuardDuration GuardDuration(GuardEffect effect);
 
     /// <summary>Total turns a Bide lasts, its first turn and its release included.</summary>
     int RollBideTurns();

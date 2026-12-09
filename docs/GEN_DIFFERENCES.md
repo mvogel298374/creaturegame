@@ -510,8 +510,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   hit on a creature behind a decoy never flinches it. On the breaking hit, `engine/battle/core.asm`
   `AttackSubstitute` clears `HAS_SUBSTITUTE_UP` and then `.nullifyEffect` zeroes the attacker's
   `wPlayerMoveEffect`/`wEnemyMoveEffect`, so no secondary effect (flinch included) runs on that hit either.
-  Not generation-variable (Gen 2+ also block it), so there is no `IBattleRules` seam. Engine: `FlinchEffect`
-  (`creaturegame/Combat/MoveEffects.cs`) is gated on `!ctx.TargetShieldedBySubstitute`, which reads the
+  Gen 2 blocks it too (pokecrystal `engine/battle/effect_commands.asm:5357-5359`). Seam:
+  `SubstituteStopsSecondary(Flinch)` (`GENERATION_SEAMS.md` §2, Substitute and secondaries). `FlinchEffect` reads the
   `AttackAction` impact-time snapshot (`_targetShieldedAtImpact`) that already covers the breaking hit. Pinned by
   `FlinchContractTests.SubstituteShieldsTheTargetFromFlinch` (decoy survives / decoy breaks). History:
   `docs/TODO_ARCHIVE.md` → "Repo-sweep R1/R2/R3 — five small fixes", item 2.
@@ -550,10 +550,10 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
     nothing runs between them that changes the outcome, since a replacement's battle state starts clear and Rage can't
     flinch.
 - **Substitute (Gen 1):** costs ⌊MaxHP/4⌋ and fails only when HP is *below* the cost, so a user with exactly the
-  cost raises the decoy and is left at 0 HP, fainting itself (pokered `move_effects/substitute.asm:34-43`, a
+  cost raises the decoy and is left at 0 HP, fainting itself (pokered `move_effects/substitute.asm:32-43`, a
   documented bug). The decoy holds ⌊MaxHP/4⌋ and breaks only on an underflow (`core.asm:4873-4877`): damage equal to
   its HP leaves it standing at 0. Ours models that as `cost + 1` HP breaking at 0, which is the same breakpoint.
-  The ¼ cost is gen-invariant, so it is inline in `SubstituteEffect`, not on a seam. The self-KO applies to both
+  Seam: `SubstituteCost`, `SubstituteFailsAtExactCost`, `DecoySurvivesAtZero` (`GENERATION_SEAMS.md` §2). The self-KO applies to both
   sides, so the foe AI can faint itself too, as on the cartridge. A zero cost (MaxHP < 4) is unreachable: Gen 1
   HP adds Level + 10, so MaxHP is at least 11.
 - **A self-hit or crash behind a Substitute strikes the foe's (Gen 1):** the user takes nothing. Each side has one
@@ -595,7 +595,7 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   lands while the decoy holds. A hit that breaks the decoy zeroes the effect byte first and confuses nobody
   (`core.asm:4895-4901`). Supersonic and Confuse Ray do check, and fail. Gen 2's Substitute stops the secondary too
   (pokecrystal `engine/battle/effect_commands.asm:5742-5743`), on the breaking hit as well: `effectchance` tests it before
-  the damage (`:1851-1874`). Seam: `GENERATION_SEAMS.md` §2 (`SubstituteStopsSecondaryConfusion`,
+  the damage (`:1851-1874`). Seam: `GENERATION_SEAMS.md` §2 (`SubstituteStopsSecondary(Confuse)`,
   `SubstituteBreakCancels`).
 
 #### Battle Items
@@ -680,6 +680,14 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   them into `wBattleMonAttack`/`wBattleMonDefense` (`:4778-4797`). Bug: the self-hit is boosted by a type-boosting
   held item and halves Defense when the user selected Self-Destruct or Explosion (`:2902`); not seamed until a Gen 2
   sprint
+- **Reflect and Light Screen last 5 turns and belong to the side**: the count is set when the move lands, survives a
+  switch, and runs down at the end of each turn with "Your/Enemy #MON's LIGHT SCREEN fell!" or "…REFLECT faded!",
+  but not on a turn that ends in a faint (pokecrystal `engine/battle/effect_commands.asm:6147-6180`,
+  `engine/battle/core.asm:250-283`, `:1620-1683`,
+  `data/text/battle.asm:121-130`). Mist and Focus Energy still last until the user leaves. Seam: `GuardDuration`
+- **Substitute fails at exactly its cost**, and **a hit that empties the decoy breaks it** (pokecrystal
+  `engine/battle/move_effects/substitute.asm:33-36`, `engine/battle/effect_commands.asm:3514-3517`). Seam:
+  `SubstituteFailsAtExactCost`, `DecoySurvivesAtZero`
 - A repeat Dire Hit, Guard Spec or X Accuracy is **refused** ("won't have any effect") and kept; an X-item at +6 is
   still used up (pokecrystal `engine/items/item_effects.asm:2089-2129`)
 

@@ -386,6 +386,42 @@ public class ItemActionBattleTests
     }
 
     [Fact]
+    public async Task AnAltProfileGuardSpecMistFadesAfterItsTurns()
+    {
+        var player = TestCreatures.Make("Player", hp: 999, attack: 999, speed: 200);
+        player.AddAttack(
+            new Attack
+            {
+                Id = 150,
+                Name = "splash",
+                BaseDamage = 0,
+                PowerPointsMax = 4,
+                Effect = MoveEffect.Splash,
+            }
+        );
+        player.AddAttack(Tackle());
+        var enemy = TestCreatures.Make("Enemy", hp: 60, speed: 1);
+        enemy.AddAttack(Tackle());
+        var bag = new Bag();
+        bag.Add(55);
+
+        var em = await RunAsync(
+            new TurnChoiceInput(new ItemTurnChoice(GuardSpec())),
+            bag,
+            player,
+            enemy,
+            rules: new ScriptableRules(new SeededRandomSource(1))
+                .Deterministic()
+                .GuardsLast(TestAltProfile.Instance.BattleRules.GuardDuration)
+        );
+
+        Assert.Equal(
+            5,
+            em.TurnOf(e => e is GuardFaded { Side: BattleSide.Player, Effect: GuardEffect.Mist })
+        );
+    }
+
+    [Fact]
     public async Task AnXItemAtPlusSix_IsSpent_ThenNothingHappens()
     {
         var (player, enemy) = Duelists();

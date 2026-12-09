@@ -884,6 +884,27 @@ public class WebEventContractTests
         Assert.Equal(expectedTrap, trapDoc.RootElement.GetProperty("Line").GetString());
     }
 
+    /// <summary>The client words a fade line by the <c>Side</c> and <c>Effect</c> strings, so pin them.</summary>
+    [Theory]
+    [InlineData(BattleSide.Player, GuardEffect.Reflect, "Player", "Reflect")]
+    [InlineData(BattleSide.Opponent, GuardEffect.LightScreen, "Opponent", "LightScreen")]
+    [InlineData(BattleSide.Player, GuardEffect.Mist, "Player", "Mist")]
+    [InlineData(BattleSide.Opponent, GuardEffect.FocusEnergy, "Opponent", "FocusEnergy")]
+    public void GuardFaded_Projects_SideAndEffectAsTheirNames(
+        BattleSide side,
+        GuardEffect effect,
+        string expectedSide,
+        string expectedEffect
+    )
+    {
+        var (name, payload) = SignalRBattleEventEmitter.MapEvent(new GuardFaded(side, effect));
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal("GuardFaded", name);
+        Assert.Equal(expectedSide, doc.RootElement.GetProperty("Side").GetString());
+        Assert.Equal(expectedEffect, doc.RootElement.GetProperty("Effect").GetString());
+    }
+
     /// <summary>The client picks Haze's line by the <c>Line</c> string, so pin each value.</summary>
     [Theory]
     [InlineData(HazeLine.StatusChangesEliminated, "StatusChangesEliminated")]

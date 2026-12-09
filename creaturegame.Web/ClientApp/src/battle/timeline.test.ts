@@ -981,6 +981,20 @@ describe('expandEvent — miss, trap start, Mirror Move, Rage and Haze lines', (
   });
 });
 
+describe('expandEvent — a guard the side held fades', () => {
+  it.each([
+    ['Player', 'Reflect', "Your POKéMON's REFLECT faded!"],
+    ['Opponent', 'LightScreen', "Enemy POKéMON's LIGHT SCREEN fell!"],
+    ['Player', 'Mist', "Your POKéMON's MIST faded!"],
+    ['Opponent', 'FocusEnergy', "Enemy POKéMON's FOCUS ENERGY faded!"],
+  ])('%s %s prints its fade line', (side, effect, line) => {
+    expect(logLines(expandEvent('GuardFaded', { side, effect }, CTX).steps)).toEqual([line]);
+  });
+  it('an unknown guard prints nothing', () => {
+    expect(expandEvent('GuardFaded', { side: 'Player', effect: 'Safeguard' }, CTX)).toEqual({});
+  });
+});
+
 describe('expandEvent — confusion & coins', () => {
   it('ConfusionStarted plays the status sound and logs the line', () => {
     const { steps } = expandEvent('ConfusionStarted', { targetName: 'ARTICUNO' }, CTX);

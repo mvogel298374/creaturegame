@@ -88,10 +88,11 @@ public sealed class FlinchEffect : IMoveEffect
 
     public void Apply(MoveEffectContext ctx)
     {
-        // A Substitute shields the target from flinch — pokered's FlinchSideEffect opens with CheckTargetSubstitute
-        // and returns if one is up. The hit that BREAKS the decoy shields too: the snapshot is taken at impact,
-        // matching AttackSubstitute zeroing the attacker's move effect on a break.
-        if (ctx.Target.IsAlive() && !ctx.TargetShieldedBySubstitute)
+        // The snapshot is taken at impact, so the hit that breaks the decoy shields too (GEN_DIFFERENCES.md).
+        bool shielded =
+            ctx.TargetShieldedBySubstitute
+            && ctx.Rules.SubstituteStopsSecondary(SecondaryEffectKind.Flinch);
+        if (ctx.Target.IsAlive() && !shielded)
         {
             int chance = ctx.Rules.GetSecondaryEffectChance(ctx.Attack, SecondaryEffectKind.Flinch);
             if (ctx.Rules.SecondaryHits(chance, ctx.Rng))
@@ -255,7 +256,7 @@ public sealed class CounterEffect : IMoveEffect
         && rules.CounterQualifies(foeMoves.Selected, foeMoves.Loaded, foeMoves.BideReleased);
 }
 
-/// <summary>Mist: the opponent can't lower the user's stats until the battle ends.</summary>
+/// <summary>Mist: the opponent can't lower the user's stats while it lasts.</summary>
 public sealed class MistEffect : IMoveEffect
 {
     public MoveEffect Effect => MoveEffect.Mist;
@@ -269,12 +270,12 @@ public sealed class MistEffect : IMoveEffect
             return;
         }
 
-        ctx.Source.Battle.HasMist = true;
+        Guards.Raise(ctx.Source.Battle, GuardEffect.Mist, ctx.Rules);
         ctx.Emitter?.Emit(new MistApplied(ctx.Source.Name, ctx.Source.Id));
     }
 }
 
-/// <summary>Reflect: doubles the user's Defense vs physical damage until the battle ends.</summary>
+/// <summary>Reflect: doubles the user's guarded stat while it lasts.</summary>
 public sealed class ReflectEffect : IMoveEffect
 {
     public MoveEffect Effect => MoveEffect.Reflect;
@@ -287,12 +288,12 @@ public sealed class ReflectEffect : IMoveEffect
             return;
         }
 
-        ctx.Source.Battle.HasReflect = true;
+        Guards.Raise(ctx.Source.Battle, GuardEffect.Reflect, ctx.Rules);
         ctx.Emitter?.Emit(new ScreenApplied(ctx.Source.Name, ctx.Source.Id, "Reflect"));
     }
 }
 
-/// <summary>Light Screen: doubles the user's Special vs special damage until the battle ends.</summary>
+/// <summary>Light Screen: doubles the user's guarded stat while it lasts.</summary>
 public sealed class LightScreenEffect : IMoveEffect
 {
     public MoveEffect Effect => MoveEffect.LightScreen;
@@ -305,7 +306,7 @@ public sealed class LightScreenEffect : IMoveEffect
             return;
         }
 
-        ctx.Source.Battle.HasLightScreen = true;
+        Guards.Raise(ctx.Source.Battle, GuardEffect.LightScreen, ctx.Rules);
         ctx.Emitter?.Emit(new ScreenApplied(ctx.Source.Name, ctx.Source.Id, "Light Screen"));
     }
 }
@@ -324,7 +325,7 @@ public sealed class FocusEnergyEffect : IMoveEffect
             return;
         }
 
-        ctx.Source.Battle.HasFocusEnergy = true;
+        Guards.Raise(ctx.Source.Battle, GuardEffect.FocusEnergy, ctx.Rules);
         ctx.Emitter?.Emit(new FocusEnergyApplied(ctx.Source.Name, ctx.Source.Id));
     }
 }
@@ -487,29 +488,31 @@ public sealed class RestEffect : IMoveEffect
     }
 }
 
-/// <summary>Substitute: spend ¼ max HP to raise a decoy that soaks the foe's hits.</summary>
+/// <summary>Substitute: spend HP to raise a decoy that soaks the foe's hits.</summary>
 public sealed class SubstituteEffect : IMoveEffect
 {
     public MoveEffect Effect => MoveEffect.Substitute;
 
     public void Apply(MoveEffectContext ctx)
     {
-        // Cost, decoy HP and the exact-cost KO: GEN_DIFFERENCES.md → Gen 1 Status Quirks (Substitute).
+        // Cost, decoy HP and the exact-cost KO: GENERATION_SEAMS.md §2 (Substitute).
         var failure = ctx.Rules.SubstituteFailureAnnouncement;
         if (ctx.Source.Battle.SubstituteHp > 0)
         {
             ctx.Emitter?.Emit(SubstituteStrikes.FailureLine(failure, ctx.Source, alreadyUp: true));
             return;
         }
-        int cost = ctx.Source.Attributes.MaxHP / 4;
+        int cost = ctx.Rules.SubstituteCost(ctx.Source.Attributes.MaxHP);
         ctx.Source.Battle.SubstituteRemnant = cost;
-        if (ctx.Source.Attributes.HP < cost)
+        int hp = ctx.Source.Attributes.HP;
+        if (hp < cost || (hp == cost && ctx.Rules.SubstituteFailsAtExactCost))
         {
             ctx.Emitter?.Emit(SubstituteStrikes.FailureLine(failure, ctx.Source, alreadyUp: false));
             return;
         }
         ctx.Source.Attributes.ReceiveDamage(cost);
-        ctx.Source.Battle.SubstituteHp = cost + 1;
+        // A decoy that survives at 0 is stored one higher, so SubstituteHp 0 still means none.
+        ctx.Source.Battle.SubstituteHp = ctx.Rules.DecoySurvivesAtZero ? cost + 1 : cost;
         ctx.Emitter?.Emit(
             SubstituteStrikes.SetupLine(
                 ctx.Rules.SubstituteSetupAnnouncement,
@@ -616,7 +619,7 @@ public sealed class ConfuseEffect : IMoveEffect
         bool isDedicatedConfusionMove = ctx.Attack.BaseDamage == 0;
         bool substituteStops = isDedicatedConfusionMove
             ? ctx.Rules.SubstituteStopsPureStatusMove(ctx.Attack)
-            : ctx.Rules.SubstituteStopsSecondaryConfusion;
+            : ctx.Rules.SubstituteStopsSecondary(SecondaryEffectKind.Confuse);
         if (ctx.TargetShieldedBySubstitute && substituteStops)
             return;
 

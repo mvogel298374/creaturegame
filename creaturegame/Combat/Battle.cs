@@ -251,13 +251,7 @@ public class Battle
 
                 // IBattleRules.FaintEndsTurnImmediately — TODO_ARCHIVE.md → "End-of-turn residual … fired even
                 // after a same-turn faint" for the incident this guards against.
-                if (
-                    !residualPerSlot
-                    && (
-                        !_rules.FaintEndsTurnImmediately
-                        || (PlayerCreature.IsAlive() && EnemyCreature.IsAlive())
-                    )
-                )
+                if (!residualPerSlot && TurnEndPhaseRuns())
                 {
                     StatusResolver.ApplyEndOfTurnDamage(PlayerCreature, _rules, _emitter);
                     StatusResolver.ApplyEndOfTurnDamage(EnemyCreature, _rules, _emitter);
@@ -273,6 +267,12 @@ public class Battle
                         _rules,
                         _emitter
                     );
+                }
+
+                if (TurnEndPhaseRuns())
+                {
+                    Guards.TickTurnEnd(PlayerCreature.Battle, BattleSide.Player, _rules, _emitter);
+                    Guards.TickTurnEnd(EnemyCreature.Battle, BattleSide.Opponent, _rules, _emitter);
                 }
             }
 
@@ -731,10 +731,11 @@ public class Battle
 
     /// <summary>Brings the party member at <paramref name="index"/> onto the field — the shared tail of both
     /// switch paths. Resets volatiles, re-applies its OWN carried status (no status leaks from the creature that
-    /// left), keeps the side's Substitute byte (STATE_MODEL.md), and records participation.</summary>
+    /// left), keeps the side's Substitute byte and side-held guards (STATE_MODEL.md), and records participation.</summary>
     private void BringInMember(int index)
     {
-        int substituteRemnant = PlayerCreature.Battle.SubstituteRemnant;
+        var outgoing = PlayerCreature.Battle;
+        int substituteRemnant = outgoing.SubstituteRemnant;
         if (_rules.ReplacementEndsTrap)
         {
             StatusResolver.ReleaseTrap(PlayerCreature);
@@ -747,6 +748,7 @@ public class Battle
         if (_rules.SendOutClearsBothLastMoves)
             EnemyCreature.Battle.LastMoveUsed = null;
         PlayerCreature.Battle.SubstituteRemnant = substituteRemnant;
+        Guards.CarryAcrossSwitch(outgoing, PlayerCreature.Battle, _rules);
         ApplyEntryStatus(PlayerCreature.CarriedStatus);
         _participants.Add(PlayerCreature);
 
@@ -781,6 +783,10 @@ public class Battle
     }
 
     private int FirstLiveMemberIndex() => _playerParty?.FirstLiveIndex() ?? -1;
+
+    // Read after each step, so a residual faint stops the later steps too.
+    private bool TurnEndPhaseRuns() =>
+        !_rules.FaintEndsTurnImmediately || (PlayerCreature.IsAlive() && EnemyCreature.IsAlive());
 
     private bool FleeEndsTurn() =>
         _rules.FleeEndsTurnImmediately

@@ -1305,6 +1305,19 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       return { steps: [emit({ type: 'playStatusSound' }), w(300), d(log(`${cName} was protected by ${sName}!`))] };
     }
 
+    case 'GuardFaded': {
+      const owner = payload.side === 'Player' ? 'Your' : 'Enemy';
+      const fade: Record<string, string> = {
+        Reflect: 'REFLECT faded!',
+        LightScreen: 'LIGHT SCREEN fell!',
+        Mist: 'MIST faded!',
+        FocusEnergy: 'FOCUS ENERGY faded!',
+      };
+      const line = fade[payload.effect as string];
+      if (line === undefined) return {};
+      return { steps: [w(120), d(log(`${owner} POKéMON's ${line}`))] };
+    }
+
     case 'FocusEnergyApplied': {
       const cName = payload.creatureName as string;
       return { steps: [w(120), d(log(`${cName} is getting pumped!`))] };

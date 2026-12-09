@@ -72,6 +72,28 @@ public class FlinchContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     }
 
     [Fact]
+    public async Task AnAltProfileFlinchLandsThroughASubstitute()
+    {
+        var defender = TestCreatures.Make("Defender", hp: 500);
+        defender.Battle.SubstituteHp = 200;
+        bool stops = TestAltProfile.Instance.BattleRules.SubstituteStopsSecondary(
+            SecondaryEffectKind.Flinch
+        );
+
+        var result = await new MoveScenario()
+            .Rules(
+                new ScriptableRules()
+                    .Deterministic()
+                    .ForceSecondary()
+                    .SubstituteStopsSecondaryOf(SecondaryEffectKind.Flinch, stops)
+            )
+            .Defender(defender)
+            .Use(Move("stomp"));
+
+        Assert.True(result.Defender.Battle.IsFlinched);
+    }
+
+    [Fact]
     public async Task FasterFlincherMakesTargetLoseItsTurn()
     {
         // Player outspeeds and Stomps every turn with flinch forced to land. The enemy is flinched

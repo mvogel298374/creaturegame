@@ -375,6 +375,31 @@ public class ConfusionAndInputTests
         Assert.True(underFoeReflect < underOwnReflect);
     }
 
+    private sealed class AltScreenSelfHitRules : SelfHitRules
+    {
+        public override ScreenKind? ScreenFor(AttackType category) =>
+            TestAltProfile.Instance.BattleRules.ScreenFor(category);
+    }
+
+    [Fact]
+    public void SelfHit_AnAltProfileScreenMappingGuardsWithTheFoesLightScreen()
+    {
+        var foeWithLightScreen = TestCreatures.Make("Foe");
+        foeWithLightScreen.Battle.HasLightScreen = true;
+        var foeWithReflect = TestCreatures.Make("Foe");
+        foeWithReflect.Battle.HasReflect = true;
+
+        int underLightScreen = SelfHit(
+            SelfHitUser(),
+            foeWithLightScreen,
+            new AltScreenSelfHitRules()
+        );
+        int underReflect = SelfHit(SelfHitUser(), foeWithReflect, new AltScreenSelfHitRules());
+
+        Assert.Equal(Gen1SelfHit(100, 200), underLightScreen);
+        Assert.Equal(Gen1SelfHit(100, 100), underReflect);
+    }
+
     [Fact]
     public void SelfHit_RollsVariance_WhenTheRulesSaySo()
     {

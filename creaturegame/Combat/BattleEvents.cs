@@ -481,6 +481,9 @@ public record ConvertedType(string CreatureName, int CreatureId, DamageType NewT
 // --- Reflect / Light Screen ---
 public record ScreenApplied(string CreatureName, int CreatureId, string ScreenName) : BattleEvent;
 
+/// <summary>A guard the side held ran out of turns. See GENERATION_SEAMS.md §2 (Guards).</summary>
+public record GuardFaded(BattleSide Side, GuardEffect Effect) : BattleEvent;
+
 // --- Focus Energy ---
 public record FocusEnergyApplied(string CreatureName, int CreatureId) : BattleEvent;
 

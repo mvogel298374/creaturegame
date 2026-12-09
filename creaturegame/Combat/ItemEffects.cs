@@ -240,7 +240,7 @@ public sealed class BattleBoostItemEffect : IItemEffect
         {
             if (ctx.Rules.BoosterItemAnnouncesEffect && !ctx.User.Battle.HasFocusEnergy)
                 ctx.Emitter?.Emit(new FocusEnergyApplied(ctx.User.Name, ctx.User.Id));
-            ctx.User.Battle.HasFocusEnergy = true;
+            Guards.Raise(ctx.User.Battle, GuardEffect.FocusEnergy, ctx.Rules);
             return;
         }
 
@@ -248,7 +248,7 @@ public sealed class BattleBoostItemEffect : IItemEffect
         {
             if (ctx.Rules.BoosterItemAnnouncesEffect && !ctx.User.Battle.HasMist)
                 ctx.Emitter?.Emit(new MistApplied(ctx.User.Name, ctx.User.Id));
-            ctx.User.Battle.HasMist = true;
+            Guards.Raise(ctx.User.Battle, GuardEffect.Mist, ctx.Rules);
             return;
         }
 

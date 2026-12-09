@@ -1,5 +1,6 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
+using creaturegame.Creatures;
 using creaturegame.Tests.TestSupport;
 
 namespace creaturegame.Tests.Integration.Gen1Attacks;
@@ -95,5 +96,102 @@ public class FocusEnergyContractTests(MovesFixture moves) : Gen1MoveContract(mov
         );
 
         Assert.Equal(numerator / 256.0, chance);
+    }
+
+    // ── How long Focus Energy lasts (GENERATION_SEAMS.md §2, Guards) ──
+
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BattleRules;
+
+    [Fact]
+    public async Task FocusEnergyEndsWhenTheUserSwitchesOut()
+    {
+        var lead = TestCreatures.Make("Lead", hp: 9999, speed: 200);
+        lead.AddAttack(Move("focus-energy"));
+        var bench = TestCreatures.Make("Bench", hp: 9999, attack: 999, speed: 200);
+        bench.AddAttack(Move("strength"));
+        var party = new Party(lead);
+        party.Add(bench);
+        var enemy = TestCreatures.Make("Enemy", hp: 60, speed: 1);
+        enemy.AddAttack(Move("splash"));
+        bool? benchFocused = null;
+
+        await FullBattle.Fight(
+            lead,
+            enemy,
+            new ScriptedInput("focus-energy", "strength").TurnPlan(null, 1),
+            new ScriptedInput("splash"),
+            new ScriptableRules().Deterministic(),
+            playerParty: party,
+            onEvent: e =>
+            {
+                if (e is CreatureSwitchedIn { Name: "Bench" })
+                    benchFocused = bench.Battle.HasFocusEnergy;
+            }
+        );
+
+        Assert.True(lead.Battle.HasFocusEnergy);
+        Assert.False(benchFocused);
+    }
+
+    // The player focuses on turn 1 and splashes for five turns; the foe splashes back.
+    private async Task<(RecordingEmitter Log, bool FocusedOnTurn7)> SplashesAfterFocusing(
+        ScriptableRules rules
+    )
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 200);
+        player.AddAttack(Move("focus-energy"));
+        player.AddAttack(Move("splash"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 60, speed: 1);
+        enemy.AddAttack(Move("splash"));
+        bool? focusedBeforeStrength = null;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput(
+                "focus-energy",
+                "splash",
+                "splash",
+                "splash",
+                "splash",
+                "splash",
+                "strength"
+            ),
+            new ScriptedInput("splash"),
+            rules.Deterministic(),
+            onEvent: e =>
+            {
+                if (e is TurnStarted { TurnNumber: 7 })
+                    focusedBeforeStrength = player.Battle.HasFocusEnergy;
+            }
+        );
+
+        return (log, focusedBeforeStrength!.Value);
+    }
+
+    [Fact]
+    public async Task FocusEnergyNeverFadesWhileTheUserStays()
+    {
+        var (log, focused) = await SplashesAfterFocusing(new ScriptableRules());
+
+        Assert.Empty(log.Of<GuardFaded>());
+        Assert.True(focused);
+    }
+
+    [Fact]
+    public async Task AnAltProfileFocusEnergyFadesAfterItsTurns()
+    {
+        var (log, focused) = await SplashesAfterFocusing(
+            new ScriptableRules().GuardsLast(Alt.GuardDuration)
+        );
+
+        Assert.Equal(
+            5,
+            log.TurnOf(e =>
+                e is GuardFaded { Side: BattleSide.Player, Effect: GuardEffect.FocusEnergy }
+            )
+        );
+        Assert.False(focused);
     }
 }

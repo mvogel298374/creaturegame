@@ -244,6 +244,18 @@ public sealed class Gen1BattleRules : IBattleRules
     // Gen 1: Reflect / Light Screen double the relevant defensive stat (crits ignore it).
     public int ScreenDefenseMultiplier => 2;
 
+    // pokered core.asm:4040-4083: a type below SPECIAL checks Reflect, the rest Light Screen.
+    public ScreenKind? ScreenFor(AttackType category) =>
+        category switch
+        {
+            AttackType.Physical => ScreenKind.Reflect,
+            AttackType.Special => ScreenKind.LightScreen,
+            _ => null,
+        };
+
+    // pokered keeps each as a bit on the user, cleared by the switch-in's reset.
+    public GuardDuration GuardDuration(GuardEffect effect) => Combat.GuardDuration.UntilUserLeaves;
+
     // pokered BideEffect sets 2-3 (effects.asm:764-789); .BideCheck first counts it on the next turn.
     public int RollBideTurns() => _rng.Next(3, 5);
 
@@ -549,8 +561,18 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool SubstituteStopsPureStatusMove(Attack move) =>
         move.StatusEffect is not (StatusCondition.Sleep or StatusCondition.Paralysis);
 
-    // pokered effects.asm ConfusionSideEffect never calls CheckTargetSubstitute.
-    public bool SubstituteStopsSecondaryConfusion => false;
+    // pokered effects.asm:87, :197, :556, :973 call CheckTargetSubstitute; ConfusionSideEffect never does.
+    public bool SubstituteStopsSecondary(SecondaryEffectKind kind) =>
+        kind != SecondaryEffectKind.Confuse;
+
+    // pokered move_effects/substitute.asm:19-31.
+    public int SubstituteCost(int maxHp) => maxHp / 4;
+
+    // pokered move_effects/substitute.asm:32-39 fails only on a borrow.
+    public bool SubstituteFailsAtExactCost => false;
+
+    // pokered core.asm:4869-4877 breaks only on a borrow.
+    public bool DecoySurvivesAtZero => true;
 
     // pokered core.asm MoveHitTest: the Mist check covers only the primary stat-down effects.
     public bool MistStopsStatDrop(bool isSecondary) => !isSecondary;

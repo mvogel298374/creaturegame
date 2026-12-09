@@ -1010,6 +1010,11 @@ public class AttackAction : IBattleAction
 
     private bool TargetShieldedBySubstitute => _targetShieldedAtImpact;
 
+    private bool SubstituteStops(Attack attack, SecondaryEffectKind kind) =>
+        attack.BaseDamage > 0
+            ? _rules.SubstituteStopsSecondary(kind)
+            : _rules.SubstituteStopsPureStatusMove(attack);
+
     private bool BreakCancels(MoveEffect effect, DamageCategory category) =>
         _brokeSubstitute && _rules.SubstituteBreakCancels(effect, category);
 
@@ -1026,11 +1031,7 @@ public class AttackAction : IBattleAction
         }
         if (!Target.IsAlive())
             return;
-        // A damaging move's secondary always stops at a Substitute; the hit struck the decoy.
-        if (
-            TargetShieldedBySubstitute
-            && (attack.BaseDamage > 0 || _rules.SubstituteStopsPureStatusMove(attack))
-        )
+        if (TargetShieldedBySubstitute && SubstituteStops(attack, SecondaryEffectKind.Status))
             return;
 
         // Only a pure status move announces this; a damaging move's hit already landed.
@@ -1091,9 +1092,11 @@ public class AttackAction : IBattleAction
         )
             return;
 
-        // Gen 1: a Substitute shields the user from the foe's stat changes while it stands. A
-        // self-targeting stat change (the user's own buff) is unaffected.
-        if (se.Target == StageTarget.Foe && TargetShieldedBySubstitute)
+        if (
+            se.Target == StageTarget.Foe
+            && TargetShieldedBySubstitute
+            && SubstituteStops(attack, SecondaryEffectKind.StatStage)
+        )
             return;
 
         // Self-inflicted drops and any raise are unaffected by Mist.

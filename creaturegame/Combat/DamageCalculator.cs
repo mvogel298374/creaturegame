@@ -11,14 +11,20 @@ public readonly record struct DamageRange(int Min, int Max)
 
 public static class DamageCalculator
 {
-    /// <summary>Reflect (physical) / Light Screen (special) double the defender's defensive stat while up (a crit
-    /// ignores it, handled inside the formula). The one place this is decided — the live attack and the Dev Mode
-    /// range estimate both read it.</summary>
+    /// <summary>The factor the defender's screen puts on its stat; the live attack and Dev Mode's estimate both read it.</summary>
     public static int ScreenMultiplier(Creature defender, Attack move, IBattleRules rules) =>
-        (move.AttackType == AttackType.Physical && defender.Battle.HasReflect)
-        || (move.AttackType == AttackType.Special && defender.Battle.HasLightScreen)
-            ? rules.ScreenDefenseMultiplier
-            : 1;
+        ScreenFactor(defender, move.AttackType, rules);
+
+    private static int ScreenFactor(Creature? holder, AttackType category, IBattleRules rules)
+    {
+        bool screened = rules.ScreenFor(category) switch
+        {
+            ScreenKind.Reflect => holder?.Battle.HasReflect == true,
+            ScreenKind.LightScreen => holder?.Battle.HasLightScreen == true,
+            _ => false,
+        };
+        return screened ? rules.ScreenDefenseMultiplier : 1;
+    }
 
     /// <summary>Dev Mode's non-crit low–high for a move, or null; GENERATION_SEAMS.md → Damage formula.</summary>
     public static DamageRange? EstimateRange(
@@ -271,8 +277,8 @@ public static class DamageCalculator
     )
     {
         var r = rules ?? Gen1BattleRules.Instance;
-        var reflectHolder = r.ConfusionSelfHitUsesFoeReflect ? foe : user;
-        int screen = reflectHolder?.Battle.HasReflect == true ? r.ScreenDefenseMultiplier : 1;
+        var screenHolder = r.ConfusionSelfHitUsesFoeReflect ? foe : user;
+        int screen = ScreenFactor(screenHolder, AttackType.Physical, r);
         int damage = ComputeBaseDamage(
             user,
             user,

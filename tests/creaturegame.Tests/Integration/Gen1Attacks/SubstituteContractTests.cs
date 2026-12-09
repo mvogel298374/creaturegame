@@ -341,12 +341,17 @@ public class SubstituteContractTests(MovesFixture moves) : Gen1MoveContract(move
     [InlineData("confusion")]
     public async Task TheRulesCanMakeASurvivingDecoyStopADamagingMovesConfusion(string move)
     {
-        bool stops = TestAltProfile.Instance.BattleRules.SubstituteStopsSecondaryConfusion;
+        bool stops = TestAltProfile.Instance.BattleRules.SubstituteStopsSecondary(
+            SecondaryEffectKind.Confuse
+        );
 
         var events = await FightASubstituteUser(
             move,
             special: 100,
-            new ScriptableRules().Deterministic().ForceSecondary().SubstituteStopsConfusion(stops)
+            new ScriptableRules()
+                .Deterministic()
+                .ForceSecondary()
+                .SubstituteStopsSecondaryOf(SecondaryEffectKind.Confuse, stops)
         );
 
         Assert.NotEmpty(events.Of<SubstituteBroke>());
@@ -1423,5 +1428,156 @@ public class SubstituteContractTests(MovesFixture moves) : Gen1MoveContract(move
         Assert.True(result.Has<SubstituteBroke>());
         Assert.Equal(3, result.First<MultiHitCompleted>()!.Hits);
         Assert.Equal(300 - perStrike, result.Defender.Attributes.HP);
+    }
+
+    // ── The Substitute's cost, its decoy's breakpoint and the secondaries it stops (GENERATION_SEAMS.md §2) ──
+
+    private static readonly IBattleRules AltRules = TestAltProfile.Instance.BattleRules;
+
+    [Fact]
+    public async Task AnAltProfileSubstituteCostsItsOverride()
+    {
+        int cost = AltRules.SubstituteCost(200);
+        var user = TestCreatures.Make("A", hp: 200);
+
+        var result = await new MoveScenario()
+            .Rules(new ScriptableRules().Deterministic().SubstituteCosts(AltRules.SubstituteCost))
+            .Attacker(user)
+            .Use(Move("substitute"));
+
+        Assert.NotEqual(200 / 4, cost);
+        Assert.Equal(200 - cost, result.Attacker.Attributes.HP);
+        Assert.Equal(cost + 1, result.Attacker.Battle.SubstituteHp);
+    }
+
+    [Fact]
+    public async Task AnAltProfileSubstituteFailsAtExactlyTheCost()
+    {
+        var user = TestCreatures.Make("A", hp: 200);
+        user.Attributes.ReceiveDamage(150); // down to 50 (= cost)
+
+        var result = await new MoveScenario()
+            .Rules(
+                new ScriptableRules()
+                    .Deterministic()
+                    .ExactCostFailsSubstitute(AltRules.SubstituteFailsAtExactCost)
+            )
+            .Attacker(user)
+            .Use(Move("substitute"));
+
+        Assert.True(result.Has<SubstituteTooWeak>());
+        Assert.Equal(50, result.Attacker.Attributes.HP);
+        Assert.Equal(0, result.Attacker.Battle.SubstituteHp);
+    }
+
+    // Max HP 80 makes a 20 HP decoy, which the foe's Sonic Boom strikes for exactly 20 on turn 1.
+    private async Task<RecordingEmitter> SonicBoomOnATwentyHpDecoy(ScriptableRules rules)
+    {
+        var player = TestCreatures.Make("Player", hp: 80, attack: 999, speed: 200);
+        player.AddAttack(Move("substitute"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", type1: DamageType.Water, hp: 60, speed: 1);
+        enemy.AddAttack(Move("sonic-boom"));
+
+        return await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("substitute", "strength"),
+            new ScriptedInput("sonic-boom"),
+            rules.Deterministic()
+        );
+    }
+
+    [Fact]
+    public async Task AHitEqualToTheDecoysHpLeavesItStanding()
+    {
+        var log = await SonicBoomOnATwentyHpDecoy(new ScriptableRules());
+
+        Assert.Contains(log.InTurn(1), e => e is SubstituteAbsorbedHit { CreatureName: "Player" });
+        Assert.Empty(log.Of<SubstituteBroke>());
+        Assert.DoesNotContain(log.Events, e => e is DamageDealt { TargetName: "Player" });
+    }
+
+    [Fact]
+    public async Task AnAltProfileDecoyBreaksAtZero()
+    {
+        var log = await SonicBoomOnATwentyHpDecoy(
+            new ScriptableRules().DecoySurvivesZero(AltRules.DecoySurvivesAtZero)
+        );
+
+        Assert.Contains(log.InTurn(1), e => e is SubstituteBroke { CreatureName: "Player" });
+    }
+
+    [Fact]
+    public async Task TheRulesCanLetGrowlThroughASubstitute()
+    {
+        var defender = TestCreatures.Make("D", hp: 300);
+        defender.Battle.SubstituteHp = 150;
+
+        var result = await new MoveScenario()
+            .Rules(
+                new ScriptableRules()
+                    .Deterministic()
+                    .StatDownHandicap(false)
+                    .SubstituteStopsPureMove(_ => false)
+            )
+            .Defender(defender)
+            .Use(Move("growl"));
+
+        Assert.Equal(-1, result.Defender.Battle.Stages.Attack);
+    }
+
+    [Fact]
+    public async Task AnAltProfileSecondaryStatusLandsThroughASubstitute()
+    {
+        var defender = TestCreatures.Make("D", type1: DamageType.Water, hp: 300);
+        defender.Battle.SubstituteHp = 150;
+
+        var result = await new MoveScenario()
+            .Rules(
+                new ScriptableRules()
+                    .Deterministic()
+                    .ForceSecondary()
+                    .SubstituteStopsSecondaryOf(
+                        SecondaryEffectKind.Status,
+                        AltRules.SubstituteStopsSecondary(SecondaryEffectKind.Status)
+                    )
+            )
+            .Defender(defender)
+            .Use(Move("body-slam"));
+
+        Assert.True(result.Has<SubstituteAbsorbedHit>());
+        Assert.Equal(StatusCondition.Paralysis, result.Defender.Battle.Status);
+    }
+
+    private async Task<MoveResult> AuroraBeamOnADecoy(ScriptableRules rules)
+    {
+        var defender = TestCreatures.Make("D", hp: 300);
+        defender.Battle.SubstituteHp = 150;
+        return await new MoveScenario()
+            .Rules(rules.Deterministic().ForceSecondary())
+            .Defender(defender)
+            .Use(Move("aurora-beam"));
+    }
+
+    [Fact]
+    public async Task ShieldsTheUserFromASecondaryStatDrop()
+    {
+        var result = await AuroraBeamOnADecoy(new ScriptableRules());
+
+        Assert.Equal(0, result.Defender.Battle.Stages.Attack);
+    }
+
+    [Fact]
+    public async Task AnAltProfileSecondaryStatDropLandsThroughASubstitute()
+    {
+        var result = await AuroraBeamOnADecoy(
+            new ScriptableRules().SubstituteStopsSecondaryOf(
+                SecondaryEffectKind.StatStage,
+                AltRules.SubstituteStopsSecondary(SecondaryEffectKind.StatStage)
+            )
+        );
+
+        Assert.Equal(-1, result.Defender.Battle.Stages.Attack);
     }
 }

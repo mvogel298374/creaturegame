@@ -209,8 +209,18 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual bool SubstituteStopsPureStatusMove(Attack move) =>
         _inner.SubstituteStopsPureStatusMove(move);
 
-    public virtual bool SubstituteStopsSecondaryConfusion =>
-        _inner.SubstituteStopsSecondaryConfusion;
+    public virtual bool SubstituteStopsSecondary(SecondaryEffectKind kind) =>
+        _inner.SubstituteStopsSecondary(kind);
+
+    public virtual int SubstituteCost(int maxHp) => _inner.SubstituteCost(maxHp);
+
+    public virtual bool SubstituteFailsAtExactCost => _inner.SubstituteFailsAtExactCost;
+
+    public virtual bool DecoySurvivesAtZero => _inner.DecoySurvivesAtZero;
+
+    public virtual ScreenKind? ScreenFor(AttackType category) => _inner.ScreenFor(category);
+
+    public virtual GuardDuration GuardDuration(GuardEffect effect) => _inner.GuardDuration(effect);
 
     public virtual bool MistStopsStatDrop(bool isSecondary) =>
         _inner.MistStopsStatDrop(isSecondary);

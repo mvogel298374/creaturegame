@@ -136,4 +136,192 @@ public class ScreenContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.True(result.Attacker.Battle.HasLightScreen);
         Assert.Contains(result.Events, e => e is ScreenApplied s && s.ScreenName == "Light Screen");
     }
+
+    // ── Which screen guards which category, and how long a screen lasts (GENERATION_SEAMS.md §2, Guards) ──
+
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BattleRules;
+
+    [Fact]
+    public async Task AnAltProfileReflectGuardsSpecialMoves()
+    {
+        var rules = new ScriptableRules().Deterministic().ScreensGuard(Alt.ScreenFor);
+
+        int special = await DamageTaken("water-gun", _ => { }, rules);
+        int reflectedSpecial = await DamageTaken(
+            "water-gun",
+            d => d.Battle.HasReflect = true,
+            rules
+        );
+        int physical = await DamageTaken("tackle", _ => { }, rules);
+        int reflectedPhysical = await DamageTaken("tackle", d => d.Battle.HasReflect = true, rules);
+
+        Assert.True(reflectedSpecial < special, "the alt Reflect guards a special hit");
+        Assert.Equal(physical, reflectedPhysical);
+    }
+
+    private static int DamageOn(RecordingEmitter log, int turn, string target) =>
+        log.InTurn(turn).OfType<DamageDealt>().Single(d => d.TargetName == target).Damage;
+
+    // Turn 1 the lead raises Reflect and takes a Tackle; turn 2 it switches out and the bench takes one.
+    private async Task<(int Lead, int Bench)> TacklesAroundASwitch(ScriptableRules rules)
+    {
+        var lead = TestCreatures.Make("Lead", hp: 9999, defense: 100, speed: 200);
+        lead.AddAttack(Move("reflect"));
+        var bench = TestCreatures.Make("Bench", hp: 9999, attack: 999, defense: 100, speed: 200);
+        bench.AddAttack(Move("strength"));
+        var party = new Party(lead);
+        party.Add(bench);
+        var enemy = TestCreatures.Make("Enemy", hp: 60, attack: 100, speed: 1);
+        enemy.AddAttack(Move("tackle"));
+
+        var log = await FullBattle.Fight(
+            lead,
+            enemy,
+            new ScriptedInput("reflect", "strength").TurnPlan(null, 1),
+            new ScriptedInput("tackle"),
+            rules.Deterministic(),
+            playerParty: party
+        );
+
+        return (DamageOn(log, 1, "Lead"), DamageOn(log, 2, "Bench"));
+    }
+
+    [Fact]
+    public async Task ReflectEndsWhenTheUserSwitchesOut()
+    {
+        var (lead, bench) = await TacklesAroundASwitch(new ScriptableRules());
+
+        Assert.True(bench > lead, "the bench takes an unscreened Tackle");
+    }
+
+    [Fact]
+    public async Task AnAltProfileScreenStaysWithTheSideAcrossASwitch()
+    {
+        var (lead, bench) = await TacklesAroundASwitch(
+            new ScriptableRules().GuardsLast(Alt.GuardDuration)
+        );
+
+        Assert.Equal(lead, bench);
+    }
+
+    // The player raises Reflect on turn 1 and splashes for five turns; the foe Tackles every turn.
+    private async Task<RecordingEmitter> TacklesUnderReflect(ScriptableRules rules)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, defense: 100, speed: 200);
+        player.AddAttack(Move("reflect"));
+        player.AddAttack(Move("splash"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 60, attack: 100, speed: 1);
+        enemy.AddAttack(Move("tackle"));
+
+        return await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput(
+                "reflect",
+                "splash",
+                "splash",
+                "splash",
+                "splash",
+                "splash",
+                "strength"
+            ),
+            new ScriptedInput("tackle"),
+            rules.Deterministic()
+        );
+    }
+
+    [Fact]
+    public async Task ReflectNeverFadesWhileTheUserStays()
+    {
+        var log = await TacklesUnderReflect(new ScriptableRules());
+
+        Assert.Empty(log.Of<GuardFaded>());
+        Assert.Equal(DamageOn(log, 1, "Player"), DamageOn(log, 6, "Player"));
+    }
+
+    [Fact]
+    public async Task AnAltProfileScreenFadesAfterItsTurns()
+    {
+        var log = await TacklesUnderReflect(new ScriptableRules().GuardsLast(Alt.GuardDuration));
+
+        Assert.Equal(
+            5,
+            log.TurnOf(e =>
+                e is GuardFaded { Side: BattleSide.Player, Effect: GuardEffect.Reflect }
+            )
+        );
+        Assert.Equal(DamageOn(log, 1, "Player"), DamageOn(log, 5, "Player"));
+        Assert.True(DamageOn(log, 6, "Player") > DamageOn(log, 5, "Player"));
+    }
+
+    [Fact]
+    public async Task AnAltProfileScreenSkipsItsCountOnATurnThatEndsInAFaint()
+    {
+        var lead = TestCreatures.Make("Lead", hp: 9999, attack: 5, speed: 200);
+        lead.AddAttack(Move("reflect"));
+        lead.AddAttack(Move("splash"));
+        lead.AddAttack(Move("explosion"));
+        var bench = TestCreatures.Make("Bench", hp: 9999, attack: 999, speed: 200);
+        bench.AddAttack(Move("splash"));
+        bench.AddAttack(Move("strength"));
+        var party = new Party(lead);
+        party.Add(bench);
+        var enemy = TestCreatures.Make("Enemy", hp: 200, speed: 1);
+        enemy.AddAttack(Move("tackle"));
+
+        var log = await FullBattle.Fight(
+            lead,
+            enemy,
+            new ScriptedInput(
+                "reflect",
+                "splash",
+                "splash",
+                "splash",
+                "explosion",
+                "splash",
+                "strength"
+            ),
+            new ScriptedInput("tackle"),
+            new ScriptableRules().Deterministic().GuardsLast(Alt.GuardDuration),
+            playerParty: party
+        );
+
+        Assert.Contains(log.InTurn(5), e => e is CreatureFainted { Name: "Lead" });
+        Assert.Equal(6, log.TurnOf(e => e is GuardFaded { Effect: GuardEffect.Reflect }));
+    }
+
+    [Fact]
+    public async Task AnAltProfileFadesLightScreenBeforeReflectAndThePlayerSideFirst()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 200);
+        player.AddAttack(Move("reflect"));
+        player.AddAttack(Move("light-screen"));
+        player.AddAttack(Move("splash"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 60, speed: 1);
+        enemy.AddAttack(Move("reflect"));
+        enemy.AddAttack(Move("light-screen"));
+        enemy.AddAttack(Move("splash"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("reflect", "light-screen", "splash", "splash", "splash", "strength"),
+            new ScriptedInput("reflect", "light-screen", "splash"),
+            new ScriptableRules()
+                .Deterministic()
+                .GuardsLast(e => GuardDuration.TurnsOnSide(e == GuardEffect.Reflect ? 5 : 4))
+        );
+
+        Assert.Equal(
+            [
+                (BattleSide.Player, GuardEffect.LightScreen),
+                (BattleSide.Player, GuardEffect.Reflect),
+                (BattleSide.Opponent, GuardEffect.LightScreen),
+                (BattleSide.Opponent, GuardEffect.Reflect),
+            ],
+            log.InTurn(5).OfType<GuardFaded>().Select(g => (g.Side, g.Effect))
+        );
+    }
 }

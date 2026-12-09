@@ -471,17 +471,90 @@ public sealed class ScriptableRules : DelegatingBattleRules
     public override bool LeechSeedDrainUsesToxicCounter =>
         !_flatLeechSeed && base.LeechSeedDrainUsesToxicCounter;
 
-    private bool? _substituteStopsSecondaryConfusion;
+    private readonly Dictionary<SecondaryEffectKind, bool> _substituteStopsSecondary = new();
 
-    /// <summary>Overrides whether a Substitute up when a damaging move connects stops its confusion.</summary>
-    public ScriptableRules SubstituteStopsConfusion(bool stops)
+    /// <summary>Overrides whether a Substitute up when a damaging move connects stops this kind of secondary.</summary>
+    public ScriptableRules SubstituteStopsSecondaryOf(SecondaryEffectKind kind, bool stops)
     {
-        _substituteStopsSecondaryConfusion = stops;
+        _substituteStopsSecondary[kind] = stops;
         return this;
     }
 
-    public override bool SubstituteStopsSecondaryConfusion =>
-        _substituteStopsSecondaryConfusion ?? base.SubstituteStopsSecondaryConfusion;
+    public override bool SubstituteStopsSecondary(SecondaryEffectKind kind) =>
+        _substituteStopsSecondary.TryGetValue(kind, out bool stops)
+            ? stops
+            : base.SubstituteStopsSecondary(kind);
+
+    private Func<int, int>? _substituteCost;
+
+    /// <summary>Overrides the HP a Substitute costs.</summary>
+    public ScriptableRules SubstituteCosts(Func<int, int> cost)
+    {
+        _substituteCost = cost;
+        return this;
+    }
+
+    public override int SubstituteCost(int maxHp) =>
+        _substituteCost?.Invoke(maxHp) ?? base.SubstituteCost(maxHp);
+
+    private bool? _substituteFailsAtExactCost;
+
+    /// <summary>Overrides whether exactly the cost left fails a Substitute.</summary>
+    public ScriptableRules ExactCostFailsSubstitute(bool fails)
+    {
+        _substituteFailsAtExactCost = fails;
+        return this;
+    }
+
+    public override bool SubstituteFailsAtExactCost =>
+        _substituteFailsAtExactCost ?? base.SubstituteFailsAtExactCost;
+
+    private bool? _decoySurvivesAtZero;
+
+    /// <summary>Overrides whether a decoy struck down to exactly 0 HP still stands.</summary>
+    public ScriptableRules DecoySurvivesZero(bool survives)
+    {
+        _decoySurvivesAtZero = survives;
+        return this;
+    }
+
+    public override bool DecoySurvivesAtZero => _decoySurvivesAtZero ?? base.DecoySurvivesAtZero;
+
+    private Func<Attack, bool>? _substituteStopsPureMove;
+
+    /// <summary>Overrides whether a Substitute stops a pure status move.</summary>
+    public ScriptableRules SubstituteStopsPureMove(Func<Attack, bool> stops)
+    {
+        _substituteStopsPureMove = stops;
+        return this;
+    }
+
+    public override bool SubstituteStopsPureStatusMove(Attack move) =>
+        _substituteStopsPureMove?.Invoke(move) ?? base.SubstituteStopsPureStatusMove(move);
+
+    private Func<AttackType, ScreenKind?>? _screenFor;
+
+    /// <summary>Overrides which screen guards each damage category.</summary>
+    public ScriptableRules ScreensGuard(Func<AttackType, ScreenKind?> screenFor)
+    {
+        _screenFor = screenFor;
+        return this;
+    }
+
+    public override ScreenKind? ScreenFor(AttackType category) =>
+        _screenFor is null ? base.ScreenFor(category) : _screenFor(category);
+
+    private Func<GuardEffect, GuardDuration>? _guardDuration;
+
+    /// <summary>Overrides how long each guard lasts.</summary>
+    public ScriptableRules GuardsLast(Func<GuardEffect, GuardDuration> duration)
+    {
+        _guardDuration = duration;
+        return this;
+    }
+
+    public override GuardDuration GuardDuration(GuardEffect effect) =>
+        _guardDuration?.Invoke(effect) ?? base.GuardDuration(effect);
 
     private Func<RageTrigger, Attack, bool>? _rageBuildsOn;
 

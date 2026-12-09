@@ -6,8 +6,8 @@ using creaturegame.Tests.TestSupport;
 namespace creaturegame.Tests.Integration.Gen1Attacks;
 
 /// <summary>
-/// Mist shrouds the user so the opponent can't lower its stats (Gen 1: until the battle ends — the
-/// flag lives on <c>BattleState</c> and clears on the per-battle reset). It deals no damage, blocks
+/// Mist shrouds the user so the opponent can't lower its stats (Gen 1: until the user leaves — the
+/// flag lives on <c>BattleState</c> and clears on a switch-in's reset). It deals no damage, blocks
 /// foe-induced stat drops on the holder, and leaves the holder's own stat changes (and any raises)
 /// untouched. The flag is read during stat application, so move-level coverage exercises the real path.
 /// </summary>
@@ -99,5 +99,77 @@ public class MistContractTests(MovesFixture moves) : Gen1MoveContract(moves)
 
         Assert.Equal(2, result.Attacker.Battle.Stages.Attack);
         Assert.False(result.Has<StatDropBlocked>());
+    }
+
+    // ── How long Mist lasts (GENERATION_SEAMS.md §2, Guards) ──
+
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BattleRules;
+
+    private static ScriptableRules GrowlLands(ScriptableRules rules) =>
+        rules.Deterministic().StatDownHandicap(false);
+
+    [Fact]
+    public async Task MistEndsWhenTheUserSwitchesOut()
+    {
+        var lead = TestCreatures.Make("Lead", hp: 9999, speed: 200);
+        lead.AddAttack(Move("mist"));
+        var bench = TestCreatures.Make("Bench", hp: 9999, attack: 999, speed: 200);
+        bench.AddAttack(Move("strength"));
+        var party = new Party(lead);
+        party.Add(bench);
+        var enemy = TestCreatures.Make("Enemy", hp: 60, speed: 1);
+        enemy.AddAttack(Move("growl"));
+
+        var log = await FullBattle.Fight(
+            lead,
+            enemy,
+            new ScriptedInput("mist", "strength").TurnPlan(null, 1),
+            new ScriptedInput("growl"),
+            GrowlLands(new ScriptableRules()),
+            playerParty: party
+        );
+
+        Assert.Contains(log.InTurn(1), e => e is MoveFailed);
+        Assert.Contains(log.InTurn(2), e => e is StatStageChanged { CreatureName: "Bench" });
+    }
+
+    // The player raises Mist on turn 1 and splashes for five turns; the foe Growls every turn.
+    private async Task<RecordingEmitter> GrowlsUnderMist(ScriptableRules rules)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 200);
+        player.AddAttack(Move("mist"));
+        player.AddAttack(Move("splash"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 60, speed: 1);
+        enemy.AddAttack(Move("growl"));
+
+        return await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("mist", "splash", "splash", "splash", "splash", "splash", "strength"),
+            new ScriptedInput("growl"),
+            GrowlLands(rules)
+        );
+    }
+
+    [Fact]
+    public async Task MistNeverFadesWhileTheUserStays()
+    {
+        var log = await GrowlsUnderMist(new ScriptableRules());
+
+        Assert.Empty(log.Of<GuardFaded>());
+        Assert.Empty(log.Of<StatStageChanged>());
+    }
+
+    [Fact]
+    public async Task AnAltProfileMistFadesAfterItsTurns()
+    {
+        var log = await GrowlsUnderMist(new ScriptableRules().GuardsLast(Alt.GuardDuration));
+
+        Assert.Equal(
+            5,
+            log.TurnOf(e => e is GuardFaded { Side: BattleSide.Player, Effect: GuardEffect.Mist })
+        );
+        Assert.Equal(6, log.TurnOf(e => e is StatStageChanged { CreatureName: "Player" }));
     }
 }
