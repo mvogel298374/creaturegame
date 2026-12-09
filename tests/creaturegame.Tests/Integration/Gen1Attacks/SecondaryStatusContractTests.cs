@@ -91,6 +91,105 @@ public class SecondaryStatusContractTests(MovesFixture moves) : Gen1MoveContract
         Assert.Equal(StatusCondition.Poison, result.Defender.Battle.Status); // not overwritten
     }
 
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BuildBattleRules(
+        new SeededRandomSource(0)
+    );
+
+    // The foe takes its status as the player's move is announced; every secondary lands.
+    private async Task<IReadOnlyList<BattleEvent>> FirstTurnAgainst(
+        StatusCondition held,
+        string move,
+        ScriptableRules rules
+    )
+    {
+        var player = TestCreatures.Make("Player", hp: 500, speed: 200);
+        player.AddAttack(Move(move));
+        var enemy = TestCreatures.Make(
+            "Enemy",
+            type1: DamageType.Water,
+            hp: 5000,
+            attack: 300,
+            speed: 1
+        );
+        enemy.AddAttack(Move("tackle"));
+        bool set = false;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput(move),
+            new ScriptedInput("tackle"),
+            rules.Deterministic().ForceSecondary(),
+            onEvent: e =>
+            {
+                if (set || e is not MoveUsed { AttackerName: "Player" })
+                    return;
+                set = true;
+                enemy.Battle.Status = held;
+            }
+        );
+        return log.InTurn(1);
+    }
+
+    [Theory]
+    [InlineData("thunder-wave")]
+    [InlineData("thunder-shock")]
+    public async Task AStatusedTargetTakesNoSecondStatus(string move)
+    {
+        var turn = await FirstTurnAgainst(StatusCondition.Poison, move, new ScriptableRules());
+
+        Assert.DoesNotContain(turn, e => e is StatusApplied);
+    }
+
+    [Fact]
+    public async Task AThawingHitDoesNotAlsoBurn()
+    {
+        var turn = await FirstTurnAgainst(StatusCondition.Freeze, "ember", new ScriptableRules());
+
+        Assert.Contains(
+            turn,
+            e => e is StatusCleared { CreatureName: "Enemy", WasStatus: StatusCondition.Freeze }
+        );
+        Assert.DoesNotContain(turn, e => e is StatusApplied);
+    }
+
+    [Theory]
+    [InlineData(StatusCondition.Poison, "thunder-wave", StatusCondition.Paralysis)]
+    [InlineData(StatusCondition.Poison, "thunder-shock", StatusCondition.Paralysis)]
+    public async Task AnAltProfileNewStatusReplacesTheCurrentOne(
+        StatusCondition held,
+        string move,
+        StatusCondition applied
+    )
+    {
+        var turn = await FirstTurnAgainst(
+            held,
+            move,
+            new ScriptableRules().StatusBlocksNewStatus(Alt.StatusedTargetBlocksNewStatus)
+        );
+
+        Assert.Contains(
+            turn,
+            e => e is StatusApplied { TargetName: "Enemy" } a && a.Status == applied
+        );
+    }
+
+    [Fact]
+    public async Task AnAltProfileThawingHitAlsoRollsItsBurn()
+    {
+        var turn = await FirstTurnAgainst(
+            StatusCondition.Freeze,
+            "ember",
+            new ScriptableRules().ThawEndsSideEffect(Alt.ThawEndsTheHitsSideEffect)
+        );
+
+        Assert.Contains(
+            turn,
+            e => e is StatusCleared { CreatureName: "Enemy", WasStatus: StatusCondition.Freeze }
+        );
+        Assert.Contains(turn, e => e is StatusApplied { Status: StatusCondition.Burn });
+    }
+
     // The Normal-type case: ImmunityContractTests.
     [Fact]
     public async Task BodySlamParalyzesANonNormalTarget()

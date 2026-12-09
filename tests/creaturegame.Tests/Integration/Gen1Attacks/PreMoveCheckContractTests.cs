@@ -263,6 +263,85 @@ public class PreMoveCheckContractTests(MovesFixture moves) : Gen1MoveContract(mo
         Assert.Empty(otherLog.Of<MoveIsDisabled>());
     }
 
+    // ── The turn a sleep or confusion ends ───────────────────────────────────
+
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BuildBattleRules(
+        new SeededRandomSource(0)
+    );
+
+    // A faster foe's one-turn sleep or confusion ends at the player's own check that turn.
+    private async Task<IReadOnlyList<BattleEvent>> FirstTurnOfAOneTurnStatus(
+        string foeMove,
+        ScriptableRules rules
+    )
+    {
+        var player = TestCreatures.Make("Player", hp: 300, attack: 50, speed: 1);
+        player.AddAttack(Move("tackle"));
+        var enemy = TestCreatures.Make("Enemy", hp: 9999, attack: 200, speed: 200);
+        enemy.AddAttack(Move(foeMove));
+        enemy.AddAttack(Move("tackle"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("tackle"),
+            new ScriptedInput(foeMove, "tackle"),
+            rules.Deterministic().SleepTurns(1).ConfusionTurns(1)
+        );
+        return log.InTurn(1);
+    }
+
+    private static string[] Movers(IReadOnlyList<BattleEvent> turn) =>
+        turn.OfType<MoveUsed>().Select(m => m.AttackerName).ToArray();
+
+    [Fact]
+    public async Task WakingUpCostsTheTurn()
+    {
+        var turn = await FirstTurnOfAOneTurnStatus("sleep-powder", new ScriptableRules());
+
+        Assert.Contains(
+            turn,
+            e => e is StatusCleared { CreatureName: "Player", WasStatus: StatusCondition.Sleep }
+        );
+        Assert.Equal(["Enemy"], Movers(turn));
+    }
+
+    [Fact]
+    public async Task AnAltProfileSleeperActsOnTheTurnItWakes()
+    {
+        var turn = await FirstTurnOfAOneTurnStatus(
+            "sleep-powder",
+            new ScriptableRules().WakingCosts(Alt.WakingCostsTheTurn)
+        );
+
+        Assert.Contains(
+            turn,
+            e => e is StatusCleared { CreatureName: "Player", WasStatus: StatusCondition.Sleep }
+        );
+        Assert.Equal(["Enemy", "Player"], Movers(turn));
+    }
+
+    [Fact]
+    public async Task TheTurnConfusionEndsActs()
+    {
+        var turn = await FirstTurnOfAOneTurnStatus("confuse-ray", new ScriptableRules());
+
+        Assert.Contains(turn, e => e is ConfusionCleared { CreatureName: "Player" });
+        Assert.Equal(["Enemy", "Player"], Movers(turn));
+    }
+
+    [Fact]
+    public async Task AnAltProfileLosesTheTurnConfusionEnds()
+    {
+        var turn = await FirstTurnOfAOneTurnStatus(
+            "confuse-ray",
+            new ScriptableRules().ConfusionEndingActs(Alt.ConfusionEndingTurnActs)
+        );
+
+        Assert.Contains(turn, e => e is ConfusionCleared { CreatureName: "Player" });
+        Assert.Equal(["Enemy"], Movers(turn));
+    }
+
     private sealed class DisabledMatchRules(bool matchesMoveId) : DelegatingBattleRules
     {
         public override bool DisabledMoveCheckMatchesMoveId => matchesMoveId;

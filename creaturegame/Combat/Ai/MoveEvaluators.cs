@@ -139,7 +139,10 @@ public sealed class StatusMoveEvaluator : IMoveEvaluator
             return 0;
 
         var foe = context.Defender;
-        if (foe.Battle.Status != StatusCondition.None) // only one major status at a time in Gen 1
+        if (
+            foe.Battle.Status != StatusCondition.None
+            && context.Rules.StatusedTargetBlocksNewStatus
+        )
             return RedundantPenalty;
         // Through the seam, so the AI judges exactly what the engine will do.
         bool canAffect =

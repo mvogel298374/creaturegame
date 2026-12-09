@@ -20,6 +20,15 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool CanThawFrozenTarget(Attack move) =>
         move.DamageType == DamageType.Fire && move.StatusEffect == StatusCondition.Burn;
 
+    // pokered core.asm:3238-3242 skips the side effects on a fainted target; effects.asm:312 CheckDefrost.
+    public FireThawTiming FireThawTiming => FireThawTiming.AfterDamageOnSurvivor;
+
+    // pokered effects.asm:202-204 jumps to CheckDefrost, which returns without the status roll.
+    public bool ThawEndsTheHitsSideEffect => true;
+
+    // pokered effects.asm:89-92, :202-204.
+    public bool StatusedTargetBlocksNewStatus => true;
+
     // Gen 1 freeze is permanent until hit by the right move; no random per-turn thaw.
     public int FreezeRandomThawPercent => 0;
 
@@ -45,6 +54,12 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // pokered core.asm:3412-3419: at 0 only ConfusedNoMoreText prints.
     public bool ConfusionEndTurnPrintsConfusedLine => false;
+
+    // pokered core.asm:3412-3417 goes on to the later checks.
+    public bool ConfusionEndingTurnActs => true;
+
+    // pokered effects.asm:1139-1141 checks CONFUSED first.
+    public bool RunningConfusionRerolls => false;
 
     public StatCapAnnouncement StatStageCapAnnouncement => StatCapAnnouncement.NothingHappened;
 
@@ -620,6 +635,9 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool SleepMoveIgnoresChecksOnRechargingTarget => true;
 
     public bool SleepOrFreezeTurnForgetsLastMove => true;
+
+    // pokered core.asm:3346-3353: WokeUpText, then ExecutePlayerMoveDone.
+    public bool WakingCostsTheTurn => true;
 
     // pokered SendOutMon core.asm:1741 and EnemySendOutFirstMon :1303 zero both w*UsedMove bytes.
     public bool SendOutClearsBothLastMoves => true;

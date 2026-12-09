@@ -222,6 +222,22 @@ public class MoveEvaluatorTests
     }
 
     [Fact]
+    public void Status_ValuedAgainstAStatusedFoeWhenTheRulesLetANewStatusLand()
+    {
+        var foe = TestCreatures.Make("D");
+        foe.Battle.Status = StatusCondition.Poison;
+        double score = new StatusMoveEvaluator().Score(
+            StatusMove(StatusCondition.Sleep),
+            Context(
+                TestCreatures.Make("A"),
+                foe,
+                TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+            )
+        );
+        Assert.True(score > 0);
+    }
+
+    [Fact]
     public void Status_WastedAgainstATypeImmuneFoe()
     {
         var fireFoe = TestCreatures.Make("Fire", type1: DamageType.Fire);

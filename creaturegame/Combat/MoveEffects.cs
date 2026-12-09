@@ -620,8 +620,8 @@ public sealed class ConfuseEffect : IMoveEffect
         if (ctx.TargetShieldedBySubstitute && substituteStops)
             return;
 
-        // Already confused: never re-rolled (pokered checks CONFUSED first); only a dedicated move announces it.
-        if (ctx.Target.Battle.ConfusedTurns > 0)
+        // Only a dedicated move announces a kept confusion.
+        if (ctx.Target.Battle.ConfusedTurns > 0 && !ctx.Rules.RunningConfusionRerolls)
         {
             if (isDedicatedConfusionMove)
             {

@@ -94,11 +94,9 @@ public static class StatusResolver
             creature.Battle.SleepTurns = 0;
             creature.Battle.Status = StatusCondition.None;
             emitter?.Emit(new StatusCleared(creature.Name, creature.Id, StatusCondition.Sleep));
+            return rules.WakingCostsTheTurn;
         }
-        else
-        {
-            emitter?.Emit(new ActionBlocked(creature.Name, creature.Id, StatusCondition.Sleep));
-        }
+        emitter?.Emit(new ActionBlocked(creature.Name, creature.Id, StatusCondition.Sleep));
         return true;
     }
 
@@ -184,7 +182,7 @@ public static class StatusResolver
         if (ended)
         {
             emitter?.Emit(new ConfusionCleared(creature.Name, creature.Id));
-            return false;
+            return !rules.ConfusionEndingTurnActs;
         }
         if (random.Next(100) >= rules.ConfusionSelfHitPercent)
             return false;

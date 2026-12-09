@@ -145,6 +145,14 @@ public enum HazeStatusCure
     CureAndForfeitSleepOrFreezeTurn,
 }
 
+/// <summary>When a thawing Fire hit thaws its frozen target. See GENERATION_SEAMS.md §2 (Freeze).</summary>
+public enum FireThawTiming
+{
+    /// <summary>After the damage, and only if the target survives. Gen 1.</summary>
+    AfterDamageOnSurvivor,
+    BeforeDamage,
+}
+
 /// <summary>The line Haze prints (<see cref="HazeClearedStages"/>). See GENERATION_SEAMS.md §2 (Haze).</summary>
 public enum HazeLine
 {
@@ -321,6 +329,15 @@ public interface IBattleRules
     /// <summary>Whether the given move thaws a frozen target when it hits.</summary>
     bool CanThawFrozenTarget(Attack move);
 
+    /// <summary>When a thawing Fire hit thaws its frozen target. See GENERATION_SEAMS.md §2 (Freeze).</summary>
+    FireThawTiming FireThawTiming { get; }
+
+    /// <summary>Whether a thaw takes the place of the hit's status side effect. See GENERATION_SEAMS.md §2 (Freeze).</summary>
+    bool ThawEndsTheHitsSideEffect { get; }
+
+    /// <summary>Whether a target that already has a major status refuses a new one. See GENERATION_SEAMS.md §2 (One major status).</summary>
+    bool StatusedTargetBlocksNewStatus { get; }
+
     /// <summary>Per-turn chance (0–100) for a frozen Pokémon to thaw on its own at the start of its turn.</summary>
     int FreezeRandomThawPercent { get; }
 
@@ -379,6 +396,12 @@ public interface IBattleRules
 
     /// <summary>Whether the turn confusion ends still prints "is confused!" first. See GENERATION_SEAMS.md §2.</summary>
     bool ConfusionEndTurnPrintsConfusedLine { get; }
+
+    /// <summary>Whether the turn confusion ends on still acts. See GENERATION_SEAMS.md §2.</summary>
+    bool ConfusionEndingTurnActs { get; }
+
+    /// <summary>Whether a new confusion re-rolls a running one's count. See GENERATION_SEAMS.md §2.</summary>
+    bool RunningConfusionRerolls { get; }
 
     /// <summary>
     /// How a PRIMARY stat move announces hitting a stat already at the ±6 cap — see
@@ -581,6 +604,9 @@ public interface IBattleRules
 
     /// <summary>Whether a sleep or frozen turn erases the move Mirror Move would copy. See GENERATION_SEAMS.md §2.</summary>
     bool SleepOrFreezeTurnForgetsLastMove { get; }
+
+    /// <summary>Whether a sleeper's waking turn is lost. See GENERATION_SEAMS.md §2 (Pre-move checks).</summary>
+    bool WakingCostsTheTurn { get; }
 
     /// <summary>Whether a send-out erases both sides' last move, not only the incoming creature's. See GENERATION_SEAMS.md §2 (Mirror Move).</summary>
     bool SendOutClearsBothLastMoves { get; }

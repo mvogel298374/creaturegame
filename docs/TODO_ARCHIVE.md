@@ -140,6 +140,64 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 Inline rules A: six status and pre-move rules sit behind seam members ✅ DONE (2026-12-09)
+
+*(design pass 2026-12-09, rulings by Mo 2026-12-09; M, Ready and greenlit; group A of the inline-rules work, second in the order B, A, D, F, C, E, G, H.)*
+A6 (the flinch reset) shipped 2026-12-08 and is archived. Doc rows: `GENERATION_SEAMS.md` §2 Freeze (thaw) and Confusion's
+ending turn. Code is named by method, since the audit's line numbers have shifted.
+
+| Rule | Code | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| A1 Waking up costs the turn | `StatusResolver.SleepStops` | core:3333-3353 | **Differs**: "woke up!", `CantMove`, then acts (ec:164-175) |
+| A2 A thaw follows the damage and needs a surviving target | `AttackAction.TryThawTarget` and its call after the damage | effects:194-204, :312-337, core:3238-3242 | Same: `checkfaint` ends the move before `burntarget`, which defrosts (`data/moves/effects.asm:76-95`, ec:3930-3938, :3969) |
+| A3 One major status at a time | `AttackAction.StatusMoveStopsBeforeHitTest` (the status-move gate), `TryApplyStatus`, the `justThawed` skip | effects:89-92, :202-204 | Same: `SleepTarget`, `Poison`, `Paralyze` and `ParalyzeTarget` check the target's status first (ec:3571+, :3701+, :5831+, :4045+) |
+| A4 A running confusion is never re-rolled | `ConfuseEffect.Apply` | effects:1139-1141 | Same (ec:5744-5747, :5763-5769) |
+| A5 Confusion counts down before its check, and the ending turn acts | `StatusResolver.ConfusionStops` | core:3408-3419 | Same: decrement first, "confused no more", then on (ec:242-253) |
+
+- **2 Design status:** designed (this entry). Gen 1 behaviour is unchanged. Gen 2's wake also runs `CantMove` (it ends
+  Rollout, Bide, a rampage, a charge, Fly and Dig); that is noted in `GENERATION_SEAMS.md` and built with Gen 2, not here.
+- **3 Gen-variable surface:** six `IBattleRules` members, each with a `TestAltProfile` value.
+  - A1: `bool WakingCostsTheTurn`. Gen 1 `true`. Alt `false`: the "woke up!" turn goes on to the later checks and the move.
+  - A2: `FireThawTiming FireThawTiming` (`AfterDamageOnSurvivor`, `BeforeDamage`). Gen 1 `AfterDamageOnSurvivor`. Alt
+    `BeforeDamage`: the thaw lands before the damage, so a knocked-out target still prints the thaw line.
+  - A3: `bool StatusedTargetBlocksNewStatus`. Gen 1 `true`. Alt `false`: a new major status replaces the current one,
+    through both the status-move gate and `TryApplyStatus`; `StatusMoveEvaluator` (the AI) asks it too.
+  - A2b (after requirements-review, Mo 2026-12-09): `bool ThawEndsTheHitsSideEffect`. Gen 1 `true`: the thaw takes the
+    place of the hit's burn roll (pokered `jp nz, CheckDefrost`; pokecrystal `jp nz, Defrost` before the chance check).
+    Alt `false`: the thawing hit rolls its burn.
+  - A4: `bool RunningConfusionRerolls`. Gen 1 `false`. Alt `true`: a new confusion rolls a fresh count, and a
+    dedicated confusion move on a confused target succeeds.
+  - A5: `bool ConfusionEndingTurnActs`. Gen 1 `true`. Alt `false`: the "confused no more" turn is lost. No member
+    for the count-before-check order: a count after the check is indistinguishable in play from a duration one
+    longer, which `RollConfusionTurns` already owns.
+- **4 Gen 1 source of truth:** pokered `engine/battle/core.asm` and `engine/battle/effects.asm` as cited; Gen 2 from
+  pokecrystal `engine/battle/effect_commands.asm` and `data/moves/effects.asm`. Nothing unchecked.
+- **6 Tests** (full battles; each Gen 1 row seen failing against a flipped value):
+  `PreMoveCheckContractTests`: `WakingUpCostsTheTurn`, `AnAltProfileSleeperActsOnTheTurnItWakes`, `TheTurnConfusionEndsActs`,
+  `AnAltProfileLosesTheTurnConfusionEnds`. `RollOrderContractTests`: the Gen 1 thaw cases stay
+  (`AFireMoveThawsTheTargetAfterItsDamage`, `AFireMoveThatFaintsAFrozenTargetDoesNotThawIt`); new
+  `AnAltProfileThawPrecedesTheDamage`, `AnAltProfileKnockoutStillThawsTheTarget`. `SecondaryStatusContractTests`:
+  `AStatusedTargetTakesNoSecondStatus` (a status move and a side effect), `AnAltProfileNewStatusReplacesTheCurrentOne`,
+  `AThawingHitDoesNotAlsoBurn`, `AnAltProfileThawingHitAlsoRollsItsBurn`. `ConfusionAndInputTests`, beside the
+  existing stacking tests: `ASecondConfusionKeepsTheRunningCount`, `AnAltProfileSecondConfusionRerollsTheCount`, each
+  for a dedicated move and a secondary (Psybeam). `MoveEvaluatorTests`:
+  `Status_ValuedAgainstAStatusedFoeWhenTheRulesLetANewStatusLand`.
+- **Rulings after requirements-review (Mo 2026-12-09):** the thaw-burn split into its own member; the AI's statused-foe
+  penalty asks the seam; the secondary-confusion rows added; the Gen 2 thaw-chance finding refuted
+  (`BattleCommand_BurnTarget` defrosts before reading `wEffectFailed`).
+- **Rulings after pr-review (Mo 2026-12-09):** wording fixes applied without asking (the `ConfuseEffect` comment, three
+  `GENERATION_SEAMS` sentences, the `StatusedTargetBlocksNewStatus` doc pointer); `FireThawTiming` dispatched through a
+  throwing switch (`AttackAction.ThawsAt`); the test helper renamed `FirstTurnOfAOneTurnStatus`; the Gen 1 rows of
+  `AStatusedTargetTakesNoSecondStatus` kept; waived: under the alt flag `InflictStatus` overwrites a status without
+  clearing its sleep or Toxic counters, invisible today, revisit if a modelled generation ever replaces a status. No
+  re-review.
+- **1, 5, 7:** as in the shared DoR above.
+
+**Shipped.** Gen 1 behaviour unchanged. Doc rows: `GENERATION_SEAMS.md` §2 (Freeze thaw, Confusion ending turn, status stacking), `GENERATION_PROFILE.md` §3, `GEN_DIFFERENCES.md`, `ARCHITECTURE.md` §2.13.
+
+---
+
+
 ## §3.1 Inline rules B: Haze sits behind three seam members, and prints pokered's line ✅ DONE (2026-12-09)
 
 *(design pass 2026-12-09, rulings by Mo 2026-12-09; S–M, Ready and greenlit; group B of the inline-rules work, first in the order B, A, D, F, C, E, G, H.)*

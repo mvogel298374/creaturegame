@@ -31,6 +31,18 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool CanThawFrozenTarget(Attack move) => _inner.CanThawFrozenTarget(move);
 
+    public virtual FireThawTiming FireThawTiming => _inner.FireThawTiming;
+
+    public virtual bool ThawEndsTheHitsSideEffect => _inner.ThawEndsTheHitsSideEffect;
+
+    public virtual bool StatusedTargetBlocksNewStatus => _inner.StatusedTargetBlocksNewStatus;
+
+    public virtual bool ConfusionEndingTurnActs => _inner.ConfusionEndingTurnActs;
+
+    public virtual bool RunningConfusionRerolls => _inner.RunningConfusionRerolls;
+
+    public virtual bool WakingCostsTheTurn => _inner.WakingCostsTheTurn;
+
     public virtual int FreezeRandomThawPercent => _inner.FreezeRandomThawPercent;
     public virtual double StabMultiplier => _inner.StabMultiplier;
     public virtual int ConfusionSelfHitPercent => _inner.ConfusionSelfHitPercent;

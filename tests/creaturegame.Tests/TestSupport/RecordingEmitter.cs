@@ -35,4 +35,26 @@ public sealed class RecordingEmitter(Action<BattleEvent>? onEmit = null) : IBatt
         }
         throw new InvalidOperationException($"{attacker} never hit with {move}.");
     }
+
+    /// <summary>The events from turn <paramref name="turn"/>'s <see cref="TurnStarted"/> up to the next one.</summary>
+    public IReadOnlyList<BattleEvent> InTurn(int turn) =>
+        _events
+            .SkipWhile(e => e is not TurnStarted t || t.TurnNumber != turn)
+            .Skip(1)
+            .TakeWhile(e => e is not TurnStarted)
+            .ToList();
+
+    /// <summary>The turn of the first event matching <paramref name="match"/>, or -1.</summary>
+    public int TurnOf(Func<BattleEvent, bool> match)
+    {
+        int turn = 0;
+        foreach (var e in _events)
+        {
+            if (e is TurnStarted t)
+                turn = t.TurnNumber;
+            else if (match(e))
+                return turn;
+        }
+        return -1;
+    }
 }

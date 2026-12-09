@@ -691,6 +691,67 @@ public class RollOrderContractTests(MovesFixture moves) : Gen1MoveContract(moves
         Assert.Equal(StatusCondition.None, result.Defender.Battle.Status);
     }
 
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BuildBattleRules(
+        new SeededRandomSource(0)
+    );
+
+    // The foe is frozen as the player's Ember is announced.
+    private async Task<(IReadOnlyList<BattleEvent> Turn, Creature Enemy)> EmberOnAFrozenFoe(
+        int foeHp
+    )
+    {
+        var player = TestCreatures.Make("Player", hp: 500, speed: 200);
+        player.AddAttack(Move("ember"));
+        var enemy = TestCreatures.Make(
+            "Enemy",
+            type1: DamageType.Water,
+            hp: foeHp,
+            attack: 300,
+            speed: 1
+        );
+        enemy.AddAttack(Move("tackle"));
+        bool frozen = false;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("ember"),
+            new ScriptedInput("tackle"),
+            new ScriptableRules().Deterministic().ThawsAt(Alt.FireThawTiming),
+            onEvent: e =>
+            {
+                if (frozen || e is not MoveUsed { AttackerName: "Player" })
+                    return;
+                frozen = true;
+                enemy.Battle.Status = StatusCondition.Freeze;
+            }
+        );
+        return (log.InTurn(1), enemy);
+    }
+
+    [Fact]
+    public async Task AnAltProfileThawPrecedesTheDamage()
+    {
+        var (turn, enemy) = await EmberOnAFrozenFoe(foeHp: 5000);
+
+        int thawAt = turn.ToList().FindIndex(e => e is StatusCleared { CreatureName: "Enemy" });
+        int damageAt = turn.ToList().FindIndex(e => e is DamageDealt { TargetName: "Enemy" });
+        Assert.InRange(thawAt, 0, damageAt - 1);
+        Assert.True(enemy.IsAlive());
+    }
+
+    [Fact]
+    public async Task AnAltProfileKnockoutStillThawsTheTarget()
+    {
+        var (turn, enemy) = await EmberOnAFrozenFoe(foeHp: 1);
+
+        Assert.False(enemy.IsAlive());
+        Assert.Contains(
+            turn,
+            e => e is StatusCleared { CreatureName: "Enemy", WasStatus: StatusCondition.Freeze }
+        );
+    }
+
     [Fact]
     public async Task AccuracyFirstRulesDrawAccuracyBeforeCritAndDamage()
     {

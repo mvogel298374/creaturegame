@@ -368,6 +368,18 @@ internal static class TestAltProfile
 
         public override HazeLine HazeLine => HazeLine.StatChangesEliminated;
 
+        public override bool WakingCostsTheTurn => false;
+
+        public override FireThawTiming FireThawTiming => FireThawTiming.BeforeDamage;
+
+        public override bool StatusedTargetBlocksNewStatus => false;
+
+        public override bool ThawEndsTheHitsSideEffect => false;
+
+        public override bool RunningConfusionRerolls => true;
+
+        public override bool ConfusionEndingTurnActs => false;
+
         // No participant split: proves the seam, not Battle, decides the division.
         public override ExperienceRules Experience { get; } =
             new(LevelDivisor: 7, Split: ExperienceSplit.None, Boosts: []);

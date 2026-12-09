@@ -287,6 +287,8 @@ public class AttackAction : IBattleAction
         _targetShieldedAtImpact = Target.Battle.SubstituteHp > 0;
         _brokeSubstitute = false;
 
+        bool thawed = ThawsAt(FireThawTiming.BeforeDamage) && TryThawTarget(attackToUse);
+
         int damage = ResolveDamage(
             attackToUse,
             category,
@@ -318,8 +320,9 @@ public class AttackAction : IBattleAction
         )
             Source.Battle.IsRecharging = true;
 
-        bool justThawed = TryThawTarget(attackToUse);
-        if (!justThawed)
+        if (ThawsAt(FireThawTiming.AfterDamageOnSurvivor))
+            thawed = TryThawTarget(attackToUse);
+        if (!thawed || !_rules.ThawEndsTheHitsSideEffect)
             TryApplyStatus(attackToUse);
 
         TryApplyStatEffect(attackToUse);
@@ -607,7 +610,7 @@ public class AttackAction : IBattleAction
             _emitter?.Emit(StatusMoveFailure(_rules.StatusMoveNoOpAnnouncement, move));
             return true;
         }
-        if (Target.Battle.Status != StatusCondition.None)
+        if (Target.Battle.Status != StatusCondition.None && _rules.StatusedTargetBlocksNewStatus)
         {
             AnnounceAlreadyStatused(move);
             return true;
@@ -706,7 +709,15 @@ public class AttackAction : IBattleAction
         }
     }
 
-    // A thaw is a side effect of the hit, so it follows the damage and needs a surviving target.
+    private bool ThawsAt(FireThawTiming moment) =>
+        _rules.FireThawTiming switch
+        {
+            FireThawTiming.AfterDamageOnSurvivor or FireThawTiming.BeforeDamage =>
+                _rules.FireThawTiming == moment,
+            _ => throw new ArgumentOutOfRangeException(nameof(moment), _rules.FireThawTiming, null),
+        };
+
+    // The rules time it against the damage (GENERATION_SEAMS.md §2, Freeze).
     private bool TryThawTarget(Attack move)
     {
         if (
@@ -1006,9 +1017,9 @@ public class AttackAction : IBattleAction
     {
         if (attack.StatusEffect == StatusCondition.None)
             return;
-        if (Target.Battle.Status != StatusCondition.None)
+        if (Target.Battle.Status != StatusCondition.None && _rules.StatusedTargetBlocksNewStatus)
         {
-            // A status never stacks; only a pure status move announces it (GENERATION_SEAMS.md §2).
+            // Only a pure status move announces a refused status (GENERATION_SEAMS.md §2).
             if (attack.BaseDamage == 0)
                 AnnounceAlreadyStatused(attack);
             return;

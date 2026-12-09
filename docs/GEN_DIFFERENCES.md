@@ -203,8 +203,9 @@ routine that checks the other side's screen (`:4044-4055`, enemy `:5771-5815`, `
 - **Jump Kick / Hi Jump Kick crash on a 0× target** as well as on a miss (`PrintMoveFailureText`).
 - A Fire move thaws a frozen target as a side effect **after** its damage, and **not when the hit faints it**
   (`engine/battle/effects.asm` `CheckDefrost`). Gen 2–3 the same (pokecrystal `effect_commands.asm:3938`;
-  pokeemerald `MOVEEND_DEFROST`, `src/battle_script_commands.c:4257-4263`, `hp != 0`).
-- Seam: `IBattleRules.HitRollOrder` / `MultiHitRepeatsFirstStrike` / `FixedDamageChecksTypeImmunity` /
+  pokeemerald `MOVEEND_DEFROST`, `src/battle_script_commands.c:4257-4263`, `hp != 0`). The thawing hit never also
+  burns: the target still held its freeze when the side effect checked (`effects.asm:202-204`).
+- Seam: `IBattleRules.FireThawTiming` / `ThawEndsTheHitsSideEffect` / `StatusedTargetBlocksNewStatus` / `HitRollOrder` / `MultiHitRepeatsFirstStrike` / `FixedDamageChecksTypeImmunity` /
   `DamageRollSkippedBelowTwo` / `StatusMoveImmunityBeforeAccuracy` / `CrashOnTypeImmunity` (`GENERATION_SEAMS.md` §2).
 
 #### Type Chart Quirks (Gen 1 only)
@@ -472,7 +473,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   `SkipsBattleMenu`
 - **Focus Energy / Dire Hit**: bug causes it to **quarter** the crit rate instead of quadrupling it; a high-crit move
   from base speed 64 up loses less (formula under Stats)
-- **Sleep**: Pokémon wakes up before acting — but **cannot act** on the turn it wakes
+- **Sleep**: Pokémon wakes up before acting — but **cannot act** on the turn it wakes (pokered
+  `engine/battle/core.asm:3346-3353`). Seam: `WakingCostsTheTurn`
 - **Burn**: halves the Attack stat; has no effect on Special (no Sp. Atk yet)
 - **Poison**: causes damage outside battle; Pokémon **can faint** from overworld Poison in Gen 1
 - **Toxic / Bad Poison**: escalating damage in-battle, but **switching out resets the ramp and reverts it to
@@ -658,7 +660,9 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Hyper Beam**: now requires recharge even after KOing a target
 - **Binding moves** (Wrap, etc.): target can now **choose and use moves** while trapped (no longer fully immobilised); still cannot switch out
 - **Poison outside battle**: now stops at 1 HP instead of causing faints
-- **Sleep**: Pokémon can now act on the turn it wakes up (partial change — varies by version)
+- **Sleep**: Pokémon can now act on the turn it wakes up: after "woke up!" `CheckTurn` runs `CantMove` and goes on
+  (pokecrystal `engine/battle/effect_commands.asm:164-175`). `CantMove` also ends Rollout, Bide, a rampage, a charge
+  and Fly or Dig (`:333-355`). Seam: `WakingCostsTheTurn` false
 - **1/256 miss bug**: fixed
 - **Jump Kick / Hi Jump Kick no longer crash on a 0× target**, only on a miss (pokecrystal
   `engine/battle/effect_commands.asm:2225-2227`)

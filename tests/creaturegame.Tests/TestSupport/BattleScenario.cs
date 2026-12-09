@@ -549,6 +549,76 @@ public sealed class ScriptableRules : DelegatingBattleRules
 
     public override HazeStatusCure HazeTargetStatusCure => _hazeCure ?? base.HazeTargetStatusCure;
 
+    private bool? _wakingCostsTheTurn;
+
+    /// <summary>Overrides whether a sleeper's waking turn is lost.</summary>
+    public ScriptableRules WakingCosts(bool costs)
+    {
+        _wakingCostsTheTurn = costs;
+        return this;
+    }
+
+    public override bool WakingCostsTheTurn => _wakingCostsTheTurn ?? base.WakingCostsTheTurn;
+
+    private FireThawTiming? _fireThawTiming;
+
+    /// <summary>Overrides when a thawing Fire hit thaws its target.</summary>
+    public ScriptableRules ThawsAt(FireThawTiming timing)
+    {
+        _fireThawTiming = timing;
+        return this;
+    }
+
+    public override FireThawTiming FireThawTiming => _fireThawTiming ?? base.FireThawTiming;
+
+    private bool? _thawEndsSideEffect;
+
+    /// <summary>Overrides whether a thaw takes the place of the hit's status side effect.</summary>
+    public ScriptableRules ThawEndsSideEffect(bool ends)
+    {
+        _thawEndsSideEffect = ends;
+        return this;
+    }
+
+    public override bool ThawEndsTheHitsSideEffect =>
+        _thawEndsSideEffect ?? base.ThawEndsTheHitsSideEffect;
+
+    private bool? _statusBlocks;
+
+    /// <summary>Overrides whether a held major status refuses a new one.</summary>
+    public ScriptableRules StatusBlocksNewStatus(bool blocks)
+    {
+        _statusBlocks = blocks;
+        return this;
+    }
+
+    public override bool StatusedTargetBlocksNewStatus =>
+        _statusBlocks ?? base.StatusedTargetBlocksNewStatus;
+
+    private bool? _confusionRerolls;
+
+    /// <summary>Overrides whether a new confusion re-rolls a running one.</summary>
+    public ScriptableRules ConfusionRerolls(bool rerolls)
+    {
+        _confusionRerolls = rerolls;
+        return this;
+    }
+
+    public override bool RunningConfusionRerolls =>
+        _confusionRerolls ?? base.RunningConfusionRerolls;
+
+    private bool? _confusionEndingActs;
+
+    /// <summary>Overrides whether the turn confusion ends on still acts.</summary>
+    public ScriptableRules ConfusionEndingActs(bool acts)
+    {
+        _confusionEndingActs = acts;
+        return this;
+    }
+
+    public override bool ConfusionEndingTurnActs =>
+        _confusionEndingActs ?? base.ConfusionEndingTurnActs;
+
     private bool _selfHitsWhenConfused;
 
     /// <summary>Makes every confusion check a self-hit.</summary>

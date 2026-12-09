@@ -185,6 +185,80 @@ public class ConfusionAndInputTests
         Assert.DoesNotContain(emitter.Events, e => e is MoveFailed);
     }
 
+    // --- A second confusion on a running one ---------------------------------
+
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BuildBattleRules(
+        new SeededRandomSource(0)
+    );
+
+    private static Attack Hit(string name, int id, int power) =>
+        new(name, "")
+        {
+            Id = id,
+            BaseDamage = power,
+            Accuracy = 100,
+            AttackType = AttackType.Physical,
+            DamageType = DamageType.Normal,
+        };
+
+    private static Attack Psybeam() =>
+        new("psybeam", "")
+        {
+            Id = 60,
+            BaseDamage = 65,
+            Accuracy = 100,
+            AttackType = AttackType.Special,
+            DamageType = DamageType.Psychic,
+            Effect = MoveEffect.Confuse,
+            EffectChance = 10,
+        };
+
+    // The player confuses the foe on turn 1 and again on turn 2; every roll is four turns.
+    private static async Task<RecordingEmitter> ConfusedTwice(bool dedicated, ScriptableRules rules)
+    {
+        var confuser = dedicated ? ConfuseMove() : Psybeam();
+        var player = TestCreatures.Make("Player", hp: 2000, speed: 200);
+        player.AddAttack(confuser);
+        player.AddAttack(Hit("jab", 901, 10));
+        var enemy = TestCreatures.Make("Enemy", hp: 9999, attack: 300, speed: 1);
+        enemy.AddAttack(Hit("slam", 902, 100));
+
+        return await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput(confuser.Name!, confuser.Name!, "jab"),
+            new ScriptedInput("slam"),
+            rules.Deterministic().ForceSecondary().ConfusionTurns(4)
+        );
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASecondConfusionKeepsTheRunningCount(bool dedicated)
+    {
+        var log = await ConfusedTwice(dedicated, new ScriptableRules());
+
+        Assert.Single(log.Of<ConfusionStarted>());
+        Assert.Equal(dedicated, log.InTurn(2).Any(e => e is MoveFailed));
+        Assert.Equal(4, log.TurnOf(e => e is ConfusionCleared { CreatureName: "Enemy" }));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAltProfileSecondConfusionRerollsTheCount(bool dedicated)
+    {
+        var log = await ConfusedTwice(
+            dedicated,
+            new ScriptableRules().ConfusionRerolls(Alt.RunningConfusionRerolls)
+        );
+
+        Assert.Equal(2, log.Of<ConfusionStarted>().Count());
+        Assert.DoesNotContain(log.InTurn(2), e => e is MoveFailed);
+        Assert.Equal(5, log.TurnOf(e => e is ConfusionCleared { CreatureName: "Enemy" }));
+    }
+
     // --- Confusion self-hit damage -------------------------------------------
 
     private class SelfHitRules : DelegatingBattleRules

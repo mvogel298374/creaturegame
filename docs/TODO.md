@@ -64,11 +64,10 @@ None at the moment.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, is done; next A).
+Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, and A, status and pre-move checks, are done; next D).
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Inline rules A: status and pre-move checks** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
 | **Inline rules D: screens, Mist, Focus Energy, Substitute** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules F: copying moves, Struggle, single moves** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules C: lock-in moves** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
@@ -153,7 +152,7 @@ data/engine item usually also means updating the test that pins the wrong value.
 
 Battle logic gets full generation separation: a rule goes on a seam even when the generations checked agree. The audit
 slice (done 2026-12-03, read-only, nothing run) found **56 rules still written inline**; at least 15 differ in Gen 2.
-Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, shipped 2026-12-09 and is archived; next is A); each
+Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, and A, status and pre-move checks, shipped 2026-12-09 and are archived; next is D); each
 gets its own design pass and greenlight.
 
 **DoR shared by every group.** *Confirmed by the rulings:* 1: each rule in the table is reached through a seam member, Gen 1
@@ -165,17 +164,6 @@ Gen 2 cells.
 **Cites.** Gen 1 is pret/pokered, Gen 2 pret/pokecrystal. `effects` = `engine/battle/effects.asm`, `core` =
 `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.
 "(unchecked)" means not read yet. Our line numbers are as of `cc71b41`.
-
-**Inline rules A: status and pre-move checks — M, ✗ not Ready** (gaps **2, 3, 6**).
-A6 (the flinch reset) shipped 2026-12-08 and is archived. Doc rows: `GENERATION_SEAMS.md:104` (thaw) and `:113` (confusion).
-
-| Rule | Code | Gen 1 | Gen 2 |
-|:--|:--|:--|:--|
-| A1 Waking up costs the turn | StatusResolver.cs:81-103 | core:3333-3353 | **Differs**: acts on waking (ec:153-175) |
-| A2 A thaw follows the damage and needs a surviving target | AttackAction.cs:709-722 | effects:202-204, core:3238-3242 | (unchecked) |
-| A3 One major status at a time | AttackAction.cs:1009-1015 | effects:202-204, :89-92 | (unchecked) |
-| A4 A running confusion is never re-rolled | MoveEffects.cs:626-641 | effects:1139-1141 | Same (ec:5744-5747, :5763-5769) |
-| A5 Confusion counts down before its check, and the ending turn acts | StatusResolver.cs:177-188 | core:3408-3419 | (unchecked) |
 
 **Inline rules D: screens, Mist, Focus Energy, Substitute — M–L, ✗ not Ready** (gaps **2, 3, 4** (D9) and **6**).
 D8 (secondary confusion) shipped 2026-12-04 and is archived. Doc rows: `GEN_DIFFERENCES.md:500` (flinch) and `:543` (the cost).
