@@ -107,6 +107,54 @@ public enum RageBuildLine
     Building,
 }
 
+/// <summary>The states Haze clears on both sides. See GENERATION_SEAMS.md §2 (Haze).</summary>
+[Flags]
+public enum HazeClears
+{
+    None = 0,
+    StatStages = 1 << 0,
+    Confusion = 1 << 1,
+    Disable = 1 << 2,
+    XAccuracy = 1 << 3,
+    Mist = 1 << 4,
+    FocusEnergy = 1 << 5,
+    LeechSeed = 1 << 6,
+    Reflect = 1 << 7,
+    LightScreen = 1 << 8,
+    ToxicEscalation = 1 << 9,
+    All =
+        StatStages
+        | Confusion
+        | Disable
+        | XAccuracy
+        | Mist
+        | FocusEnergy
+        | LeechSeed
+        | Reflect
+        | LightScreen
+        | ToxicEscalation,
+}
+
+/// <summary>What Haze does to its target's major status. See GENERATION_SEAMS.md §2 (Haze).</summary>
+public enum HazeStatusCure
+{
+    None,
+    Cure,
+
+    /// <summary>Cures it, and a cured sleeper or frozen target loses this turn's move. Gen 1.</summary>
+    CureAndForfeitSleepOrFreezeTurn,
+}
+
+/// <summary>The line Haze prints (<see cref="HazeClearedStages"/>). See GENERATION_SEAMS.md §2 (Haze).</summary>
+public enum HazeLine
+{
+    /// <summary>"All STATUS changes are eliminated!". Gen 1.</summary>
+    StatusChangesEliminated,
+
+    /// <summary>"All stat changes were eliminated!".</summary>
+    StatChangesEliminated,
+}
+
 /// <summary>Why a Leech Seed failed to plant; each cause picks its own line. See GENERATION_SEAMS.md §2.</summary>
 public enum LeechSeedFailure
 {
@@ -652,6 +700,15 @@ public interface IBattleRules
 
     /// <summary>The line Reflect, Light Screen, Mist or Focus Energy prints when its effect is already up. See GENERATION_SEAMS.md §2.</summary>
     MoveFailureAnnouncement AlreadyActiveFailureAnnouncement { get; }
+
+    /// <summary>The states Haze clears on both sides. See GENERATION_SEAMS.md §2 (Haze).</summary>
+    HazeClears HazeClearedStates { get; }
+
+    /// <summary>What Haze does to its target's major status. See GENERATION_SEAMS.md §2 (Haze).</summary>
+    HazeStatusCure HazeTargetStatusCure { get; }
+
+    /// <summary>The line Haze prints. See GENERATION_SEAMS.md §2 (Haze).</summary>
+    HazeLine HazeLine { get; }
 
     /// <summary>Factor on the defender's stat while the matching screen is up; crits ignore it (in the calculator).</summary>
     int ScreenDefenseMultiplier { get; }

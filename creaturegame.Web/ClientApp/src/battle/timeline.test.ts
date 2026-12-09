@@ -950,7 +950,7 @@ describe('expandEvent — Screens, Focus Energy & Bide', () => {
   });
 });
 
-describe('expandEvent — miss, trap start, Mirror Move and Rage lines', () => {
+describe('expandEvent — miss, trap start, Mirror Move, Rage and Haze lines', () => {
   it('an AttackMissed miss names the user, not the move', () => {
     const { steps } = expandEvent('MoveMissed', { attackerName: 'ARTICUNO', moveName: 'rolling-kick', line: 'AttackMissed' }, CTX);
     expect(logLines(steps)).toEqual(["ARTICUNO's attack missed!"]);
@@ -970,6 +970,14 @@ describe('expandEvent — miss, trap start, Mirror Move and Rage lines', () => {
   it('RageBuilding prints the build line', () => {
     expect(logLines(expandEvent('RageBuilding', { creatureName: 'MANKEY', creatureId: 2 }, CTX).steps))
       .toEqual(["MANKEY's RAGE is building!"]);
+  });
+  it('a StatusChangesEliminated Haze prints the STATUS line', () => {
+    expect(logLines(expandEvent('HazeClearedStages', { line: 'StatusChangesEliminated' }, CTX).steps))
+      .toEqual(['All STATUS changes are eliminated!']);
+  });
+  it('a StatChangesEliminated Haze prints the stat line', () => {
+    expect(logLines(expandEvent('HazeClearedStages', { line: 'StatChangesEliminated' }, CTX).steps))
+      .toEqual(['All stat changes were eliminated!']);
   });
 });
 

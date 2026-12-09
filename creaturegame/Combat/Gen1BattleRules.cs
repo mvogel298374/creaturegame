@@ -217,6 +217,15 @@ public sealed class Gen1BattleRules : IBattleRules
     public MoveFailureAnnouncement AlreadyActiveFailureAnnouncement =>
         MoveFailureAnnouncement.Failed;
 
+    // pokered move_effects/haze.asm:33-59, CureVolatileStatuses.
+    public HazeClears HazeClearedStates => HazeClears.All;
+
+    // pokered move_effects/haze.asm:15-31.
+    public HazeStatusCure HazeTargetStatusCure => HazeStatusCure.CureAndForfeitSleepOrFreezeTurn;
+
+    // pokered data/text/text_3.asm:269-272.
+    public HazeLine HazeLine => HazeLine.StatusChangesEliminated;
+
     // Gen 1: Reflect / Light Screen double the relevant defensive stat (crits ignore it).
     public int ScreenDefenseMultiplier => 2;
 

@@ -103,6 +103,62 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Inline rules B: Haze sits behind three seam members, and prints pokered's line ✅ DONE (2026-12-09)
+
+*(design pass 2026-12-09, rulings by Mo 2026-12-09; S–M, Ready and greenlit; group B of the inline-rules work, first in the order B, A, D, F, C, E, G, H.)*
+This group went first, so it also reworded the docs that allowed inline battle rules in general: `GENERATION_SEAMS.md` §5.0
+(the "genuinely the same in every generation" row and the litmus question), `DEFINITION_OF_DONE.md`, `DEFINITION_OF_READY.md`
+item 3, `.claude/agents/pr-review.md`, `.claude/agents/opus-engineer.md` and `ARCHITECTURE.md` §2.1. The text: *"A battle
+rule, number, formula or message goes behind a seam even when every generation checked so far agrees (`generation-seams.md`
+rule 4). Only out-of-battle or ancillary code may stay inline, with Mo's waiver (`TODO.md` §9)."* The waivers stay as the only
+exceptions.
+
+| Rule | Code (before) | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| B1 Which volatile states Haze clears | Creature.cs:329-358 | me/haze.asm:33-59 | **Differs**: stat stages only (ec:6002-6031) |
+| B2 Haze cures the target's major status | Creature.cs:329-358 | me/haze.asm:15-26 | **Differs**: cures none (ec:6002-6031) |
+| B3 A cured sleeper or frozen target loses its turn | Creature.cs:329-358, HazeSuppressedStatus | me/haze.asm:27-31 | **Differs**: no such rule (ec:6002-6031) |
+| B4 Haze's line | timeline.ts:1228, ConsoleBattleEventEmitter.cs:284-288 | "All STATUS changes are eliminated!" (`data/text/text_3.asm:269-272`) | **Differs**: "All stat changes were eliminated!" (`data/text/battle.asm:861-864`) |
+
+B4 was a bug folded in by the design pass: ours printed "All stat changes were erased!", which neither game prints, and the
+console added "A black mist swirled around all Pokémon!", which pokered doesn't print.
+
+**Design.** Three `IBattleRules` members, each with a `TestAltProfile` value:
+- `HazeClearedStates HazeClears`, a flags enum (`StatStages`, `Confusion`, `Disable`, `XAccuracy`, `Mist`, `FocusEnergy`,
+  `LeechSeed`, `Reflect`, `LightScreen`, `ToxicEscalation`), applied the same to both sides. Gen 1: every flag;
+  `ToxicEscalation` turns the user's Toxic into a regular poison and clears `ToxicOutlivedStatus` and the counter. Alt: `StatStages`.
+- `HazeTargetStatusCure HazeStatusCure` (`None`, `Cure`, `CureAndForfeitSleepOrFreezeTurn`); one enum, since a forfeit without a
+  cure cannot occur. Gen 1: `CureAndForfeitSleepOrFreezeTurn`. Alt: `None`.
+- `HazeLine HazeLine` (`StatusChangesEliminated`, `StatChangesEliminated`), carried on `HazeClearedStages.Line` as `MissLine` is;
+  the client and the console emitter hold the words. Gen 1: `StatusChangesEliminated`. Alt: `StatChangesEliminated`.
+- `Creature.ResetForHaze(HazeClears, HazeStatusCure)` takes the two values (Mo's ruling after pr-review, instead of the rules);
+  `HazeEffect` passes the user `None`. `HazeSuppressedStatus` is set only under `CureAndForfeitSleepOrFreezeTurn`.
+  `StoredStats.AfterHaze` (`HazeReappliesPenalties`) is unchanged.
+
+**DoR as shipped:**
+- **1 Acceptance:** every Gen 1 behaviour is unchanged except the B4 line; an alt-profile override changes each outcome.
+- **2 Design:** the design above.
+- **3 Seam:** the three members.
+- **4 Source:** pokered `me/haze.asm` and `data/text/text_3.asm:269-272`; Gen 2 from pokecrystal `effect_commands.asm:6002-6031`
+  and `data/text/battle.asm:861-864`. Nothing unchecked.
+- **5 Data/runtime:** runtime only.
+- **6 Quirk tests** (full battles, in `UniqueMoveEffectContractTests`): a row per flag on both battlers, the alt profile leaving each
+  state in place (stat stages still clear), the target's status cured but not the user's, the alt profile leaving it, a cured
+  sleeper or frozen target losing its turn, a seam swap to `Cure` letting the woken target act, the profile's line printed; the
+  `Line` projection pinned and a Vitest case per wording. The `ResetForHaze` unit tests and the `MimicContractTests` call moved to
+  the new signature.
+- **7 Dependencies:** none.
+
+**Gate record.** Format PASS, lint PASS, tests PASS (.NET, tsc, Vitest; E2E not run). `requirements-review` MET (0 discrepancies).
+`pr-review` CHANGES-REQUESTED; Mo's rulings 2026-12-09: the comment-budget fix on `ResetForHaze` made without asking (comment
+only); the old litmus restated in DoR item 3, DoD, `pr-review.md` and `opus-engineer.md`; the ToxicEscalation test row
+strengthened (checks status, counter and flag, three-way up/cleared/mixed; sabotage-checked); the event rename waived; the
+duplicate tests `HazeClearsStatStagesOnBothBattlers` and `HazeClearsXAccuracyOnBothBattlers` removed; `ResetForHaze` takes the two
+values. No re-review. Every Gen 1 test row was seen failing against flipped values. No E2E needed; the client change is a log
+line pinned by Vitest.
+
+---
+
 ## §3.1 Binding and miss lines follow pokered's text ✅ DONE (2026-12-08)
 
 *(found 2026-11-13, binding continuation item; S, Ready and greenlit 2026-12-08; the last of the five inline-rules-audit bugs.)*

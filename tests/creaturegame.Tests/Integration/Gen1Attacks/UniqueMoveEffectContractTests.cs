@@ -70,64 +70,268 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
         Assert.Equal(move.PowerPointsMax - 1, result.Move.PowerPointsCurrent);
     }
 
-    // Haze (real imported row) clears every stat stage on both battlers. The escalation math is unit-
-    // tested in CoreMechanicsTests; this proves the imported move drives it through AttackAction.
-    [Fact]
-    public async Task HazeClearsStatStagesOnBothBattlers()
+    // --- Haze through the seam (GENERATION_SEAMS.md §2, Haze): the faster player uses Haze on turn 1 ---
+
+    private static readonly IBattleRules HazeAlt = TestAltProfile.Instance.BuildBattleRules(
+        new SeededRandomSource(0)
+    );
+
+    // The state is put in place as Haze is announced, so turn-start resets can't touch it.
+    private async Task<RecordingEmitter> HazeBattle(
+        IBattleRules rules,
+        Action<Creature, Creature> asHazeIsUsed,
+        Action<Creature, Creature>? asHazeResolves = null,
+        string enemyMove = "splash",
+        int enemyHp = 60
+    )
     {
-        var attacker = TestCreatures.Make("A");
-        attacker.Battle.Stages.RaiseAttack(2);
-        var defender = TestCreatures.Make("D", hp: 500);
-        defender.Battle.Stages.RaiseDefense(2);
+        var player = TestCreatures.Make("Player", hp: 500, speed: 200);
+        player.AddAttack(Move("haze"));
+        player.AddAttack(Move("tackle"));
+        var enemy = TestCreatures.Make("Enemy", hp: enemyHp, speed: 1);
+        enemy.AddAttack(Move(enemyMove));
 
-        var result = await new MoveScenario()
-            .Attacker(attacker)
-            .Defender(defender)
-            .Use(Move("haze"));
+        return await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("haze", "tackle"),
+            new ScriptedInput(enemyMove),
+            rules,
+            onEvent: e =>
+            {
+                if (e is MoveUsed { MoveName: "haze" })
+                    asHazeIsUsed(player, enemy);
+                if (e is HazeClearedStages)
+                    asHazeResolves?.Invoke(player, enemy);
+            }
+        );
+    }
 
-        Assert.Equal(0, result.Attacker.Battle.Stages.Attack);
-        Assert.Equal(0, result.Defender.Battle.Stages.Defense);
-        Assert.True(result.Has<HazeClearedStages>());
+    private static void PutUp(HazeClears state, Creature c)
+    {
+        var b = c.Battle;
+        switch (state)
+        {
+            case HazeClears.StatStages:
+                b.Stages.RaiseAttack(2);
+                break;
+            case HazeClears.Confusion:
+                b.ConfusedTurns = 3;
+                break;
+            case HazeClears.Disable:
+                b.DisabledMove = c.MoveSet[0];
+                b.DisableTurnsRemaining = 3;
+                break;
+            case HazeClears.XAccuracy:
+                b.UsingXAccuracy = true;
+                break;
+            case HazeClears.Mist:
+                b.HasMist = true;
+                break;
+            case HazeClears.FocusEnergy:
+                b.HasFocusEnergy = true;
+                break;
+            case HazeClears.LeechSeed:
+                b.HasLeechSeed = true;
+                break;
+            case HazeClears.Reflect:
+                b.HasReflect = true;
+                break;
+            case HazeClears.LightScreen:
+                b.HasLightScreen = true;
+                break;
+            case HazeClears.ToxicEscalation:
+                b.Status = StatusCondition.BadPoison;
+                b.ToxicOutlivedStatus = true;
+                b.ToxicCounter = 4;
+                break;
+        }
+    }
+
+    private static bool[] Parts(HazeClears state, BattleState b) =>
+        state switch
+        {
+            HazeClears.StatStages => [b.Stages.Attack != 0],
+            HazeClears.Confusion => [b.ConfusedTurns > 0],
+            HazeClears.Disable => [b.DisabledMove is not null],
+            HazeClears.XAccuracy => [b.UsingXAccuracy],
+            HazeClears.Mist => [b.HasMist],
+            HazeClears.FocusEnergy => [b.HasFocusEnergy],
+            HazeClears.LeechSeed => [b.HasLeechSeed],
+            HazeClears.Reflect => [b.HasReflect],
+            HazeClears.LightScreen => [b.HasLightScreen],
+            HazeClears.ToxicEscalation =>
+            [
+                b.ToxicOutlivedStatus,
+                b.ToxicCounter != 1,
+                b.Status == StatusCondition.BadPoison,
+            ],
+            _ => throw new ArgumentOutOfRangeException(nameof(state)),
+        };
+
+    // True when every part is up, false when every part is cleared, null when mixed.
+    private static bool? IsUp(HazeClears state, BattleState b)
+    {
+        var parts = Parts(state, b);
+        return parts.All(x => x) ? true
+            : parts.Any(x => x) ? null
+            : false;
+    }
+
+    private async Task<(bool? User, bool? Target)> StateAfterHaze(
+        IBattleRules rules,
+        HazeClears state
+    )
+    {
+        (bool?, bool?) after = default;
+        await HazeBattle(
+            rules,
+            (p, e) =>
+            {
+                PutUp(state, p);
+                PutUp(state, e);
+            },
+            (p, e) => after = (IsUp(state, p.Battle), IsUp(state, e.Battle))
+        );
+        return after;
+    }
+
+    [Theory]
+    [InlineData(HazeClears.StatStages)]
+    [InlineData(HazeClears.Confusion)]
+    [InlineData(HazeClears.Disable)]
+    [InlineData(HazeClears.XAccuracy)]
+    [InlineData(HazeClears.Mist)]
+    [InlineData(HazeClears.FocusEnergy)]
+    [InlineData(HazeClears.LeechSeed)]
+    [InlineData(HazeClears.Reflect)]
+    [InlineData(HazeClears.LightScreen)]
+    [InlineData(HazeClears.ToxicEscalation)]
+    public async Task HazeClearsEachVolatileStateOnBothBattlers(HazeClears state)
+    {
+        var after = await StateAfterHaze(new ScriptableRules().Deterministic(), state);
+
+        Assert.Equal(((bool?)false, (bool?)false), after);
+    }
+
+    [Theory]
+    [InlineData(HazeClears.StatStages)]
+    [InlineData(HazeClears.Confusion)]
+    [InlineData(HazeClears.Disable)]
+    [InlineData(HazeClears.XAccuracy)]
+    [InlineData(HazeClears.Mist)]
+    [InlineData(HazeClears.FocusEnergy)]
+    [InlineData(HazeClears.LeechSeed)]
+    [InlineData(HazeClears.Reflect)]
+    [InlineData(HazeClears.LightScreen)]
+    [InlineData(HazeClears.ToxicEscalation)]
+    public async Task AnAltProfileHazeLeavesEachVolatileStateInPlace(HazeClears state)
+    {
+        bool kept = state != HazeClears.StatStages;
+
+        var after = await StateAfterHaze(HazeAlt, state);
+
+        Assert.Equal(((bool?)kept, (bool?)kept), after);
+    }
+
+    // ToxicEscalation turns the user's Toxic into a regular poison (pokered haze.asm:57).
+    [Theory]
+    [InlineData(StatusCondition.Paralysis, StatusCondition.Paralysis)]
+    [InlineData(StatusCondition.BadPoison, StatusCondition.Poison)]
+    public async Task HazeCuresTheTargetsStatusButNotTheUsers(
+        StatusCondition userStatus,
+        StatusCondition userAfter
+    )
+    {
+        (StatusCondition, StatusCondition) after = default;
+
+        await HazeBattle(
+            new ScriptableRules().Deterministic(),
+            (p, e) =>
+            {
+                p.Battle.Status = userStatus;
+                e.Battle.Status = StatusCondition.Burn;
+            },
+            (p, e) => after = (p.Battle.Status, e.Battle.Status)
+        );
+
+        Assert.Equal((userAfter, StatusCondition.None), after);
     }
 
     [Fact]
-    public async Task HazeClearsXAccuracyOnBothBattlers()
+    public async Task AnAltProfileHazeLeavesTheTargetsStatus()
     {
-        var attacker = TestCreatures.Make("A");
-        attacker.Battle.UsingXAccuracy = true;
-        var defender = TestCreatures.Make("D", hp: 500);
-        defender.Battle.UsingXAccuracy = true;
+        StatusCondition targetAfter = default;
 
-        var result = await new MoveScenario()
-            .Attacker(attacker)
-            .Defender(defender)
-            .Use(Move("haze"));
+        await HazeBattle(
+            HazeAlt,
+            (_, e) => e.Battle.Status = StatusCondition.Burn,
+            (_, e) => targetAfter = e.Battle.Status
+        );
 
-        Assert.False(result.Attacker.Battle.UsingXAccuracy);
-        Assert.False(result.Defender.Battle.UsingXAccuracy);
+        Assert.Equal(StatusCondition.Burn, targetAfter);
+    }
+
+    private Task<RecordingEmitter> HazeOnASlowerSleeperOrFrozenFoe(
+        IBattleRules rules,
+        StatusCondition status
+    ) =>
+        HazeBattle(
+            rules,
+            (_, e) =>
+            {
+                e.Battle.Status = status;
+                e.Battle.SleepTurns = status == StatusCondition.Sleep ? 3 : 0;
+            },
+            enemyMove: "tackle",
+            enemyHp: 300
+        );
+
+    private static int FirstEnemyMoveTurn(RecordingEmitter log) =>
+        1
+        + log.Events.TakeWhile(e => e is not MoveUsed { AttackerName: "Enemy" })
+            .Count(e => e is TurnEnded);
+
+    [Theory]
+    [InlineData(StatusCondition.Sleep)]
+    [InlineData(StatusCondition.Freeze)]
+    public async Task HazeCuringSleepOrFreezeCostsTheTargetItsTurn(StatusCondition status)
+    {
+        var log = await HazeOnASlowerSleeperOrFrozenFoe(
+            new ScriptableRules().Deterministic(),
+            status
+        );
+
+        var turnOne = log.Events.TakeWhile(e => e is not TurnEnded).ToList();
+        Assert.Contains(
+            turnOne,
+            e => e is ActionBlocked { CreatureName: "Enemy" } b && b.Reason == status
+        );
+        Assert.Equal(2, FirstEnemyMoveTurn(log));
     }
 
     [Fact]
-    public async Task HazeCuringSleepStillForfeitsTheTargetsSameTurnAction()
+    public async Task AHazeCureWithoutTheForfeitLetsTheWokenTargetAct()
     {
-        // Gen 1: a Haze that cures a Sleep/Frozen target doesn't let it act the instant it wakes —
-        // the already-chosen move is still forfeited for that turn (pokered marks the move register
-        // invalid rather than re-checking status). Drives the real imported "haze" row through
-        // AttackAction (proving HazeEffect -> ResetForHaze sets the flag), then checks the production
-        // StatusResolver.CanAct gate the real Battle turn loop calls next for the other side's action.
-        var attacker = TestCreatures.Make("A");
-        var defender = TestCreatures.Make("D", hp: 500);
-        defender.Battle.Status = StatusCondition.Sleep;
-        defender.Battle.SleepTurns = 3;
+        var log = await HazeOnASlowerSleeperOrFrozenFoe(
+            new ScriptableRules().Deterministic().HazeCure(HazeStatusCure.Cure),
+            StatusCondition.Sleep
+        );
 
-        var result = await new MoveScenario()
-            .Attacker(attacker)
-            .Defender(defender)
-            .Use(Move("haze"));
+        Assert.Equal(1, FirstEnemyMoveTurn(log));
+    }
 
-        Assert.Equal(StatusCondition.None, result.Defender.Battle.Status); // Haze cured it
-        Assert.False(StatusResolver.CanAct(result.Defender)); // still forfeits this turn's action
-        Assert.True(StatusResolver.CanAct(result.Defender)); // free to act again next turn
+    [Theory]
+    [InlineData(false, HazeLine.StatusChangesEliminated)]
+    [InlineData(true, HazeLine.StatChangesEliminated)]
+    public async Task HazePrintsTheProfilesLine(bool alt, HazeLine expected)
+    {
+        var log = await HazeBattle(
+            alt ? HazeAlt : new ScriptableRules().Deterministic(),
+            (_, _) => { }
+        );
+
+        Assert.Equal(expected, log.Of<HazeClearedStages>().Single().Line);
     }
 
     [Fact]

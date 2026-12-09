@@ -686,7 +686,7 @@ public sealed class SignalRBattleEventEmitter(
                     e.NewStage,
                 }
             ),
-            HazeClearedStages => ("HazeClearedStages", new { }),
+            HazeClearedStages e => ("HazeClearedStages", new { Line = e.Line.ToString() }),
             DrainHealed e => (
                 "DrainHealed",
                 new

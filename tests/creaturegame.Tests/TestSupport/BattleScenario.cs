@@ -538,6 +538,17 @@ public sealed class ScriptableRules : DelegatingBattleRules
 
     public override TwoTurnPpTurn TwoTurnMovePaysPpOn => _twoTurnPpTurn ?? base.TwoTurnMovePaysPpOn;
 
+    private HazeStatusCure? _hazeCure;
+
+    /// <summary>Overrides what Haze does to its target's major status.</summary>
+    public ScriptableRules HazeCure(HazeStatusCure cure)
+    {
+        _hazeCure = cure;
+        return this;
+    }
+
+    public override HazeStatusCure HazeTargetStatusCure => _hazeCure ?? base.HazeTargetStatusCure;
+
     private bool _selfHitsWhenConfused;
 
     /// <summary>Makes every confusion check a self-hit.</summary>

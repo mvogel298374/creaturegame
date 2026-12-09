@@ -322,39 +322,49 @@ public class Creature
         Battle = new BattleState();
     }
 
-    /// <summary>Haze's own reset — a deliberately narrow, field-by-field clear, NOT a
-    /// <see cref="ResetBattleState"/> wholesale replace. Full field list + Gen 1 rationale:
-    /// STATE_MODEL.md §2. <paramref name="preserveMajorStatus"/> is true for the user's own side, false for
-    /// the target's (Haze cures only the target's status).</summary>
-    public void ResetForHaze(bool preserveMajorStatus)
+    /// <summary>Haze's narrow, field-by-field reset; see STATE_MODEL.md §2 and GENERATION_SEAMS.md §2 (Haze).</summary>
+    public void ResetForHaze(HazeClears clears, HazeStatusCure cure)
     {
-        Battle.Stages = new StatStages();
-        Battle.ConfusedTurns = 0;
-        Battle.DisabledMove = null;
-        Battle.DisableTurnsRemaining = 0;
-        Battle.HasMist = false;
-        Battle.HasFocusEnergy = false;
-        Battle.UsingXAccuracy = false;
-        Battle.HasLeechSeed = false;
-        Battle.HasReflect = false;
-        Battle.HasLightScreen = false;
-        Battle.ToxicOutlivedStatus = false;
-        Battle.ToxicCounter = 1;
-
-        if (!preserveMajorStatus)
+        if (clears.HasFlag(HazeClears.StatStages))
+            Battle.Stages = new StatStages();
+        if (clears.HasFlag(HazeClears.Confusion))
+            Battle.ConfusedTurns = 0;
+        if (clears.HasFlag(HazeClears.Disable))
         {
-            // A freshly-cured Sleep/Freeze target still can't act this turn — StatusResolver.CanAct.
-            if (Battle.Status is StatusCondition.Sleep or StatusCondition.Freeze)
-                Battle.HazeSuppressedStatus = Battle.Status;
-
-            Battle.Status = StatusCondition.None;
-            Battle.SleepTurns = 0;
-            return;
+            Battle.DisabledMove = null;
+            Battle.DisableTurnsRemaining = 0;
+        }
+        if (clears.HasFlag(HazeClears.Mist))
+            Battle.HasMist = false;
+        if (clears.HasFlag(HazeClears.FocusEnergy))
+            Battle.HasFocusEnergy = false;
+        if (clears.HasFlag(HazeClears.XAccuracy))
+            Battle.UsingXAccuracy = false;
+        if (clears.HasFlag(HazeClears.LeechSeed))
+            Battle.HasLeechSeed = false;
+        if (clears.HasFlag(HazeClears.Reflect))
+            Battle.HasReflect = false;
+        if (clears.HasFlag(HazeClears.LightScreen))
+            Battle.HasLightScreen = false;
+        if (clears.HasFlag(HazeClears.ToxicEscalation))
+        {
+            Battle.ToxicOutlivedStatus = false;
+            Battle.ToxicCounter = 1;
+            if (Battle.Status == StatusCondition.BadPoison)
+                Battle.Status = StatusCondition.Poison;
         }
 
-        // The user keeps its Poison and loses only the escalation (STATE_MODEL.md §2).
-        if (Battle.Status == StatusCondition.BadPoison)
-            Battle.Status = StatusCondition.Poison;
+        if (cure == HazeStatusCure.None)
+            return;
+
+        if (
+            cure == HazeStatusCure.CureAndForfeitSleepOrFreezeTurn
+            && Battle.Status is StatusCondition.Sleep or StatusCondition.Freeze
+        )
+            Battle.HazeSuppressedStatus = Battle.Status;
+
+        Battle.Status = StatusCondition.None;
+        Battle.SleepTurns = 0;
     }
 
     /// <summary>This creature's major status out of battle — the multi-creature carry model

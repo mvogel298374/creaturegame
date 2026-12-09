@@ -137,6 +137,10 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Haze leaves a paralysed or burned user at its full stats; Rest keeps the penalty after curing the status; a status-cure item on the
   active creature drops the penalty and the stages' effect (the stages still show); a Full Restore below full HP keeps the penalty;
   Transform copies the target's stored stats, penalties included.
+- Haze clears the stat stages and nine volatile states (confusion, Disable, X Accuracy, Mist, Focus Energy, Leech Seed, Reflect,
+  Light Screen, Toxic's escalation) on both sides, cures the target's status (a cured sleeper or frozen target loses its turn,
+  the user's own status stays) and prints "All STATUS changes are eliminated!". The rules sit behind `HazeClearedStates`,
+  `HazeTargetStatusCure` and `HazeLine`; history in `TODO_ARCHIVE.md` → *Inline rules B: Haze*.
 - When either stat in a damage calculation is 256 or more, both are divided by 4 first.
 - Reflect and Light Screen double the defensive stat with no cap, and only the low byte survives the division by 4: a doubled stat of 1024 or more wraps
   (Defense 579 under Reflect reads as 33, so a Tackle deals 13, not 4).

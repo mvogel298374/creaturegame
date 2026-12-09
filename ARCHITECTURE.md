@@ -106,8 +106,7 @@ Each entry: **Decision · Why · Where it lives.**
   `IBattleRules` (stat-stage tables, crit/accuracy formulas, status rates, durations…),
   `ITypeChart` (effectiveness matrix), `IStatCalculator` (stat formulas). Engine code **never** contains a
   `if (generation == 1)` branch; it asks the seam.
-- **Why:** Gen 2+ becomes a new implementation, not a rewrite; the litmus test ("would Gen 2 change this
-  number?") decides whether a value goes on the seam or stays inline.
+- **Why:** Gen 2+ becomes a new implementation, not a rewrite. A battle rule, number, formula or message goes behind a seam even when every generation checked so far agrees (`generation-seams.md` rule 4). Only out-of-battle or ancillary code may stay inline, with Mo's waiver (`TODO.md` §9).
 - **Where:** `Combat/IBattleRules.cs` (+ `Gen1BattleRules`), `Combat/ITypeChart.cs` (+ `Gen1TypeChart`),
   `Creatures/IStatCalculator.cs` (+ `Gen1StatCalculator`). **Full contract + §5.0 checklist → `GENERATION_SEAMS.md`.**
 - **Which set is selected:** `Generations/GenerationProfile.cs` + the `GenerationProfiles` registry — the

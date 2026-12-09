@@ -315,15 +315,16 @@ public class StatusConditionTests
     [Fact]
     public void ResetForHaze_CuringSleepOnTheTarget_StillForfeitsThatTurnsAction()
     {
-        // End-to-end through the real trigger: ResetForHaze(preserveMajorStatus: false) is what
-        // HazeEffect calls on the target, so this pins the two pieces working together — the
-        // status is gone but CanAct still blocks once.
+        // The target side of HazeEffect under Gen 1: cured, and CanAct still blocks once.
         var target = new Creature("Drowzee") { Level = 50 };
         target.CalculateStats();
         target.Battle.Status = StatusCondition.Sleep;
         target.Battle.SleepTurns = 3;
 
-        target.ResetForHaze(preserveMajorStatus: false);
+        target.ResetForHaze(
+            Gen1BattleRules.Instance.HazeClearedStates,
+            Gen1BattleRules.Instance.HazeTargetStatusCure
+        );
 
         Assert.Equal(StatusCondition.None, target.Battle.Status); // cured
         Assert.False(StatusResolver.CanAct(target)); // but still forfeits this turn's action
@@ -333,15 +334,13 @@ public class StatusConditionTests
     [Fact]
     public void ResetForHaze_CuringTheUsersOwnSleepIsNotPossible_SoNoSuppressionApplies()
     {
-        // preserveMajorStatus: true is the user's own side — Haze never cures its own status, so
-        // there is nothing to suppress; a still-asleep user keeps blocking normally via Status,
-        // not via HazeSuppressedStatus.
+        // The user's side is never cured, so a sleeping user blocks through Status, not the suppression.
         var user = new Creature("Drowzee") { Level = 50 };
         user.CalculateStats();
         user.Battle.Status = StatusCondition.Sleep;
         user.Battle.SleepTurns = 3;
 
-        user.ResetForHaze(preserveMajorStatus: true);
+        user.ResetForHaze(Gen1BattleRules.Instance.HazeClearedStates, HazeStatusCure.None);
 
         Assert.Equal(StatusCondition.Sleep, user.Battle.Status);
         Assert.Null(user.Battle.HazeSuppressedStatus);

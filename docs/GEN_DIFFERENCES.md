@@ -493,13 +493,15 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   (`effects.asm:497-499`, `:687-689`)
 - PP is **not enforced for AI trainers** — opponents can use moves infinitely: pokered calls `DecrementPP` only on the
   player's side (`core.asm:3119`). **Not modelled:** our foes pay PP as the player does.
-- **Haze**: resets both battlers' stat stages, Confusion, Disable, Mist, Focus Energy, Leech Seed,
-  Reflect, and Light Screen — but cures the non-volatile status (Sleep/Freeze/Burn/Paralysis/Poison)
+- **Haze** (`GENERATION_SEAMS.md` §2, Haze): resets both battlers' stat stages, Confusion, Disable, X Accuracy, Mist,
+  Focus Energy, Leech Seed, Reflect, and Light Screen — but cures the non-volatile status (Sleep/Freeze/Burn/Paralysis/Poison)
   only on the **target**, never the user's own; a self-inflicted Toxic still downgrades to a regular
   Poison either way. An active Transform (or a Mimic'd move) is **not** reverted by Haze — only a
   battle-boundary reset undoes those. If Haze cures a target's Sleep/Freeze, that target still
   **forfeits its already-chosen action for that same turn** rather than getting to act immediately —
-  it's simply free again from the next turn on.
+  it's simply free again from the next turn on. It prints "All STATUS changes are eliminated!"
+  (`data/text/text_3.asm:269-272`). Gen 2's Haze resets only the stat stages and prints "All stat changes were
+  eliminated!" (pokecrystal `effect_commands.asm:6002-6031`, `data/text/battle.asm:861-864`).
 - **Substitute shields its holder from flinch** — including on the hit that *breaks* the decoy (verified
   2026-10-03 against pret/pokered master). `engine/battle/effects.asm` `FlinchSideEffect:` opens with
   `call CheckTargetSubstitute` / `ret nz` (tests `HAS_SUBSTITUTE_UP` on the target's `wBattleStatus2`), so a

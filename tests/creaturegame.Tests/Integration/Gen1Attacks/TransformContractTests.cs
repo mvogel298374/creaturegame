@@ -189,7 +189,7 @@ public class TransformContractTests(MovesFixture moves) : Gen1MoveContract(moves
         await new MoveScenario().Attacker(attacker).Defender(target).Use(Move("transform"));
         Assert.Equal(DamageType.Ghost, attacker.Type1); // transformed
 
-        attacker.ResetForHaze(preserveMajorStatus: true);
+        attacker.ResetForHaze(Gen1BattleRules.Instance.HazeClearedStates, HazeStatusCure.None);
 
         Assert.Equal(DamageType.Ghost, attacker.Type1); // NOT reverted by Haze
         Assert.Equal(200, attacker.Attributes.Attack);

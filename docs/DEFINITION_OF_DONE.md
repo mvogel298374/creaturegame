@@ -23,13 +23,12 @@ hard gate to the pipeline but soft to the user: only the user waives a requireme
 **A. Generation-seam architecture** (the first invariant)
 - No generation check in battle logic (`if (generation == …)`, `"gen1"` strings, `Generation` enum
   inspection). The `Generation` *data column* on learnsets is fine.
-- No gen-variable game-rule magic number inline — multipliers, divisors, thresholds, durations, chances,
-  stage values live on `IBattleRules` / `ITypeChart` / `IStatCalculator`, not in the branch. (Gen-invariant
-  constants inline are fine — 4 move slots, the `+2`.)
+- No game-rule magic number inline — multipliers, divisors, thresholds, durations, chances, stage values live
+  on `IBattleRules` / `ITypeChart` / `IStatCalculator`, not in the branch. A battle rule, number, formula or message goes behind a seam even when every generation checked so far agrees (`generation-seams.md` rule 4). Only out-of-battle or ancillary code may stay inline, with Mo's waiver (`TODO.md` §9).
 - Damage/effect math reads stats via `StoredStats.Of` at `rules.OffensiveStage` / `DefensiveStage`, or `rules.CritStat`, never
   `creature.Attributes.Attack/Special/Defense` directly; no `Attributes` mutation to fake a modifier.
 - Every new seam member carries a one-line XML doc naming what it returns (Gen 1 value at most; no later-gen claims, `GENERATION_SEAMS.md` §4.5).
-- Litmus: "when we build Gen 2, will this value/layout change?" → if yes, it belongs on a seam.
+- Litmus: "Is it battle logic: a rule, number, formula or message?" → if yes, it goes behind a seam, even when every generation checked so far agrees (`GENERATION_SEAMS.md` §5.0).
 
 **B. Architecture & design**
 - New code is reachable and integrates cleanly — no dead/unreachable branches, no broad rule that shadows an

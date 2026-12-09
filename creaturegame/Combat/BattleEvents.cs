@@ -447,7 +447,7 @@ public record StatStageChanged(
     int NewStage
 ) : BattleEvent;
 
-public record HazeClearedStages : BattleEvent;
+public record HazeClearedStages(HazeLine Line) : BattleEvent;
 
 // --- Drain / healing ---
 public record DrainHealed(string SourceName, int SourceId, int HealAmount, int HpAfter)

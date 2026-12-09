@@ -30,9 +30,11 @@ reports any finished item whose entry lacked a DoR field as a Gate-1 breach.
 2. **Design pass done for anything significant.** New generation seams, central-method changes
    (`AttackAction`, `Battle`, `DamageCalculator`), and volatile node/frontend designs have had a `/plan`
    pass. Volatile designs are marked **provisional-pending-`/plan`** until then, not implemented on a guess.
-3. **Gen-variable surface named up front.** The plan states which rules/values are generation-variable
-   (and therefore belong on `IBattleRules` / `ITypeChart` / `IStatCalculator`) versus gen-invariant. Apply
-   the litmus: "when we build Gen 2, will this value/layout change?"
+3. **Gen-variable surface named up front.** The plan names the seam member (`IBattleRules` / `ITypeChart` /
+   `IStatCalculator`) for every battle rule, number, formula or message it touches, including those every
+   generation checked so far agrees on; only out-of-battle or ancillary code may stay inline, with Mo's waiver.
+   Apply the litmus: "Is it battle logic: a rule, number, formula or message?" → if yes, it goes behind a
+   seam (`GENERATION_SEAMS.md` §5.0).
 4. **Gen 1 source of truth identified.** The authoritative Gen 1 behavior is named and its source pointed
    to (`DESIGN_GUIDES.md`, the real Gen 1 mechanics) — not left to an assumed inline "gen 1" belief to be
    discovered mid-implementation.

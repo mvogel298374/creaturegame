@@ -56,9 +56,8 @@ Flag as a blocker any of these in engine code (`DamageCalculator`, `AttackAction
 `StatusResolver`, `Battle`, and friends):
 - A generation check inside battle logic: `if (generation == …)`, a `"gen1"` string, or a `Generation` enum
   inspection. (The `Generation` *data column* on learnsets is fine — that's import/query data.)
-- A **gen-variable game-rule magic number** inline (multiplier, divisor, threshold, denominator, duration,
-  chance, stage value) instead of a named member on `IBattleRules` / `ITypeChart` / `IStatCalculator`.
-  (Truly gen-invariant constants inline are fine — the 4 move slots, the damage-formula `+2`.)
+- A **game-rule magic number** inline (multiplier, divisor, threshold, denominator, duration, chance, stage
+  value) instead of a named member on `IBattleRules` / `ITypeChart` / `IStatCalculator`. A battle rule, number, formula or message goes behind a seam even when every generation checked so far agrees (`generation-seams.md` rule 4). Only out-of-battle or ancillary code may stay inline, with Mo's waiver (`TODO.md` §9).
 - Reading `creature.Attributes.Attack/Special/Defense` **directly for damage/effect math** instead of
   `StoredStats.Of` at `rules.OffensiveStage(...)` / `DefensiveStage(...)`, or `rules.CritStat(...)`.
 - A **gen-variable rule/condition** (a success condition, a type/status immunity, a formula, a stage/accuracy
@@ -68,7 +67,7 @@ Flag as a blocker any of these in engine code (`DamageCalculator`, `AttackAction
   `DamageCalculator` instead).
 - A new `IBattleRules` / `ITypeChart` / `IStatCalculator` member **without a one-line XML doc**, or a seam doc/comment that states what a later generation does (`GENERATION_SEAMS.md` §4.5).
 
-Litmus for anything ambiguous: "when we build Gen 2, will this value/layout change?" → if yes, it's a seam.
+Litmus for anything ambiguous: "Is it battle logic: a rule, number, formula or message?" → if yes, it goes behind a seam, even when every generation checked so far agrees (`GENERATION_SEAMS.md` §5.0).
 
 ## Rubric — the rest of the technical DoD (`docs/DEFINITION_OF_DONE.md` is authoritative)
 - **Architecture & design** — reachable code, no broad rule shadowing an earlier narrow handler, no

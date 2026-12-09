@@ -66,23 +66,18 @@ public interface IMoveEffect
     void Apply(MoveEffectContext ctx);
 }
 
-/// <summary>
-/// Haze: wipe both combatants' stat stages and volatile state (confusion, Disable, Mist, Focus Energy,
-/// Leech Seed, Reflect/Light Screen), but cure the major status only on the <em>target</em> — the user's
-/// own status (and an active Transform/Mimic on either side) is left alone. See
-/// <see cref="Creature.ResetForHaze"/> for the pokered citation.
-/// </summary>
+/// <summary>Haze: the rules pick what it clears and cures (GENERATION_SEAMS.md §2, Haze).</summary>
 public sealed class HazeEffect : IMoveEffect
 {
     public MoveEffect Effect => MoveEffect.Haze;
 
     public void Apply(MoveEffectContext ctx)
     {
-        ctx.Source.ResetForHaze(preserveMajorStatus: true);
-        ctx.Target.ResetForHaze(preserveMajorStatus: false);
+        ctx.Source.ResetForHaze(ctx.Rules.HazeClearedStates, HazeStatusCure.None);
+        ctx.Target.ResetForHaze(ctx.Rules.HazeClearedStates, ctx.Rules.HazeTargetStatusCure);
         StoredStats.AfterHaze(ctx.Source, ctx.Rules);
         StoredStats.AfterHaze(ctx.Target, ctx.Rules);
-        ctx.Emitter?.Emit(new HazeClearedStages());
+        ctx.Emitter?.Emit(new HazeClearedStages(ctx.Rules.HazeLine));
     }
 }
 

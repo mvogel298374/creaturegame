@@ -19,7 +19,7 @@ correctly, and hand back a tight summary.
    magic numbers (`* 1.5`, `< 50`), no `if (gen == 1)`, no direct `Attributes.Attack/Special/Defense`
    reads in damage math (use `StoredStats.Of` at `rules.OffensiveStage`/`DefensiveStage`, or `rules.CritStat`), no mutating `Attributes` to
    fake a modifier (pass a modifier into `DamageCalculator`). New seam members get a one-line, Gen 1-only XML doc (`GENERATION_SEAMS.md` §4.5).
-   Apply the litmus: "when we build Gen 2, will this value/layout change?" → if yes, it's a seam.
+   Apply the litmus: "Is it battle logic: a rule, number, formula or message?" → if yes, it goes behind a seam, even when every generation checked so far agrees (`GENERATION_SEAMS.md` §5.0).
 3. **Read the whole file you're editing**, not just the area you change — most defects here are about how
    a new line interacts with code outside the hunk (reachability, an existing handler of the same concern,
    one of `AttackAction`'s several damage-category branches). A hook that should fire "whenever the target

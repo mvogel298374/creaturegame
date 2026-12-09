@@ -1224,8 +1224,10 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       return { steps: [w(120), d(log(`${cName}'s ${stat}${sharp} ${dir}!`))] };
     }
 
-    case 'HazeClearedStages':
-      return { steps: [w(120), d(log('All stat changes were erased!'))] };
+    case 'HazeClearedStages': {
+      const text = payload.line === 'StatusChangesEliminated' ? 'All STATUS changes are eliminated!' : 'All stat changes were eliminated!';
+      return { steps: [w(120), d(log(text))] };
+    }
 
     case 'DrainHealed': {
       const srcName    = payload.sourceName as string;

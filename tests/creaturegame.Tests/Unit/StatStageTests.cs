@@ -463,7 +463,7 @@ public class StatStageTests
         creature.Battle.IsFlinched = true;
         creature.Battle.LastMoveUsed = rampageMove.Base;
 
-        creature.ResetForHaze(preserveMajorStatus: true);
+        creature.ResetForHaze(Gen1BattleRules.Instance.HazeClearedStates, HazeStatusCure.None);
 
         Assert.Equal(42, creature.Battle.SubstituteHp);
         Assert.Equal(2, creature.Battle.BideTurnsRemaining);

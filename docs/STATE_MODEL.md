@@ -107,7 +107,8 @@ through it rather than touching `Battle.Status` alone. The cure guards (`CanAppl
 so they rely on the invariant that a creature's ailment is never in `CarriedStatus` alone — every capture and
 cure above maintains it, and a new path that breaks it would leave that creature uncurable.
 
-**Haze is a narrower reset than a battle-end wipe (`Creature.ResetForHaze`).** Gen 1's `HazeEffect_`
+**Haze is a narrower reset than a battle-end wipe (`Creature.ResetForHaze`).** The rules pick the fields and the
+cure (`GENERATION_SEAMS.md` §2, Haze). Gen 1's `HazeEffect_`
 (pokered `engine/battle/move_effects/haze.asm`) only ever touches a specific field list — stat stages and the stored stats (both
 sides, back to the unmodified stats); the CONFUSED bit; Disable; Mist; Focus Energy; X Accuracy; Leech Seed; Reflect/Light Screen; and the
 "badly poisoned" bit (downgrades to regular Poison, both sides — only the escalation stops, the Poison itself
@@ -115,9 +116,8 @@ is never cured on the user's own side; a Toxic that outlived its status stops to
 Rage, binding, Recharge, two-turn charging, Fly and Dig's `SemiInvulnerability`, Flinch, `LastMoveUsed`, and any
 Transform/Mimic identity swap — is left alone; a wholesale `Battle = new BattleState()` here would silently
 wipe all of that (the "full nuke, then allow-list a few fields back" mistake this narrow method exists to
-avoid). `preserveMajorStatus` (true for the *user's own* side, false for the *target's*) gates whether the
-creature's non-volatile status survives — Haze cures only the target's status, never the user's own. Curing
-the target's Sleep/Freeze also sets `BattleState.HazeSuppressedStatus`, so a faster Haze user still can't let
+avoid). `HazeEffect` passes the user `HazeStatusCure.None` and the target the rules' cure — Gen 1's Haze cures only
+the target's status, never the user's own. Curing the target's Sleep/Freeze also sets `BattleState.HazeSuppressedStatus`, so a faster Haze user still can't let
 the freshly-woken target act that same turn (pokered marks the woken target's already-selected move invalid
 rather than letting it through) — see `StatusResolver.CanAct`.
 

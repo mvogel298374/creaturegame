@@ -362,6 +362,12 @@ internal static class TestAltProfile
         public override MoveFailureAnnouncement AlreadyActiveFailureAnnouncement =>
             MoveFailureAnnouncement.DoesntAffect;
 
+        public override HazeClears HazeClearedStates => HazeClears.StatStages;
+
+        public override HazeStatusCure HazeTargetStatusCure => HazeStatusCure.None;
+
+        public override HazeLine HazeLine => HazeLine.StatChangesEliminated;
+
         // No participant split: proves the seam, not Battle, decides the division.
         public override ExperienceRules Experience { get; } =
             new(LevelDivisor: 7, Split: ExperienceSplit.None, Boosts: []);

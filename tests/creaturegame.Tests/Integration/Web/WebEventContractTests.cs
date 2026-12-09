@@ -884,6 +884,18 @@ public class WebEventContractTests
         Assert.Equal(expectedTrap, trapDoc.RootElement.GetProperty("Line").GetString());
     }
 
+    /// <summary>The client picks Haze's line by the <c>Line</c> string, so pin each value.</summary>
+    [Theory]
+    [InlineData(HazeLine.StatusChangesEliminated, "StatusChangesEliminated")]
+    [InlineData(HazeLine.StatChangesEliminated, "StatChangesEliminated")]
+    public void HazeLines_Project_AsTheirNames(HazeLine line, string expected)
+    {
+        var (_, payload) = SignalRBattleEventEmitter.MapEvent(new HazeClearedStages(line));
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal(expected, doc.RootElement.GetProperty("Line").GetString());
+    }
+
     [Theory]
     [InlineData(true, false, false, HitLineWording.Short, "Short")]
     [InlineData(false, true, false, HitLineWording.Long, "Long")]

@@ -317,6 +317,12 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual MoveFailureAnnouncement AlreadyActiveFailureAnnouncement =>
         _inner.AlreadyActiveFailureAnnouncement;
 
+    public virtual HazeClears HazeClearedStates => _inner.HazeClearedStates;
+
+    public virtual HazeStatusCure HazeTargetStatusCure => _inner.HazeTargetStatusCure;
+
+    public virtual HazeLine HazeLine => _inner.HazeLine;
+
     public virtual int ScreenDefenseMultiplier => _inner.ScreenDefenseMultiplier;
 
     public virtual int RollBideTurns() => _inner.RollBideTurns();

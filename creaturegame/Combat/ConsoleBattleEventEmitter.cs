@@ -281,9 +281,11 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 );
                 break;
 
-            case HazeClearedStages:
+            case HazeClearedStages e:
                 Console.WriteLine(
-                    "A black mist swirled around all Pokémon! All stat changes were erased!"
+                    e.Line == HazeLine.StatusChangesEliminated
+                        ? "All STATUS changes are eliminated!"
+                        : "All stat changes were eliminated!"
                 );
                 break;
 

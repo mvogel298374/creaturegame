@@ -123,7 +123,10 @@ public class MimicContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         var result = await new MoveScenario().Defender(defender).Use(Move("mimic"));
         Assert.Equal("tackle", result.Move.Base.Name); // swapped in
 
-        result.Attacker.ResetForHaze(preserveMajorStatus: true);
+        result.Attacker.ResetForHaze(
+            Gen1BattleRules.Instance.HazeClearedStates,
+            HazeStatusCure.None
+        );
         Assert.Equal("tackle", result.Move.Base.Name); // NOT reverted by Haze
     }
 

@@ -64,11 +64,10 @@ None at the moment.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below.
+Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, is done; next A).
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Inline rules B: Haze** (§3.1) | S–M | ✗ 2, 3, 6 | Design pass; also rewords the docs that allow inline rules. |
 | **Inline rules A: status and pre-move checks** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
 | **Inline rules D: screens, Mist, Focus Energy, Substitute** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules F: copying moves, Struggle, single moves** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass. |
@@ -155,7 +154,7 @@ data/engine item usually also means updating the test that pins the wrong value.
 
 Battle logic gets full generation separation: a rule goes on a seam even when the generations checked agree. The audit
 slice (done 2026-12-03, read-only, nothing run) found **56 rules still written inline**; at least 15 differ in Gen 2.
-Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above; each
+Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, shipped 2026-12-09 and is archived; next is A); each
 gets its own design pass and greenlight.
 
 **DoR shared by every group.** *Confirmed by the rulings:* 1: each rule in the table is reached through a seam member, Gen 1
@@ -167,17 +166,6 @@ Gen 2 cells.
 **Cites.** Gen 1 is pret/pokered, Gen 2 pret/pokecrystal. `effects` = `engine/battle/effects.asm`, `core` =
 `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.
 "(unchecked)" means not read yet. Our line numbers are as of `cc71b41`.
-
-**Inline rules B: Haze — S–M, ✗ not Ready** (gaps **2, 3, 6**).
-This group goes first, so it also rewords the docs that still allow inline battle rules in general:
-`GENERATION_SEAMS.md:343` and `:347` (§5.0), `DEFINITION_OF_DONE.md:27-28`, `.claude/agents/pr-review.md:61` and
-`ARCHITECTURE.md:110`. The waivers (§9) stay as the only exceptions.
-
-| Rule | Code | Gen 1 | Gen 2 |
-|:--|:--|:--|:--|
-| B1 Which volatile states Haze clears | Creature.cs:329-358 | me/haze.asm:33-59 | **Differs**: stat stages only (ec:6002-6031) |
-| B2 Haze cures the target's major status | Creature.cs:329-358 | me/haze.asm:15-26 | **Differs**: cures none (ec:6002-6031) |
-| B3 A cured sleeper or frozen target loses its turn | Creature.cs:329-358, HazeSuppressedStatus | me/haze.asm:27-31 | **Differs**: no such rule (ec:6002-6031) |
 
 **Inline rules A: status and pre-move checks — M, ✗ not Ready** (gaps **2, 3, 6**).
 A6 (the flinch reset) shipped 2026-12-08 and is archived. Doc rows: `GENERATION_SEAMS.md:104` (thaw) and `:113` (confusion).
