@@ -102,6 +102,18 @@ public sealed class Gen1BattleRules : IBattleRules
     public int CalculateStruggleRecoil(Creature source, int damageDealt) =>
         Math.Max(1, damageDealt / 2);
 
+    // pokered data/moves/moves.asm:178: Struggle is a Normal move like any other.
+    public StruggleTyping StruggleTyping => StruggleTyping.NormalMove;
+
+    // pokered core.asm:2715-2756 AnyMoveToSelect: PP left, the disabled slot's PP ignored.
+    public bool MoveSelectable(PokemonAttack move, Creature user) =>
+        move.PowerPointsCurrent > 0 && move != user.Battle.DisabledMove;
+
+    public NoMovesLeftLine NoMovesLeftLine => NoMovesLeftLine.HasNoMovesLeft;
+
+    // pokered effects.asm:1283-1285 SplashEffect prints NoEffectText.
+    public SplashLine SplashLine => SplashLine.NoEffect;
+
     // Gen 1: Burn and Poison each deal 1/16 max HP per turn.
     public int BurnDamageDenominator => 16;
     public int PoisonDamageDenominator => 16;
@@ -349,6 +361,13 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // Gen 1: Rest forces the user asleep for exactly 2 turns (then it wakes and acts).
     public int RestSleepTurns => 2;
+
+    // pokered move_effects/heal.asm:20-48: Rest heals to max and overwrites any status.
+    public double RestHealFraction => 1.0;
+
+    public bool RestReplacesStatus => true;
+
+    public RestLine RestLine => RestLine.StartedSleeping;
 
     // pokered effects.asm:1211-1261: the player's Mimic opens a menu, the enemy's rolls a filled slot.
     public MimicPick MimicPickFor(BattleSide side) =>
@@ -709,6 +728,9 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // pokered: the party menu's switch path has no trap check (core.asm:2396-2437).
     public bool TrapBlocksSwitch => false;
+
+    // pokered core.asm:316-322: a Pokémon held by the foe's trap gets CANNOT_MOVE, not MoveSelectionMenu.
+    public bool TrapSkipsMoveMenu => true;
 
     // pokered: a switch or item runs inside the menu, before SelectEnemyMove (core.asm:305, :338-339).
     public bool MenuActionResolvesBeforeFoeChoice => true;

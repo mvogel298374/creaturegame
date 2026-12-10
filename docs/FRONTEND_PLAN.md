@@ -142,7 +142,7 @@ features). This stage added:
   open State 2 — it spends the turn immediately as Struggle, matching Gen 1, which never shows a move list in
   that case. BAG and SWITCH stay reachable at 0 PP; Struggle is a consequence of *choosing FIGHT*, never
   auto-resolved before the player chooses. The client predicate (`hasUsableMove` in `battle/moveMenu.ts`)
-  mirrors the server's `Creature.CanSelectAnyMove`.
+  mirrors Gen 1's `IBattleRules.MoveSelectable` (`Gen1BattleRules`), pinned by `WebEventContractTests`.
 
 **Responsibility split:**
 

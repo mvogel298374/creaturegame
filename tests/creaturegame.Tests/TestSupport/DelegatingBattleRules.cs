@@ -80,6 +80,15 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual int CalculateStruggleRecoil(Creature s, int d) =>
         _inner.CalculateStruggleRecoil(s, d);
 
+    public virtual StruggleTyping StruggleTyping => _inner.StruggleTyping;
+
+    public virtual bool MoveSelectable(PokemonAttack move, Creature user) =>
+        _inner.MoveSelectable(move, user);
+
+    public virtual NoMovesLeftLine NoMovesLeftLine => _inner.NoMovesLeftLine;
+
+    public virtual SplashLine SplashLine => _inner.SplashLine;
+
     public virtual int BurnDamageDenominator => _inner.BurnDamageDenominator;
     public virtual int PoisonDamageDenominator => _inner.PoisonDamageDenominator;
     public virtual int LeechSeedDrainDenominator => _inner.LeechSeedDrainDenominator;
@@ -283,6 +292,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool TrapBlocksSwitch => _inner.TrapBlocksSwitch;
 
+    public virtual bool TrapSkipsMoveMenu => _inner.TrapSkipsMoveMenu;
+
     public virtual bool MenuActionResolvesBeforeFoeChoice =>
         _inner.MenuActionResolvesBeforeFoeChoice;
 
@@ -395,6 +406,12 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual bool RollStatDownHandicapFails() => _inner.RollStatDownHandicapFails();
 
     public virtual int RestSleepTurns => _inner.RestSleepTurns;
+
+    public virtual double RestHealFraction => _inner.RestHealFraction;
+
+    public virtual bool RestReplacesStatus => _inner.RestReplacesStatus;
+
+    public virtual RestLine RestLine => _inner.RestLine;
 
     public virtual MimicPick MimicPickFor(BattleSide side) => _inner.MimicPickFor(side);
 

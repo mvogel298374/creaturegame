@@ -119,6 +119,7 @@ public class BattleAiTests
         var attacker = WithMoves("Usable", "Empty", "Locked");
         attacker.MoveSet[1].PowerPointsCurrent = 0; // out of PP
         var disabled = attacker.MoveSet[2];
+        attacker.Battle.DisabledMove = disabled;
 
         var brain = new RecordingBrain();
         var input = new AiBattleInput(brain);
@@ -128,7 +129,6 @@ public class BattleAiTests
             Defender = TestCreatures.Make("D"),
             TypeChart = Gen1TypeChart.Instance,
             Rules = Gen1BattleRules.Instance,
-            DisabledMove = disabled,
         };
 
         await input.ChooseMoveAsync(context);

@@ -121,9 +121,43 @@ describe('expandEvent — move-name formatting', () => {
     expect(logLines(steps)).toEqual(['BULBASAUR evaded attack!']);
   });
 
-  it('reads the Gen 1 "But nothing happened!" line for Splash', () => {
+  it('reads pokered\'s "Nothing happened!" for a stat already at its cap', () => {
     const { steps } = expandEvent('ButNothingHappened', { creatureName: 'GYARADOS' }, CTX);
-    expect(logLines(steps)).toEqual(['But nothing happened!']);
+    expect(logLines(steps)).toEqual(['Nothing happened!']);
+  });
+
+  it('reads the NoEffect Splash line', () => {
+    const { steps } = expandEvent('SplashResolved', { creatureName: 'MAGIKARP', line: 'NoEffect' }, CTX);
+    expect(logLines(steps)).toEqual(['No effect!']);
+  });
+
+  it('reads the ButNothingHappened Splash line', () => {
+    const { steps } = expandEvent('SplashResolved', { creatureName: 'MAGIKARP', line: 'ButNothingHappened' }, CTX);
+    expect(logLines(steps)).toEqual(['But nothing happened.']);
+  });
+
+  it('reads the no-moves-left line', () => {
+    const { steps } = expandEvent('NoMovesLeft', { creatureName: 'PIKACHU', line: 'HasNoMovesLeft' }, CTX);
+    expect(logLines(steps)).toEqual(['PIKACHU has no moves left!']);
+  });
+
+  it('reads the StartedSleeping Rest line, sets the sleep badge and plays the status sound', () => {
+    const { steps } = expandEvent('Rested', { creatureName: 'SNORLAX', creatureId: 4, line: 'StartedSleeping', curedStatus: false }, CTX);
+    expect(logLines(steps)).toEqual(['SNORLAX started sleeping!']);
+    expect(steps).toContainEqual({ kind: 'dispatch', action: { type: 'UPDATE_STATUS', id: 4, status: 'Sleep' } });
+    expect(steps).toContainEqual({ kind: 'emit', command: { type: 'playStatusSound' } });
+  });
+
+  it('reads the WentToSleep Rest line', () => {
+    const { steps } = expandEvent('Rested', { creatureName: 'SNORLAX', creatureId: 4, line: 'WentToSleep', curedStatus: false }, CTX);
+    expect(logLines(steps)).toEqual(['SNORLAX went to sleep!']);
+  });
+
+  it('reads the became-healthy Rest line whatever the profile line', () => {
+    for (const line of ['StartedSleeping', 'WentToSleep']) {
+      const { steps } = expandEvent('Rested', { creatureName: 'SNORLAX', creatureId: 4, line, curedStatus: true }, CTX);
+      expect(logLines(steps)).toEqual(['SNORLAX fell asleep and became healthy!']);
+    }
   });
 
   it('narrates the Substitute lifecycle (created, soak a hit, break)', () => {

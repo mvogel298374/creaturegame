@@ -185,12 +185,14 @@ public class AttackAction : IBattleAction
 
         var category = usingStruggle ? DamageCategory.Standard : attackToUse.DamageCategory;
         int screenMult = DamageCalculator.ScreenMultiplier(Target, attackToUse, _rules);
-        double effectiveness = DamageCalculator.GetTypeEffectiveness(
-            attackToUse.DamageType,
-            Target.Type1,
-            Target.Type2,
-            _typeChart
-        );
+        double effectiveness = DamageCalculator.TakesTypes(Source, attackToUse, _rules)
+            ? DamageCalculator.GetTypeEffectiveness(
+                attackToUse.DamageType,
+                Target.Type1,
+                Target.Type2,
+                _typeChart
+            )
+            : 1.0;
         bool immune =
             effectiveness == 0 && ChecksTypeImmunity(attackToUse, category, usingStruggle);
 
@@ -531,7 +533,6 @@ public class AttackAction : IBattleAction
         bool dodged = reach == SemiInvulnerableHit.Misses;
         bool skipsAccuracyRoll =
             dodged
-            || usingStruggle
             || move.NeverMisses
             || !_rules.RunsHitTest(move)
             || (_rules.XAccuracyBypassesAccuracyCheck && Source.Battle.UsingXAccuracy);

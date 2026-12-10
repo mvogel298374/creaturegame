@@ -531,7 +531,7 @@ public class Battle
             if (mechanic.ForcedMove(attacker) is { } forced)
                 return forced;
         }
-        if (!attacker.CanSelectAnyMove)
+        if (!attacker.CanSelectAnyMove(_rules))
             return null;
 
         var chosen = await input.ChooseMoveAsync(
@@ -542,12 +542,11 @@ public class Battle
                 TypeChart = _typeChart,
                 Rules = _rules,
                 TurnNumber = _turnNumber,
-                DisabledMove = attacker.Battle.DisabledMove,
             }
         );
-        return attacker.CanSelect(chosen)
+        return attacker.CanSelect(chosen, _rules)
             ? chosen
-            : attacker.MoveSet.FirstOrDefault(attacker.CanSelect);
+            : attacker.MoveSet.FirstOrDefault(m => attacker.CanSelect(m, _rules));
     }
 
     /// <summary>Builds the player's action: ITEM/SWITCH/FIGHT, or the forced move when <see cref="IBattleRules.SkipsBattleMenu"/> skips the menu. See GENERATION_SEAMS.md §2.</summary>
@@ -567,7 +566,6 @@ public class Battle
             TypeChart = _typeChart,
             Rules = _rules,
             TurnNumber = _turnNumber,
-            DisabledMove = attacker.Battle.DisabledMove,
         };
 
         var choice = await _playerInput.ChooseTurnActionAsync(context);
@@ -592,13 +590,15 @@ public class Battle
             case MoveTurnChoice when forced is not null:
                 return NewPlayerAttack(forced);
 
-            case MoveTurnChoice mv when attacker.CanSelect(mv.Move):
+            case MoveTurnChoice mv when attacker.CanSelect(mv.Move, _rules):
                 return PlayerPicksFromMenu(mv.Move);
 
             default:
                 return forced is not null
                     ? NewPlayerAttack(forced)
-                    : PlayerPicksFromMenu(attacker.MoveSet.FirstOrDefault(attacker.CanSelect));
+                    : PlayerPicksFromMenu(
+                        attacker.MoveSet.FirstOrDefault(m => attacker.CanSelect(m, _rules))
+                    );
         }
     }
 
@@ -610,6 +610,10 @@ public class Battle
             _playerMoves.Selected = move?.Base ?? PlayerCreature.Struggle;
             if (move is not null) // Struggle bypasses the menu, so it loads only when it runs
                 _playerMoves.Loaded = move.Base;
+            else if (!(_rules.TrapSkipsMoveMenu && PlayerCreature.Battle.BindingTurnsRemaining > 0))
+                _emitter?.Emit(
+                    new NoMovesLeft(PlayerCreature.Name, PlayerCreature.Id, _rules.NoMovesLeftLine)
+                );
         }
         return NewPlayerAttack(move);
     }
@@ -622,9 +626,9 @@ public class Battle
             .FirstOrDefault(m => m is not null);
 
     // The recharge check stops the turn before this move is used; it only stands in for the last move used.
-    private static PokemonAttack? RechargePlaceholderMove(Creature attacker) =>
+    private PokemonAttack? RechargePlaceholderMove(Creature attacker) =>
         attacker.MoveSet.FirstOrDefault(m => m.Base == attacker.Battle.LastMoveUsed)
-        ?? attacker.MoveSet.FirstOrDefault(attacker.CanSelect);
+        ?? attacker.MoveSet.FirstOrDefault(m => attacker.CanSelect(m, _rules));
 
     // The victim whose trap this turn's tick already counted down, or null.
     private Creature? CountDownTrapOnItemTurn(IBattleAction playerAction)

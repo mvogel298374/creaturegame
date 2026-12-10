@@ -216,6 +216,43 @@ public enum HazeLine
     StatChangesEliminated,
 }
 
+/// <summary>How Struggle meets STAB and the type chart. See GENERATION_SEAMS.md §2 (Struggle).</summary>
+public enum StruggleTyping
+{
+    /// <summary>A plain Normal move: STAB, the type chart and a Ghost's immunity. Gen 1.</summary>
+    NormalMove,
+
+    /// <summary>No STAB and a neutral matchup, so it hits every type.</summary>
+    Typeless,
+}
+
+/// <summary>The line a FIGHT with no selectable move prints (<see cref="NoMovesLeft"/>).</summary>
+public enum NoMovesLeftLine
+{
+    /// <summary>"&lt;MON&gt; has no moves left!". Gen 1.</summary>
+    HasNoMovesLeft,
+}
+
+/// <summary>The line Splash prints (<see cref="SplashResolved"/>). See GENERATION_SEAMS.md §2 (Splash).</summary>
+public enum SplashLine
+{
+    /// <summary>"No effect!". Gen 1.</summary>
+    NoEffect,
+
+    /// <summary>"But nothing happened.".</summary>
+    ButNothingHappened,
+}
+
+/// <summary>The line Rest prints for a user with no status (<see cref="Rested"/>). See GENERATION_SEAMS.md §2 (Rest).</summary>
+public enum RestLine
+{
+    /// <summary>"&lt;USER&gt; started sleeping!". Gen 1.</summary>
+    StartedSleeping,
+
+    /// <summary>"&lt;USER&gt; went to sleep!".</summary>
+    WentToSleep,
+}
+
 /// <summary>Why a Leech Seed failed to plant; each cause picks its own line. See GENERATION_SEAMS.md §2.</summary>
 public enum LeechSeedFailure
 {
@@ -497,6 +534,18 @@ public interface IBattleRules
     /// <summary>The recoil damage dealt to a Struggle user.</summary>
     int CalculateStruggleRecoil(Creature source, int damageDealt);
 
+    /// <summary>Whether Struggle takes STAB and the type chart. See GENERATION_SEAMS.md §2 (Struggle).</summary>
+    StruggleTyping StruggleTyping { get; }
+
+    /// <summary>Whether <paramref name="user"/> may choose <paramref name="move"/> this turn; with none, FIGHT Struggles.</summary>
+    bool MoveSelectable(PokemonAttack move, Creature user);
+
+    /// <summary>The line a FIGHT with no selectable move prints before Struggle. See GENERATION_SEAMS.md §2 (Struggle).</summary>
+    NoMovesLeftLine NoMovesLeftLine { get; }
+
+    /// <summary>The line Splash prints. See GENERATION_SEAMS.md §2 (Splash).</summary>
+    SplashLine SplashLine { get; }
+
     /// <summary>Divisor of max HP for a Burn tick (16 → 1/16).</summary>
     int BurnDamageDenominator { get; }
 
@@ -721,6 +770,9 @@ public interface IBattleRules
     /// <summary>Whether a creature held by a binding move may not switch out. See GENERATION_SEAMS.md §2.</summary>
     bool TrapBlocksSwitch { get; }
 
+    /// <summary>Whether a creature held by a binding move skips the move menu. See GENERATION_SEAMS.md §2 (Struggle).</summary>
+    bool TrapSkipsMoveMenu { get; }
+
     /// <summary>Whether the player's switch or item runs before the foe picks its move, so the foe chooses against its result. See GENERATION_SEAMS.md §2.</summary>
     bool MenuActionResolvesBeforeFoeChoice { get; }
 
@@ -904,6 +956,15 @@ public interface IBattleRules
 
     /// <summary>The fixed number of turns a Rest user sleeps, unlike the random <see cref="RollSleepTurns"/>.</summary>
     int RestSleepTurns { get; }
+
+    /// <summary>Fraction of max HP Rest restores. See GENERATION_SEAMS.md §2 (Rest).</summary>
+    double RestHealFraction { get; }
+
+    /// <summary>Whether Rest replaces a status the user already has; false fails it with <see cref="HealFailureAnnouncement"/>.</summary>
+    bool RestReplacesStatus { get; }
+
+    /// <summary>The line Rest prints for a user with no status. See GENERATION_SEAMS.md §2 (Rest).</summary>
+    RestLine RestLine { get; }
 
     /// <summary>How this side's Mimic picks the move it copies. See GENERATION_SEAMS.md §2.</summary>
     MimicPick MimicPickFor(BattleSide side);

@@ -210,6 +210,13 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Leech Seed that misses, or targets a Grass-type or an already-seeded foe, shows "<target> evaded attack!".
 - Recover, Soft-Boiled and Rest fail with "But it failed!" at full HP, and also when the user is exactly 255 or 511 HP
   below max across a high-byte boundary (Gen 1's low-byte compare bug); a failed heal still spends PP.
+- Rest puts its user to sleep for 2 turns over any status, Toxic included, and heals it fully: "<user> started
+  sleeping!", or "<user> fell asleep and became healthy!" when it cured a status, then "regained health!".
+- Splash prints "No effect!".
+- When FIGHT finds no move with PP left that isn't disabled, the player sees "<mon> has no moves left!" and the Pokémon
+  uses Struggle; a Pokémon held by the foe's Wrap reaches no move menu and gets no line. Struggle is a Normal move: it
+  takes STAB, meets the type chart (a Ghost-type is immune and no recoil follows), and rolls accuracy like any move, so
+  it can miss on the 1-in-256 roll and against raised evasion.
 - A multi-hit move rolls crit, damage and accuracy once; every strike deals the first strike's damage.
 - A Fire move thaws a frozen target after its damage, and not when the hit faints the target.
 - Jump Kick / Hi Jump Kick crash on a miss and against an immune target.
@@ -440,7 +447,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - **Dire Hit and Guard Spec. show only the "used" line (Gen 1)** — no "getting pumped" / Mist line, though the effect
   applies (the moves Focus Energy and Mist still show theirs).
 - **A booster with nothing to do is still used up (Gen 1):** a second Dire Hit or Guard Spec. is spent silently, and
-  an X-item whose stat is already at +6 shows the "used" line then "But nothing happened!".
+  an X-item whose stat is already at +6 shows the "used" line then "Nothing happened!".
 - Design detail → `GENERATION_SEAMS.md` §5.0.2 (gen-invariance judgment, including why X-items are the
   exception), `ARCHITECTURE.md` §2.11, `STATE_MODEL.md` §2 (status cure clears both halves). History →
   `TODO_ARCHIVE.md` → *In-Battle Item Party-Targeting — items other than Revive can target any living party

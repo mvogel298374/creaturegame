@@ -33,10 +33,7 @@ public class RestContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         var healed = result.First<Healed>();
         Assert.NotNull(healed);
         Assert.Equal(150, healed!.HealAmount); // the *actual* amount restored, not MaxHP
-        Assert.Contains(
-            result.Events,
-            e => e is StatusApplied s && s.Status == StatusCondition.Sleep
-        );
+        Assert.True(result.Has<Rested>());
     }
 
     // GENERATION_SEAMS.md §2, Heal failure.
@@ -75,18 +72,74 @@ public class RestContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.Equal(StatusCondition.Sleep, result.Attacker.Battle.Status);
     }
 
-    [Fact]
-    public async Task CuresAnExistingMajorStatus()
+    // pokered move_effects/heal.asm:20-48: Rest heals to max and its sleep overwrites any status.
+    [Theory]
+    [InlineData(StatusCondition.None)]
+    [InlineData(StatusCondition.Poison)]
+    [InlineData(StatusCondition.BadPoison)]
+    [InlineData(StatusCondition.Burn)]
+    [InlineData(StatusCondition.Paralysis)]
+    public async Task RestHealsFullyAndReplacesAnyStatus(StatusCondition status)
     {
         var user = TestCreatures.Make("A", hp: 200);
-        user.Attributes.ReceiveDamage(80);
-        user.Battle.Status = StatusCondition.Poison; // pre-existing status Rest should clear
+        user.Attributes.ReceiveDamage(150);
+        user.Battle.Status = status;
 
         var result = await new MoveScenario().Attacker(user).Use(Move("rest"));
 
-        // Poison is overwritten by Rest's own Sleep — the Gen 1 "cures status" behaviour.
         Assert.Equal(StatusCondition.Sleep, result.Attacker.Battle.Status);
-        Assert.Equal(user.Attributes.MaxHP, user.Attributes.HP);
+        Assert.Equal(200, user.Attributes.HP);
+        Assert.Equal(status != StatusCondition.None, result.First<Rested>()!.CuredStatus);
+    }
+
+    // The alt profile heals half (RestHealFraction) and fails a statused user (RestReplacesStatus).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAltProfileRestHealsHalfAndFailsOnAStatusedUser(bool statused)
+    {
+        var user = TestCreatures.Make("A", hp: 200);
+        user.Attributes.ReceiveDamage(150);
+        if (statused)
+            user.Battle.Status = StatusCondition.Poison;
+
+        var result = await new MoveScenario()
+            .Rules(TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0)))
+            .Attacker(user)
+            .Use(Move("rest"));
+
+        Assert.Equal(statused ? 50 : 150, user.Attributes.HP);
+        Assert.Equal(
+            statused ? StatusCondition.Poison : StatusCondition.Sleep,
+            result.Attacker.Battle.Status
+        );
+        Assert.Equal(!statused, result.Has<Rested>());
+    }
+
+    // pokered prints the sleep line, then fills the HP bar and prints "regained health!" (heal.asm:36-98).
+    [Theory]
+    [InlineData(false, false, RestLine.StartedSleeping)]
+    [InlineData(false, true, RestLine.StartedSleeping)]
+    [InlineData(true, false, RestLine.WentToSleep)]
+    public async Task RestPrintsItsLineBeforeTheHeal(bool alt, bool statused, RestLine line)
+    {
+        var user = TestCreatures.Make("A", hp: 200);
+        user.Attributes.ReceiveDamage(150);
+        if (statused)
+            user.Battle.Status = StatusCondition.Burn;
+        var scenario = new MoveScenario().Attacker(user);
+        if (alt)
+            scenario = scenario.Rules(
+                TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+            );
+
+        var result = await scenario.Use(Move("rest"));
+
+        var rested = result.First<Rested>()!;
+        Assert.Equal((line, statused), (rested.Line, rested.CuredStatus));
+        var events = result.Events.ToList();
+        Assert.True(events.IndexOf(rested) < events.FindIndex(e => e is Healed));
+        Assert.False(result.Has<StatusApplied>());
     }
 
     // Full-Battle proof that Rest's sleep is actually enforced across the turn loop: a Rest-only user,
@@ -132,10 +185,7 @@ public class RestContractTests(MovesFixture moves) : Gen1MoveContract(moves)
 
         // Rest fired: healed + put itself to sleep.
         Assert.Contains(emitter.Events, e => e is Healed h && h.CreatureName == "Player");
-        Assert.Contains(
-            emitter.Events,
-            e => e is StatusApplied s && s.Status == StatusCondition.Sleep
-        );
+        Assert.Contains(emitter.Events, e => e is Rested r && r.CreatureName == "Player");
         // The forced sleep was consumed in the loop — the player lost a turn to it.
         Assert.Contains(
             emitter.Events,

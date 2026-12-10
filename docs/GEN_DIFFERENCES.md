@@ -120,10 +120,9 @@ A reference doc covering every major system across all main-series generations �
 #### Accuracy
 - Internal scale: **0–255** (not 0–100)
 - **1/256 miss bug**: any move — including 100% accuracy — misses if the RNG rolls 255, because the check is `roll < threshold` and 255 can never be less than 255
-  - **Not modelled for Struggle:** pokered runs Struggle through `MoveHitTest` like any move (`core.asm:5228`), so it
-    too misses on a 255; ours treats Struggle as never-miss (`AttackAction.Connects`). Reachable only out of PP and on
-    a 1/256 roll (user ruling 2026-11-15). Pinned as a known gap by
-    `RollOrderContractTests.StruggleRollsCritAndDamageWithNoAccuracyDrawMirroringTheKnownGap`; fixing it flips that test.
+  - Struggle too: pokered runs it through `MoveHitTest` like any move (`core.asm:5228`), so it misses on a 255 and
+    meets the accuracy and evasion stages; at +6 evasion it hits about a third of the time. Modelled since 2026-12-10
+    (Mo overturned the 2026-11-15 known-gap ruling, which had missed the stages).
 - **Only a move that runs the hit test rolls accuracy.** `ResidualEffects1` jumps straight to its effect
   (`core.asm:3124-3128`) and every other 0-power move skips `MoveHitTest` after `CalculateDamage` (`:3144-3146`); such a
   move rolls only if its effect calls `MoveHitTest` itself (Sleep `effects.asm:53`, Poison `:108`, a stat-down `:571`,
@@ -220,6 +219,10 @@ routine that checks the other side's screen (`:4044-4055`, enemy `:5771-5815`, `
 #### Binding / Trapping Moves
 Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Fully immobilise the target** — target cannot attack at all while trapped ("<foe> can't move!")
+- **A held Pokémon reaches no move menu.** The player's FIGHT gives it `CANNOT_MOVE` (`core.asm:316-322`), so an
+  out-of-PP player held by Wrap never sees "has no moves left!" (seam: `TrapSkipsMoveMenu`). Not modelled: pokered
+  skips the held side's move selection on both sides (`SelectEnemyMove` `:2951-2955`), so its pick that turn writes
+  nothing; ours records the pick, which only Counter's selected-move half could read.
 - User is **locked into the move** for 2–5 turns (2 and 3 at 3/8 each, 4 and 5 at 1/8 each — pokered
   `engine/battle/effects.asm` `TrappingEffect`)
 - **No residual chip.** The only damage is the binder's own move each turn (the 1/16 chip is Gen 2's).
@@ -711,6 +714,13 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   (`ClearLastMove`, `effect_commands.asm:6118-6130`); ours has one record, kept for a Gen 2 sprint
 - A repeat Dire Hit, Guard Spec or X Accuracy is **refused** ("won't have any effect") and kept; an X-item at +6 is
   still used up (pokecrystal `engine/items/item_effects.asm:2089-2129`)
+- **Struggle is typeless**: `BattleCommand_Stab` returns for it (`effect_commands.asm:1214-1219`), so it takes no STAB
+  and no matchup and hits a Ghost-type. Seam: `StruggleTyping`.
+- **Splash prints "But nothing happened."** (`data/text/battle.asm:884-887`), where Gen 1 prints "No effect!". Seam:
+  `SplashLine`.
+- **Rest prints "<USER> went to sleep!"** when it cures nothing, and "fell asleep and became healthy!" otherwise
+  (`effect_commands.asm:6033-6100`, `data/text/battle.asm:567-576`); Gen 1's first line is "started sleeping!". Seam:
+  `RestLine`.
 
 #### New Battle Systems
 - **Held Items** in battle (Leftovers, berries, type-boosters, etc.)

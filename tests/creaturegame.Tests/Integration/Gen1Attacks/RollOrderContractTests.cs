@@ -601,7 +601,7 @@ public class RollOrderContractTests(MovesFixture moves) : Gen1MoveContract(moves
     }
 
     [Fact]
-    public async Task StruggleRollsCritAndDamageWithNoAccuracyDrawMirroringTheKnownGap()
+    public async Task StruggleRollsCritAndDamageThenAccuracyLikeAnyMove()
     {
         var rng = new RecordingRandomSource(new LowestRollSource());
         var emitter = new RecordingEmitter();
@@ -616,7 +616,7 @@ public class RollOrderContractTests(MovesFixture moves) : Gen1MoveContract(moves
             rng: rng
         ).ExecuteAsync();
 
-        Assert.Equal([Crit, DamageRoll], rng.Draws);
+        Assert.Equal([Crit, DamageRoll, Accuracy], rng.Draws);
         Assert.Contains(emitter.Events, e => e is DamageDealt);
     }
 

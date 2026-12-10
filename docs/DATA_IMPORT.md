@@ -191,7 +191,7 @@ The remaining Gen 1 logic lives in the categorisation:
 | `Mist` | Mist | Shields the user's stats from being lowered |
 | `Disable` | Disable | Locks one of the target's moves (enforced at move-selection time) |
 | `DreamEater` | Dream Eater | Drains HP, but only works on a sleeping target — the drain heal itself rides on `DamageCategory.Drain` (set from `meta`); this flag adds the sleep gate |
-| `Splash` | Splash | Does nothing — engine emits "But nothing happened!" |
+| `Splash` | Splash | Does nothing but print its line (`SplashLine`: "No effect!" in Gen 1) |
 | `Rest` | Rest | Fully heals + cures status, then forces a fixed-length sleep |
 | `Substitute` | Substitute | Spends HP to raise a decoy that soaks hits |
 | `Transform`/`Conversion` | Transform, Conversion | Transform copies the target's species/types/stats/stages/moveset (reverted at battle end); Conversion copies just the target's types onto the user |

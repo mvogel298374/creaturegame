@@ -140,9 +140,81 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 Inline rules F-b: Struggle and single moves sit behind seam members ✅ DONE (2026-12-10)
+
+*(group F-b of the inline-rules work, fifth in the order B, A, D, F, C, E, G, H; M, Ready and greenlit 2026-12-10.)* (design pass 2026-12-10; rulings by Mo 2026-12-10:
+Struggle rolls accuracy, the opponent's PP split into F-c, Struggle's move data waived; after requirements-review: a
+player held by the foe's trap prints no line (`TrapSkipsMoveMenu`), the STAB test runs the real alt profile, the
+test-local `MoveSelectable` swap and the separate Rest alt theory accepted, the Rampage assertion narrowed to the enemy,
+the client's selectable flag split into its own entry; after pr-review: the name and id projection pins and a
+sleep-turn test added, Rest's status sound restored, the unread `TurnContext.DisabledMove` removed, `HazeAlt` renamed
+`AltRules`, the line on an invalid non-FIGHT input choice waived). Split from F on 2026-12-09
+(F-a, copying moves, shipped and is archived). `pk` = pokered, `pc` = pokecrystal.
+
+| Rule | Code | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| F5 Struggle is a Normal move with STAB and the type chart | `DamageCalculator` STAB and matchup step, `AttackAction.ChecksTypeImmunity` | A plain Normal move (pk data/moves/moves.asm:178): STAB, the chart, a Ghost is immune | **Differs**: `BattleCommand_Stab` returns for Struggle (ec:1214-1219): no STAB, no matchup, hits a Ghost |
+| F6 Struggle never rolls accuracy | `AttackAction.Connects` (`usingStruggle` in `skipsAccuracyRoll`) | Rolls through `MoveHitTest` like any move (core:5228), so the 1/256 miss **and the accuracy and evasion stages** apply | Same: `BattleCommand_CheckHit` has no Struggle case (pc effect_commands.asm, Struggle only at :979, :1218) |
+| F7 When Struggle is forced, and its line | `Creature.CanSelect`/`CanSelectAnyMove` (14 call sites); no line today | Player: every move at 0 PP or disabled, the disabled slot's PP ignored; prints "<MON> has no moves left!" (`AnyMoveToSelect`, pk core:2715-2756; data/text/text_2.asm:972-975). Enemy: see F-c | Same rule and line for the player (`CheckPlayerHasUsableMoves`, pc core:5740-5785; data/text/battle.asm:332-335); the enemy skips 0-PP and disabled moves (`ParseEnemyAction`, :5841-5862) |
+| F8 Splash's line | `SplashEffect`; `timeline.ts`, the console emitter | "No effect!" (`SplashEffect` → `PrintNoEffectText`, effects:1283-1285, :1396-1402; data/text/text_3.asm:200-202). **Ours prints "But nothing happened!"** | **Differs**: "But nothing happened." (pc move_effects/splash.asm, data/text/battle.asm:884-887) |
+| F9 Rest heals fully, replaces any status, and its lines | `RestEffect` | Heals to max HP, overwrites any status with 2 turns of sleep (me/heal.asm:20-48), prints "<USER> started sleeping!" or, with a status, "<USER> fell asleep and became healthy!" (data/text/text_3.asm:274-283), **then** the HP fill and "regained health!" (heal.asm:86-98). **Ours prints "regained health!" then "fell asleep!"** | Same heal and replacement (ec:6033-6083); "<USER> went to sleep!" with no status, the same "became healthy" line otherwise (data/text/battle.asm:567-576), then the heal |
+
+- **1 Intent + acceptance:** the shared DoR above. Gen 1 changes in four player-visible places, each a fidelity fix
+  found by the pass: Struggle can miss, the player's FIGHT with nothing selectable prints "has no moves left!", Splash
+  prints "No effect!", and Rest prints pokered's line before the heal.
+- **2 Design status:** designed (this entry).
+- **3 Gen-variable surface:** `IBattleRules` members, each with a `TestAltProfile` value.
+  - F5: `StruggleTyping StruggleTyping`: `NormalMove` (Gen 1) or `Typeless` (no STAB, a neutral matchup, no type
+    immunity). The STAB-and-matchup step and `ChecksTypeImmunity` ask it for Struggle.
+  - F6: no member. The `usingStruggle` exception leaves `skipsAccuracyRoll`, so Struggle goes through `RunsHitTest`,
+    `GetHitThreshold` and `HitRollOrder` like any powered move. Overturns the 2026-11-15 known-gap ruling, whose
+    premise (a 1/256 roll only) missed the stages (Mo, 2026-12-10).
+  - F7: `bool MoveSelectable(PokemonAttack move, Creature user)`: Gen 1 PP above 0 and not the disabled slot; alt adds a
+    rule the tests can see (e.g. a named move is never selectable). `Creature.CanSelect`/`CanSelectAnyMove` take the
+    rules; the client mirror `moveMenu.ts hasUsableMove` stays a mirror. `NoMovesLeftLine NoMovesLeftLine`: one value,
+    `HasNoMovesLeft`. New event `NoMovesLeft(CreatureName, CreatureId, Line)`, emitted for the player only, when FIGHT
+    resolves to Struggle, before the move; projected and worded in the client and the console. `bool
+    TrapSkipsMoveMenu` (Gen 1 `true`, pk core:316-322; alt `false`): a player held by the foe's trap reaches no move
+    menu, so it gets no line.
+  - F8: `SplashLine SplashLine`: `NoEffect` (Gen 1, "No effect!") or `ButNothingHappened` ("But nothing happened.").
+    New event `SplashResolved(CreatureName, CreatureId, Line)` replaces Splash's use of `ButNothingHappened`. That event
+    stays for the stat-cap line (`StatCapAnnouncement.NothingHappened`), whose client and console wording is corrected
+    from "But nothing happened!" to pokered's "Nothing happened!" (data/text/text_3.asm:196-198), a wording-only fix.
+  - F9: `double RestHealFraction` (1.0, beside `RecoverHealFraction`); `bool RestReplacesStatus` (Gen 1 `true`; alt
+    `false` fails a statused user with `HealFailureAnnouncement`); `RestLine RestLine`: `StartedSleeping` (Gen 1) or
+    `WentToSleep`. New event `Rested(CreatureName, CreatureId, Line, CuredStatus)` replaces Rest's `StatusApplied`
+    and comes before `Healed`; the client sets the sleep badge from it.
+  - Waived by Mo 2026-12-10: Struggle's power, accuracy and type stay as move data in `Creature.cs` (`moves.db` has a
+    `struggle` row the game doesn't read); `GENERATION_SEAMS.md` notes it.
+- **4 Gen 1 source of truth:** pokered and pokecrystal as cited, all read in this pass. Nothing unchecked.
+- **5 Data vs runtime:** runtime only.
+- **6 Tests** (full battles; each Gen 1 row seen failing against a flipped value):
+  - New `StruggleContractTests`: `StruggleTakesStabAndTheTypeChartOnlyAsANormalMove` (Gen 1 and real alt-profile rows),
+    `APlayerHeldByTheFoesTrapReachesNoMenuToSayItHasNoMovesLeft` (Gen 1 and alt rows),
+    `ASleepingPlayerReachesNoMenuToSayItHasNoMovesLeft`,
+    `StruggleRollsAccuracyLikeAnyMove` (misses a +6-evasion foe on a forced roll; an alt `RunsHitTest` row hits),
+    `AnOutOfPpPlayerPrintsNoMovesLeftThenStruggles` (an enemy Struggle prints nothing),
+    `TheSeamDecidesWhichMovesAreSelectable` (a test-local swap: alt battles use Splash as filler).
+  - `TypeImmunityContractTests.StruggleAgainstGhostHasNoEffectAndNoRecoil` gains a `Typeless` row that hits and
+    recoils; `RollOrderContractTests.StruggleRollsCritAndDamageWithNoAccuracyDrawMirroringTheKnownGap` flips and is
+    renamed `StruggleRollsCritAndDamageThenAccuracyLikeAnyMove`.
+  - `UniqueMoveEffectContractTests.SplashPrintsItsGenerationsLine` (Gen 1 and alt rows).
+  - `RestContractTests.RestHealsFullyAndReplacesAnyStatus` (each status), `AnAltProfileRestHealsHalfAndFailsOnAStatusedUser`
+    and `RestPrintsItsLineBeforeTheHeal` (no status, a cured status, the alt line).
+  - Struggle now misses an always-miss battle, so three tests that ended only through it were given an ending:
+    `RampageContractTests.MissedTurnsStillCountTowardTheLock` and `ForceFleeTests.TheSeamDecidesWhetherWhirlwindRollsAccuracy`
+    (the foe uses Swift), and `BattleAiTests.Input_ExcludesOutOfPpAndDisabledMoves` sets the creature's Disable.
+  - `WebEventContractTests` pins `NoMovesLeft`, `SplashResolved` and `Rested`; Vitest per line, the stat-cap rewording
+    included.
+- **7 Dependencies:** none.
+
+**Gate record.** Format, lint and `.\test.ps1 -Dotnet -Web` green on the final code; `requirements-review` and `pr-review` ran and Mo ruled on every finding (in the header above). The two follow-ups it split off stay active in `TODO.md`: F-c (the opponent never spends PP) and the client's selectable-move menu.
+
+---
+
 ## §3.1 Inline rules F-a: copying moves and the last-move record sit behind seam members ✅ DONE (2026-12-09)
 
-*(group F-a of the inline-rules work, fourth in the order B, A, D, F, C, E, G, H; M–L, Ready and greenlit; F-b, Struggle and single moves, stays active in `TODO.md`.)* *(design pass 2026-12-09, rulings by Mo
+*(group F-a of the inline-rules work, fourth in the order B, A, D, F, C, E, G, H; M–L, Ready and greenlit; F-b, Struggle and single moves, is archived above.)* *(design pass 2026-12-09, rulings by Mo
 2026-12-09: all five recommendations; F was split into F-a and F-b for the pass).* Doc rows: `GENERATION_SEAMS.md:125`
 (Disable; it wrongly dates the last-used-move rule to Gen 3, and Gen 2 has it) and `:126` (Conversion; its Gen 2 cell is
 now confirmed). Code is named by method, since the audit's line numbers have shifted.

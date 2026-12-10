@@ -75,9 +75,11 @@ public class RampageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     [Fact]
     public async Task MissedTurnsStillCountTowardTheLock()
     {
+        // Every roll misses, Struggle's too, so the foe's never-missing Swift ends the battle.
         var (emitter, _) = await RunRampageAsync(
             "thrash",
-            new RealRollRules(new LowestRollSource(), hitThreshold: 0)
+            new RealRollRules(new LowestRollSource(), hitThreshold: 0),
+            Move("swift")
         );
 
         var beforeConfusion = BeforeFirstConfusionMessage(emitter);
@@ -85,7 +87,7 @@ public class RampageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             3,
             beforeConfusion.OfType<MoveMissed>().Count(m => m.AttackerName == "Player")
         );
-        Assert.Empty(beforeConfusion.OfType<DamageDealt>());
+        Assert.DoesNotContain(beforeConfusion.OfType<DamageDealt>(), d => d.TargetName == "Enemy");
         Assert.Contains(emitter.Events, IsPlayerConfusionMessage);
     }
 

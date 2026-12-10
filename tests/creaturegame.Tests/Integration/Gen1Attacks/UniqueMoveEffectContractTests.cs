@@ -72,7 +72,7 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
 
     // --- Haze through the seam (GENERATION_SEAMS.md §2, Haze): the faster player uses Haze on turn 1 ---
 
-    private static readonly IBattleRules HazeAlt = TestAltProfile.Instance.BuildBattleRules(
+    private static readonly IBattleRules AltRules = TestAltProfile.Instance.BuildBattleRules(
         new SeededRandomSource(0)
     );
 
@@ -229,7 +229,7 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
     {
         bool kept = state != HazeClears.StatStages;
 
-        var after = await StateAfterHaze(HazeAlt, state);
+        var after = await StateAfterHaze(AltRules, state);
 
         Assert.Equal(((bool?)kept, (bool?)kept), after);
     }
@@ -264,7 +264,7 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
         StatusCondition targetAfter = default;
 
         await HazeBattle(
-            HazeAlt,
+            AltRules,
             (_, e) => e.Battle.Status = StatusCondition.Burn,
             (_, e) => targetAfter = e.Battle.Status
         );
@@ -327,7 +327,7 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
     public async Task HazePrintsTheProfilesLine(bool alt, HazeLine expected)
     {
         var log = await HazeBattle(
-            alt ? HazeAlt : new ScriptableRules().Deterministic(),
+            alt ? AltRules : new ScriptableRules().Deterministic(),
             (_, _) => { }
         );
 
@@ -421,9 +421,7 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
         );
     }
 
-    // Splash (real imported row) is the Gen 1 no-op: it announces "But nothing happened!" and leaves
-    // both battlers exactly as they were — no damage, no status, no stat change. The dedicated event
-    // is what distinguishes a faithfully-wired no-op from an unimplemented move.
+    // Splash prints its line and leaves both battlers exactly as they were.
     [Fact]
     public async Task SplashDoesNothingButAnnouncesIt()
     {
@@ -437,7 +435,7 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
             .Defender(defender)
             .Use(Move("splash"));
 
-        Assert.True(result.Has<ButNothingHappened>());
+        Assert.True(result.Has<SplashResolved>());
         Assert.False(result.Has<DamageDealt>(), "Splash deals no damage");
         // Nothing about either battler changed.
         Assert.Equal(result.Attacker.Attributes.MaxHP, result.Attacker.Attributes.HP);
@@ -445,5 +443,19 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
         Assert.Equal(StatusCondition.None, result.Defender.Battle.Status);
         Assert.Equal(2, result.Attacker.Battle.Stages.Attack);
         Assert.Equal(2, result.Defender.Battle.Stages.Defense);
+    }
+
+    [Theory]
+    [InlineData(false, SplashLine.NoEffect)]
+    [InlineData(true, SplashLine.ButNothingHappened)]
+    public async Task SplashPrintsItsGenerationsLine(bool alt, SplashLine expected)
+    {
+        var scenario = new MoveScenario();
+        if (alt)
+            scenario = scenario.Rules(AltRules);
+
+        var result = await scenario.Use(Move("splash"));
+
+        Assert.Equal(expected, Assert.Single(result.Emitter.Of<SplashResolved>()).Line);
     }
 }

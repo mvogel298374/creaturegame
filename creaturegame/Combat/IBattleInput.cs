@@ -68,7 +68,7 @@ public interface IBattleInput
     /// <see cref="Battle"/> resolves to Struggle.</para>
     /// </summary>
     async Task<TurnChoice> ChooseTurnActionAsync(TurnContext context) =>
-        context.Attacker.CanSelectAnyMove
+        context.Attacker.CanSelectAnyMove(context.Rules)
             ? new MoveTurnChoice(await ChooseMoveAsync(context))
             : StruggleTurnChoice.Instance;
 

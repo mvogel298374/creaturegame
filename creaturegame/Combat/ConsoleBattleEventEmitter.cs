@@ -101,7 +101,41 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 break;
 
             case ButNothingHappened:
-                Console.WriteLine("But nothing happened!");
+                Console.WriteLine("Nothing happened!");
+                break;
+
+            case SplashResolved e:
+                Console.WriteLine(
+                    e.Line switch
+                    {
+                        SplashLine.NoEffect => "No effect!",
+                        SplashLine.ButNothingHappened => "But nothing happened.",
+                        _ => throw new ArgumentOutOfRangeException(nameof(e), e.Line, null),
+                    }
+                );
+                break;
+
+            case NoMovesLeft e:
+                Console.WriteLine(
+                    e.Line switch
+                    {
+                        NoMovesLeftLine.HasNoMovesLeft => $"{e.CreatureName} has no moves left!",
+                        _ => throw new ArgumentOutOfRangeException(nameof(e), e.Line, null),
+                    }
+                );
+                break;
+
+            case Rested e:
+                Console.WriteLine(
+                    e.CuredStatus
+                        ? $"{e.CreatureName} fell asleep and became healthy!"
+                        : e.Line switch
+                        {
+                            RestLine.StartedSleeping => $"{e.CreatureName} started sleeping!",
+                            RestLine.WentToSleep => $"{e.CreatureName} went to sleep!",
+                            _ => throw new ArgumentOutOfRangeException(nameof(e), e.Line, null),
+                        }
+                );
                 break;
 
             case SubstituteCreated:

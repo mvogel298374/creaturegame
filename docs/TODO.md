@@ -60,15 +60,17 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 **A. Confirm the drafted lines, then Ready**
 
-None at the moment.
+| Item | Cost | Ready? | Next step / what it unblocks |
+|:-----|:----:|:-------|:-----------------------------|
+| **The client's move menu asks the server which moves are selectable** (§3.1) | S | ✗ drafted, to confirm | Your confirmation of the drafted lines; its dependency on F-b is met. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves, are done; next F-b).
+Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, F-a, copying moves, and F-b, Struggle and single moves, are done; next F-c).
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Inline rules F-b: Struggle and single moves** (§3.1) | M | ✗ 2, 3, 4, 6 | Design pass. |
+| **Inline rules F-c: the opponent never spends PP** (§3.1) | S–M | ✅ | Your greenlight; its dependency on F-b is met. |
 | **Inline rules C: lock-in moves** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
 | **Inline rules E: damage** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass; one member per whole calculation. |
 | **Inline rules G: turn order** (§3.1) | S–M | ✗ 2, 3, 4, 6 | Design pass. |
@@ -151,7 +153,7 @@ data/engine item usually also means updating the test that pins the wrong value.
 
 Battle logic gets full generation separation: a rule goes on a seam even when the generations checked agree. The audit
 slice (done 2026-12-03, read-only, nothing run) found **56 rules still written inline**; at least 15 differ in Gen 2.
-Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves and the last-move record, shipped 2026-12-09 and are archived; next is F-b); each
+Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves and the last-move record, and F-b, Struggle and single moves, shipped 2026-12-09 and 2026-12-10 and are archived; next is F-c); each
 gets its own design pass and greenlight.
 
 **DoR shared by every group.** *Confirmed by the rulings:* 1: each rule in the table is reached through a seam member, Gen 1
@@ -164,16 +166,45 @@ Gen 2 cells.
 `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.
 "(unchecked)" means not read yet. Our line numbers are as of `cc71b41`.
 
-**Inline rules F-b: Struggle and single moves — M, ✗ not Ready** (gaps **2, 3, 4** (F7) and **6**). Split from F on
-2026-12-09 (F-a, copying moves, shipped and is archived); its design pass is next.
+**Inline rules F-c: the opponent never spends PP — S–M, ✅ Ready** (split from F-b by Mo 2026-12-10, entry confirmed
+the same day; designed in F-b's pass). Closes the "not modelled" note at `GEN_DIFFERENCES.md:502-503`.
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
-| F5 Struggle is a Normal move with STAB and the type chart | Creature.cs:35-45 | data/moves/moves.asm:178, core:5101-5185 | **Differs**: neither (ec:1214-1219) |
-| F6 Struggle never rolls accuracy (known gap) | AttackAction.cs:532-537 | Rolls like any move (GEN_DIFFERENCES.md:123-126) | (unchecked) |
-| F7 When Struggle is forced | Creature.cs:243-255, AiBattleInput | (unchecked) | (unchecked) |
-| F8 Splash's line | MoveEffects.cs:630-639 | effects:1283-1285 | (unchecked) |
-| F9 Rest heals fully and replaces any status | MoveEffects.cs:566-590 | me/heal.asm:24-49 | (unchecked) |
+| F11 Who pays PP | `AttackAction` (`_selectedMove!.PowerPointsCurrent--`), `TwoTurnMechanic` (the charge refund and the release payment, `LockInMechanics.cs`) | The player only: `DecrementPP` writes `wBattleMonPP` and the party's PP, called only from `PlayerCanExecuteMove` (pk engine/battle/decrement_pp.asm; core:3119). `SelectEnemyMove` never reads PP and Struggles only when the enemy's only move is disabled (core:2960-2966). **Ours: the foe pays PP and Struggles when it runs out** | **Differs**: both sides pay (`BattleCommand_DoTurn` `.consume_pp`, pc effect_commands.asm:979-990), and the enemy skips 0-PP moves (`ParseEnemyAction`, core:5841-5862) |
+
+- **1 Intent + acceptance:** under Gen 1 the opponent's PP never drops, so it never Struggles from running out; with
+  F-b's `MoveSelectable` that leaves pokered's enemy rule (only a lone disabled move Struggles). The player is
+  unchanged. A `TestAltProfile` row shows a paying opponent running out and Struggling.
+- **2 Design status:** designed (this entry).
+- **3 Gen-variable surface:** `bool OpponentPaysPp`: Gen 1 `false`. `AttackAction`'s payment and `TwoTurnMechanic`'s
+  refund and release payment skip the opponent when it is false. The Disable note "against a non-link enemy pokered
+  skips the PP check" (`GENERATION_SEAMS.md` Disable row, `GEN_DIFFERENCES.md`) becomes unreachable and is reworded;
+  the Two-turn PP row's "pokered's foe never pays (not modelled)" closes.
+- **4 Gen 1 source of truth:** pokered as cited; Gen 2 from pokecrystal as cited.
+- **5 Data vs runtime:** runtime only.
+- **6 Tests:** `DamageContractTests.AGen1OpponentSpendsNoPp` (Gen 1 and alt rows), `StruggleContractTests.
+  AGen1OpponentNeverStrugglesFromPp` (a one-move foe past its PP keeps using it; the alt row Struggles) and
+  `AnOpponentWhoseOnlyMoveIsDisabledStruggles`, `TwoTurnMoveContractTests.AGen1OpponentsTwoTurnMoveSpendsNoPp`.
+  `FailureAnnouncementTests.Gen1DisableOnAFoeWithNoPpLeftSaysButItFailed` is re-checked: if its foe is the opponent,
+  the Gen 1 case can no longer arise and the test moves to the alt profile.
+- **7 Dependencies:** F-b (`MoveSelectable`, `StruggleContractTests`), shipped 2026-12-10 and archived: met.
+
+**The client's move menu asks the server which moves are selectable — S, ✗ drafted, to confirm** (split from F-b by Mo
+2026-12-10, after requirements-review).
+- **1 Intent + acceptance:** FIGHT opens the move list or spends the turn as Struggle on the server's answer, so a
+  generation whose selectability differs reaches the client with no client change. Gen 1 play is unchanged.
+- **2 Design status:** designed (this entry). `MoveInfo` (`BattleEvents.cs`, built in `Battle` for `TurnStarted`) gains
+  `bool Selectable` = `_rules.MoveSelectable(move, player)`; `SignalRBattleEventEmitter` projects it;
+  `moveMenu.ts hasUsableMove` reads `m.selectable`, and a move button is clickable only when it is selectable. The PP
+  and Disable display stay as they are.
+- **3 Gen-variable surface:** none new; it carries F-b's `MoveSelectable` to the client.
+- **4 Gen 1 source of truth:** F-b's (`AnyMoveToSelect`, pk core:2715-2756).
+- **5 Data vs runtime:** runtime only.
+- **6 Tests:** `WebEventContractTests` pins `Selectable` on the `TurnStarted` projection, true and false (a 0-PP and a
+  disabled move); the tripwire `ClientHasUsableMove_MirrorsCanSelectAnyMove` is removed; Vitest for `hasUsableMove`
+  on the flag and for an unselectable button.
+- **7 Dependencies:** F-b, shipped 2026-12-10 and archived: met.
 
 **Inline rules C: lock-in moves — M, ✗ not Ready** (gaps **2, 3, 6**).
 C4 (when a two-turn move pays PP) shipped 2026-12-08 and is archived.
@@ -208,7 +239,7 @@ not one each for the `/50` and the `+2`. E12 (which hits build Rage) shipped 202
 | E14 A confusion self-hit deals at least 1 | DamageCalculator.cs:288 | (unchecked) | (unchecked) |
 
 **Inline rules G: turn order — S–M, ✗ not Ready** (gaps **2, 3, 4** (G2, G3) and **6**).
-Doc row: `GENERATION_SEAMS.md:388` (`ItemPriority`).
+Doc row: `GENERATION_SEAMS.md:392` (`ItemPriority`).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
@@ -218,7 +249,7 @@ Doc row: `GENERATION_SEAMS.md:388` (`ItemPriority`).
 | G4 The trap counts down at turn end | Battle.cs:246-250 | core:467 | Between turns (core:262) |
 
 **Inline rules H: residual damage and battle items — M, ✗ not Ready** (gaps **2, 3, 4** (H3, H4, H5) and **6**).
-Doc row: `GENERATION_SEAMS.md:405` (item target scope).
+Doc row: `GENERATION_SEAMS.md:409` (item target scope).
 
 | Rule | Code | Gen 1 | Gen 2 |
 |:--|:--|:--|:--|
@@ -226,7 +257,7 @@ Doc row: `GENERATION_SEAMS.md:405` (item target scope).
 | H2 Leech Seed heals the full tick on an overkill | StatusResolver.cs:379-385 | core:616-617 | (unchecked) |
 | H3 Which statuses each cure item clears | ItemEffects.cs:148-157 | (unchecked) | (unchecked) |
 | H4 Revive rounds down, minimum 1 | ItemEffects.cs:308-311 | (unchecked) | (unchecked) |
-| H5 Who an item may target | ItemEffects.cs, GENERATION_SEAMS.md:405 | (unchecked) | (unchecked) |
+| H5 Who an item may target | ItemEffects.cs, GENERATION_SEAMS.md:409 | (unchecked) | (unchecked) |
 
 ### 3.2 Data and importer
 
@@ -702,3 +733,4 @@ recommendation, and what it unblocks.
   Gen 2 type-chart changes (corrected 2026-10-03 against pret/pokecrystal). Verify against the primary source.
 - **The 2026-07-19 repo-wide PR-audit is fully closed** — don't re-file "Repo-wide PR-audit findings" as an open
   section.
+- **Struggle's power, accuracy and type stay as move data in `Creature.cs`; no line on an invalid non-FIGHT input choice** — waived (user rulings 2026-12-10, Inline rules F-b): `moves.db` has a `struggle` row the game doesn't read (`GENERATION_SEAMS.md` notes it); don't re-file either.

@@ -177,6 +177,8 @@ public static class DamageCalculator
             screenDefenseMultiplier
         );
 
+        if (!TakesTypes(attacker, move, rules))
+            return damage;
         if (attacker.Type1 == move.DamageType || attacker.Type2 == move.DamageType)
             damage = (int)(damage * rules.StabMultiplier);
         if (defender.Type1 is { } type1)
@@ -185,6 +187,11 @@ public static class DamageCalculator
             damage = (int)(damage * typeChart.GetMultiplier(move.DamageType, type2));
         return damage;
     }
+
+    /// <summary>Whether <paramref name="move"/> meets STAB and the type chart: every move but a typeless Struggle.</summary>
+    internal static bool TakesTypes(Creature attacker, Attack move, IBattleRules rules) =>
+        !ReferenceEquals(move, attacker.Struggle)
+        || rules.StruggleTyping == StruggleTyping.NormalMove;
 
     private static int ComputeBaseDamage(
         Creature attacker,

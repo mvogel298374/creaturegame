@@ -322,8 +322,18 @@ public record MoveEvaded(string TargetName, int TargetId) : BattleEvent;
 /// <summary>A sleep move on an already-asleep target: "… is already asleep!" (AlreadyAsleepText).</summary>
 public record AlreadyAsleep(string TargetName, int TargetId) : BattleEvent;
 
-/// <summary>A move with no effect by design (Splash) resolved — the Gen 1 "But nothing happened!" line.</summary>
+/// <summary>A stat already at its cap — pokered's "Nothing happened!" (<see cref="StatCapAnnouncement.NothingHappened"/>).</summary>
 public record ButNothingHappened(string CreatureName, int CreatureId) : BattleEvent;
+
+/// <summary>Splash resolved; <see cref="IBattleRules.SplashLine"/> picks its line.</summary>
+public record SplashResolved(string CreatureName, int CreatureId, SplashLine Line) : BattleEvent;
+
+/// <summary>FIGHT found no selectable move, so the player Struggles; <see cref="IBattleRules.NoMovesLeftLine"/> picks its line.</summary>
+public record NoMovesLeft(string CreatureName, int CreatureId, NoMovesLeftLine Line) : BattleEvent;
+
+/// <summary>Rest put its user to sleep; <paramref name="CuredStatus"/> picks "became healthy" over <see cref="IBattleRules.RestLine"/>.</summary>
+public record Rested(string CreatureName, int CreatureId, RestLine Line, bool CuredStatus)
+    : BattleEvent;
 
 /// <summary>The user spent HP on a Substitute with <paramref name="SubstituteHp"/> HP: "It created a SUBSTITUTE!".</summary>
 public record SubstituteCreated(string CreatureName, int CreatureId, int SubstituteHp)

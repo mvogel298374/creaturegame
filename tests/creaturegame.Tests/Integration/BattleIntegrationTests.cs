@@ -445,12 +445,13 @@ public class BattleIntegrationTests
         var slam = c.MoveSet[1];
         var foreign = new PokemonAttack(new Attack { Name = "Slam", PowerPointsMax = 5 });
 
-        Assert.True(c.CanSelect(slam));
-        Assert.False(c.CanSelect(c.MoveSet[0])); // 0 PP
-        Assert.False(c.CanSelect(foreign)); // same name, not this creature's slot
+        var rules = Gen1BattleRules.Instance;
+        Assert.True(c.CanSelect(slam, rules));
+        Assert.False(c.CanSelect(c.MoveSet[0], rules)); // 0 PP
+        Assert.False(c.CanSelect(foreign, rules)); // same name, not this creature's slot
 
         c.Battle.DisabledMove = slam;
-        Assert.False(c.CanSelect(slam));
+        Assert.False(c.CanSelect(slam, rules));
     }
 
     [Theory]

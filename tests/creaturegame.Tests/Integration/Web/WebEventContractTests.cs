@@ -917,6 +917,59 @@ public class WebEventContractTests
         Assert.Equal(expected, doc.RootElement.GetProperty("Line").GetString());
     }
 
+    /// <summary>The client picks Splash's line by the <c>Line</c> string, so pin each value.</summary>
+    [Theory]
+    [InlineData(SplashLine.NoEffect, "NoEffect")]
+    [InlineData(SplashLine.ButNothingHappened, "ButNothingHappened")]
+    public void SplashResolved_Projection_CarriesTheLine(SplashLine line, string expected)
+    {
+        var (name, payload) = SignalRBattleEventEmitter.MapEvent(
+            new SplashResolved("MAGIKARP", 3, line)
+        );
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal("SplashResolved", name);
+        Assert.Equal("MAGIKARP", doc.RootElement.GetProperty("CreatureName").GetString());
+        Assert.Equal(3, doc.RootElement.GetProperty("CreatureId").GetInt32());
+        Assert.Equal(expected, doc.RootElement.GetProperty("Line").GetString());
+    }
+
+    [Fact]
+    public void NoMovesLeft_Projection_CarriesTheNameAndTheLine()
+    {
+        var (name, payload) = SignalRBattleEventEmitter.MapEvent(
+            new NoMovesLeft("PIKACHU", 1, NoMovesLeftLine.HasNoMovesLeft)
+        );
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal("NoMovesLeft", name);
+        Assert.Equal("PIKACHU", doc.RootElement.GetProperty("CreatureName").GetString());
+        Assert.Equal(1, doc.RootElement.GetProperty("CreatureId").GetInt32());
+        Assert.Equal("HasNoMovesLeft", doc.RootElement.GetProperty("Line").GetString());
+    }
+
+    /// <summary>The client picks Rest's line from <c>Line</c> and <c>CuredStatus</c>, and sets the badge by id.</summary>
+    [Theory]
+    [InlineData(RestLine.StartedSleeping, false, "StartedSleeping")]
+    [InlineData(RestLine.WentToSleep, true, "WentToSleep")]
+    public void Rested_Projection_CarriesTheLineAndTheCure(
+        RestLine line,
+        bool cured,
+        string expected
+    )
+    {
+        var (name, payload) = SignalRBattleEventEmitter.MapEvent(
+            new Rested("SNORLAX", 4, line, cured)
+        );
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal("Rested", name);
+        Assert.Equal("SNORLAX", doc.RootElement.GetProperty("CreatureName").GetString());
+        Assert.Equal(4, doc.RootElement.GetProperty("CreatureId").GetInt32());
+        Assert.Equal(expected, doc.RootElement.GetProperty("Line").GetString());
+        Assert.Equal(cured, doc.RootElement.GetProperty("CuredStatus").GetBoolean());
+    }
+
     /// <summary>The client picks Conversion's line by the <c>Line</c> string and names the target or the type.</summary>
     [Theory]
     [InlineData(ConversionLine.ConvertedToTargetsType, "ConvertedToTargetsType")]
@@ -1714,7 +1767,7 @@ public class WebEventContractTests
     }
 
     /// <summary>Cross-language tripwire for the one predicate the client duplicates from the engine:
-    /// <c>hasUsableMove</c> in <c>battle/moveMenu.ts</c> mirrors <see cref="Creature.CanSelectAnyMove"/>. They
+    /// <c>hasUsableMove</c> in <c>battle/moveMenu.ts</c> mirrors Gen 1's <see cref="IBattleRules.MoveSelectable"/>. They
     /// decide the same thing on opposite sides of the wire — whether FIGHT opens the move list or spends the turn
     /// as Struggle — so drift makes the client either auto-Struggle a usable turn or open a list whose every
     /// click Struggles. Nothing else catches it: both sides compile and pass their own tests while disagreeing.
@@ -1724,13 +1777,10 @@ public class WebEventContractTests
     public void ClientHasUsableMove_MirrorsCanSelectAnyMove()
     {
         var ts = ReadClientSource("moveMenu.ts");
-        var cs = ReadEngineSource("Creatures", "Creature.cs");
+        var cs = ReadEngineSource("Combat", "Gen1BattleRules.cs");
 
-        // The engine predicate: PP left AND not the Disabled move.
-        Assert.Contains(
-            "MoveSet.Any(m => m.PowerPointsCurrent > 0 && m != Battle.DisabledMove)",
-            cs
-        );
+        // The Gen 1 predicate behind IBattleRules.MoveSelectable: PP left AND not the Disabled move.
+        Assert.Contains("move.PowerPointsCurrent > 0 && move != user.Battle.DisabledMove", cs);
         // The client mirror, same two conditions in TS terms.
         Assert.Contains("m.ppCurrent > 0", ts);
         Assert.Contains("!m.disabled", ts);

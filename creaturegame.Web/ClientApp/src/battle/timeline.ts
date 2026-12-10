@@ -867,8 +867,31 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'ButNothingHappened': {
-      // Splash and other no-op moves — the Gen 1 "But nothing happened!" line.
-      return { steps: [w(650), d(log('But nothing happened!')), w(800)] };
+      // A stat already at its cap: pokered's "Nothing happened!".
+      return { steps: [w(650), d(log('Nothing happened!')), w(800)] };
+    }
+
+    case 'SplashResolved': {
+      const text = payload.line === 'NoEffect' ? 'No effect!' : 'But nothing happened.';
+      return { steps: [w(650), d(log(text)), w(800)] };
+    }
+
+    case 'NoMovesLeft': {
+      const cName = payload.creatureName as string;
+      return { steps: [d(log(`${cName} has no moves left!`)), w(1000)] };
+    }
+
+    case 'Rested': {
+      const cName = payload.creatureName as string;
+      const text = payload.curedStatus
+        ? `${cName} fell asleep and became healthy!`
+        : payload.line === 'StartedSleeping' ? `${cName} started sleeping!` : `${cName} went to sleep!`;
+      return { steps: [
+        d({ type: 'UPDATE_STATUS', id: payload.creatureId as number, status: 'Sleep' }),
+        emit({ type: 'playStatusSound' }),
+        w(300),
+        d(log(text)),
+      ] };
     }
 
     case 'SubstituteCreated': {

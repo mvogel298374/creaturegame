@@ -19,10 +19,9 @@ public sealed class RandomMoveInput(IRandomSource? rng = null) : IBattleInput
 
     public Task<PokemonAttack> ChooseMoveAsync(TurnContext context)
     {
-        // Battle guarantees this is only called when CanSelectAnyMove == true, so at least one
-        // move has PP and isn't Disabled.
+        // Battle calls this only when CanSelectAnyMove is true.
         var available = context
-            .Attacker.MoveSet.Where(m => m.PowerPointsCurrent > 0 && m != context.DisabledMove)
+            .Attacker.MoveSet.Where(m => context.Attacker.CanSelect(m, context.Rules))
             .ToList();
         if (available.Count == 0)
             throw new InvalidOperationException(

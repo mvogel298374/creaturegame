@@ -114,13 +114,12 @@ public class TypeImmunityContractTests(MovesFixture moves) : Gen1MoveContract(mo
         public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;
     }
 
-    [Fact]
-    public async Task StruggleAgainstGhostHasNoEffectAndNoRecoil()
+    // GENERATION_SEAMS.md §2 (Struggle): only a Normal-move Struggle meets the Ghost immunity.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StruggleAgainstGhostHasNoEffectAndNoRecoil(bool alt)
     {
-        // Gen 1: Struggle is Normal-type, so a Ghost is immune and the user takes no recoil (the move
-        // stays Normal through Gen 3 and goes typeless in Gen 4 — that gen's chart treatment of the
-        // typeless move is what neutralizes this gate, not a rule change).
-        // Struggle is the null-move path, so this drives AttackAction directly (no MoveScenario).
         var attacker = TestCreatures.Make("A", hp: 300);
         var defender = TestCreatures.Make("D", type1: DamageType.Ghost, hp: 500);
         var emitter = new RecordingEmitter();
@@ -130,13 +129,15 @@ public class TypeImmunityContractTests(MovesFixture moves) : Gen1MoveContract(mo
             defender,
             selectedMove: null, // Struggle
             Gen1TypeChart.Instance,
-            AlwaysHitRules.Instance,
+            alt
+                ? TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+                : AlwaysHitRules.Instance,
             emitter
         ).ExecuteAsync();
 
-        Assert.Contains(emitter.Events, e => e is MoveHadNoEffect);
-        Assert.DoesNotContain(emitter.Events, e => e is RecoilDamage);
-        Assert.Equal(300, attacker.Attributes.HP);
-        Assert.Equal(500, defender.Attributes.HP);
+        Assert.Equal(!alt, emitter.Events.Any(e => e is MoveHadNoEffect));
+        Assert.Equal(alt, emitter.Events.Any(e => e is RecoilDamage));
+        Assert.Equal(alt, attacker.Attributes.HP < 300);
+        Assert.Equal(alt, defender.Attributes.HP < 500);
     }
 }

@@ -240,17 +240,13 @@ public class Creature
     // (STATE_MODEL.md §3/§4.2/§4.3).
     public BattleState Battle { get; set; } = new();
 
-    /// <summary>
-    /// True when at least one move can be chosen this turn: it has PP and isn't Disabled. When
-    /// false the creature must Struggle (out of PP, or its only PP-bearing move is disabled).
-    /// </summary>
-    public bool CanSelectAnyMove =>
-        MoveSet.Any(m => m.PowerPointsCurrent > 0 && m != Battle.DisabledMove);
+    /// <summary>True when some move passes <see cref="IBattleRules.MoveSelectable"/>.</summary>
+    public bool CanSelectAnyMove(IBattleRules rules) =>
+        MoveSet.Any(m => rules.MoveSelectable(m, this));
 
-    /// <summary>Whether <paramref name="move"/> is one of this creature's moves and can be chosen this turn —
-    /// the per-move form of <see cref="CanSelectAnyMove"/>.</summary>
-    public bool CanSelect(PokemonAttack move) =>
-        MoveSet.Contains(move) && move.PowerPointsCurrent > 0 && move != Battle.DisabledMove;
+    /// <summary>Whether <paramref name="move"/> is one of this creature's moves and passes the selectability rule.</summary>
+    public bool CanSelect(PokemonAttack move, IBattleRules rules) =>
+        MoveSet.Contains(move) && rules.MoveSelectable(move, this);
 
     /// <summary>Remembers a slot's own move, and its PP when the copy overwrites it; a slot keeps its first original.</summary>
     internal void RecordMimicSwap(PokemonAttack slot, bool keepsOwnPp)

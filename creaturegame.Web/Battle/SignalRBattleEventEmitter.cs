@@ -499,6 +499,34 @@ public sealed class SignalRBattleEventEmitter(
             MoveEvaded e => ("MoveEvaded", new { e.TargetName, e.TargetId }),
             AlreadyAsleep e => ("AlreadyAsleep", new { e.TargetName, e.TargetId }),
             ButNothingHappened e => ("ButNothingHappened", new { e.CreatureName, e.CreatureId }),
+            SplashResolved e => (
+                "SplashResolved",
+                new
+                {
+                    e.CreatureName,
+                    e.CreatureId,
+                    Line = e.Line.ToString(),
+                }
+            ),
+            NoMovesLeft e => (
+                "NoMovesLeft",
+                new
+                {
+                    e.CreatureName,
+                    e.CreatureId,
+                    Line = e.Line.ToString(),
+                }
+            ),
+            Rested e => (
+                "Rested",
+                new
+                {
+                    e.CreatureName,
+                    e.CreatureId,
+                    Line = e.Line.ToString(),
+                    e.CuredStatus,
+                }
+            ),
             SubstituteCreated e => (
                 "SubstituteCreated",
                 new

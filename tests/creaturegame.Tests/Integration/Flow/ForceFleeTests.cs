@@ -387,15 +387,26 @@ public class ForceFleeTests(MovesFixture moves) : InteractionTest(moves)
         Assert.Contains(result.All<MoveMissed>(), e => e.MoveName == "roar");
     }
 
-    private Task<BattleScenarioResult> WhirlwindOnAMissingAccuracyRoll(IBattleRules rules)
+    private Task<BattleScenarioResult> WhirlwindOnAMissingAccuracyRoll(
+        IBattleRules rules,
+        string enemyMove = "splash",
+        int playerHp = 300
+    )
     {
-        var player = Mon("Player", hp: 300, attack: 1, speed: 200, DamageType.Normal, "whirlwind");
-        var enemy = Mon("Enemy", hp: 300, attack: 1, speed: 1, DamageType.Normal, "splash");
+        var player = Mon(
+            "Player",
+            hp: playerHp,
+            attack: 1,
+            speed: 200,
+            DamageType.Normal,
+            "whirlwind"
+        );
+        var enemy = Mon("Enemy", hp: 300, attack: 1, speed: 1, DamageType.Normal, enemyMove);
         return new BattleScenario()
             .Player(player)
             .Enemy(enemy)
             .PlayerUses("whirlwind")
-            .EnemyUses("splash")
+            .EnemyUses(enemyMove)
             .Rules(rules)
             .BattleRng(new HighestRollSource())
             .RunAsync();
@@ -419,7 +430,12 @@ public class ForceFleeTests(MovesFixture moves) : InteractionTest(moves)
     [Fact]
     public async Task TheSeamDecidesWhetherWhirlwindRollsAccuracy()
     {
-        var result = await WhirlwindOnAMissingAccuracyRoll(new WhirlwindRollsAccuracyRules());
+        // Every roll misses, Struggle's too, so the foe's never-missing Swift ends the battle.
+        var result = await WhirlwindOnAMissingAccuracyRoll(
+            new WhirlwindRollsAccuracyRules(),
+            enemyMove: "swift",
+            playerHp: 10
+        );
 
         Assert.Contains(result.All<MoveMissed>(), e => e.MoveName == "whirlwind");
         Assert.False(result.Has<CreatureFled>());

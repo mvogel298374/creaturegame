@@ -77,12 +77,13 @@ public sealed class SignalRInput : IBattleInput
             ),
             SwitchRequest sw => new SwitchTurnChoice(sw.Index),
             // FIGHT with no selectable move → Struggle; otherwise the chosen move.
-            MoveRequest when !context.Attacker.CanSelectAnyMove => StruggleTurnChoice.Instance,
+            MoveRequest when !context.Attacker.CanSelectAnyMove(context.Rules) =>
+                StruggleTurnChoice.Instance,
             MoveRequest move => new MoveTurnChoice(ResolveMove(context, move.Index)),
             // Unknown request type. The out-of-PP net stays LAST so it can never shadow a real arm: ResolveMove
             // throws when nothing is selectable, so this is what keeps an unrecognised request from blowing up
             // the turn at 0 PP.
-            _ when !context.Attacker.CanSelectAnyMove => StruggleTurnChoice.Instance,
+            _ when !context.Attacker.CanSelectAnyMove(context.Rules) => StruggleTurnChoice.Instance,
             _ => new MoveTurnChoice(ResolveMove(context, -1)),
         };
     }
@@ -94,20 +95,17 @@ public sealed class SignalRInput : IBattleInput
         return choice is MoveTurnChoice m ? m.Move : ResolveMove(context, -1);
     }
 
-    // Maps a chosen slot index to a usable move, with the same validation as before: in range, has PP,
-    // not Disabled — else fall back to the first selectable move (an out-of-range -1 always falls back).
     private static PokemonAttack ResolveMove(TurnContext context, int index)
     {
         var moves = context.Attacker.MoveSet;
         if (
             index >= 0
             && index < moves.Count
-            && moves[index].PowerPointsCurrent > 0
-            && moves[index] != context.DisabledMove
+            && context.Attacker.CanSelect(moves[index], context.Rules)
         )
             return moves[index];
 
-        return moves.FirstOrDefault(m => m.PowerPointsCurrent > 0 && m != context.DisabledMove)
+        return moves.FirstOrDefault(m => context.Attacker.CanSelect(m, context.Rules))
             ?? throw new InvalidOperationException($"{context.Attacker.Name}: no moves available");
     }
 

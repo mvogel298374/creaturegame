@@ -17,11 +17,10 @@ public sealed class AutoSelectInput : IBattleInput
 
     public Task<PokemonAttack> ChooseMoveAsync(TurnContext context)
     {
-        // Battle guarantees this is only called when CanSelectAnyMove == true. Skip the Disabled
-        // move so the auto-selector never picks a locked-out move.
+        // Battle calls this only when CanSelectAnyMove is true.
         var move =
             context.Attacker.MoveSet.FirstOrDefault(m =>
-                m.PowerPointsCurrent > 0 && m != context.DisabledMove
+                context.Attacker.CanSelect(m, context.Rules)
             )
             ?? throw new InvalidOperationException(
                 $"{context.Attacker.Name}: ChooseMoveAsync called with no selectable move. "

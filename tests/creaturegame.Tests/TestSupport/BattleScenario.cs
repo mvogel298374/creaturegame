@@ -64,7 +64,7 @@ public sealed class ScriptedInput(params string[] moveNames) : IBattleInput
             return new ItemTurnChoice(item);
         if (_turnPlan.Count > 0 && _turnPlan.Dequeue() is int switchIndex)
             return new SwitchTurnChoice(switchIndex);
-        if (!context.Attacker.CanSelectAnyMove)
+        if (!context.Attacker.CanSelectAnyMove(context.Rules))
             return StruggleTurnChoice.Instance;
         return new MoveTurnChoice(await ChooseMoveAsync(context));
     }

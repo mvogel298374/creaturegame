@@ -565,30 +565,38 @@ public sealed class ConversionEffect : IMoveEffect
     }
 }
 
-/// <summary>Rest: fully restore HP, cure status, then force sleep for a fixed number of turns.</summary>
+/// <summary>Rest: sleep for a fixed number of turns over any status, then heal. See GENERATION_SEAMS.md §2 (Rest).</summary>
 public sealed class RestEffect : IMoveEffect
 {
     public MoveEffect Effect => MoveEffect.Rest;
 
     public void Apply(MoveEffectContext ctx)
     {
+        var user = ctx.Source;
+        bool hadStatus = user.Battle.Status != StatusCondition.None;
         if (HealEffect.FailsAndAnnounces(ctx))
             return;
-        int restored = ctx.Source.Attributes.MaxHP - ctx.Source.Attributes.HP;
-        ctx.Source.Attributes.ReceiveHealing(restored); // heals exactly to full
+        if (hadStatus && !ctx.Rules.RestReplacesStatus)
+        {
+            MoveFailureEvents.Emit(ctx, ctx.Rules.HealFailureAnnouncement, user);
+            return;
+        }
         StoredStats.BeforeStatusCure(
-            ctx.Source,
+            user,
             ctx.Rules.RestRecomputesStats
                 ? StatusCureStoredStats.Recompute
                 : StatusCureStoredStats.Keep,
             ctx.Rules
         );
-        ctx.Source.Battle.ReplaceStatus(StatusCondition.Sleep, ctx.Rules.RestKeepsBadPoison);
-        ctx.Source.Battle.SleepTurns = ctx.Rules.RestSleepTurns;
+        user.Battle.ReplaceStatus(StatusCondition.Sleep, ctx.Rules.RestKeepsBadPoison);
+        user.Battle.SleepTurns = ctx.Rules.RestSleepTurns;
+        ctx.Emitter?.Emit(new Rested(user.Name, user.Id, ctx.Rules.RestLine, hadStatus));
+
+        int hpBefore = user.Attributes.HP;
+        user.Attributes.ReceiveHealing((int)(user.Attributes.MaxHP * ctx.Rules.RestHealFraction));
         ctx.Emitter?.Emit(
-            new Healed(ctx.Source.Name, ctx.Source.Id, restored, ctx.Source.Attributes.HP)
+            new Healed(user.Name, user.Id, user.Attributes.HP - hpBefore, user.Attributes.HP)
         );
-        ctx.Emitter?.Emit(new StatusApplied(ctx.Source.Name, ctx.Source.Id, StatusCondition.Sleep));
     }
 }
 
@@ -627,16 +635,13 @@ public sealed class SubstituteEffect : IMoveEffect
     }
 }
 
-/// <summary>Splash: does nothing by design — Gen 1's "But nothing happened!".</summary>
+/// <summary>Splash: does nothing but print its line.</summary>
 public sealed class SplashEffect : IMoveEffect
 {
     public MoveEffect Effect => MoveEffect.Splash;
 
-    public void Apply(MoveEffectContext ctx)
-    {
-        // No-op by design; invariant across generations, so it stays inline rather than on the seam.
-        ctx.Emitter?.Emit(new ButNothingHappened(ctx.Source.Name, ctx.Source.Id));
-    }
+    public void Apply(MoveEffectContext ctx) =>
+        ctx.Emitter?.Emit(new SplashResolved(ctx.Source.Name, ctx.Source.Id, ctx.Rules.SplashLine));
 }
 
 /// <summary>Roar / Whirlwind: end a wild battle — the target is scared off and flees.</summary>

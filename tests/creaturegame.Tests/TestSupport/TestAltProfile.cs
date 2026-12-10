@@ -312,6 +312,8 @@ internal static class TestAltProfile
 
         public override bool TrapBlocksSwitch => true;
 
+        public override bool TrapSkipsMoveMenu => false;
+
         public override bool MenuActionResolvesBeforeFoeChoice => false;
 
         public override bool FailedItemUseSpendsTurn => true;
@@ -413,6 +415,16 @@ internal static class TestAltProfile
         public override HazeStatusCure HazeTargetStatusCure => HazeStatusCure.None;
 
         public override HazeLine HazeLine => HazeLine.StatChangesEliminated;
+
+        public override StruggleTyping StruggleTyping => StruggleTyping.Typeless;
+
+        public override SplashLine SplashLine => SplashLine.ButNothingHappened;
+
+        public override double RestHealFraction => 0.5;
+
+        public override bool RestReplacesStatus => false;
+
+        public override RestLine RestLine => RestLine.WentToSleep;
 
         public override bool WakingCostsTheTurn => false;
 
