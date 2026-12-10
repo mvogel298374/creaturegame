@@ -261,6 +261,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual TwoTurnTurn TwoTurnMovePaysPpOn => _inner.TwoTurnMovePaysPpOn;
 
+    public virtual bool OpponentPaysPp => _inner.OpponentPaysPp;
+
     public virtual TwoTurnTurn TwoTurnMoveRecordedOn => _inner.TwoTurnMoveRecordedOn;
 
     public virtual SemiInvulnerableHit HitOnSemiInvulnerable(

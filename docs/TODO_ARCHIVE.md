@@ -140,6 +140,36 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 Inline rules F-c: the opponent never spends PP ✅ DONE (2026-12-10)
+
+*(group F-c of the inline-rules work, S–M, Ready and greenlit; split from F-b by Mo 2026-12-10, entry confirmed the same day; designed in F-b's pass. Closes the "not modelled" note in `GEN_DIFFERENCES.md`. Rulings by Mo: entry item 6, `FailureAnnouncementTests.Gen1DisableOnAFoeWithNoPpLeftSaysButItFailed` renamed `DisableOnAPayingFoeWithNoPpLeftSaysButItFailed` and run with a paying foe; after the test step, three existing tests adjusted: the Wrap switch-in test runs with a paying foe, the alt Disable no-PP test sets a paying foe on both rows, the foe's Mirror-Moved Mimic test asserts full PP; after requirements-review, the Gen 2 pokecrystal cite finding closed, verified against pokecrystal master; after pr-review, the `PaysPp(BattleSide)` seam-shape advisory waived, the approved `bool OpponentPaysPp` kept, and the `:5841` cite corrected to `:5842` in `GENERATION_SEAMS.md`.)* `pk` = pokered, `pc` = pokecrystal.
+
+| Rule | Code | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| F11 Who pays PP | `AttackAction` (`_selectedMove!.PowerPointsCurrent--`), `TwoTurnMechanic` (the charge refund and the release payment, `LockInMechanics.cs`) | The player only: `DecrementPP` writes `wBattleMonPP` and the party's PP, called only from `PlayerCanExecuteMove` (pk engine/battle/decrement_pp.asm; core:3119). `SelectEnemyMove` never reads PP and Struggles only when the enemy's only move is disabled (core:2960-2966). **Ours was: the foe pays PP and Struggles when it runs out** | **Differs**: both sides pay (`BattleCommand_DoTurn` `.consume_pp`, pc effect_commands.asm:979-990, :1021-1035), and the enemy skips 0-PP and disabled moves (`ParseEnemyAction`, core:5842-5862) |
+
+- **1 Intent + acceptance:** under Gen 1 the opponent's PP never drops, so it never Struggles from running out; with
+  F-b's `MoveSelectable` that leaves pokered's enemy rule (only a lone disabled move Struggles). The player is
+  unchanged. A `TestAltProfile` row shows a paying opponent running out and Struggling.
+- **2 Design status:** designed.
+- **3 Gen-variable surface:** `bool OpponentPaysPp`: Gen 1 `false`. `AttackAction` computes `paysPp = side is Player ||
+  OpponentPaysPp`, gates the PP decrement and passes `LockInContext.PaysPp`; `TwoTurnMechanic` gates the charge refund
+  (and so the release payment). The Disable note "against a non-link enemy pokered skips the PP check"
+  (`GENERATION_SEAMS.md` Disable row, `GEN_DIFFERENCES.md`) became unreachable and was reworded; the Two-turn PP row's
+  "pokered's foe never pays (not modelled)" closed.
+- **4 Gen 1 source of truth:** pokered as cited; Gen 2 from pokecrystal as cited.
+- **5 Data vs runtime:** runtime only.
+- **6 Tests** (each Gen 1 row seen failing against its flipped value): `DamageContractTests.AGen1OpponentSpendsNoPp`
+  (Gen 1 and alt rows), `StruggleContractTests.AGen1OpponentNeverStrugglesFromPp` (a one-move foe past its PP keeps
+  using it; the alt row Struggles) and `AnOpponentWhoseOnlyMoveIsDisabledStruggles`,
+  `TwoTurnMoveContractTests.AGen1OpponentsTwoTurnMoveSpendsNoPp` (ends mid-charge so an ungated refund shows). Test
+  support: `ScriptableRules.OpponentPays`, `CopyingMoveRules.OpponentPays`, `TestAltProfile` → `true`.
+- **7 Dependencies:** F-b, shipped 2026-12-10 and archived: met.
+
+**Gate record.** Format, lint and `.\test.ps1 -Dotnet -Web` green on the final code; `requirements-review` and `pr-review` ran and Mo ruled on every finding (in the header above).
+
+---
+
 ## §3.1 Inline rules F-b: Struggle and single moves sit behind seam members ✅ DONE (2026-12-10)
 
 *(group F-b of the inline-rules work, fifth in the order B, A, D, F, C, E, G, H; M, Ready and greenlit 2026-12-10.)* (design pass 2026-12-10; rulings by Mo 2026-12-10:

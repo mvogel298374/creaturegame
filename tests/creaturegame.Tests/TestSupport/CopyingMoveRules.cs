@@ -25,6 +25,9 @@ public sealed class CopyingMoveRules : NoVarianceNoCritHitRules
     public MimicSlot? MimicWrites { get; init; }
     public TwoTurnTurn? TwoTurnRecordedOn { get; init; }
     public MoveFailureAnnouncement? FailureLine { get; init; }
+    public bool? OpponentPays { get; init; }
+
+    public override bool OpponentPaysPp => OpponentPays ?? base.OpponentPaysPp;
 
     public override int RollDisableTurns() => DisableTurns ?? base.RollDisableTurns();
 

@@ -209,7 +209,7 @@ public class BattleVoluntarySwitchTests
     public async Task AWrapIntoTheSwitchInIsAFreshUseThatSpendsPpAndTrapsItAnew()
     {
         var (battle, recorder, _, foe) = TrappedSwitchBattle(
-            new ScriptableRules().Deterministic().BindingTurns(5),
+            new ScriptableRules().Deterministic().BindingTurns(5).OpponentPays(true),
             "wrap"
         );
 

@@ -391,11 +391,11 @@ public class FailureAnnouncementTests(MovesFixture moves) : InteractionTest(move
     }
 
     [Fact]
-    public async Task Gen1DisableOnAFoeWithNoPpLeftSaysButItFailed()
+    public async Task DisableOnAPayingFoeWithNoPpLeftSaysButItFailed()
     {
         var (log, locked, turns) = await FailingDisable(
             foeOutOfPp: true,
-            new ScriptableRules().Deterministic().DisableTurns(5)
+            new ScriptableRules().Deterministic().DisableTurns(5).OpponentPays(true)
         );
 
         Assert.IsType<MoveFailed>(LineAfterLastUse(log, "disable"));

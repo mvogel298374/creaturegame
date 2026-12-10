@@ -441,6 +441,7 @@ public class DisableContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             {
                 DisableTurns = 3,
                 DisablePick = alt ? CopyingMoveRules.Alt.DisableTarget : null,
+                OpponentPays = true,
             }
         );
 

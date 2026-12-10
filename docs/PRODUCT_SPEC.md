@@ -217,6 +217,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   uses Struggle; a Pokémon held by the foe's Wrap reaches no move menu and gets no line. Struggle is a Normal move: it
   takes STAB, meets the type chart (a Ghost-type is immune and no recoil follows), and rolls accuracy like any move, so
   it can miss on the 1-in-256 roll and against raised evasion.
+- The foe spends no PP, so it never runs out and Struggles only when its one move is disabled.
 - A multi-hit move rolls crit, damage and accuracy once; every strike deals the first strike's damage.
 - A Fire move thaws a frozen target after its damage, and not when the hit faints the target.
 - Jump Kick / Hi Jump Kick crash on a miss and against an immune target.

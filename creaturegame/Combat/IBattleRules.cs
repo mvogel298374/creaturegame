@@ -731,6 +731,9 @@ public interface IBattleRules
     /// <summary>Which turn of a two-turn move pays its PP, from the calling slot for a called move. See GENERATION_SEAMS.md §2 (Two-turn PP).</summary>
     TwoTurnTurn TwoTurnMovePaysPpOn { get; }
 
+    /// <summary>Whether the opponent's moves spend PP; the player's always do. See GENERATION_SEAMS.md §2 (Who pays PP).</summary>
+    bool OpponentPaysPp { get; }
+
     /// <summary>Which turn of a two-turn move records it as the user's last move. See GENERATION_SEAMS.md §2 (Mirror Move).</summary>
     TwoTurnTurn TwoTurnMoveRecordedOn { get; }
 

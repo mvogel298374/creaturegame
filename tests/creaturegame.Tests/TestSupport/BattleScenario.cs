@@ -611,6 +611,17 @@ public sealed class ScriptableRules : DelegatingBattleRules
 
     public override TwoTurnTurn TwoTurnMovePaysPpOn => _twoTurnPpTurn ?? base.TwoTurnMovePaysPpOn;
 
+    private bool? _opponentPaysPp;
+
+    /// <summary>Overrides whether the opponent's moves spend PP.</summary>
+    public ScriptableRules OpponentPays(bool pays)
+    {
+        _opponentPaysPp = pays;
+        return this;
+    }
+
+    public override bool OpponentPaysPp => _opponentPaysPp ?? base.OpponentPaysPp;
+
     private HazeStatusCure? _hazeCure;
 
     /// <summary>Overrides what Haze does to its target's major status.</summary>

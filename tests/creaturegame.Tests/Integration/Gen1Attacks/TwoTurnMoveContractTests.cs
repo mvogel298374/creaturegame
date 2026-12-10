@@ -105,6 +105,34 @@ public class TwoTurnMoveContractTests(MovesFixture moves) : Gen1MoveContract(mov
         Assert.Equal(alt ? [max - 1, max - 1, max - 2] : [max, max - 1, max - 1], pp);
     }
 
+    // The faster foe flies on turn 1, strikes on 2 and flies again on 3, when the player's Explosion misses it and ends the battle.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGen1OpponentsTwoTurnMoveSpendsNoPp(bool opponentPays)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 1);
+        player.AddAttack(Move("tackle"));
+        player.AddAttack(Move("explosion"));
+        var enemy = TestCreatures.Make("Enemy", hp: 150, speed: 200);
+        enemy.AddAttack(Move("fly"));
+        int max = enemy.MoveSet[0].Base.PowerPointsMax;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("tackle", "tackle", "explosion"),
+            new ScriptedInput("fly"),
+            opponentPays
+                ? new ScriptableRules().Deterministic().OpponentPays(true)
+                : new ScriptableRules().Deterministic()
+        );
+
+        Assert.Equal(2, log.Of<ChargingUp>().Count(c => c.CreatureName == "Enemy"));
+        Assert.Single(log.Of<MoveUsed>(), m => m.AttackerName == "Enemy");
+        Assert.Equal(opponentPays ? max - 1 : max, enemy.MoveSet[0].PowerPointsCurrent);
+    }
+
     [Fact]
     public async Task AChargeLostToFullParalysisCostsNoPp()
     {

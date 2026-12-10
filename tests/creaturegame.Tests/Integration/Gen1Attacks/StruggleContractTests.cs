@@ -214,6 +214,61 @@ public class StruggleContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         );
     }
 
+    // The faster foe has 1 PP left in its only move; the player's Tackle fells it over several turns.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGen1OpponentNeverStrugglesFromPp(bool alt)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 1);
+        player.AddAttack(Move("tackle"));
+        var enemy = TestCreatures.Make("Enemy", hp: 150, speed: 200);
+        enemy.AddAttack(Move("tackle"));
+        enemy.MoveSet[0].PowerPointsCurrent = 1;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("tackle"),
+            new ScriptedInput("tackle"),
+            alt ? AltRules() : new ScriptableRules().Deterministic()
+        );
+
+        var foeMoves = log.Of<MoveUsed>().Where(m => m.AttackerName == "Enemy").ToList();
+        Assert.True(foeMoves.Count > 1, "the foe acts more than once");
+        Assert.Equal("tackle", foeMoves[0].MoveName);
+        Assert.All(foeMoves.Skip(1), m => Assert.Equal(alt ? "Struggle" : "tackle", m.MoveName));
+        Assert.Equal(alt ? 0 : 1, enemy.MoveSet[0].PowerPointsCurrent);
+    }
+
+    // The faster player Disables the foe's only move on turn 1; the foe Struggles while it holds.
+    [Fact]
+    public async Task AnOpponentWhoseOnlyMoveIsDisabledStruggles()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 200);
+        player.AddAttack(Move("disable"));
+        player.AddAttack(Move("tackle"));
+        var enemy = TestCreatures.Make("Enemy", hp: 150, speed: 1);
+        enemy.AddAttack(Move("tackle"));
+        int? ppAtStruggle = null;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("disable", "tackle"),
+            new ScriptedInput("tackle"),
+            new ScriptableRules().Deterministic().DisableTurns(5),
+            onEvent: e =>
+            {
+                if (e is MoveUsed { AttackerName: "Enemy", MoveName: "Struggle" })
+                    ppAtStruggle ??= enemy.MoveSet[0].PowerPointsCurrent;
+            }
+        );
+
+        Assert.Single(log.Of<MoveDisabled>());
+        Assert.Equal(enemy.MoveSet[0].Base.PowerPointsMax, ppAtStruggle);
+    }
+
     private sealed class HeldThreeTurnsRules : DelegatingBattleRules
     {
         public override int RollBindingTurns() => 3;

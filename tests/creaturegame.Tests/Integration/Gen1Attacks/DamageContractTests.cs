@@ -224,4 +224,33 @@ public class DamageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.False(result.Has<DamageDealt>());
         Assert.Equal(result.Defender.Attributes.MaxHP, result.Defender.Attributes.HP);
     }
+
+    // The faster foe Tackles every turn until the player's Tackle fells it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGen1OpponentSpendsNoPp(bool alt)
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 1);
+        player.AddAttack(Move("tackle"));
+        var enemy = TestCreatures.Make("Enemy", hp: 150, speed: 200);
+        enemy.AddAttack(Move("tackle"));
+        int max = enemy.MoveSet[0].Base.PowerPointsMax;
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("tackle"),
+            new ScriptedInput("tackle"),
+            alt
+                ? TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+                : new ScriptableRules().Deterministic()
+        );
+
+        int foeUses = log.Of<MoveUsed>().Count(m => m.AttackerName == "Enemy");
+        int playerUses = log.Of<MoveUsed>().Count(m => m.AttackerName == "Player");
+        Assert.True(foeUses > 1, "the foe tackles more than once");
+        Assert.Equal(alt ? max - foeUses : max, enemy.MoveSet[0].PowerPointsCurrent);
+        Assert.Equal(max - playerUses, player.MoveSet[0].PowerPointsCurrent);
+    }
 }

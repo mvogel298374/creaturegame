@@ -396,7 +396,7 @@ public class MimicContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         );
         Assert.False(enemy.IsAlive());
         Assert.Equal("mirror-move", enemy.MoveSet[0].Base.Name);
-        Assert.Equal(Move("mirror-move").PowerPointsMax - 2, enemy.MoveSet[0].PowerPointsCurrent);
+        Assert.Equal(Move("mirror-move").PowerPointsMax, enemy.MoveSet[0].PowerPointsCurrent);
     }
 
     [Fact]

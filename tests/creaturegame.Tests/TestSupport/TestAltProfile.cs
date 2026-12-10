@@ -290,6 +290,8 @@ internal static class TestAltProfile
 
         public override TwoTurnTurn TwoTurnMovePaysPpOn => TwoTurnTurn.ChargeTurn;
 
+        public override bool OpponentPaysPp => true;
+
         public override TwoTurnTurn TwoTurnMoveRecordedOn => TwoTurnTurn.ChargeTurn;
 
         public override SemiInvulnerableHit HitOnSemiInvulnerable(

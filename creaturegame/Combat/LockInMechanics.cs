@@ -23,6 +23,9 @@ public sealed class LockInContext
     /// <summary>The slot that paid this move's PP: the calling Metronome or Mirror Move slot, else <see cref="Move"/>.</summary>
     public required PokemonAttack PpSlot { get; init; }
 
+    /// <summary>Whether the user spends PP at all: the player always, the opponent per <see cref="IBattleRules.OpponentPaysPp"/>.</summary>
+    public required bool PaysPp { get; init; }
+
     public LastDamage LastDamage { get; init; } = new();
 
     public MoveRecord OwnMoves { get; init; } = new();
@@ -105,7 +108,7 @@ public sealed class TwoTurnMechanic : ILockInMechanic
             // Charge turn: wind up and defer the strike to next turn.
             ctx.Source.Battle.IsTwoTurnCharging = true;
             ctx.Source.Battle.ChargingMove = ctx.Move;
-            if (ctx.Rules.TwoTurnMovePaysPpOn == TwoTurnTurn.ReleaseTurn)
+            if (ctx.PaysPp && ctx.Rules.TwoTurnMovePaysPpOn == TwoTurnTurn.ReleaseTurn)
             {
                 ctx.PpSlot.PowerPointsCurrent++;
                 ctx.Source.Battle.ChargePpSlot = ctx.PpSlot;

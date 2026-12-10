@@ -500,7 +500,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   pokered re-applies them to every stat on each player stat-up and each foe stat-down, so they stack
   (`effects.asm:497-499`, `:687-689`)
 - PP is **not enforced for AI trainers** — opponents can use moves infinitely: pokered calls `DecrementPP` only on the
-  player's side (`core.asm:3119`). **Not modelled:** our foes pay PP as the player does.
+  player's side (`core.asm:3119`), so a foe Struggles only when its one move is disabled (`SelectEnemyMove`,
+  `:2960-2966`). Gen 2's foes pay PP and skip a move at 0. Seam: `GENERATION_SEAMS.md` §2, Who pays PP.
 - **Haze** (`GENERATION_SEAMS.md` §2, Haze): resets both battlers' stat stages, Confusion, Disable, X Accuracy, Mist,
   Focus Energy, Leech Seed, Reflect, and Light Screen — but cures the non-volatile status (Sleep/Freeze/Burn/Paralysis/Poison)
   only on the **target**, never the user's own; a self-inflicted Toxic still downgrades to a regular
@@ -588,9 +589,9 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
     it, as in pokered (`DisableContractTests`). Not modelled: pokered's menu also keeps the old slot index blocked,
     whatever move it now holds (the slot is in the high nibble of `wPlayerDisabledMove`, `core.asm:2845-2852`); here
     the menu block falls away with the old moveset. It needs a Mew disabled before it transforms.
-  - Not modelled: against a foe, pokered's Disable ignores PP and can pick a move the foe has run out of
-    (`effects.asm:1324-1344`, non-link enemies skip the PP check); here it picks only a move with PP left, and prints
-    "But it failed!" when the foe has none.
+  - Against a foe, pokered's Disable ignores PP (`effects.asm:1324-1344`, non-link enemies skip the PP check); here it
+    picks only a move with PP left, which is the same pick, since a Gen 1 foe never spends PP (Who pays PP). Against a
+    foe that pays PP and has none left, it prints "But it failed!".
 - **Conversion** copies both of the target's types and prints "Converted type to <TARGET>'s!" (pokered
   `engine/battle/move_effects/conversion.asm`, `data/text/text_3.asm:264-266`); ours printed "<USER> changed its type to
   <TYPE>!" until 2026-12-09. Seams: `ConversionSource`, `ConversionLine` (`GENERATION_SEAMS.md` §2, Conversion).

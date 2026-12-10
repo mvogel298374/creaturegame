@@ -99,6 +99,7 @@ public class AttackAction : IBattleAction
         // unleash/self-confuse — behind ILockInMechanic. A non-lock-in move (or Struggle) leaves lockIn null.
         ILockInMechanic? lockIn = usingStruggle ? null : LockInMechanics.For(attackToUse.Effect);
         bool isLockedInContinuation = lockIn?.IsLockedIn(Source) ?? false;
+        bool paysPp = _side == BattleSide.Player || _rules.OpponentPaysPp;
         LockInContext? lockCtx = lockIn is null
             ? null
             : new LockInContext
@@ -111,12 +112,13 @@ public class AttackAction : IBattleAction
                 Emitter = _emitter,
                 IsContinuation = isLockedInContinuation,
                 PpSlot = CallingSlot ?? _selectedMove!,
+                PaysPp = paysPp,
                 LastDamage = _lastDamage,
                 OwnMoves = _ownMoves,
             };
 
         // A continuation never pays here; a two-turn release pays in TwoTurnMechanic (GENERATION_SEAMS.md §2, Two-turn PP).
-        if (!usingStruggle && !isLockedInContinuation)
+        if (paysPp && !usingStruggle && !isLockedInContinuation)
             _selectedMove!.PowerPointsCurrent--;
 
         // Commit phase: a charge (two-turn) or store (bide) turn ends here, before the move is announced.

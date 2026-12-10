@@ -669,6 +669,9 @@ public sealed class Gen1BattleRules : IBattleRules
     // pokered core.asm:3098-3122: the charge turn leaves before DecrementPP.
     public TwoTurnTurn TwoTurnMovePaysPpOn => TwoTurnTurn.ReleaseTurn;
 
+    // pokered engine/battle/decrement_pp.asm: DecrementPP is called only from PlayerCanExecuteMove (core.asm:3119).
+    public bool OpponentPaysPp => false;
+
     // pokered core.asm:3101-3116: the charge turn skips DisplayUsedMoveText, the release prints it.
     public TwoTurnTurn TwoTurnMoveRecordedOn => TwoTurnTurn.ReleaseTurn;
 
