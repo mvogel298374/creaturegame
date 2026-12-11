@@ -43,7 +43,7 @@ import { LeadChoiceModal } from '../components/modals/LeadChoiceModal';
 import { SwitchInModal } from '../components/modals/SwitchInModal';
 import { MimicChoiceModal } from '../components/modals/MimicChoiceModal';
 import { PartyCard } from '../components/modals/PartyCard';
-import { hasUsableMove } from '../battle/moveMenu';
+import { EMPTY_MOVE_NAME, hasUsableMove, moveButtonClickable } from '../battle/moveMenu';
 import { MoveReplacementModal } from '../components/modals/MoveReplacementModal';
 import { SettingsModal } from '../components/modals/SettingsModal';
 import { EnemyOverviewModal } from '../components/modals/EnemyOverviewModal';
@@ -173,10 +173,7 @@ export function BattleScreen() {
     setControlView('menu');
   };
 
-  // FIGHT. Gen 1 shows no move list when nothing is selectable — it prints the "no moves left" beat and Struggles
-  // on the spot — so out of PP this spends the turn immediately instead of opening the submenu. Any move index
-  // resolves to Struggle server-side (SignalRInput) once no move is selectable, so slot 0 is as good as any.
-  // BAG and SWITCH are untouched by this: they stay reachable at 0 PP, and Struggle only ever follows a FIGHT.
+  // With nothing selectable SignalRInput turns any index into Struggle; FRONTEND_PLAN.md (Out-of-PP FIGHT → Struggle).
   const handleFight = () => {
     if (state.fightContinuesLock || !hasUsableMove(state.moves)) {
       handleChooseMove(0);
@@ -981,7 +978,7 @@ function MoveMenu({ gameId, moves, canChoose, onChoose, onBack }: {
   onBack: () => void;
 }) {
   const slots = [...moves];
-  while (slots.length < 4) slots.push({ name: '---', type: 'Normal', ppCurrent: 0, ppMax: 0 });
+  while (slots.length < 4) slots.push({ name: EMPTY_MOVE_NAME, type: 'Normal', ppCurrent: 0, ppMax: 0, selectable: false });
   // Dev Mode: low–high damage vs the current foe, parallel to `moves` (null when dev is off).
   const ranges = useDamageRanges(gameId, 'player');
 
@@ -991,10 +988,9 @@ function MoveMenu({ gameId, moves, canChoose, onChoose, onBack }: {
     <div className="move-menu">
       <div className="move-grid">
         {slots.map((move, i) => {
-          const isEmpty = move.name === '---';
+          const isEmpty = move.name === EMPTY_MOVE_NAME;
           const outOfPp = !isEmpty && move.ppCurrent <= 0;
-          const isDisabled = !isEmpty && !!move.disabled;   // locked out by Disable
-          const disabled = !canChoose || isEmpty || outOfPp || isDisabled;
+          const disabled = !moveButtonClickable(move, canChoose);
           const isStab = !isEmpty && !!move.stab;            // same-type damaging move → STAB bonus
           const eff = isEmpty ? null : effectivenessPill(move.effectiveness); // type matchup vs enemy
           const pow = isEmpty ? null : powerPill(move.power); // raw base-power strength cue
@@ -1107,7 +1103,7 @@ function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
   // When set, the party member is chosen and we're picking which of THEIR moves to refill (Ether/Max Ether
   // only) — `moves` is that member's own moveset (the already-loaded active-creature prop, or fetched fresh
   // for a bench pick, since the bag menu only ever loads the active creature's moves up front).
-  const [ppTarget, setPpTarget] = useState<{ item: BagItem; partySlot: number; moves: MoveInfo[] } | null>(null);
+  const [ppTarget, setPpTarget] = useState<{ item: BagItem; partySlot: number; moves: PpSlotMove[] } | null>(null);
   const [moveFetchError, setMoveFetchError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1213,23 +1209,25 @@ function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
   );
 }
 
+type PpSlotMove = Pick<MoveInfo, 'name' | 'type' | 'ppCurrent' | 'ppMax'>;
+
 // Move-slot pick for a single-move PP restore (Ether / Max Ether). Reuses the move-grid look; a slot already
 // at full PP is disabled (restoring it would have no effect → the engine refuses the use).
 function PpTargetPicker({ item, moves, onPick, onBack }: {
   item: BagItem;
-  moves: MoveInfo[];
+  moves: PpSlotMove[];
   onPick: (slot: number) => void;
   onBack: () => void;
 }) {
   const slots = [...moves];
-  while (slots.length < 4) slots.push({ name: '---', type: 'Normal', ppCurrent: 0, ppMax: 0 });
+  while (slots.length < 4) slots.push({ name: EMPTY_MOVE_NAME, type: 'Normal', ppCurrent: 0, ppMax: 0 });
 
   return (
     <div className="move-menu">
       <p className="bag-pp-prompt">Restore PP to which move? ({formatItemName(item.name)})</p>
       <div className="move-grid">
         {slots.map((move, i) => {
-          const isEmpty = move.name === '---';
+          const isEmpty = move.name === EMPTY_MOVE_NAME;
           const full = !isEmpty && move.ppCurrent >= move.ppMax;
           const disabled = isEmpty || full;
           return (

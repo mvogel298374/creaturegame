@@ -130,7 +130,6 @@ public class Battle
                                 m.Base.DamageType,
                                 m.PowerPointsCurrent,
                                 m.Base.PowerPointsMax,
-                                m == PlayerCreature.Battle.DisabledMove,
                                 // STAB: a damaging move whose type matches the user's current type (mirrors the
                                 // DamageCalculator condition). Fixed-damage moves (BaseDamage 0) get no STAB.
                                 m.Base.BaseDamage > 0
@@ -150,7 +149,8 @@ public class Battle
                                     : 1.0,
                                 // Raw base power for the menu's strength cue — plain move data (fixed-damage/status
                                 // moves have BaseDamage 0, so they carry no power and the UI shows no pill).
-                                m.Base.BaseDamage
+                                m.Base.BaseDamage,
+                                _rules.MoveSelectable(m, PlayerCreature)
                             ))
                             .ToList(),
                         CanSwitchThisTurn(),

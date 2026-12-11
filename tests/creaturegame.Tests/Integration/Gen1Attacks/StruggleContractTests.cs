@@ -290,18 +290,6 @@ public class StruggleContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         public override int RollDamageVariance() => DamageVarianceDivisor;
     }
 
-    private sealed class TackleUnselectableRules : DelegatingBattleRules
-    {
-        public override bool MoveSelectable(PokemonAttack move, Creature user) =>
-            move.Base.Name != "tackle" && base.MoveSelectable(move, user);
-
-        public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;
-
-        public override double GetCritChance(Creature a, Attack m) => 0.0;
-
-        public override int RollDamageVariance() => DamageVarianceDivisor;
-    }
-
     // Every integer draw returns the value, capped below its bound; NextDouble returns 0.5.
     private sealed class CappedRoll(int value) : IRandomSource
     {

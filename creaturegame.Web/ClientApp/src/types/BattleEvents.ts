@@ -3,7 +3,6 @@ export interface MoveInfo {
   type: string;
   ppCurrent: number;
   ppMax: number;
-  disabled?: boolean;
   // True when the move gets the Same-Type Attack Bonus for the player (damaging move matching the player's
   // current type). Computed by the engine; drives the subtle STAB highlight in the move menu.
   stab?: boolean;
@@ -13,4 +12,6 @@ export interface MoveInfo {
   // The move's raw base power (Gen-1 move data). Drives the strength pill in the move menu. Fixed-damage /
   // status moves have no base power and report 0 (no pill shown) — mirroring stab/effectiveness's "no cue".
   power?: number;
+  // Whether FIGHT may pick this move, per the server's IBattleRules.MoveSelectable.
+  selectable: boolean;
 }

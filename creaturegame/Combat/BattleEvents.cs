@@ -45,7 +45,6 @@ public record MoveInfo(
     DamageType Type,
     int PpCurrent,
     int PpMax,
-    bool Disabled = false,
     // True when this move gets the Same-Type Attack Bonus for its user: a damaging move whose type matches
     // one of the user's current types. Computed against the creature's live type (so it stays correct after
     // Conversion/Transform), letting the UI flag STAB moves in the menu without re-deriving the rule client-side.
@@ -60,7 +59,9 @@ public record MoveInfo(
     // strength cue so a neutral Tackle (35) and a neutral Hyper Beam (150) don't read alike. It is plain move
     // data, so no gen-variable rule crosses to the client (the STAB ×1.5 and the type chart stay engine-side).
     // Fixed-damage / status moves have no base power and report 0 (the UI's "no cue", mirroring STAB/Eff).
-    int Power = 0
+    int Power = 0,
+    // Whether FIGHT may pick this move, per IBattleRules.MoveSelectable.
+    bool Selectable = true
 );
 
 public record TurnEnded : BattleEvent;

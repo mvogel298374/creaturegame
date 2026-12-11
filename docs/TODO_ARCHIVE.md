@@ -140,6 +140,50 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 The client's move menu asks the server which moves are selectable ✅ DONE (2026-12-10)
+
+*(S, Ready and greenlit; split from F-b by Mo 2026-12-10, after requirements-review; entry confirmed by Mo the same day, with the overridden-rule test added. `pk` = pokered.)*
+- **1 Intent + acceptance:** FIGHT opens the move list or spends the turn as Struggle on the server's answer, so a
+  generation whose selectability differs reaches the client with no client change. Gen 1 play is unchanged.
+- **2 Design status:** designed. `MoveInfo` (`BattleEvents.cs`, built in `Battle` for `TurnStarted`) gains
+  `bool Selectable` = `_rules.MoveSelectable(move, player)`; `SignalRBattleEventEmitter` projects it;
+  `moveMenu.ts hasUsableMove` reads `m.selectable`, and a move button is clickable only when it is selectable. The PP
+  and Disable display stay as they are.
+- **3 Gen-variable surface:** none new; it carries F-b's `MoveSelectable` to the client.
+- **4 Gen 1 source of truth:** F-b's (`AnyMoveToSelect`, pk core:2715-2756).
+- **5 Data vs runtime:** runtime only.
+- **6 Tests:** `WebEventContractTests` pins `Selectable` on the `TurnStarted` projection, true and false (a 0-PP and a
+  disabled move), and a case whose test-local rules make a move with PP unselectable projects `Selectable: false`
+  (the acceptance's "no client change"); the tripwire `ClientHasUsableMove_MirrorsCanSelectAnyMove` is removed; Vitest
+  for `hasUsableMove` on the flag and for an unselectable button.
+- **7 Dependencies:** F-b, shipped 2026-12-10 and archived: met.
+
+**What shipped.**
+- Server: `MoveInfo.Selectable` (= `IBattleRules.MoveSelectable(move, player)`, set in `Battle` for `TurnStarted`),
+  projected by `SignalRBattleEventEmitter`. The unread `MoveInfo.Disabled` is removed from the record, `Battle`, the
+  projection and the client type.
+- Client: `moveMenu.ts hasUsableMove` reads `selectable` (an empty list stays usable); new `moveButtonClickable` and
+  exported `EMPTY_MOVE_NAME`, used by `BattleScreen.tsx MoveMenu` and the Ether picker's padding. `PpTargetPicker` takes
+  `PpSlotMove` (a Pick of `MoveInfo`) because it is fed both TurnStarted moves and PlayerOverview `MoveRows`. Long
+  comments in `moveMenu.ts` and `handleFight` cut to one-line pointers; the reasoning is in `FRONTEND_PLAN.md`.
+- Tests: `WebEventContractTests.TurnStarted_MoveProjection_CarriesSelectableFromTheRules` (full battle through
+  `MapEvent`; Gen 1 rows 0-PP false, disabled false, plain true; an overridden row through the now-shared
+  `TackleUnselectableRules` in `TestSupport/DelegatingBattleRules.cs`, also used by `StruggleContractTests`); the
+  tripwire `ClientHasUsableMove_MirrorsCanSelectAnyMove` and its unused source-reading helpers removed; Vitest
+  `moveMenu.test.ts` for the flag and `moveButtonClickable` (including an empty slot marked selectable).
+  Sabotage-verified on both sides.
+- Docs: `FRONTEND_PLAN.md` (Out-of-PP FIGHT -> Struggle), `GENERATION_SEAMS.md` Struggle row, `GEN_DIFFERENCES.md` (new
+  "Not modelled: the move menu's refusal lines").
+
+**Rulings by Mo.** After requirements-review: the greyed button kept over pokered's "No PP left for this move!" /
+"The move is disabled!" re-prompt, recorded in `GEN_DIFFERENCES.md` (verified in pk core.asm:2643-2679,
+data/text/text_2.asm:962-970); the screen-wiring test waived (no component-test tooling) with an empty-slot Vitest case
+added; the dead `Disabled` field removed. After pr-review: the two-line test summary and `handleFight`'s stale comment
+cut to one line (fixed in-session); the empty-slot constant shared and `TackleUnselectableRules` moved to TestSupport;
+two advisories left (`Selectable` defaulting to true; the test setting Disable state directly).
+
+---
+
 ## §3.1 Inline rules F-c: the opponent never spends PP ✅ DONE (2026-12-10)
 
 *(group F-c of the inline-rules work, S–M, Ready and greenlit; split from F-b by Mo 2026-12-10, entry confirmed the same day; designed in F-b's pass. Closes the "not modelled" note in `GEN_DIFFERENCES.md`. Rulings by Mo: entry item 6, `FailureAnnouncementTests.Gen1DisableOnAFoeWithNoPpLeftSaysButItFailed` renamed `DisableOnAPayingFoeWithNoPpLeftSaysButItFailed` and run with a paying foe; after the test step, three existing tests adjusted: the Wrap switch-in test runs with a paying foe, the alt Disable no-PP test sets a paying foe on both rows, the foe's Mirror-Moved Mimic test asserts full PP; after requirements-review, the Gen 2 pokecrystal cite finding closed, verified against pokecrystal master; after pr-review, the `PaysPp(BattleSide)` seam-shape advisory waived, the approved `bool OpponentPaysPp` kept, and the `:5841` cite corrected to `:5842` in `GENERATION_SEAMS.md`.)* `pk` = pokered, `pc` = pokecrystal.
@@ -238,7 +282,7 @@ sleep-turn test added, Rest's status sound restored, the unread `TurnContext.Dis
     included.
 - **7 Dependencies:** none.
 
-**Gate record.** Format, lint and `.\test.ps1 -Dotnet -Web` green on the final code; `requirements-review` and `pr-review` ran and Mo ruled on every finding (in the header above). The two follow-ups it split off stay active in `TODO.md`: F-c (the opponent never spends PP) and the client's selectable-move menu.
+**Gate record.** Format, lint and `.\test.ps1 -Dotnet -Web` green on the final code; `requirements-review` and `pr-review` ran and Mo ruled on every finding (in the header above). The two follow-ups it split off, F-c (the opponent never spends PP) and the client's selectable-move menu, shipped 2026-12-10 and are archived above.
 
 ---
 

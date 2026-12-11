@@ -138,11 +138,14 @@ features). This stage added:
   server-computed signal (a party is wired, the active creature isn't locked into a move, and a live benched
   member is a legal target; see `Battle.CanSwitchThisTurn()`). Greyed otherwise, so an illegal switch is never
   offered. Deliberately **independent of PP** — Gen 1 lets you switch with no usable move.
-- **Out-of-PP FIGHT → Struggle.** When no move is selectable (every move at 0 PP or Disabled), FIGHT does *not*
-  open State 2 — it spends the turn immediately as Struggle, matching Gen 1, which never shows a move list in
-  that case. BAG and SWITCH stay reachable at 0 PP; Struggle is a consequence of *choosing FIGHT*, never
-  auto-resolved before the player chooses. The client predicate (`hasUsableMove` in `battle/moveMenu.ts`)
-  mirrors Gen 1's `IBattleRules.MoveSelectable` (`Gen1BattleRules`), pinned by `WebEventContractTests`.
+- **Out-of-PP FIGHT → Struggle.** When no move is selectable (under Gen 1, every move at 0 PP or Disabled), FIGHT
+  does *not* open State 2 — it spends the turn immediately as Struggle, matching Gen 1, which never shows a move
+  list in that case. BAG and SWITCH stay reachable at 0 PP; Struggle is a consequence of *choosing FIGHT*, never
+  auto-resolved before the player chooses. The client asks the server: each `TurnStarted` move carries
+  `selectable`, `IBattleRules.MoveSelectable` for the player, which `hasUsableMove` (`battle/moveMenu.ts`) and the
+  move buttons read, so a generation whose selectability differs needs no client change (`WebEventContractTests`
+  `TurnStarted_MoveProjection_CarriesSelectableFromTheRules`). An empty move list counts as usable: it only occurs
+  before the first `TurnStarted` lands, and a padded, unclickable menu beats spending the turn on Struggle.
 
 **Responsibility split:**
 

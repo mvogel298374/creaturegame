@@ -584,3 +584,16 @@ public sealed class FixedMultiHitRules(int hits) : DelegatingBattleRules
 
     public override double GetCritChance(Creature a, Attack m) => 0.0;
 }
+
+/// <summary>Tackle is never selectable; always hits, no crit, no variance.</summary>
+public sealed class TackleUnselectableRules : DelegatingBattleRules
+{
+    public override bool MoveSelectable(PokemonAttack move, Creature user) =>
+        move.Base.Name != "tackle" && base.MoveSelectable(move, user);
+
+    public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;
+
+    public override double GetCritChance(Creature a, Attack m) => 0.0;
+
+    public override int RollDamageVariance() => DamageVarianceDivisor;
+}

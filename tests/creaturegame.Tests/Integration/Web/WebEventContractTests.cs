@@ -6,6 +6,7 @@ using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.Generations;
+using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
 
 namespace creaturegame.Tests.Integration.Web;
@@ -538,14 +539,7 @@ public class WebEventContractTests
     [Fact]
     public void TurnStarted_MoveProjection_CarriesStabFlag()
     {
-        var move = new MoveInfo(
-            "flamethrower",
-            DamageType.Fire,
-            15,
-            15,
-            Disabled: false,
-            Stab: true
-        );
+        var move = new MoveInfo("flamethrower", DamageType.Fire, 15, 15, Stab: true);
         var evt = new TurnStarted(
             1,
             "PLAYER",
@@ -584,7 +578,6 @@ public class WebEventContractTests
             DamageType.Fire,
             15,
             15,
-            Disabled: false,
             Stab: false,
             Effectiveness: 2.0
         );
@@ -627,7 +620,6 @@ public class WebEventContractTests
             DamageType.Fire,
             15,
             15,
-            Disabled: false,
             Stab: false,
             Effectiveness: 1.0,
             Power: 95
@@ -1766,25 +1758,68 @@ public class WebEventContractTests
         return eventTypes;
     }
 
-    /// <summary>Cross-language tripwire for the one predicate the client duplicates from the engine:
-    /// <c>hasUsableMove</c> in <c>battle/moveMenu.ts</c> mirrors Gen 1's <see cref="IBattleRules.MoveSelectable"/>. They
-    /// decide the same thing on opposite sides of the wire — whether FIGHT opens the move list or spends the turn
-    /// as Struggle — so drift makes the client either auto-Struggle a usable turn or open a list whose every
-    /// click Struggles. Nothing else catches it: both sides compile and pass their own tests while disagreeing.
-    /// <para>This pins the CONDITIONS, not the syntax. If you add a clause to either side (a new lock-out like
-    /// Encore, say), add it to the other and extend this test — that is the point of the failure.</para></summary>
-    [Fact]
-    public void ClientHasUsableMove_MirrorsCanSelectAnyMove()
+    /// <summary>FRONTEND_PLAN.md, Out-of-PP FIGHT → Struggle.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TurnStarted_MoveProjection_CarriesSelectableFromTheRules(
+        bool tackleUnselectable
+    )
     {
-        var ts = ReadClientSource("moveMenu.ts");
-        var cs = ReadEngineSource("Combat", "Gen1BattleRules.cs");
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 200);
+        player.AddAttack(PlainMove(33, "tackle"));
+        player.AddAttack(PlainMove(10, "scratch"));
+        player.AddAttack(PlainMove(1, "pound"));
+        player.MoveSet[1].PowerPointsCurrent = 0;
+        var enemy = TestCreatures.Make("Enemy", hp: 300, attack: 1, speed: 1);
+        enemy.AddAttack(PlainMove(33, "tackle"));
+        var selectable = new Dictionary<int, bool[]>();
 
-        // The Gen 1 predicate behind IBattleRules.MoveSelectable: PP left AND not the Disabled move.
-        Assert.Contains("move.PowerPointsCurrent > 0 && move != user.Battle.DisabledMove", cs);
-        // The client mirror, same two conditions in TS terms.
-        Assert.Contains("m.ppCurrent > 0", ts);
-        Assert.Contains("!m.disabled", ts);
+        await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("tackle"),
+            new ScriptedInput("tackle"),
+            tackleUnselectable
+                ? new TackleUnselectableRules()
+                : new ScriptableRules().Deterministic(),
+            onEvent: e =>
+            {
+                if (e is not TurnStarted { TurnNumber: <= 2 } t)
+                    return;
+                var (_, payload) = SignalRBattleEventEmitter.MapEvent(t);
+                using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+                selectable[t.TurnNumber] =
+                [
+                    .. doc
+                        .RootElement.GetProperty("Moves")
+                        .EnumerateArray()
+                        .Select(m => m.GetProperty("Selectable").GetBoolean()),
+                ];
+                if (t.TurnNumber == 1)
+                {
+                    player.Battle.DisabledMove = player.MoveSet[2];
+                    player.Battle.DisableTurnsRemaining = 5;
+                }
+            }
+        );
+
+        // Tackle per the rules; Scratch at 0 PP; Pound until it is disabled after turn 1's prompt.
+        Assert.Equal([!tackleUnselectable, false, true], selectable[1]);
+        Assert.Equal([!tackleUnselectable, false, false], selectable[2]);
     }
+
+    private static Attack PlainMove(int id, string name) =>
+        new()
+        {
+            Id = id,
+            Name = name,
+            BaseDamage = 40,
+            Accuracy = 100,
+            DamageType = DamageType.Normal,
+            AttackType = AttackType.Physical,
+            PowerPointsMax = 35,
+        };
 
     /// <summary>Cross-language tripwire for the generation leg of the presentation channel (Generation Profile
     /// Stage 4a): every generation registered server-side (<see cref="GenerationProfiles.Registered"/>) must
@@ -1833,37 +1868,6 @@ public class WebEventContractTests
             File.Exists(path),
             $"Could not locate {fileName} at '{path}'. Expected it under creaturegame.Web/ClientApp/src/{dir}/."
         );
-        return File.ReadAllText(path);
-    }
-
-    // Read a ClientApp/src/battle/*.ts file via this test file's compile-time path.
-    private static string ReadClientSource(string fileName, [CallerFilePath] string thisFile = "")
-    {
-        var repoRoot = RepoRoot(thisFile);
-        var path = Path.Combine(
-            repoRoot,
-            "creaturegame.Web",
-            "ClientApp",
-            "src",
-            "battle",
-            fileName
-        );
-        Assert.True(
-            File.Exists(path),
-            $"Could not locate {fileName} at '{path}'. Expected it under creaturegame.Web/ClientApp/src/battle/."
-        );
-        return File.ReadAllText(path);
-    }
-
-    // Read a creaturegame/<dir>/<file>.cs engine source file via this test file's compile-time path.
-    private static string ReadEngineSource(
-        string dir,
-        string fileName,
-        [CallerFilePath] string thisFile = ""
-    )
-    {
-        var path = Path.Combine(RepoRoot(thisFile), "creaturegame", dir, fileName);
-        Assert.True(File.Exists(path), $"Could not locate {fileName} at '{path}'.");
         return File.ReadAllText(path);
     }
 

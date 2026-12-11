@@ -60,9 +60,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 **A. Confirm the drafted lines, then Ready**
 
-| Item | Cost | Ready? | Next step / what it unblocks |
-|:-----|:----:|:-------|:-----------------------------|
-| **The client's move menu asks the server which moves are selectable** (§3.1) | S | ✗ drafted, to confirm | Your confirmation of the drafted lines; its dependency on F-b is met. |
+No rows: nothing is waiting on a confirmation.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -164,22 +162,6 @@ Gen 2 cells.
 **Cites.** Gen 1 is pret/pokered, Gen 2 pret/pokecrystal. `effects` = `engine/battle/effects.asm`, `core` =
 `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.
 "(unchecked)" means not read yet. Our line numbers are as of `cc71b41`.
-
-**The client's move menu asks the server which moves are selectable — S, ✗ drafted, to confirm** (split from F-b by Mo
-2026-12-10, after requirements-review).
-- **1 Intent + acceptance:** FIGHT opens the move list or spends the turn as Struggle on the server's answer, so a
-  generation whose selectability differs reaches the client with no client change. Gen 1 play is unchanged.
-- **2 Design status:** designed (this entry). `MoveInfo` (`BattleEvents.cs`, built in `Battle` for `TurnStarted`) gains
-  `bool Selectable` = `_rules.MoveSelectable(move, player)`; `SignalRBattleEventEmitter` projects it;
-  `moveMenu.ts hasUsableMove` reads `m.selectable`, and a move button is clickable only when it is selectable. The PP
-  and Disable display stay as they are.
-- **3 Gen-variable surface:** none new; it carries F-b's `MoveSelectable` to the client.
-- **4 Gen 1 source of truth:** F-b's (`AnyMoveToSelect`, pk core:2715-2756).
-- **5 Data vs runtime:** runtime only.
-- **6 Tests:** `WebEventContractTests` pins `Selectable` on the `TurnStarted` projection, true and false (a 0-PP and a
-  disabled move); the tripwire `ClientHasUsableMove_MirrorsCanSelectAnyMove` is removed; Vitest for `hasUsableMove`
-  on the flag and for an unselectable button.
-- **7 Dependencies:** F-b, shipped 2026-12-10 and archived: met.
 
 **Inline rules C: lock-in moves — M, ✗ not Ready** (gaps **2, 3, 6**).
 C4 (when a two-turn move pays PP) shipped 2026-12-08 and is archived.

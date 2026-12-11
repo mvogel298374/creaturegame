@@ -406,6 +406,10 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Not modelled: the move menu's cursor rewrites the selection.** pokered updates `wPlayerSelectedMove` whenever
   the cursor rests on a move (`core.asm:2869`), so backing out of FIGHT and switching changes what an enemy Counter
   reads. Our menu has no hover state, so the record keeps the last move actually picked.
+- **Not modelled (ruled by Mo 2026-12-10): the move menu's refusal lines.** pokered lets the player pick a 0-PP or
+  disabled move, prints "No PP left for this move!" or "The move is disabled!" and reopens the menu (`core.asm:2643-2679`,
+  `data/text/text_2.asm:962-970`). Our menu greys every move the server marks unselectable (`MoveInfo.Selectable`) and
+  prints nothing; showing the lines would need the server to send why a move is refused.
 - **Mirror Move copies the last announced move.** A turn with no "used" line records nothing, so after a switch Mirror
   Move fails against a foe still thrashing. A failed Mirror Move stays the user's last move, so the foe's Mirror
   Move fails against it; Struggle is recorded and copyable; any send-out erases both sides' last move
