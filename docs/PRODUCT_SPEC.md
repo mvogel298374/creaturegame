@@ -168,6 +168,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - On a turn the player switches or uses an item, a poisoned, burned or seeded player creature still ticks in its
   turn slot: before the foe acts after a Quick Attack turn, after it following a Counter turn, otherwise by Speed.
   In a battle's first turn the order is by Speed.
+- A sleeping, frozen or recharging creature keeps the turn slot of its last selected move, and one held by a trap
+  goes by Speed, whatever move was picked that turn. This orders its message and its tick.
 - Toxic deals max(1, max HP / 16) × the counter: 40 max HP at counter 3 takes 6. The counter starts at 1 and rises
   by 1 at each tick.
 - Leech Seed on a badly poisoned creature drains like Toxic: the drain is multiplied by the counter, and the

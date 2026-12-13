@@ -270,8 +270,12 @@ public class BattleForcedSwitchTests
         Assert.Same(live, party.Lead);
     }
 
-    [Fact]
-    public async Task DoubleFaint_WithALiveBenchMember_OffersNoSwitch_ButStillCountsAsTheWin()
+    [Theory]
+    [InlineData(ReplacementEntry.AfterTurn)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd)]
+    public async Task DoubleFaint_WithALiveBenchMember_OffersNoSwitch_ButStillCountsAsTheWin(
+        ReplacementEntry entry
+    )
     {
         // The enemy-faint (win) check runs BEFORE the player-faint/switch check, so the forced switch only ever
         // fires on the isolated path "enemy alive + active fainted". A simultaneous double faint therefore offers
@@ -296,7 +300,7 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("poisonpowder"),
-            rules: new ScriptableRules().Deterministic(),
+            rules: new ScriptableRules().Deterministic().ReplacementEnters(entry),
             emitter: recorder,
             rng: new SeededRandomSource(0),
             playerParty: party
@@ -330,6 +334,87 @@ public class BattleForcedSwitchTests
         // faint animation — the creature would sit at an empty HP bar through the victory. Enemy first, matching
         // the check order that makes the trade a win.
         Assert.Equal(["Foe", "Lead"], recorder.Of<CreatureFainted>().Select(f => f.Name));
+    }
+
+    // Which combination each generation uses: GENERATION_SEAMS.md §2 (Replacement).
+    [Theory]
+    [InlineData(ReplacementEntry.AfterTurn, true, 0)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd, false, 0)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd, true, 1)]
+    public async Task AReplacementNeverActsOnEntry_AndTicksOnlyFromATurnEndResidual(
+        ReplacementEntry entry,
+        bool residualAtTurnEnd,
+        int ticksOnEntryTurn
+    )
+    {
+        var bench = Fighter("Bench", hp: 320, attack: 999, defense: 200, speed: 150);
+        bench.CarriedStatus = new CarriedStatus(StatusCondition.Poison, 0);
+
+        var events = await FaintOnTurnOneAsync(entry, bench, residualAtTurnEnd);
+
+        var entryTurn = events.InTurn(1);
+        Assert.Contains(entryTurn, e => e is CreatureSwitchedIn { Name: "Bench" });
+        Assert.DoesNotContain(entryTurn, e => e is MoveUsed { AttackerName: "Bench" });
+        Assert.Equal(ticksOnEntryTurn, entryTurn.OfType<StatusDamage>().Count());
+        Assert.Equal("Bench", events.Of<BattleEnded>().Single().WinnerName);
+    }
+
+    [Theory]
+    [InlineData(ReplacementEntry.AfterTurn, 2)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd, 1)]
+    public async Task AReplacementFelledByItsFirstTick_LosesTheBattleWithEachFaintAnnouncedOnce(
+        ReplacementEntry entry,
+        int lastTurn
+    )
+    {
+        var bench = Fighter("Bench", hp: 320, attack: 1, defense: 999, speed: 150);
+        bench.Attributes.HP = 1;
+        bench.CarriedStatus = new CarriedStatus(StatusCondition.Poison, 0);
+
+        var events = await FaintOnTurnOneAsync(entry, bench);
+
+        Assert.Equal(["Lead", "Bench"], events.Of<CreatureFainted>().Select(e => e.Name));
+        Assert.Equal(lastTurn, events.Of<TurnStarted>().Last().TurnNumber);
+        Assert.Equal("Foe", events.Of<BattleEnded>().Single().WinnerName);
+    }
+
+    [Theory]
+    [InlineData(ReplacementEntry.AfterTurn)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd)]
+    public async Task WithNobodyLeftToSendIn_TheFaintIsAnnouncedOnceAndTheBattleIsLost(
+        ReplacementEntry entry
+    )
+    {
+        var bench = Fighter("Bench", hp: 320, attack: 1, defense: 999, speed: 150);
+        bench.Attributes.HP = 0;
+
+        var events = await FaintOnTurnOneAsync(entry, bench);
+
+        Assert.Equal("Lead", events.Of<CreatureFainted>().Single().Name);
+        Assert.Empty(events.Of<CreatureSwitchedIn>());
+        Assert.Equal("Foe", events.Of<BattleEnded>().Single().WinnerName);
+    }
+
+    private static Task<RecordingEmitter> FaintOnTurnOneAsync(
+        ReplacementEntry entry,
+        Creature bench,
+        bool residualAtTurnEnd = true
+    )
+    {
+        var rules = new ScriptableRules().Deterministic().ReplacementEnters(entry);
+        if (residualAtTurnEnd)
+            rules.ResidualAtTurnEnd();
+        var lead = Fighter("Lead", hp: 10, attack: 1, defense: 1, speed: 1);
+        var party = new Party(lead);
+        party.Add(bench);
+        return FullBattle.Fight(
+            lead,
+            Fighter("Foe", hp: 200, attack: 200, defense: 10, speed: 100),
+            new ScriptedInput("tackle"),
+            new ScriptedInput("tackle"),
+            rules,
+            playerParty: party
+        );
     }
 
     [Fact]
@@ -510,8 +595,12 @@ public class BattleForcedSwitchTests
         Assert.Empty(recorder.Of<LeechSeedDamage>());
     }
 
-    [Fact]
-    public async Task ActiveFaints_OnTheSameTurnAFoeFled_EndsTheBattle_WithoutSwitchingOrGivingTheFoeAFreeTurn()
+    [Theory]
+    [InlineData(ReplacementEntry.AfterTurn)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd)]
+    public async Task ActiveFaints_OnTheSameTurnAFoeFled_EndsTheBattle_WithoutSwitchingOrGivingTheFoeAFreeTurn(
+        ReplacementEntry entry
+    )
     {
         // A Roar that doesn't end the turn, then the lead faints to its own poison tick: no switch, a loss.
         var lead = Fighter("Lead", hp: 160, attack: 1, defense: 999, speed: 200);
@@ -544,7 +633,10 @@ public class BattleForcedSwitchTests
             input,
             new ScriptedInput("tackle"),
             // Gen 1 ends the turn on the flee, so no poison tick (ForceFleeTests); this pins the other path.
-            rules: new ScriptableRules().Deterministic().FleeEndsTurn(false),
+            rules: new ScriptableRules()
+                .Deterministic()
+                .FleeEndsTurn(false)
+                .ReplacementEnters(entry),
             emitter: recorder,
             rng: new SeededRandomSource(0),
             // The opening lead's entry status comes from the ctor (the same value RunDirector threads from

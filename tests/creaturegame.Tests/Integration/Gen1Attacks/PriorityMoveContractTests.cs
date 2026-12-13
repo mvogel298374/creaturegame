@@ -62,6 +62,60 @@ public class PriorityMoveContractTests(MovesFixture moves) : Gen1MoveContract(mo
     }
 
     [Fact]
+    public async Task CounterMovesAfterASlowerFoesNormalMove()
+    {
+        Assert.Equal(
+            "Enemy",
+            await FirstMoverWhenPlayerUses("counter", playerSpeed: 250, enemySpeed: 1)
+        );
+    }
+
+    [Theory]
+    [InlineData("quick-attack", 250, 1, "Enemy")]
+    [InlineData("counter", 1, 250, "Player")]
+    public async Task TheFoesOwnExceptionOverridesSpeedToo(
+        string enemyMove,
+        int playerSpeed,
+        int enemySpeed,
+        string firstMover
+    )
+    {
+        Assert.Equal(
+            firstMover,
+            await FirstMoverWhenPlayerUses("pound", playerSpeed, enemySpeed, enemyMove)
+        );
+    }
+
+    // A seeded battle must not depend on whether the order needed the coin (GENERATION_SEAMS.md §2, Turn order).
+    [Theory]
+    [InlineData("pound", 250, 1)]
+    [InlineData("quick-attack", 100, 100)]
+    [InlineData("pound", 100, 100)]
+    public async Task TheTieRollIsDrawnOnceEveryTurn(
+        string playerMove,
+        int playerSpeed,
+        int enemySpeed
+    )
+    {
+        var rng = new RecordingRandomSource(new SeededRandomSource(1));
+        var events = await RunBattleAsync(playerMove, playerSpeed, enemySpeed, rng: rng);
+
+        Assert.Equal(events.Of<TurnStarted>().Count(), rng.Draws.Count(d => d == "Next(2)"));
+    }
+
+    // pokered core.asm:392-412: equal Speeds go to a coin flip.
+    [Theory]
+    [InlineData(true, "Player")]
+    [InlineData(false, "Enemy")]
+    public async Task EqualSpeedsGoToTheTieRoll(bool lowRoll, string firstMover)
+    {
+        IRandomSource rng = lowRoll ? new LowestRollSource() : new HighestRollSource();
+        var events = await RunBattleAsync("pound", playerSpeed: 100, enemySpeed: 100, rng: rng);
+
+        Assert.Equal(firstMover, events.Of<MoveUsed>().First().AttackerName);
+    }
+
+    [Fact]
     public async Task ASlowerBideUserStartsOnlyAfterTheFasterFoeMoves()
     {
         var events = (
@@ -109,7 +163,8 @@ public class PriorityMoveContractTests(MovesFixture moves) : Gen1MoveContract(mo
         string playerMove,
         int playerSpeed,
         int enemySpeed,
-        string enemyMove = "pound"
+        string enemyMove = "pound",
+        IRandomSource? rng = null
     )
     {
         var player = new Creature("Player") { Level = 50, Type1 = DamageType.Normal };
@@ -135,7 +190,7 @@ public class PriorityMoveContractTests(MovesFixture moves) : Gen1MoveContract(mo
             AutoSelectInput.Instance,
             rules: AlwaysHitRules.Instance,
             emitter: emitter,
-            rng: new SeededRandomSource(1)
+            rng: rng ?? new SeededRandomSource(1)
         );
         await battle.StartFightAsync();
         return emitter;

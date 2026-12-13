@@ -492,8 +492,19 @@ public sealed class Gen1BattleRules : IBattleRules
     // pokered MainInBattleLoop, core.asm:413-468.
     public bool ResidualFollowsOwnAction => true;
 
-    // core.asm:370-412 read wPlayerSelectedMove, which a switch or item turn leaves stale.
-    public bool MenuTurnKeepsMoveOrder => true;
+    // pokered core.asm:370-412; a switch or item turn leaves its side's last selection standing.
+    public bool PlayerActsFirst(TurnSlot player, TurnSlot foe, IRandomSource rng)
+    {
+        bool playerWinsTie = rng.Next(2) == 0;
+        int playerPriority = player.SelectedPriority ?? 0;
+        int foePriority = foe.SelectedPriority ?? 0;
+        if (playerPriority != foePriority)
+            return playerPriority > foePriority;
+        return player.Speed == foe.Speed ? playerWinsTie : player.Speed > foe.Speed;
+    }
+
+    // pokered HandlePlayerMonFainted, core.asm:969-992: ChooseNextMon, then MainInBattleLoop.
+    public ReplacementEntry ReplacementEntry => ReplacementEntry.AfterTurn;
 
     // HandlePoisonBurnLeechSeed tests the faint only at its end (core.asm:525-527).
     public bool ResidualChecksFaintOnlyAtEnd => true;
@@ -806,13 +817,13 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool TrapSkipsMoveMenu => true;
 
     // pokered: a switch or item runs inside the menu, before SelectEnemyMove (core.asm:305, :338-339).
-    public bool MenuActionResolvesBeforeFoeChoice => true;
+    public MenuActionTiming MenuActionTiming => MenuActionTiming.BeforeFoeChoice;
 
     // pokered: a failed UseItem jumps back to BagWasSelected (core.asm UseBagItem).
     public bool FailedItemUseSpendsTurn => false;
 
     // pokered core.asm:2261-2268: UseBagItem decrements the binder's trap before SelectEnemyMove reads it.
-    public bool ItemTurnCountsDownTrap => true;
+    public TrapCountdown TrapCountdown => TrapCountdown.BindersTurn;
 
     // pokered core.asm:293-304: Rage, recharge, Thrash and a charge skip DisplayBattleMenu; Bide and a trap don't.
     public bool SkipsBattleMenu(Creature creature) =>

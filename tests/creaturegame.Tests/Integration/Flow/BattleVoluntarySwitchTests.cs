@@ -57,10 +57,10 @@ public class BattleVoluntarySwitchTests
     }
 
     [Fact]
-    public async Task AQueuedSwitchLetsTheFoeChooseAgainstTheOutgoingCreatureThenRepointsIt()
+    public async Task UnderRulesWhereTheFoeChoosesFirst_ItPicksAgainstTheOutgoingCreatureButHitsTheSwitchIn()
     {
         var (battle, enemyInput, recorder) = SwitchOnTurnOne(
-            new ScriptableRules().Deterministic().QueuesMenuActionWithFoeMove()
+            new ScriptableRules().Deterministic().FoeChoosesBeforeTheMenuAction()
         );
 
         await battle.StartFightAsync();
@@ -158,8 +158,7 @@ public class BattleVoluntarySwitchTests
     [Fact]
     public async Task VoluntarySwitch_ResolvesBeforeAFasterEnemyPriorityMove()
     {
-        // A +1-priority enemy move from a FASTER enemy still can't pre-empt the switch: SwitchAction sits above
-        // any move priority (7 > 1), so the incoming creature — not the one that left — takes the Quick Attack.
+        // Even a faster foe's Quick Attack lands on the creature coming in, not the one that left.
         var lead = Fighter("Lead", hp: 300, attack: 40, defense: 100, speed: 50, tackleId: 33); // slower than the enemy
         var bench = Fighter("Bench", hp: 300, attack: 999, defense: 100, speed: 150, tackleId: 33);
         var party = new Party(lead);

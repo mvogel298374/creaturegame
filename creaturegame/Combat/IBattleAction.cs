@@ -1,15 +1,7 @@
-using creaturegame.Creatures;
-
 namespace creaturegame.Combat;
 
-/// <summary>
-/// A single combatant's action for one turn (currently only <see cref="AttackAction"/>). Battle sorts
-/// queued actions by <see cref="Priority"/> then effective Speed, then runs each via
-/// <see cref="ExecuteAsync"/>.
-/// </summary>
+/// <summary>One side's action for a turn; <see cref="Battle"/> decides when it runs. See GENERATION_SEAMS.md §2 (Turn order).</summary>
 public interface IBattleAction
 {
-    Creature Source { get; }
-    int Priority { get; }
     Task ExecuteAsync();
 }

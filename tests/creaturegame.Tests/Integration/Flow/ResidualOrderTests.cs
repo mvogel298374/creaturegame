@@ -144,10 +144,12 @@ public class ResidualOrderTests(MovesFixture moves) : InteractionTest(moves)
     }
 
     [Theory]
-    [InlineData("quick-attack", true)]
-    [InlineData("tackle", false)]
+    [InlineData("quick-attack", "splash", true)]
+    [InlineData("tackle", "splash", false)]
+    [InlineData("quick-attack", "wrap", false)] // held: the selection is gone, so Speed decides
     public async Task AnItemUsersTick_FollowsTheStaleSelection(
         string staleMove,
+        string foeMove,
         bool ticksBeforeTheFoeActs
     )
     {
@@ -158,7 +160,7 @@ public class ResidualOrderTests(MovesFixture moves) : InteractionTest(moves)
             speed: 1,
             moveNames: [staleMove, "tackle"]
         );
-        var enemy = Mon("Enemy", hp: 900, attack: 1, speed: 100, moveNames: "splash");
+        var enemy = Mon("Enemy", hp: 900, attack: 1, speed: 100, moveNames: foeMove);
         var bag = new Bag();
         bag.Add(Potion.Id);
 
@@ -166,8 +168,8 @@ public class ResidualOrderTests(MovesFixture moves) : InteractionTest(moves)
             player,
             enemy,
             new MoveThenItemInput(staleMove, Potion, "tackle"),
-            new ScriptedInput("splash"),
-            new ScriptableRules().Deterministic(),
+            new ScriptedInput(foeMove),
+            new ScriptableRules().Deterministic().BindingTurns(4),
             playerBag: bag,
             playerEntryStatus: Poisoned
         );
@@ -176,6 +178,97 @@ public class ResidualOrderTests(MovesFixture moves) : InteractionTest(moves)
             ticksBeforeTheFoeActs,
             TicksBeforeTheFoeActs(events, "Player", After<ItemUsed>)
         );
+    }
+
+    // The slot goes by the selected move: kept while asleep or recharging, none while held (core.asm:293-322, :2938-2955).
+    [Theory]
+    [InlineData("spore", "splash", "quick-attack", false, false)]
+    [InlineData("spore", "quick-attack", "splash", false, true)]
+    [InlineData("spore", "splash", "quick-attack", true, true)]
+    [InlineData("wrap", "splash", "quick-attack", false, false)]
+    [InlineData("wrap", "quick-attack", "splash", false, false)]
+    [InlineData("wrap", "splash", "quick-attack", true, true)]
+    [InlineData("splash", "hyper-beam", "quick-attack", false, false)]
+    public async Task ACreatureThatCantSelect_IsOrderedByItsLastSelectionNotItsPick(
+        string foeMove,
+        string lastSelection,
+        string pick,
+        bool picksCount,
+        bool ticksBeforeTheFoeActs
+    )
+    {
+        foreach (bool subjectIsPlayer in new[] { true, false })
+        {
+            var subject = Mon(
+                "Subject",
+                hp: 9999,
+                attack: 1,
+                speed: 1,
+                moveNames: new[] { "quick-attack", "splash", lastSelection }.Distinct().ToArray()
+            );
+            var other = Mon(
+                "Other",
+                hp: 999,
+                attack: 999,
+                speed: 100,
+                moveNames: new[] { "leech-seed", "splash", foeMove, "strength" }
+                    .Distinct()
+                    .ToArray()
+            );
+            var subjectInput = new ScriptedInput("splash", lastSelection, pick);
+            var otherInput = new ScriptedInput("leech-seed", foeMove, "splash", "strength");
+            var rules = new ScriptableRules().Deterministic().SleepTurns(5).BindingTurns(4);
+            if (picksCount)
+                rules.SelectsWhileUnableToAct();
+
+            var log = subjectIsPlayer
+                ? await FullBattle.Fight(subject, other, subjectInput, otherInput, rules)
+                : await FullBattle.Fight(other, subject, otherInput, subjectInput, rules);
+
+            var turn = log.InTurn(3).ToList();
+            int tick = turn.FindIndex(e => e is LeechSeedDamage);
+            int act = turn.FindIndex(e =>
+                e is MoveUsed { AttackerName: "Other" } or BindingContinues
+            );
+            Assert.True(tick >= 0 && act >= 0);
+            Assert.DoesNotContain(turn, e => e is MoveUsed { AttackerName: "Subject" });
+            Assert.Equal(ticksBeforeTheFoeActs, tick < act);
+        }
+    }
+
+    // pokered reads sleep before the trap (core.asm:310-322, :2945-2955).
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACreatureAsleepInATrap_KeepsItsLastSelection(bool subjectIsPlayer)
+    {
+        var subject = Mon(
+            "Subject",
+            hp: 9999,
+            attack: 1,
+            speed: 1,
+            moveNames: ["splash", "quick-attack"]
+        );
+        var other = Mon(
+            "Other",
+            hp: 999,
+            attack: 999,
+            speed: 100,
+            moveNames: ["leech-seed", "spore", "wrap", "strength"]
+        );
+        var subjectInput = new ScriptedInput("splash", "quick-attack", "splash");
+        var otherInput = new ScriptedInput("leech-seed", "spore", "wrap", "strength");
+        var rules = new ScriptableRules().Deterministic().SleepTurns(7).BindingTurns(3);
+
+        var log = subjectIsPlayer
+            ? await FullBattle.Fight(subject, other, subjectInput, otherInput, rules)
+            : await FullBattle.Fight(other, subject, otherInput, subjectInput, rules);
+
+        var turn = log.InTurn(4).ToList();
+        int tick = turn.FindIndex(e => e is LeechSeedDamage);
+        int act = turn.FindIndex(e => e is BindingContinues);
+        Assert.True(tick >= 0 && act >= 0);
+        Assert.True(tick < act);
     }
 
     private static readonly Item Potion = new()
@@ -197,7 +290,9 @@ public class ResidualOrderTests(MovesFixture moves) : InteractionTest(moves)
         int from = menuAction(events);
         var later = events.Events.Select((e, i) => (e, i)).Where(x => x.i > from).ToList();
         int tick = later.First(x => x.e is StatusDamage d && d.TargetName == ticked).i;
-        int foeMove = later.First(x => x.e is MoveUsed { AttackerName: "Enemy" }).i;
+        int foeMove = later
+            .First(x => x.e is MoveUsed { AttackerName: "Enemy" } or BindingContinues)
+            .i;
         return tick < foeMove;
     }
 

@@ -256,8 +256,13 @@ public class ScreenContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.True(DamageOn(log, 6, "Player") > DamageOn(log, 5, "Player"));
     }
 
-    [Fact]
-    public async Task AnAltProfileScreenSkipsItsCountOnATurnThatEndsInAFaint()
+    [Theory]
+    [InlineData(ReplacementEntry.AfterTurn, 6)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd, 5)]
+    public async Task AnAltProfileScreenCountsTheFaintTurnOnlyIfTheReplacementIsAlreadyIn(
+        ReplacementEntry entry,
+        int fadesOnTurn
+    )
     {
         var lead = TestCreatures.Make("Lead", hp: 9999, attack: 5, speed: 200);
         lead.AddAttack(Move("reflect"));
@@ -284,12 +289,15 @@ public class ScreenContractTests(MovesFixture moves) : Gen1MoveContract(moves)
                 "strength"
             ),
             new ScriptedInput("tackle"),
-            new ScriptableRules().Deterministic().GuardsLast(Alt.GuardDuration),
+            new ScriptableRules()
+                .Deterministic()
+                .GuardsLast(Alt.GuardDuration)
+                .ReplacementEnters(entry),
             playerParty: party
         );
 
         Assert.Contains(log.InTurn(5), e => e is CreatureFainted { Name: "Lead" });
-        Assert.Equal(6, log.TurnOf(e => e is GuardFaded { Effect: GuardEffect.Reflect }));
+        Assert.Equal(fadesOnTurn, log.TurnOf(e => e is GuardFaded { Effect: GuardEffect.Reflect }));
     }
 
     [Fact]

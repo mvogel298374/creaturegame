@@ -99,7 +99,7 @@ test.describe('In-combat switching', () => {
     );
 
     // Switching costs the turn, so the creature coming in EATS the enemy's move that turn (Gen 1's price for a
-    // switch — Battle retargets the enemy's already-queued attack onto the switch-in on purpose). Against a boss
+    // switch: the enemy's attack targets the creature that came in). Against a boss
     // that can mean an outright KO on a low-level bench member, which correctly raises the forced send-in modal
     // instead of returning the menu. That's the fight continuing, not a failure — so answer it and carry on. (The
     // spec used to assert FIGHT straight after the switch and died exactly here: a Lv6 STARMIE switched into

@@ -400,29 +400,29 @@ public sealed class ScriptableRules : DelegatingBattleRules
 
     public override bool TrapBlocksSwitch => _trapBlocksSwitch ?? base.TrapBlocksSwitch;
 
-    private bool? _itemTurnCountsDownTrap;
+    private bool _trapCountsBetweenTurns;
 
     /// <summary>Counts a binder's trap down only at turn end, even on an item turn.</summary>
     public ScriptableRules TrapCountsDownAtTurnEndOnly()
     {
-        _itemTurnCountsDownTrap = false;
+        _trapCountsBetweenTurns = true;
         return this;
     }
 
-    public override bool ItemTurnCountsDownTrap =>
-        _itemTurnCountsDownTrap ?? base.ItemTurnCountsDownTrap;
+    public override TrapCountdown TrapCountdown =>
+        _trapCountsBetweenTurns ? TrapCountdown.BetweenTurns : base.TrapCountdown;
 
-    private bool? _menuActionResolvesBeforeFoeChoice;
+    private bool _foeChoosesFirst;
 
-    /// <summary>Queues the player's switch or item with the foe's move, as a generation whose foe commits first would.</summary>
-    public ScriptableRules QueuesMenuActionWithFoeMove()
+    /// <summary>Runs the player's switch or item after the foe has chosen its move.</summary>
+    public ScriptableRules FoeChoosesBeforeTheMenuAction()
     {
-        _menuActionResolvesBeforeFoeChoice = false;
+        _foeChoosesFirst = true;
         return this;
     }
 
-    public override bool MenuActionResolvesBeforeFoeChoice =>
-        _menuActionResolvesBeforeFoeChoice ?? base.MenuActionResolvesBeforeFoeChoice;
+    public override MenuActionTiming MenuActionTiming =>
+        _foeChoosesFirst ? MenuActionTiming.AfterFoeChoice : base.MenuActionTiming;
 
     private bool _residualAtTurnEnd;
 
@@ -436,6 +436,30 @@ public sealed class ScriptableRules : DelegatingBattleRules
     public override bool ResidualFollowsOwnAction =>
         !_residualAtTurnEnd && base.ResidualFollowsOwnAction;
 
+    private ReplacementEntry? _replacementEntry;
+
+    public ScriptableRules ReplacementEnters(ReplacementEntry entry)
+    {
+        _replacementEntry = entry;
+        return this;
+    }
+
+    public override ReplacementEntry ReplacementEntry => _replacementEntry ?? base.ReplacementEntry;
+
+    private bool _selectsWhileIdle;
+
+    /// <summary>A creature that is asleep, recharging or held by a trap still selects the move it picks.</summary>
+    public ScriptableRules SelectsWhileUnableToAct()
+    {
+        _selectsWhileIdle = true;
+        return this;
+    }
+
+    public override bool SkipsMoveSelection(Creature creature) =>
+        !_selectsWhileIdle && base.SkipsMoveSelection(creature);
+
+    public override bool TrapSkipsMoveMenu => !_selectsWhileIdle && base.TrapSkipsMoveMenu;
+
     private bool _menuSlotFirst;
 
     /// <summary>Puts the player's switch or item slot first, ignoring its last selected move and Speed.</summary>
@@ -445,7 +469,8 @@ public sealed class ScriptableRules : DelegatingBattleRules
         return this;
     }
 
-    public override bool MenuTurnKeepsMoveOrder => !_menuSlotFirst && base.MenuTurnKeepsMoveOrder;
+    public override bool PlayerActsFirst(TurnSlot player, TurnSlot foe, IRandomSource rng) =>
+        base.PlayerActsFirst(player, foe, rng) || (_menuSlotFirst && player.SpentInMenu);
 
     private bool _faintStopsResidual;
 

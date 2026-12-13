@@ -384,6 +384,43 @@ public class CounterContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.Equal(2 * onPlayer[0], onPlayer[1]);
     }
 
+    // A held player reaches no menu, so its pick loads nothing (core.asm:316-322).
+    [Fact]
+    public async Task AnEnemyCounterAfterItsTrapIgnoresTheMoveTheHeldPlayerPicked()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, attack: 999, speed: 1);
+        player.Attributes.HP = 5000;
+        player.AddAttack(Move("tackle"));
+        player.AddAttack(Move("hypnosis"));
+        player.AddAttack(Move("strength"));
+        var enemy = TestCreatures.Make("Enemy", hp: 500, speed: 300);
+        enemy.AddAttack(Move("wrap"));
+        enemy.AddAttack(Move("counter"));
+        var bag = new Bag();
+        bag.Add(17);
+        var potion = new Item
+        {
+            Id = 17,
+            Name = "potion",
+            Category = ItemCategory.Healing,
+            HealAmount = 20,
+        };
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("tackle", "hypnosis", "strength").UsesItemOnTurn(3, potion),
+            new ScriptedInput("wrap", "counter"),
+            new ScriptableRules().Deterministic().BindingTurns(2),
+            playerBag: bag
+        );
+
+        Assert.Contains(log.InTurn(2), e => e is BindingBlocked { CreatureName: "Player" });
+        var onPlayer = HitsOn(log, "Player");
+        Assert.Equal(3, log.TurnOf(e => e is ItemUsed));
+        Assert.Equal(2 * onPlayer[1], onPlayer[2]);
+    }
+
     [Fact]
     public async Task CounterAnswersTheFoesConfusionSelfHit()
     {

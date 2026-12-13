@@ -140,6 +140,68 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 Inline rules G: turn order sits behind seam members ✅ DONE (2026-12-13)
+
+*(group G of the inline-rules work, eighth in the order B, A, D, F, C, E, G, H; M, Ready, design pass and rulings 2026-12-13; 1, 5, 7 as in the shared DoR. Our lines as of `a20d4e4`; pret read at pokered `1982c0c`, pokecrystal `96e5274`. Doc rows: Residual timing, Menu action before the foe's choice, A binder's item turn, Guards, and the `ItemPriority` note in §5.0.2 of `GENERATION_SEAMS.md`. Cites: `core` = pokered `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`.)*
+
+| Rule | Code | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| G1 Priority, then Speed, then 50/50 | Battle.cs:206-224 | Quick Attack first, Counter last, then Speed, then 50/50 (core:370-412), read from each side's **selected** move | **Differs**: priority 0-3 by effect (core:815-849, data/moves/effects_priorities.asm), then Quick Claw, then Speed, then 50/50 (core:442-563) |
+| G2 Items act at priority 6, switches at 7 | ItemAction.cs:28, SwitchAction.cs:19 | No such numbers: both run inside the battle menu (core:305, :2248) | The same, inside the menu (core:190, :4977, :5156-5214), but a trainer's foe has already chosen (core:177). Only Pursuit cuts in (:4157) |
+| G3 A replacement doesn't act that turn | Battle.cs:349, :707, `RunSlotAsync` | It enters after the turn; the next turn starts at once (core:969-992) | **Differs**: it enters at the faint and doesn't act, but the between-turn effects still run on it (core:885, :211-223) |
+| G4 The trap counts down at turn end | Battle.cs:249-252, `CountDownTrapOnItemTurn` | On the binder's own turn, its item turn included; the trap is released at turn end (core:3554-3566, :2261-2268, :683-697) | **Differs**: once between turns, after both sides acted (`HandleWrap`, core:1209-1264) |
+
+**Gen 1 gap found by the pass** (by reading both sources, not reproduced in a run): pokered orders a turn by the selected
+move, ours by the move on the action. They part when a side selects nothing: asleep or frozen it keeps its last selection
+(core:310-312, :2938-2947), and held by a trap it has none (`CANNOT_MOVE`, :316-322, :2951-2955), so Speed decides. In ours
+a sleeping or held creature whose menu pick is Quick Attack or Counter moves its slot. Only the order of messages and poison,
+burn or Leech Seed ticks changes. The noted recharge case in `GEN_DIFFERENCES.md` (a called Hyper Beam) has the same cause.
+
+**Rulings 2026-12-13** (all five recommendations accepted):
+- **R1** One member, `PlayerActsFirst`, holds the whole order and absorbs `MenuTurnKeepsMoveOrder`. The priority numbers stay
+  move data, mapped per generation by the importer. The tie roll is still drawn every turn, so seeded battles don't shift.
+- **R2** `MenuActionResolvesBeforeFoeChoice` becomes `MenuActionTiming`: `BeforeFoeChoice` | `AfterFoeChoice`. The action always
+  runs before the turn queue, so `ItemPriority`, `SwitchPriority`, `IBattleAction.Priority` and `AttackAction.Retarget` are
+  deleted. pokecrystal treats items and switches alike, so the split foreseen in the 2026-11-15 ruling isn't needed.
+- **R3** A new `ReplacementEntry`: `AfterTurn` | `BeforeTurnEnd`, both built.
+- **R4** `TrapCountdown`: `BindersTurn` | `BetweenTurns`, absorbing `ItemTurnCountsDownTrap`.
+- **R5** Fix the Gen 1 gap inside this item, by ordering on the selected move.
+
+**Seam members** (`IBattleRules`; Gen 1 value first):
+- `bool PlayerActsFirst(TurnSlot player, TurnSlot foe, IRandomSource rng)`, with `TurnSlot(int Speed, int? SelectedPriority,
+  bool SpentInMenu)` (changed while building from `Creature Creature`, so the rule can't compute Speed under another rule set than
+  the battle's; confirmed by Mo 2026-12-13). Gen 1 ignores `SpentInMenu`; Gen 2 puts such a player first.
+- `MenuActionTiming MenuActionTiming`; `ReplacementEntry ReplacementEntry`; `TrapCountdown TrapCountdown`.
+
+**Tests** (each with a `TestAltProfile` row or a test-local rule; each Gen 1 row must fail against its flipped value):
+full battles for Quick Attack, Counter, Speed and a forced tie each way (`PriorityMoveContractTests`); the `TurnOrderTests` case
+that sorts its own list is replaced, since it never runs the engine's order; a switch and an item seen or not seen by the foe's
+choice (`BattleVoluntarySwitchTests`, `ItemActionBattleTests`); a replacement that doesn't act, and one whose side's counted
+screen ticks on entry (`BattleForcedSwitchTests`); the binder's last-turn item (`BattleMenuUnderLockInTests`); for R5 a sleeping,
+a held and a recharging creature whose pick is Quick Attack, on each side (`ResidualOrderTests`).
+
+**Rulings after `requirements-review`, 2026-12-13:** `TurnSlot` keeps Speed; a replacement test row for the real Gen 2
+combination (no poison tick on entry); a held player's pick loads nothing, pinned by a Counter test; a held creature's own
+lock-in losing its selection is recorded as not modelled; tests for the foe's own Quick Attack and Counter and for the tie roll
+drawn every turn.
+
+**Rulings after `pr-review`, 2026-12-13:** all four code findings fixed: `IBattleAction.Source` removed; `TurnSlot` carries a null
+priority for "no selection", read as 0 by Gen 1; a held foe's selection is decided where it is stored; `TurnOrderTests` renamed
+`EffectiveSpeedTests`. No second `pr-review`.
+
+**Doc corrections that come with it:** the Guards row says Gen 2 screens never tick on a turn that ends in a faint, which fails
+when a replacement enters (core:211-223); the Menu-action and binder's-item rows are marked unverified for Gen 2, now answered.
+
+**What shipped (2026-12-13):**
+- `IBattleRules` members: `PlayerActsFirst(TurnSlot player, TurnSlot foe, IRandomSource rng)` with `TurnSlot(int Speed, int? SelectedPriority, bool SpentInMenu)` (a null priority means no selection, read as 0 by Gen 1), `MenuActionTiming`, `ReplacementEntry`, `TrapCountdown`. Removed: `MenuTurnKeepsMoveOrder`, `MenuActionResolvesBeforeFoeChoice`, `ItemTurnCountsDownTrap`, `IBattleAction.Priority` and `.Source`, `ItemPriority`, `SwitchPriority`, `AttackAction.Retarget`.
+- Gen 1 fixes a player sees: the turn order reads each side's selected move (asleep, frozen or recharging keeps the last one; held by a trap has none, on an item turn too), and a held player's pick no longer loads a move, so a later Counter reads the one loaded before the trap.
+- `TurnOrderTests` renamed `EffectiveSpeedTests`; its fake-queue case deleted.
+- Docs updated: GENERATION_SEAMS, GENERATION_PROFILE, GEN_DIFFERENCES, PRODUCT_SPEC, STATE_MODEL, GAME_LOOP, ARCHITECTURE.
+
+**Gate record.** `requirements-review` and `pr-review` ran and every finding was fixed as ruled (above); no second `pr-review`.
+
+---
+
 ## §3.1 Inline rules E: the damage rules sit behind seam members ✅ DONE (2026-12-13)
 
 *(group E of the inline-rules work, seventh in the order B, A, D, F, C, E, G, H; M–L, Ready, design pass and rulings 2026-12-13; 1, 5, 7 as in the shared DoR. Ruling 2026-12-03: a calculation that never varies in parts gets one member, so the whole base formula is one member, not one each for the `/50` and the `+2`. E12 (which hits build Rage) shipped 2026-12-08 and is archived. Our lines as of `acee285`; pret read at pokered `1982c0c`, pokecrystal `96e5274`. Doc rows: Damage formula, Staged stats, Direct damage vs immunity and Confusion self-hit in `GENERATION_SEAMS.md` §2. Cites: `core` = pokered `engine/battle/core.asm`, `effects` = `engine/battle/effects.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.)*

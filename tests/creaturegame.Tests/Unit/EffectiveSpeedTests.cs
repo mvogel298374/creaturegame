@@ -1,50 +1,12 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
-using creaturegame.DB;
 using creaturegame.Tests.TestSupport;
 
 namespace creaturegame.Tests.Unit;
 
-public class TurnOrderTests
+public class EffectiveSpeedTests
 {
-    [Fact]
-    public void TurnPriority()
-    {
-        var fastCreature = new Creature("Fast") { Level = 50 };
-        fastCreature.Attributes.Speed = 100;
-
-        var slowCreature = new Creature("Slow") { Level = 50 };
-        slowCreature.Attributes.Speed = 50;
-
-        fastCreature.AddAttack(new Attack { Name = "Tackle", Accuracy = 100 });
-        slowCreature.AddAttack(new Attack { Name = "Tackle", Accuracy = 100 });
-
-        var chart = new Gen1TypeChart();
-        var fastAction = new AttackAction(
-            fastCreature,
-            slowCreature,
-            fastCreature.MoveSet[0],
-            chart
-        );
-        var slowAction = new AttackAction(
-            slowCreature,
-            fastCreature,
-            slowCreature.MoveSet[0],
-            chart
-        );
-
-        var turnQueue = new List<IBattleAction> { slowAction, fastAction };
-
-        var resolvedQueue = turnQueue
-            .OrderByDescending(a => a.Priority)
-            .ThenByDescending(a => a.Source.Attributes.Speed)
-            .ToList();
-
-        Assert.Equal("Fast", resolvedQueue[0].Source.Name);
-        Assert.Equal("Slow", resolvedQueue[1].Source.Name);
-    }
-
     [Fact]
     public void Paralysis_EffectiveSpeedIsQuartered()
     {

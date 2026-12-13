@@ -27,7 +27,7 @@ section 4 explains why. One field outlives a switch: `SubstituteRemnant` belongs
 `GuardDuration` of `TurnsOnSide`, the side's guard flags and their `GuardTurnsLeft` counts cross too
 (`Guards.CarryAcrossSwitch`; Gen 1 carries none). Only the player side switches today; when enemy parties land, the
 enemy's switch must carry both. `Battle` also keeps each side's
-`MoveRecord` (the last selected and loaded move Counter reads, and whether the loaded one is a released Bide) across a
+`MoveRecord` (the last selected and loaded move, read by Counter and, the selected one, by the turn order, and whether the loaded one is a released Bide) across a
 switch, and a send-out clears the foe's `LastMoveUsed` as well as the incoming creature's
 (`SendOutClearsBothLastMoves`); an enemy send-out must read the same member (`GENERATION_SEAMS.md` §2, Counter and Mirror Move).
 

@@ -118,8 +118,7 @@ public class ItemActionBattleTests
     [Fact]
     public async Task ItemResolvesBeforeTheEnemyAttacks()
     {
-        // Player is slower than the enemy, so without item priority the enemy would hit first. The heal
-        // (turn 1) must still land before the enemy's first hit on the player.
+        // The player is slower, and the heal must still land before the enemy's first hit.
         var player = TestCreatures.Make("Player", hp: 200, speed: 1);
         player.AddAttack(Tackle());
         player.Attributes.ReceiveDamage(80);
@@ -155,12 +154,12 @@ public class ItemActionBattleTests
     }
 
     [Fact]
-    public async Task AQueuedItemLetsTheFoeChooseBeforeTheItemLands()
+    public async Task UnderRulesWhereTheFoeChoosesFirst_TheItemStillLandsBeforeItsMove()
     {
         var enemyInput = new DefenderStatusRecordingInput(new ScriptedInput("tackle"));
 
         var em = await RunAntidoteTurnAsync(
-            new ScriptableRules().Deterministic().QueuesMenuActionWithFoeMove(),
+            new ScriptableRules().Deterministic().FoeChoosesBeforeTheMenuAction(),
             enemyInput
         );
 

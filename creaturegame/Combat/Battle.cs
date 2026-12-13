@@ -173,10 +173,8 @@ public class Battle
             }
             EndRageUnlessChosen(PlayerCreature, playerAction);
             var trapCountedDown = CountDownTrapOnItemTurn(playerAction);
-            bool menuActionFirst =
-                playerAction is SwitchAction or ItemAction
-                && _rules.MenuActionResolvesBeforeFoeChoice;
-            if (menuActionFirst)
+            bool spentInMenu = playerAction is SwitchAction or ItemAction;
+            if (spentInMenu && _rules.MenuActionTiming == MenuActionTiming.BeforeFoeChoice)
                 await playerAction.ExecuteAsync();
             PokemonAttack? enemyMove = await SelectMoveAsync(
                 EnemyCreature,
@@ -184,7 +182,14 @@ public class Battle
                 _enemyInput
             );
             if (SelectsMove(EnemyCreature))
-                _enemyMoves.Selected = enemyMove?.Base ?? EnemyCreature.Struggle;
+                _enemyMoves.Selected = HeldWithoutMenu(EnemyCreature)
+                    ? null
+                    : enemyMove?.Base ?? EnemyCreature.Struggle;
+            if (spentInMenu && _rules.MenuActionTiming == MenuActionTiming.AfterFoeChoice)
+                await playerAction.ExecuteAsync();
+            // Read after the menu action, as in pokered (core.asm:305-322).
+            if (SelectsMove(PlayerCreature) && HeldWithoutMenu(PlayerCreature))
+                _playerMoves.Selected = null;
             var enemyAction = new AttackAction(
                 EnemyCreature,
                 PlayerCreature,
@@ -203,31 +208,27 @@ public class Battle
             );
             EndRageUnlessChosen(EnemyCreature, enemyAction);
 
-            // Turn resolution: Priority → effective Speed (Paralysis quarters) → random tie-breaker.
-            // Draw the tie-break once (a stable sort key) rather than calling RNG inside the
-            // comparator, where it would be evaluated an unspecified number of times.
-            int tieBreak = _rng.Next(2);
+            // A turn spent in the menu keeps its slot for the residual alone.
+            var playerTurn = (IsPlayer: true, Action: playerAction as AttackAction);
+            var enemyTurn = (IsPlayer: false, Action: (AttackAction?)enemyAction);
+            bool playerFirst = _rules.PlayerActsFirst(
+                SlotOf(PlayerCreature, _playerMoves, spentInMenu),
+                SlotOf(EnemyCreature, _enemyMoves, spentInMenu: false),
+                _rng
+            );
             bool residualPerSlot = _rules.ResidualFollowsOwnAction;
-            var turnQueue = new List<IBattleAction>();
-            if (!menuActionFirst)
-                turnQueue.Add(playerAction);
-            else if (residualPerSlot)
-                turnQueue.Add(MenuTurnSlot());
-            turnQueue.Add(enemyAction);
-            bool IsPlayerSide(IBattleAction a) => a != enemyAction;
 
-            turnQueue = turnQueue
-                .OrderByDescending(a => a.Priority)
-                .ThenByDescending(a => StatusResolver.EffectiveSpeed(a.Source, _rules))
-                .ThenBy(a => IsPlayerSide(a) ? tieBreak : 1 - tieBreak)
-                .ToList();
-
-            foreach (var action in turnQueue)
+            foreach (
+                var (isPlayer, action) in playerFirst
+                    ? new[] { playerTurn, enemyTurn }
+                    : new[] { enemyTurn, playerTurn }
+            )
             {
-                await RunSlotAsync(action, turnQueue);
+                if (action is not null)
+                    await RunSlotAsync(action);
                 if (FleeEndsTurn())
                     break;
-                if (residualPerSlot && !ResidualAfterSlot(IsPlayerSide(action)))
+                if (residualPerSlot && !ResidualAfterSlot(isPlayer))
                     break;
             }
 
@@ -241,6 +242,18 @@ public class Battle
             {
                 PlayerCreature.Battle.IsFlinched = false;
                 EnemyCreature.Battle.IsFlinched = false;
+            }
+
+            if (
+                _rules.ReplacementEntry == ReplacementEntry.BeforeTurnEnd
+                && !PlayerCreature.IsAlive()
+                && EnemyCreature.IsAlive()
+                && !EitherFled()
+            )
+            {
+                _emitter?.Emit(new CreatureFainted(PlayerCreature.Name, PlayerCreature.Id));
+                if (!await TrySwitchInAsync())
+                    break;
             }
 
             if (!FleeEndsTurn())
@@ -281,7 +294,7 @@ public class Battle
             // Snapshot the flee BEFORE the faint branches: a forced switch-in `continue`s past the flee gate
             // below, so without this a foe already scared off (Roar/Whirlwind) would get a free turn against the
             // incoming creature before the gate is finally read. Read here, while it still describes this turn.
-            bool fledThisTurn = PlayerCreature.Battle.HasFled || EnemyCreature.Battle.HasFled;
+            bool fledThisTurn = EitherFled();
 
             if (!EnemyCreature.IsAlive())
             {
@@ -352,7 +365,7 @@ public class Battle
             }
 
             // A side fled: ends a wild battle; a faint above takes precedence. See GAME_LOOP.md §2 (Outcome).
-            if (PlayerCreature.Battle.HasFled || EnemyCreature.Battle.HasFled)
+            if (EitherFled())
             {
                 var fled = PlayerCreature.Battle.HasFled ? PlayerCreature : EnemyCreature;
                 _emitter?.Emit(
@@ -587,7 +600,7 @@ public class Battle
                 );
 
             case SwitchTurnChoice sw when CanSwitchTo(sw.PartyIndex):
-                return new SwitchAction(this, attacker, sw.PartyIndex);
+                return new SwitchAction(this, sw.PartyIndex);
 
             case MoveTurnChoice when forced is not null:
                 return NewPlayerAttack(forced);
@@ -607,12 +620,12 @@ public class Battle
     // pokered's move menu writes the selection and loads its data (core.asm:2869, :2901); a lock-in skips it.
     private AttackAction PlayerPicksFromMenu(PokemonAttack? move)
     {
-        if (SelectsMove(PlayerCreature))
+        if (SelectsMove(PlayerCreature) && !HeldWithoutMenu(PlayerCreature))
         {
             _playerMoves.Selected = move?.Base ?? PlayerCreature.Struggle;
             if (move is not null) // Struggle bypasses the menu, so it loads only when it runs
                 _playerMoves.Loaded = move.Base;
-            else if (!(_rules.TrapSkipsMoveMenu && PlayerCreature.Battle.BindingTurnsRemaining > 0))
+            else
                 _emitter?.Emit(
                     new NoMovesLeft(PlayerCreature.Name, PlayerCreature.Id, _rules.NoMovesLeftLine)
                 );
@@ -621,6 +634,13 @@ public class Battle
     }
 
     private bool SelectsMove(Creature creature) => !_rules.SkipsMoveSelection(creature);
+
+    // pokered writes CANNOT_MOVE as the selection: core.asm:316-322, SelectEnemyMove :2951-2955.
+    private bool HeldWithoutMenu(Creature creature) =>
+        _rules.TrapSkipsMoveMenu && creature.Battle.BindingTurnsRemaining > 0;
+
+    private TurnSlot SlotOf(Creature creature, MoveRecord moves, bool spentInMenu) =>
+        new(StatusResolver.EffectiveSpeed(creature, _rules), moves.Selected?.Priority, spentInMenu);
 
     private PokemonAttack? ForcedPlayerMove() =>
         LockInMechanics
@@ -635,7 +655,9 @@ public class Battle
     // The victim whose trap this turn's tick already counted down, or null.
     private Creature? CountDownTrapOnItemTurn(IBattleAction playerAction)
     {
-        if (playerAction is not ItemAction item || !_rules.ItemTurnCountsDownTrap || !item.CanUse())
+        if (_rules.TrapCountdown != TrapCountdown.BindersTurn)
+            return null;
+        if (playerAction is not ItemAction item || !item.CanUse())
             return null;
         if (PlayerCreature.Battle.BindingTarget is not { Battle.BindingTurnsRemaining: > 0 } victim)
             return null;
@@ -701,9 +723,7 @@ public class Battle
             _enemyMoves
         );
 
-    /// <summary>The forced faint-switch: if a live bench member remains, ask the player which to send in and
-    /// continue the turn loop; false (battle ends as a loss) when there's none. The replacement does not act
-    /// the turn it enters — canonical Gen 1.</summary>
+    /// <summary>The forced faint-switch: asks the player which live bench member to send in; false (the battle is lost) when there's none.</summary>
     private async Task<bool> TrySwitchInAsync()
     {
         if (_playerParty is null || FirstLiveMemberIndex() < 0)
@@ -805,39 +825,26 @@ public class Battle
     private bool TurnEndPhaseRuns() =>
         !_rules.FaintEndsTurnImmediately || (PlayerCreature.IsAlive() && EnemyCreature.IsAlive());
 
-    private bool FleeEndsTurn() =>
-        _rules.FleeEndsTurnImmediately
-        && (PlayerCreature.Battle.HasFled || EnemyCreature.Battle.HasFled);
+    private bool EitherFled() => PlayerCreature.Battle.HasFled || EnemyCreature.Battle.HasFled;
 
-    private async Task RunSlotAsync(IBattleAction action, List<IBattleAction> turnQueue)
+    private bool FleeEndsTurn() => _rules.FleeEndsTurnImmediately && EitherFled();
+
+    private async Task RunSlotAsync(AttackAction attack)
     {
-        if (!action.Source.IsAlive())
+        if (!attack.Source.IsAlive() || !attack.Target.IsAlive())
             return;
-        // Only an attack has a target and status gates; an item or switch is the turn itself.
-        if (action is AttackAction attack)
-        {
-            if (!attack.Target.IsAlive())
-                return;
-            if (
-                !StatusResolver.CanAct(
-                    action.Source,
-                    _rules,
-                    _emitter,
-                    _rng,
-                    attack.Target,
-                    attack.SelectedMove,
-                    _lastDamage
-                )
+        if (
+            StatusResolver.CanAct(
+                attack.Source,
+                _rules,
+                _emitter,
+                _rng,
+                attack.Target,
+                attack.SelectedMove,
+                _lastDamage
             )
-                return;
-        }
-        await action.ExecuteAsync();
-
-        // A queued switch: the enemy's move still targets the creature that left.
-        if (action is SwitchAction)
-            foreach (var queued in turnQueue)
-                if (queued is AttackAction toRetarget)
-                    toRetarget.Retarget(PlayerCreature);
+        )
+            await attack.ExecuteAsync();
     }
 
     // False ends the turn: a faint jumps straight to the faint handling (GEN_DIFFERENCES.md, Status Quirks).
@@ -850,20 +857,5 @@ public class Battle
             return false;
         StatusResolver.ApplyResidual(creature, foe, _rules, _emitter);
         return creature.IsAlive();
-    }
-
-    // The player's slot on a menu turn, which only carries its residual into the turn order.
-    private IBattleAction MenuTurnSlot() =>
-        new ResidualOnlySlot(
-            PlayerCreature,
-            _rules.MenuTurnKeepsMoveOrder ? _playerMoves.Selected?.Priority ?? 0 : int.MaxValue
-        );
-
-    private sealed class ResidualOnlySlot(Creature source, int priority) : IBattleAction
-    {
-        public Creature Source { get; } = source;
-        public int Priority { get; } = priority;
-
-        public Task ExecuteAsync() => Task.CompletedTask;
     }
 }

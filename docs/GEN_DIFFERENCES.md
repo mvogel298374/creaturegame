@@ -223,9 +223,12 @@ routine that checks the other side's screen (`:4044-4055`, enemy `:5771-5815`, `
 Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Fully immobilise the target** — target cannot attack at all while trapped ("<foe> can't move!")
 - **A held Pokémon reaches no move menu.** The player's FIGHT gives it `CANNOT_MOVE` (`core.asm:316-322`), so an
-  out-of-PP player held by Wrap never sees "has no moves left!" (seam: `TrapSkipsMoveMenu`). Not modelled: pokered
-  skips the held side's move selection on both sides (`SelectEnemyMove` `:2951-2955`), so its pick that turn writes
-  nothing; ours records the pick, which only Counter's selected-move half could read.
+  out-of-PP player held by Wrap never sees "has no moves left!" (seam: `TrapSkipsMoveMenu`). The held foe gets the
+  same (`SelectEnemyMove` `:2951-2955`), so a held side has no selected move and its slot goes by Speed, whatever it
+  picked (Turn Order below). The pick loads nothing either, so a Counter right after the trap reads the move loaded
+  before it. Not modelled, with no visible effect: pokered tests the held creature's own Rage, charge, Thrash, Bide and
+  trap first (`:293-304`, `:313-315`, `:2938-2950`) and leaves its selection standing; ours clears it. None of those
+  moves has a priority, and Counter reads both alike.
 - User is **locked into the move** for 2–5 turns (2 and 3 at 3/8 each, 4 and 5 at 1/8 each — pokered
   `engine/battle/effects.asm` `TrappingEffect`)
 - **No residual chip.** The only damage is the binder's own move each turn (the 1/16 chip is Gen 2's).
@@ -257,11 +260,7 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **The binder keeps the battle menu too.** A binder or a Bide user sees the full menu and only its move list is
   skipped (`core.asm:313-316`): FIGHT continues the lock, an item turn counts the trap down inside the bag menu, before
   the foe chooses (`UseBagItem`, `:2261-2268`), so the foe is held unless that was the trap's last turn, and a switch-out zeroes the side's battle status (`SendOutMon`, `:1744-1749`), ending the lock and freeing the foe.
-  Bide doesn't count down on an item turn (`ExecutePlayerMove` exits first, `:3085-3087`). Seams: `SkipsBattleMenu`, `ItemTurnCountsDownTrap`.
-- **Not modelled: a recharge turn after a called Hyper Beam can sort first.** On a skipped recharge turn the action
-  carries the last move used; when Metronome or Mirror Move called the Hyper Beam it isn't in the moveset, so the
-  first usable move stands in, and a Quick Attack there sorts the recharging side first. Only the message order
-  changes ("must recharge" before the foe's move).
+  Bide doesn't count down on an item turn (`ExecutePlayerMove` exits first, `:3085-3087`). Seams: `SkipsBattleMenu`, `TrapCountdown`.
 - **Bide releases on its 3rd or 4th turn.** `BideEffect` sets a counter of 2 or 3 on the first turn
   (`engine/battle/effects.asm:764-789`) and the next turn is the first to count it down (`core.asm:3481-3503`). The first
   turn prints "used BIDE!", store turns print nothing, and the release prints "unleashed energy!" with no "used" line.
@@ -295,7 +294,7 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   `SendOutMon` clears the enemy's `USING_TRAPPING_MOVE` (`:1755-1756`), and since the switch happens inside the menu,
   before `SelectEnemyMove` (`:338-339`), the binder then chooses its move freely: a Wrap into the switch-in is a fresh use
   that spends PP and rolls a new trap. Ours runs the switch before the enemy picks, too. Seams: `TrapBlocksSwitch`
-  (false), `ReplacementEndsTrap`, `MenuActionResolvesBeforeFoeChoice` (true). Gen 2
+  (false), `ReplacementEndsTrap`, `MenuActionTiming` (`BeforeFoeChoice`). Gen 2
   forbids the switch (pokecrystal `TryPlayerSwitch`, `engine/battle/core.asm:5166-5176`).
 - Considered overpowered; used competitively to completely shut down opponents
 
@@ -311,7 +310,16 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 #### Turn Order
 - **Speed decides, with two exceptions:** Quick Attack goes first and Counter goes last; both sides using the same one
   falls back to speed (pokered `engine/battle/core.asm:371-391`). Gen 1 has no priority field; PokeAPI's current values
-  (Bide +1; Roar, Whirlwind and Teleport -6) are not Gen 1's.
+  (Bide +1; Roar, Whirlwind and Teleport -6) are not Gen 1's. Equal Speeds go to a coin flip (`:392-412`).
+- **The order reads the selected move, not the one that runs.** A side that is asleep, frozen or recharging selects
+  nothing and keeps its last selection (`:293-312`, `:2938-2947`), so a creature put to sleep after a Quick Attack still
+  takes its slot first; a side held by a trap has no selection, so Speed decides (`:316-322`, `:2951-2955`).
+  Sleep and freeze are tested before the trap, so a creature asleep in a trap keeps its last selection. It shows in the
+  order of messages and of poison, burn and Leech Seed ticks; a side felled by its own tick ends the turn before the foe
+  acts. Seam: `PlayerActsFirst`.
+- **A replacement enters after the turn** (`:969-992`): it neither acts nor takes a tick. In Gen 2 it enters at the faint and
+  the between-turn effects (screens, weather) still reach it, but not poison, burn or Leech Seed (pokecrystal
+  `core.asm:211-223`, `:885-891`). Seam: `ReplacementEntry`.
 
 #### Thrash / Petal Dance
 - **Attack for 3 or 4 turns, at 1/2 each.** `ThrashPetalDanceEffect` sets a counter of 2 or 3 on the first turn
@@ -462,8 +470,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   call `ResidualDamage` after each side's move (`engine/battle/core.asm:891-954`); only Leftovers, weather and
   Future Sight wait for `HandleBetweenTurnEffects` (`:223`). A residual phase after both actions is a later
   generation's shape (corrected 2026-11-29; an earlier note gave it to Gen 2).
-  **Modelled (2026-11-30)**, behind `ResidualFollowsOwnAction` (`GENERATION_SEAMS.md` §2, Residual). `Battle`'s
-  turn queue gives each side a slot: its action (run, or lost to a status check), then its own residual unless its
+  **Modelled (2026-11-30)**, behind `ResidualFollowsOwnAction` (`GENERATION_SEAMS.md` §2, Residual). `Battle`
+  gives each side a slot: its action (run, or lost to a status check), then its own residual unless its
   foe fainted or a flee ended the battle; any faint stops the queue. Four more Gen 1 details ride with it:
   - **The faint is tested only after every tick** (`HandlePoisonBurnLeechSeed`, `:470-532`, test at `:525-527`). A
     seeded creature that faints to poison is still drained and its seeder heals; a creature felled by its own move

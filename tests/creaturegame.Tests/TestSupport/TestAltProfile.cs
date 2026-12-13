@@ -330,11 +330,11 @@ internal static class TestAltProfile
 
         public override bool TrapSkipsMoveMenu => false;
 
-        public override bool MenuActionResolvesBeforeFoeChoice => false;
+        public override MenuActionTiming MenuActionTiming => MenuActionTiming.AfterFoeChoice;
 
         public override bool FailedItemUseSpendsTurn => true;
 
-        public override bool ItemTurnCountsDownTrap => false;
+        public override TrapCountdown TrapCountdown => TrapCountdown.BetweenTurns;
 
         public override BideAccumulation BideAccumulation => BideAccumulation.EachHitTaken;
 
@@ -446,7 +446,10 @@ internal static class TestAltProfile
 
         public override bool ResidualFollowsOwnAction => false;
 
-        public override bool MenuTurnKeepsMoveOrder => false;
+        public override bool PlayerActsFirst(TurnSlot player, TurnSlot foe, IRandomSource rng) =>
+            base.PlayerActsFirst(player, foe, rng) || player.SpentInMenu;
+
+        public override ReplacementEntry ReplacementEntry => ReplacementEntry.BeforeTurnEnd;
 
         public override bool ResidualChecksFaintOnlyAtEnd => false;
 

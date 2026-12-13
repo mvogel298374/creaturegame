@@ -2,7 +2,7 @@ using creaturegame.Attacks;
 
 namespace creaturegame.Combat;
 
-/// <summary>One side's last selected and last loaded move, kept across a switch (pokered's <c>w*SelectedMove</c> and <c>w*MoveNum</c> data). See GENERATION_SEAMS.md §2 (Counter).</summary>
+/// <summary>One side's last selected and last loaded move, kept across a switch (pokered's <c>w*SelectedMove</c> and <c>w*MoveNum</c> data). See GENERATION_SEAMS.md §2 (Counter, Turn order).</summary>
 public sealed class MoveRecord
 {
     private Attack? _loaded;

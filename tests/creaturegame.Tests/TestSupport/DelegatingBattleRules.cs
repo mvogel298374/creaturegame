@@ -326,12 +326,11 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool TrapSkipsMoveMenu => _inner.TrapSkipsMoveMenu;
 
-    public virtual bool MenuActionResolvesBeforeFoeChoice =>
-        _inner.MenuActionResolvesBeforeFoeChoice;
+    public virtual MenuActionTiming MenuActionTiming => _inner.MenuActionTiming;
 
     public virtual bool FailedItemUseSpendsTurn => _inner.FailedItemUseSpendsTurn;
 
-    public virtual bool ItemTurnCountsDownTrap => _inner.ItemTurnCountsDownTrap;
+    public virtual TrapCountdown TrapCountdown => _inner.TrapCountdown;
 
     public virtual bool SkipsBattleMenu(Creature creature) => _inner.SkipsBattleMenu(creature);
 
@@ -507,7 +506,10 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool ResidualFollowsOwnAction => _inner.ResidualFollowsOwnAction;
 
-    public virtual bool MenuTurnKeepsMoveOrder => _inner.MenuTurnKeepsMoveOrder;
+    public virtual bool PlayerActsFirst(TurnSlot player, TurnSlot foe, IRandomSource rng) =>
+        _inner.PlayerActsFirst(player, foe, rng);
+
+    public virtual ReplacementEntry ReplacementEntry => _inner.ReplacementEntry;
 
     public virtual bool ResidualChecksFaintOnlyAtEnd => _inner.ResidualChecksFaintOnlyAtEnd;
 

@@ -7,9 +7,7 @@ public class AttackAction : IBattleAction
 {
     public Creature Source { get; }
 
-    // Reassignable by Battle's post-switch retarget (see Retarget below); never mid-execution otherwise.
-    public Creature Target { get; private set; }
-    public int Priority { get; }
+    public Creature Target { get; }
     private readonly ITypeChart _typeChart;
     private readonly IBattleRules _rules;
     private readonly IBattleEventEmitter? _emitter;
@@ -76,11 +74,7 @@ public class AttackAction : IBattleAction
         _movePool = movePool ?? Array.Empty<Attack>();
         _rng = rng ?? SystemRandomSource.Instance;
         _battleEscapable = battleEscapable;
-        Priority = selectedMove?.Base.Priority ?? 0;
     }
-
-    /// <summary>Repoints this action at the switch-in when a switch is queued with the foe's move (<see cref="IBattleRules.MenuActionResolvesBeforeFoeChoice"/> false).</summary>
-    internal void Retarget(Creature target) => Target = target;
 
     public async Task ExecuteAsync()
     {

@@ -22,6 +22,39 @@ public enum RedundantConfuseAnnouncement
     AlreadyConfused,
 }
 
+/// <summary>When the player's switch or item runs; either way before the foe's move. See GENERATION_SEAMS.md §2 (Menu action timing).</summary>
+public enum MenuActionTiming
+{
+    /// <summary>Inside the battle menu, so the foe chooses against its result. Gen 1.</summary>
+    BeforeFoeChoice,
+
+    /// <summary>After the foe has chosen.</summary>
+    AfterFoeChoice,
+}
+
+/// <summary>When the replacement for a fainted creature takes the field; it never acts that turn. See GENERATION_SEAMS.md §2 (Replacement).</summary>
+public enum ReplacementEntry
+{
+    /// <summary>Once the turn is over, so nothing of it reaches the replacement. Gen 1.</summary>
+    AfterTurn,
+
+    /// <summary>At the faint, so the turn-end effects run on the replacement.</summary>
+    BeforeTurnEnd,
+}
+
+/// <summary>When a binding move's trap counts down. See GENERATION_SEAMS.md §2 (Trap countdown).</summary>
+public enum TrapCountdown
+{
+    /// <summary>On the binder's turn, so an item turn counts it before the foe chooses. Gen 1.</summary>
+    BindersTurn,
+
+    /// <summary>Once between turns, whatever the binder did.</summary>
+    BetweenTurns,
+}
+
+/// <summary>What one side brings to the turn order: its Speed, the priority of its selected move (null when it has none), and whether a switch or item spent its turn.</summary>
+public readonly record struct TurnSlot(int Speed, int? SelectedPriority, bool SpentInMenu);
+
 /// <summary>How a primary stat move announces a stat already at the stage limit. See GENERATION_SEAMS.md §2.</summary>
 public enum StatCapAnnouncement
 {
@@ -839,17 +872,17 @@ public interface IBattleRules
     /// <summary>Whether a creature held by a binding move may not switch out. See GENERATION_SEAMS.md §2.</summary>
     bool TrapBlocksSwitch { get; }
 
-    /// <summary>Whether a creature held by a binding move skips the move menu. See GENERATION_SEAMS.md §2 (Struggle).</summary>
+    /// <summary>Whether a creature held by a binding move selects no move, on either side. See GENERATION_SEAMS.md §2 (Struggle).</summary>
     bool TrapSkipsMoveMenu { get; }
 
-    /// <summary>Whether the player's switch or item runs before the foe picks its move, so the foe chooses against its result. See GENERATION_SEAMS.md §2.</summary>
-    bool MenuActionResolvesBeforeFoeChoice { get; }
+    /// <summary>When the player's switch or item runs. See GENERATION_SEAMS.md §2 (Menu action timing).</summary>
+    MenuActionTiming MenuActionTiming { get; }
 
     /// <summary>Whether an item that can't be used still costs the turn; false re-prompts the player. See GENERATION_SEAMS.md §2.</summary>
     bool FailedItemUseSpendsTurn { get; }
 
-    /// <summary>Whether a binder's item turn counts its trap down before the foe picks its move, rather than at turn end. See GENERATION_SEAMS.md §2.</summary>
-    bool ItemTurnCountsDownTrap { get; }
+    /// <summary>When a binding move's trap counts down. See GENERATION_SEAMS.md §2 (Trap countdown).</summary>
+    TrapCountdown TrapCountdown { get; }
 
     /// <summary>Whether <paramref name="creature"/>'s state skips the battle menu this turn; otherwise a lock-in only skips the move list. See GENERATION_SEAMS.md §2.</summary>
     bool SkipsBattleMenu(Creature creature);
@@ -1153,8 +1186,11 @@ public interface IBattleRules
     /// <summary>Whether each side takes its poison, burn and Leech Seed right after its own action, not at turn end. See GENERATION_SEAMS.md §2 (Residual).</summary>
     bool ResidualFollowsOwnAction { get; }
 
-    /// <summary>Whether a switch or item turn orders the player's slot by its last selected move, then Speed, rather than first. See GENERATION_SEAMS.md §2 (Residual).</summary>
-    bool MenuTurnKeepsMoveOrder { get; }
+    /// <summary>Whether the player's side takes its turn before the foe's. See GENERATION_SEAMS.md §2 (Turn order).</summary>
+    bool PlayerActsFirst(TurnSlot player, TurnSlot foe, IRandomSource rng);
+
+    /// <summary>When the replacement for a fainted creature takes the field. See GENERATION_SEAMS.md §2 (Replacement).</summary>
+    ReplacementEntry ReplacementEntry { get; }
 
     /// <summary>Whether a creature's residual ticks run even when it has fainted, the faint read only after all of them. See GENERATION_SEAMS.md §2 (Residual).</summary>
     bool ResidualChecksFaintOnlyAtEnd { get; }

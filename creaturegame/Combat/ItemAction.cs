@@ -12,9 +12,7 @@ namespace creaturegame.Combat;
 /// </summary>
 public sealed class ItemAction : IBattleAction
 {
-    public Creature Source { get; }
-    public int Priority { get; }
-
+    private readonly Creature _source;
     private readonly Item _item;
     private readonly int? _targetMoveSlot;
     private readonly int? _targetPartySlot;
@@ -23,9 +21,6 @@ public sealed class ItemAction : IBattleAction
     private readonly Bag _bag;
     private readonly IBattleEventEmitter? _emitter;
     private readonly IBattleRules _rules;
-
-    /// <summary>Above any move priority (Quick Attack is +1) so a queued item resolves first in Battle's queue.</summary>
-    public const int ItemPriority = 6;
 
     public ItemAction(
         Creature source,
@@ -39,7 +34,7 @@ public sealed class ItemAction : IBattleAction
         int? targetPartySlot = null
     )
     {
-        Source = source;
+        _source = source;
         _rules = rules;
         _item = item;
         _targetMoveSlot = targetMoveSlot;
@@ -48,7 +43,6 @@ public sealed class ItemAction : IBattleAction
         _party = party;
         _bag = bag;
         _emitter = emitter;
-        Priority = ItemPriority;
     }
 
     public string ItemName => _item.Name ?? "";
@@ -64,7 +58,7 @@ public sealed class ItemAction : IBattleAction
     private ItemEffectContext NewContext() =>
         new()
         {
-            User = Source,
+            User = _source,
             Item = _item,
             TargetMoveSlot = _targetMoveSlot,
             Party = _party,
@@ -89,13 +83,8 @@ public sealed class ItemAction : IBattleAction
         effect.Apply(ctx);
         _bag.Consume(_item.Id);
 
-        // Re-sync the roster panel whenever this use touched a BENCHED member (any category — Healing,
-        // StatusCure, PpRestore, Revive; BattleStatBoost never resolves to a non-Source target so never
-        // triggers this). The log narrates via ItemUsed + the effect's own event, but a benched member isn't
-        // a nameplate, so its HP/status bar only ever updates off a party snapshot (the same vehicle
-        // RecoveryRunEvent uses for the whole-party heal). The active creature's own nameplate already
-        // reflects its state without a snapshot, so skip it when nothing benched changed.
-        if (_party is { } party && !ReferenceEquals(ctx.ResolvedTarget, Source))
+        // A benched member has no nameplate, so only a party snapshot updates its row.
+        if (_party is { } party && !ReferenceEquals(ctx.ResolvedTarget, _source))
             _emitter?.Emit(new PartyUpdated(PartyProjection.Snapshot(party)));
 
         return Task.CompletedTask;

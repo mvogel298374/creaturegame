@@ -62,10 +62,10 @@ runs them through `Battle`. (Items have no `/generation` list endpoint, so their
 roster — see `DATA_IMPORT.md` §4.5.)
 
 **Battle system.** `Battle` drives a turn loop: each side submits an `IBattleAction` (`AttackAction`, or
-`ItemAction` when the player uses a bag item), actions are sorted by `Priority` → stored Speed (`STATE_MODEL.md` §2,
-Stored stats) → random tie-break, then executed in order via `ExecuteAsync()`. (Items resolve first —
-`ItemAction.Priority` sits above any move; the per-action `CanAct`/dead-target guards apply only to
-`AttackAction`.) `DamageCalculator` computes Gen 1 damage in integer steps, each rounded down: the level term ×
+`ItemAction` or `SwitchAction` when the player uses a bag item or switches). An item or switch runs before any move;
+the two sides' turns are then ordered by `IBattleRules.PlayerActsFirst`: the selected move's priority → stored Speed
+(`STATE_MODEL.md` §2, Stored stats) → a coin flip. The `CanAct`/dead-target guards apply only to
+`AttackAction`. `DamageCalculator` computes Gen 1 damage in integer steps, each rounded down: the level term ×
 power × stored Attack ÷ Defense ÷ 50, capped at 997, + 2; then STAB, each defender type, and the roll r ÷ 255 (a crit
 doubles the level; `GENERATION_SEAMS.md` → Damage formula). All generation-specific
 rules — stat stage tables, crit formula, accuracy scale, freeze thaw, status damage rates — are delegated to
@@ -78,8 +78,8 @@ Fire = 1×). Accuracy uses the Gen 1 0–255 internal scale; a roll of 255 alway
 - **`IBattleRules`** — strategy interface for all generation-variable mechanics: stat stage multipliers,
   accuracy/evasion scale, crit formula, freeze thaw, sleep duration, status damage rates.
   `Gen1BattleRules.Instance` is the singleton default everywhere.
-- **`IBattleAction`** — encapsulates a single turn action; `Priority` + `ExecuteAsync()`. `AttackAction` (a
-  move/Struggle) and `ItemAction` (use a bag item) are the implementations.
+- **`IBattleAction`** — encapsulates a single turn action, run by `ExecuteAsync()`. `AttackAction` (a
+  move/Struggle), `ItemAction` (use a bag item) and `SwitchAction` are the implementations.
 - **`IBattleInput`** — abstracts the side's turn choice (console, AI, UI). `ChooseMoveAsync` picks a move; the
   additive `ChooseTurnActionAsync` returns a `TurnChoice` (FIGHT `MoveTurnChoice` / ITEM `ItemTurnChoice`) and
   defaults to delegating to `ChooseMoveAsync`, so only the interactive player input offers the bag.
@@ -153,9 +153,9 @@ Each entry: **Decision · Why · Where it lives.**
   **Run loop / event model → `GAME_LOOP.md`.**
 
 ### 2.4 Turn-action & input seams (`IBattleAction` + `IBattleInput`)
-- **Decision:** a turn is an `IBattleAction` (`Priority` + `ExecuteAsync`) — `AttackAction` (a move/Struggle),
-  `ItemAction` (use a bag item), and `SwitchAction` (voluntary in-battle switch, `SwitchPriority = 7`, resolves
-  before any move or item regardless of speed), with catch the remaining future plug-in. *What a combatant
+- **Decision:** a turn is an `IBattleAction` (`ExecuteAsync`) — `AttackAction` (a move/Struggle),
+  `ItemAction` (use a bag item), and `SwitchAction` (voluntary in-battle switch). An item or switch runs before any
+  move; `IBattleRules.PlayerActsFirst` orders the two sides' slots. Catch is the remaining future plug-in. *What a combatant
   decides* is an `IBattleInput`: `ChooseMoveAsync` picks a move, and the additive `ChooseTurnActionAsync`
   returns a `TurnChoice` (FIGHT `MoveTurnChoice` / ITEM `ItemTurnChoice` / SWITCH `SwitchTurnChoice`). Its
   default just delegates to `ChooseMoveAsync`, so `AutoSelectInput` / `RandomMoveInput` / the AI never need to
@@ -169,8 +169,8 @@ Each entry: **Decision · Why · Where it lives.**
 - **Why:** decouples "what the combatant decides" from "how the turn executes," so new action types and new
   deciders drop in without touching `Battle`'s turn loop. The additive default-interface-method keeps every
   non-interactive input untouched when a player-only choice (item, recovery, evolution) is added.
-- **Item turn specifics (Gen 1):** an item **resolves before any move** — `ItemAction.Priority` sits above
-  the move range, so it sorts to the front of the same priority queue. Lock-in/Struggle take precedence over
+- **Item turn specifics (Gen 1):** an item **resolves before any move** — `Battle` runs it ahead of the two
+  sides' turns (`IBattleRules.MenuActionTiming`). Lock-in/Struggle take precedence over
   the bag (a locked-in creature can't open the menu), and the per-action `CanAct`/dead-target guards apply
   only to `AttackAction`, so an item can be used while asleep/paralyzed (using it *is* the turn). The bag
   itself is a **transient `Bag`** (item-id → qty) — not persisted yet (save layer deferred with Catch).
