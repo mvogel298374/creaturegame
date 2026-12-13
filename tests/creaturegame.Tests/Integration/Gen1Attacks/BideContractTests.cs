@@ -89,6 +89,127 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     }
 
     [Fact]
+    public async Task UnderTheRulesAnEmptyReleaseDoesNotFail()
+    {
+        var (log, _) = await BideAgainstAsync(
+            Foe("splash"),
+            new FixedBideRules(3, releaseChecks: Alt.BideReleaseChecks),
+            ["splash"],
+            ["bide", "bide", "bide", "strength"]
+        );
+
+        Assert.Equal([nameof(MoveUsed), nameof(BideUnleashed), nameof(MoveUsed)], BideLines(log));
+    }
+
+    // pokered .UnleashEnergy jumps past the damage calc and MoveHitTest (core.asm:3524-3528).
+    [Fact]
+    public async Task Gen1TheReleaseIgnoresTypesAndHitsAGhost()
+    {
+        var foe = Foe("tackle");
+        foe.Type1 = DamageType.Ghost;
+
+        var (log, unleashed) = await BideAgainstAsync(foe, new FixedBideRules(), ["tackle"]);
+
+        Assert.Empty(log.Of<MoveHadNoEffect>());
+        Assert.Equal(2 * HitsOn(log, "Player").Sum(), unleashed);
+        Assert.False(foe.IsAlive());
+    }
+
+    [Fact]
+    public async Task Gen1TheReleaseSkipsTheHitTest()
+    {
+        var (log, unleashed) = await BideAgainstAsync(
+            Foe("tackle"),
+            new FixedBideRules(missAccuracy: 100),
+            ["tackle"]
+        );
+
+        Assert.DoesNotContain(log.Of<MoveMissed>(), m => m.AttackerName == "Player");
+        Assert.True(unleashed > 0);
+    }
+
+    [Fact]
+    public async Task UnderTheRulesTheReleaseMeetsATypeImmunity()
+    {
+        var foe = Foe("tackle");
+        foe.Type1 = DamageType.Ghost;
+
+        var (log, _) = await BideAgainstAsync(
+            foe,
+            new FixedBideRules(releaseChecks: Alt.BideReleaseChecks),
+            ["tackle"],
+            ["bide", "bide", "ember"]
+        );
+
+        Assert.Contains(log.Of<MoveHadNoEffect>(), e => e.MoveName == "bide");
+        Assert.Single(HitsOn(log, "Enemy"));
+    }
+
+    [Fact]
+    public async Task UnderTheRulesTheReleaseRunsTheHitTest()
+    {
+        var (log, _) = await BideAgainstAsync(
+            Foe("tackle"),
+            new FixedBideRules(missAccuracy: 100, releaseChecks: Alt.BideReleaseChecks),
+            ["tackle"],
+            ["bide", "bide", "tackle"]
+        );
+
+        Assert.Equal(
+            [nameof(MoveUsed), nameof(BideUnleashed), nameof(MoveMissed), nameof(MoveUsed)],
+            BideLines(log)
+        );
+        Assert.Single(HitsOn(log, "Enemy"));
+    }
+
+    // The slower foe's turn-2 Counter would answer its own turn-1 Tackle if the failed release left that damage.
+    [Theory]
+    [InlineData(DamageType.Normal, true)]
+    [InlineData(DamageType.Ghost, false)]
+    public async Task UnderTheRulesAReleaseThatFailsLeavesCounterNothingToAnswer(
+        DamageType foeType,
+        bool releaseMisses
+    )
+    {
+        var foe = Foe("tackle", "counter");
+        foe.Type1 = foeType;
+
+        var (log, _) = await BideAgainstAsync(
+            foe,
+            new FailedReleaseRules(releaseMisses),
+            ["tackle", "counter"],
+            ["bide", "bide", "ember"]
+        );
+
+        Assert.Equal(releaseMisses ? 0 : 1, log.Of<MoveHadNoEffect>().Count());
+        Assert.Equal(releaseMisses ? 1 : 0, log.Of<MoveMissed>().Count(m => m.MoveName == "bide"));
+        Assert.Contains(log.Of<MoveUsed>(), m => m.MoveName == "counter");
+        Assert.Single(HitsOn(log, "Player"));
+    }
+
+    // Only the first 100%-accurate roll, the release's, can miss; Tackle is below 100 and Counter rolls after it.
+    private sealed class FailedReleaseRules(bool releaseMisses) : NoVarianceNoCritHitRules
+    {
+        private bool _released;
+
+        public override BideReleaseChecks BideReleaseChecks => Alt.BideReleaseChecks;
+
+        public override int RollBideTurns() => 2;
+
+        public override int GetHitThreshold(int acc, int accStage, int evaStage)
+        {
+            if (!releaseMisses || _released || acc != 100)
+                return 256;
+            _released = true;
+            return 0;
+        }
+    }
+
+    private static readonly IBattleRules Alt = TestAltProfile.Instance.BuildBattleRules(
+        new SeededRandomSource(0)
+    );
+
+    [Fact]
     public async Task BideUnleashesDoubleTheDamageAbsorbed()
     {
         // 2-turn Bide: store turn 1 (absorbing the enemy's hit), unleash turn 2. The player outspeeds,
@@ -313,7 +434,8 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         var (emitter, unleashed) = await BideAgainstAsync(
             Foe("tackle", "focus-energy"),
             new FixedBideRules(3, missAccuracy: Move("focus-energy").Accuracy),
-            ["tackle", "focus-energy"]
+            ["tackle", "focus-energy"],
+            ["bide", "bide", "bide", "swift"]
         );
 
         Assert.Contains(emitter.Events, e => e is FocusEnergyApplied { CreatureName: "Enemy" });
@@ -582,9 +704,13 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         int? confusionTurns = null,
         int? missAccuracy = null,
         bool? missZeroes = null,
-        bool? healIsLastDamage = null
+        bool? healIsLastDamage = null,
+        BideReleaseChecks? releaseChecks = null
     ) : DelegatingBattleRules
     {
+        public override BideReleaseChecks BideReleaseChecks =>
+            releaseChecks ?? base.BideReleaseChecks;
+
         public override bool MissZeroesLastDamage => missZeroes ?? base.MissZeroesLastDamage;
 
         public override bool DrainHealIsLastDamage =>

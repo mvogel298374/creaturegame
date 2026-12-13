@@ -105,6 +105,31 @@ public class TwoTurnMoveContractTests(MovesFixture moves) : Gen1MoveContract(mov
         Assert.Equal(alt ? [max - 1, max - 1, max - 2] : [max, max - 1, max - 1], pp);
     }
 
+    [Fact]
+    public async Task UnderTheRulesASkippedChargeStrikesOnTheFirstTurn()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 200);
+        player.AddAttack(Move("skull-bash"));
+        int max = player.MoveSet[0].Base.PowerPointsMax;
+
+        var (pp, log) = await PpAfterEachTurn(
+            player,
+            ["skull-bash"],
+            ["splash", "splash", "explosion"],
+            new SkipChargeRules()
+        );
+
+        Assert.Empty(log.Of<ChargingUp>());
+        Assert.Equal(3, log.Of<MoveUsed>().Count(m => m.AttackerName == "Player"));
+        Assert.Equal(3, log.Of<DamageDealt>().Count(d => d.TargetName == "Enemy"));
+        Assert.Equal([max - 1, max - 2, max - 3], pp);
+    }
+
+    private sealed class SkipChargeRules : NoVarianceNoCritHitRules
+    {
+        public override bool SkipsChargeTurn(Attack move) => Alt.SkipsChargeTurn(move);
+    }
+
     // The faster foe flies on turn 1, strikes on 2 and flies again on 3, when the player's Explosion misses it and ends the battle.
     [Theory]
     [InlineData(false)]
@@ -814,6 +839,44 @@ public class TwoTurnMoveContractTests(MovesFixture moves) : Gen1MoveContract(mov
         Assert.Equal(3, TurnOf(result, e => e is DamageDealt { TargetName: "Enemy" }));
         Assert.Equal(SemiInvulnerability.Flying, enemy.Battle.SemiInvulnerability);
         Assert.False(enemy.IsAlive());
+    }
+
+    [Fact]
+    public async Task UnderAHitTestedReleaseBideMissesAFoeThatHasFlownUp()
+    {
+        var player = TestCreatures.Make("Player", hp: 9999, speed: 1);
+        player.AddAttack(Move("bide"));
+        player.AddAttack(Move("swift"));
+        var enemy = TestCreatures.Make("Enemy", hp: 1, speed: 200);
+        enemy.AddAttack(Move("tackle"));
+        enemy.AddAttack(Move("fly"));
+
+        var result = await new BattleScenario()
+            .Player(player)
+            .Enemy(enemy)
+            .PlayerUses("bide", "bide", "bide", "swift")
+            .EnemyUses("tackle", "tackle", "fly")
+            .Rules(new HitTestedBideRules())
+            .RunAsync();
+
+        Assert.Equal(3, TurnOf(result, e => e is ChargingUp { CreatureName: "Enemy" }));
+        Assert.Equal(3, TurnOf(result, e => e is MoveMissed { AttackerName: "Player" }));
+        Assert.Equal(4, TurnOf(result, e => e is DamageDealt { TargetName: "Enemy" }));
+    }
+
+    private sealed class HitTestedBideRules : NoVarianceNoCritHitRules
+    {
+        public override BideReleaseChecks BideReleaseChecks => BideReleaseChecks.HitTest;
+
+        public override int RollBideTurns() => 3;
+
+        public override SemiInvulnerableHit HitOnSemiInvulnerable(
+            Attack move,
+            SemiInvulnerability state
+        ) =>
+            move.Effect == MoveEffect.Bide
+                ? SemiInvulnerableHit.Misses
+                : base.HitOnSemiInvulnerable(move, state);
     }
 
     // ── The seams ────────────────────────────────────────────────────────────

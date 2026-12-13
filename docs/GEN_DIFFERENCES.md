@@ -264,6 +264,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   turn prints "used BIDE!", store turns print nothing, and the release prints "unleashed energy!" with no "used" line.
   Gen 2 has the same length and release line but prints "storing energy!" on a store turn (pokecrystal
   `engine/battle/move_effects/bide.asm:65-68`). Seams: `RollBideTurns`, `BideAnnouncement`.
+- **Bide's release ignores types and cannot miss.** `.UnleashEnergy` jumps past the damage calc and `MoveHitTest`
+  (`core.asm:3503-3529`), so it hits a Ghost-type; only an empty store misses. Seam: `BideReleaseChecks`.
 - **Bide stores the last damage on its own turn, not each hit.** `.BideCheck` adds `wDamage`, shared by both sides,
   on each of the Bide user's turns (`core.asm:3482-3500`). A foe's landed Thunder Wave, Splash or other
   `ResidualEffects1` move, a failed Counter, or a turn it can't move, leaves the value alone, so the previous hit
@@ -313,7 +315,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   (pokered `engine/battle/effects.asm:800-805`); each later turn decrements it and still attacks, including the
   turn it reaches zero (`core.asm:3538-3541`, enemy `:5913-5916`). The counter is not the attack count.
 - **A miss still locks.** The effect runs before the hit test (`core.asm:3130-3133`, hit test `:3150`), so a
-  first-turn miss or immunity starts the lock, and a missed later turn still counts toward it.
+  first-turn miss or immunity starts the lock, and a missed later turn still counts toward it. Seam:
+  `RampageMissedTurn`.
 - **The lock's end confuses the user silently** with a fresh 2–5 counter (`core.asm:3542-3552`): no "became
   confused!" line, and the counter is rewritten even when the user is already confused.
 - **A repeat turn says "is thrashing about!", not "used".** `.ThrashingAboutCheck` prints `ThrashingAboutText` and
@@ -542,8 +545,9 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   setter of `USING_RAGE`, runs from the `AlwaysHappenSideEffects` dispatch after the damage. A miss jumps from
   `PrintMoveFailureText` to `ExecutePlayerMoveDone` and skips that dispatch, and a type immunity ("doesn't affect")
   takes the same miss path, so neither starts the lock; a Substitute break zeroes the effect byte the dispatch reads.
-  Once raging, `.RageCheck` zeroes the effect each turn and the bit stays set, so a later miss keeps the lock. Seam:
-  `GENERATION_SEAMS.md` §2 (`RageStartsBeforeHitTest`, `SubstituteBreakCancels`).
+  Once raging, `.RageCheck` zeroes the effect each turn and the bit stays set, so a later miss keeps the lock. The
+  locked turns spend no PP (`decrement_pp.asm:11-12`), so Rage costs 1 PP however long it runs. Seam:
+  `GENERATION_SEAMS.md` §2 (`RageLock`, `RageStartsBeforeHitTest`, `SubstituteBreakCancels`).
 - **Rage builds after every strike that passes the hit test (Gen 1).** `HandleBuildingRage` ends each strike while the
   target has HP (`core.asm:3236-3243`), so Double Kick builds twice, fixed-damage moves, Super Fang, Psywave, Counter and
   Bide's release build, and so does a strike a Substitute soaks. A missed or type-immune Explosion still reaches it
@@ -672,7 +676,15 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 
 #### Move and Mechanic Fixes
 - **Hyper Beam**: now requires recharge even after KOing a target
-- **Binding moves** (Wrap, etc.): target can now **choose and use moves** while trapped (no longer fully immobilised); still cannot switch out
+- **Binding moves** (Wrap, etc.): target can now **choose and use moves** while trapped (no longer fully immobilised); still cannot switch out.
+  The binder is free too: the victim loses 1/16 of its max HP between turns instead of a repeated hit, none behind its
+  Substitute (pokecrystal `engine/battle/core.asm:1209-1270`). Seam: `BindingLocksUser`; the residual is built with Gen 2
+- **Rage locks no one in**: any other move, an item or a switch ends it as it is chosen (pokecrystal
+  `engine/battle/core.asm:581-605`, `:658-664`, `:680-698`). Seam: `RageLock`
+- **Bide's release misses a type-immune target and runs the hit test** (pokecrystal `data/moves/effects.asm:795-809`,
+  `engine/battle/effect_commands.asm:1473-1490`). Seam: `BideReleaseChecks`
+- **Solar Beam skips its charge in sun** (pokecrystal `engine/battle/effect_commands.asm:6535-6541`). Seam:
+  `SkipsChargeTurn`; the weather joins it with Gen 2
 - **Poison outside battle**: now stops at 1 HP instead of causing faints
 - **Sleep**: Pokémon can now act on the turn it wakes up: after "woke up!" `CheckTurn` runs `CantMove` and goes on
   (pokecrystal `engine/battle/effect_commands.asm:164-175`). `CantMove` also ends Rollout, Bide, a rampage, a charge

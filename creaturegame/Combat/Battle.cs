@@ -171,6 +171,7 @@ public class Battle
                 }
                 break;
             }
+            EndRageUnlessChosen(PlayerCreature, playerAction);
             var trapCountedDown = CountDownTrapOnItemTurn(playerAction);
             bool menuActionFirst =
                 playerAction is SwitchAction or ItemAction
@@ -200,6 +201,7 @@ public class Battle
                 _enemyMoves,
                 _playerMoves
             );
+            EndRageUnlessChosen(EnemyCreature, enemyAction);
 
             // Turn resolution: Priority → effective Speed (Paralysis quarters) → random tie-breaker.
             // Draw the tie-break once (a stable sort key) rather than calling RNG inside the
@@ -528,7 +530,7 @@ public class Battle
     {
         foreach (var mechanic in LockInMechanics.All)
         {
-            if (mechanic.ForcedMove(attacker) is { } forced)
+            if (mechanic.ForcedMove(attacker, _rules) is { } forced)
                 return forced;
         }
         if (!attacker.CanSelectAnyMove(_rules))
@@ -622,7 +624,7 @@ public class Battle
 
     private PokemonAttack? ForcedPlayerMove() =>
         LockInMechanics
-            .All.Select(m => m.ForcedMove(PlayerCreature))
+            .All.Select(m => m.ForcedMove(PlayerCreature, _rules))
             .FirstOrDefault(m => m is not null);
 
     // The recharge check stops the turn before this move is used; it only stands in for the last move used.
@@ -639,6 +641,17 @@ public class Battle
             return null;
         StatusResolver.TickTurnCounters(victim);
         return victim;
+    }
+
+    // Under RageLock.WhileChosen any action but Rage ends Rage as it is chosen; GENERATION_SEAMS.md §2 (Rage).
+    private void EndRageUnlessChosen(Creature creature, IBattleAction action)
+    {
+        if (_rules.RageLock != RageLock.WhileChosen || !creature.Battle.IsRaging)
+            return;
+        if (action is AttackAction { SelectedMove.Base.Effect: MoveEffect.Rage })
+            return;
+        creature.Battle.IsRaging = false;
+        creature.Battle.RageMove = null;
     }
 
     private bool FightContinuesLock() =>

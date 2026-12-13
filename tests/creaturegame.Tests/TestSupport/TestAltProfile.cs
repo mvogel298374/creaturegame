@@ -22,8 +22,8 @@ namespace creaturegame.Tests.TestSupport;
 internal static class TestAltProfile
 {
     /// <summary>The alt menu rule: a recharge or any lock-in skips the battle menu.</summary>
-    public static bool EveryLockInSkipsTheMenu(Creature creature) =>
-        creature.Battle.IsRecharging || LockInMechanics.All.Any(m => m.IsLockedIn(creature));
+    public static bool EveryLockInSkipsTheMenu(Creature creature, IBattleRules rules) =>
+        creature.Battle.IsRecharging || LockInMechanics.All.Any(m => m.IsLockedIn(creature, rules));
 
     /// <summary>The DV this profile's stat calculator stamps on every stat — the marker a test reads to prove a
     /// creature was built with <b>this</b> profile's stat seam and not a leaked Gen 1 one. Deliberately outside
@@ -188,6 +188,8 @@ internal static class TestAltProfile
 
         public override bool RampageEndOverwritesConfusion => false;
 
+        public override RampageMissedTurn RampageMissedTurn => RampageMissedTurn.EndsRampage;
+
         public override bool ConfusionEndTurnPrintsConfusedLine => true;
 
         public override SubstituteBreakAnnouncement SubstituteBreakAnnouncement =>
@@ -248,6 +250,8 @@ internal static class TestAltProfile
 
         public override bool RageStartsBeforeHitTest => true;
 
+        public override RageLock RageLock => RageLock.WhileChosen;
+
         public override bool RageBuildsOn(RageTrigger trigger, Attack move) =>
             trigger is not (RageTrigger.MissedSelfDestruct or RageTrigger.ZeroPowerMove);
 
@@ -258,6 +262,8 @@ internal static class TestAltProfile
         public override bool BindingContinuationReplaysDamage => false;
 
         public override bool BindingLockSurvivesTypeMiss => false;
+
+        public override bool BindingLocksUser => false;
 
         public override bool TypeReducedZeroDamageMisses => false;
 
@@ -294,6 +300,8 @@ internal static class TestAltProfile
 
         public override TwoTurnTurn TwoTurnMoveRecordedOn => TwoTurnTurn.ChargeTurn;
 
+        public override bool SkipsChargeTurn(Attack move) => move.Name == "skull-bash";
+
         public override SemiInvulnerableHit HitOnSemiInvulnerable(
             Attack move,
             SemiInvulnerability state
@@ -323,6 +331,9 @@ internal static class TestAltProfile
         public override bool ItemTurnCountsDownTrap => false;
 
         public override BideAccumulation BideAccumulation => BideAccumulation.EachHitTaken;
+
+        public override BideReleaseChecks BideReleaseChecks =>
+            BideReleaseChecks.TypeImmunity | BideReleaseChecks.HitTest;
 
         public override BideLine BideAnnouncement(BideTurn turn) =>
             turn == BideTurn.Store ? BideLine.StoringEnergy : BideLine.Silent;
@@ -385,7 +396,7 @@ internal static class TestAltProfile
             UnstagedStat(creature, stat) ?? throw new ArgumentOutOfRangeException(nameof(stat));
 
         public override bool SkipsBattleMenu(Creature creature) =>
-            EveryLockInSkipsTheMenu(creature);
+            EveryLockInSkipsTheMenu(creature, this);
 
         public override bool ResidualFollowsOwnAction => false;
 

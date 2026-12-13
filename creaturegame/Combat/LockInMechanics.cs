@@ -29,6 +29,9 @@ public sealed class LockInContext
     public LastDamage LastDamage { get; init; } = new();
 
     public MoveRecord OwnMoves { get; init; } = new();
+
+    /// <summary>Set before <see cref="ILockInMechanic.OnTurnEnd"/> when the move did not connect.</summary>
+    public bool Missed { get; set; }
 }
 
 /// <summary>Whether the turn keeps running the normal attack pipeline after a lock-in hook.</summary>
@@ -75,10 +78,10 @@ public interface ILockInMechanic
     /// The move to force this turn while <paramref name="c"/> is locked into this mechanic, or null
     /// when it isn't. Battle uses this to bypass <see cref="IBattleInput"/> for a locked combatant.
     /// </summary>
-    PokemonAttack? ForcedMove(Creature c);
+    PokemonAttack? ForcedMove(Creature c, IBattleRules rules);
 
     /// <summary>Whether the creature is mid-lock (a continuation turn). Defaults to "has a forced move."</summary>
-    bool IsLockedIn(Creature c) => ForcedMove(c) != null;
+    bool IsLockedIn(Creature c, IBattleRules rules) => ForcedMove(c, rules) != null;
 
     /// <summary>Runs before "MoveUsed" and decides whether the turn ends here, is announced, or goes on unannounced.</summary>
     LockInResult OnCommit(LockInContext ctx) => LockInResult.Proceed;
@@ -98,13 +101,15 @@ public sealed class TwoTurnMechanic : ILockInMechanic
 {
     public MoveEffect Effect => MoveEffect.TwoTurn;
 
-    public PokemonAttack? ForcedMove(Creature c) =>
+    public PokemonAttack? ForcedMove(Creature c, IBattleRules rules) =>
         c.Battle.IsTwoTurnCharging ? c.Battle.ChargingMove : null;
 
     public LockInResult OnCommit(LockInContext ctx)
     {
         if (!ctx.IsContinuation)
         {
+            if (ctx.Rules.SkipsChargeTurn(ctx.Move.Base))
+                return LockInResult.Proceed;
             // Charge turn: wind up and defer the strike to next turn.
             ctx.Source.Battle.IsTwoTurnCharging = true;
             ctx.Source.Battle.ChargingMove = ctx.Move;
@@ -140,7 +145,7 @@ public sealed class RampageMechanic : ILockInMechanic
 {
     public MoveEffect Effect => MoveEffect.Rampage;
 
-    public PokemonAttack? ForcedMove(Creature c) =>
+    public PokemonAttack? ForcedMove(Creature c, IBattleRules rules) =>
         c.Battle.RampageTurnsRemaining > 0 ? c.Battle.RampageMove : null;
 
     public LockInResult OnCommit(LockInContext ctx)
@@ -161,12 +166,14 @@ public sealed class RampageMechanic : ILockInMechanic
             ctx.Source.Battle.RampageTurnsRemaining = ctx.Rules.RollRampageTurns();
             ctx.Source.Battle.RampageMove = ctx.Move;
         }
-        ctx.Source.Battle.RampageTurnsRemaining--; // a missed turn still counts toward the lock
+        ctx.Source.Battle.RampageTurnsRemaining--;
         return LockInResult.Proceed;
     }
 
     public void OnTurnEnd(LockInContext ctx)
     {
+        if (ctx.Missed && ctx.Rules.RampageMissedTurn == RampageMissedTurn.EndsRampage)
+            ctx.Source.Battle.RampageTurnsRemaining = 0;
         if (ctx.Source.Battle.RampageTurnsRemaining > 0)
             return;
         ctx.Source.Battle.RampageMove = null;
@@ -181,12 +188,13 @@ public sealed class RampageMechanic : ILockInMechanic
     }
 }
 
-/// <summary>Rage: once started, the user is locked in forever (the on-hit Attack raise lives in the damage path).</summary>
+/// <summary>Rage: once started, the user is held per <see cref="IBattleRules.RageLock"/> (the on-hit Attack raise lives in the damage path).</summary>
 public sealed class RageMechanic : ILockInMechanic
 {
     public MoveEffect Effect => MoveEffect.Rage;
 
-    public PokemonAttack? ForcedMove(Creature c) => c.Battle.IsRaging ? c.Battle.RageMove : null;
+    public PokemonAttack? ForcedMove(Creature c, IBattleRules rules) =>
+        rules.RageLock == RageLock.UntilUserLeaves && c.Battle.IsRaging ? c.Battle.RageMove : null;
 
     public LockInResult OnRelease(LockInContext ctx)
     {
@@ -215,7 +223,7 @@ public sealed class BideMechanic : ILockInMechanic
 {
     public MoveEffect Effect => MoveEffect.Bide;
 
-    public PokemonAttack? ForcedMove(Creature c) =>
+    public PokemonAttack? ForcedMove(Creature c, IBattleRules rules) =>
         c.Battle.BideTurnsRemaining > 0 ? c.Battle.BideMove : null;
 
     public LockInResult OnCommit(LockInContext ctx)
@@ -245,7 +253,10 @@ public sealed class BideMechanic : ILockInMechanic
         ctx.OwnMoves.BideReleased = true;
         int unleashed = ctx.Source.Battle.BideDamageAccumulated * ctx.Rules.BideDamageMultiplier;
         ctx.Source.Battle.BideMove = null;
-        if (unleashed > 0 && ctx.Target.IsAlive())
+        bool emptyFails =
+            unleashed == 0
+            && ctx.Rules.BideReleaseChecks.HasFlag(BideReleaseChecks.NothingStoredFails);
+        if (!emptyFails && ctx.Target.IsAlive())
             return LockInResult.Unleash(unleashed);
 
         ctx.Emitter?.Emit(MoveFailureEvents.Miss(ctx.Rules, ctx.Source, ctx.MoveName));
@@ -266,13 +277,14 @@ public sealed class BideMechanic : ILockInMechanic
     }
 }
 
-/// <summary>Binding (Wrap, Bind, Clamp, Fire Spin): forced while the victim's trap counter runs; see GEN_DIFFERENCES.md → Binding.</summary>
+/// <summary>Binding (Wrap, Bind, Clamp, Fire Spin): held per <see cref="IBattleRules.BindingLocksUser"/> while the victim's trap counter runs.</summary>
 public sealed class BindingMechanic : ILockInMechanic
 {
     public MoveEffect Effect => MoveEffect.Binding;
 
-    public PokemonAttack? ForcedMove(Creature c) =>
-        c.Battle.BindingTarget is { } victim
+    public PokemonAttack? ForcedMove(Creature c, IBattleRules rules) =>
+        rules.BindingLocksUser
+        && c.Battle.BindingTarget is { } victim
         && victim.IsAlive()
         && victim.Battle.BindingTurnsRemaining > 0
             ? c.Battle.BindingMove

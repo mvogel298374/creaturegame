@@ -63,13 +63,7 @@ public sealed class BattleState
 
     public bool HasFled => FledFromMove is not null;
 
-    // Binding (Wrap/Bind/Clamp/Fire Spin) — Gen 1 partial trap, two halves of one effect:
-    //  • On the VICTIM: BindingTurnsRemaining > 0 means trapped — it loses its turn (StatusResolver.CanAct)
-    //    until the counter ticks to 0 end-of-turn. Gen 1 deals NO residual chip; the damage is the binder's
-    //    move re-hitting each turn, not an end-of-turn tick.
-    //  • On the BINDER: BindingMove is the move it is locked into and BindingTarget is the trapped creature.
-    //    BindingMechanic.ForcedMove re-forces the move while the victim's counter is alive, so the binder
-    //    can't act freely (Gen 1: "neither the user nor the target can select moves" during a bind).
+    // The victim holds BindingTurnsRemaining, the binder the other three; STATE_MODEL.md §2, GENERATION_SEAMS.md §2 (Binding).
     public int BindingTurnsRemaining { get; set; }
     public PokemonAttack? BindingMove { get; set; }
     public Creature? BindingTarget { get; set; }
@@ -105,9 +99,7 @@ public sealed class BattleState
     // Mist: while set, the opponent cannot lower this creature's stat stages. Lifetime: GENERATION_SEAMS.md §2 (Guards).
     public bool HasMist { get; set; }
 
-    // Rage (the move): once it connects, the user is locked into Rage (auto-repeats every turn, like a
-    // rampage with no turn limit) and gains an Attack stage each time it is hit. RageMove is the
-    // exact PokemonAttack instance to keep selecting. Both clear on the per-battle reset.
+    // GENERATION_SEAMS.md §2 (Rage).
     public bool IsRaging { get; set; }
     public PokemonAttack? RageMove { get; set; }
 

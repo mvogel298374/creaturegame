@@ -49,7 +49,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 7 | Battle text and seams | `timeline.ts`, the console emitter, `GENERATION_SEAMS.md` | Inline rules, groups A–H |
+| 7 | Battle text and seams | `timeline.ts`, the console emitter, `GENERATION_SEAMS.md` | Inline rules, groups E, G and H |
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
@@ -64,11 +64,10 @@ No rows: nothing is waiting on a confirmation.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, F-a, copying moves, F-b, Struggle and single moves, and F-c, the opponent's PP, are done; next C).
+Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, F-a, copying moves, F-b, Struggle and single moves, and F-c, the opponent's PP, and C, lock-in moves, are done; next E).
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Inline rules C: lock-in moves** (§3.1) | M | ✗ 2, 3, 6 | Design pass. |
 | **Inline rules E: damage** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass; one member per whole calculation. |
 | **Inline rules G: turn order** (§3.1) | S–M | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules H: residual damage and battle items** (§3.1) | M | ✗ 2, 3, 4, 6 | Design pass. |
@@ -150,7 +149,7 @@ data/engine item usually also means updating the test that pins the wrong value.
 
 Battle logic gets full generation separation: a rule goes on a seam even when the generations checked agree. The audit
 slice (done 2026-12-03, read-only, nothing run) found **56 rules still written inline**; at least 15 differ in Gen 2.
-Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves and the last-move record, F-b, Struggle and single moves, and F-c, the opponent's PP, shipped 2026-12-09 and 2026-12-10 and are archived; next is C); each
+Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves and the last-move record, F-b, Struggle and single moves, F-c, the opponent's PP, shipped 2026-12-09 and 2026-12-10, and C, lock-in moves, shipped 2026-12-13, all archived; next is E); each
 gets its own design pass and greenlight.
 
 **DoR shared by every group.** *Confirmed by the rulings:* 1: each rule in the table is reached through a seam member, Gen 1
@@ -162,17 +161,6 @@ Gen 2 cells.
 **Cites.** Gen 1 is pret/pokered, Gen 2 pret/pokecrystal. `effects` = `engine/battle/effects.asm`, `core` =
 `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.
 "(unchecked)" means not read yet. Our line numbers are as of `cc71b41`.
-
-**Inline rules C: lock-in moves — M, ✗ not Ready** (gaps **2, 3, 6**).
-C4 (when a two-turn move pays PP) shipped 2026-12-08 and is archived.
-
-| Rule | Code | Gen 1 | Gen 2 |
-|:--|:--|:--|:--|
-| C1 Rage locks its user in until it leaves | LockInMechanics.cs:178 | core:3568-3579 | **Differs**: no lock (core:581-604) |
-| C2 A trap locks the binder in and repeats the hit | LockInMechanics.cs:263-274 | core:3554-3566 | **Differs**: the victim loses 1/16 a turn instead (ec:5612-5637, core:1209-1264) |
-| C3 A two-turn move charges exactly one turn | LockInMechanics.cs:97-124 | core:3096-3116 | Same (ec:5464-5489) |
-| C5 Bide's release is typeless and fails on nothing stored | LockInMechanics.cs:234-242 | core:3503-3529 | Same failure (me/bide.asm:45-50) |
-| C6 A missed rampage turn still counts | LockInMechanics.cs:153 | core:3531-3552 | Same (ec:4888-4902) |
 
 **Inline rules E: damage — M–L, ✗ not Ready** (gaps **2, 3, 4** (E2, E7, E14) and **6**).
 Ruling 2026-12-03: a calculation that never varies in parts gets one member, so the whole base formula is one member,

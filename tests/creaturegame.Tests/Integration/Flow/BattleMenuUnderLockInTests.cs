@@ -43,7 +43,7 @@ public class BattleMenuUnderLockInTests
         : DelegatingBattleRules(new SeededRandomSource(1))
     {
         public override bool SkipsBattleMenu(Creature creature) =>
-            TestAltProfile.EveryLockInSkipsTheMenu(creature);
+            TestAltProfile.EveryLockInSkipsTheMenu(creature, this);
     }
 
     [Fact]

@@ -162,6 +162,9 @@ public sealed class Gen1BattleRules : IBattleRules
     // pokered core.asm: only MoveHitTest's .moveMissed clears USING_TRAPPING_MOVE.
     public bool BindingLockSurvivesTypeMiss => true;
 
+    // pokered core.asm:3554-3566 .MultiturnMoveCheck repeats the move while USING_TRAPPING_MOVE is set.
+    public bool BindingLocksUser => true;
+
     // Gen 1: a missed Jump Kick / Hi Jump Kick deals a flat 1 HP of crash damage to the user.
     public int CalculateCrashDamage(Creature user) => 1;
 
@@ -179,6 +182,9 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool RampageEndAnnouncesConfusion => false;
 
     public bool RampageEndOverwritesConfusion => true;
+
+    // pokered .ThrashingAboutCheck counts the turn down before MoveHitTest (core.asm:3531-3552).
+    public RampageMissedTurn RampageMissedTurn => RampageMissedTurn.Counts;
 
     // Gen 1: Disable locks a move out for 1–8 turns (pokered DisableEffect: `and $7` / `inc a`).
     public int RollDisableTurns() => _rng.Next(8) + 1;
@@ -237,6 +243,9 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // pokered effects.asm RageEffect runs from the post-damage dispatch, which a miss skips.
     public bool RageStartsBeforeHitTest => false;
+
+    // pokered core.asm:3568-3579 .RageCheck forces Rage while USING_RAGE is set.
+    public RageLock RageLock => RageLock.UntilUserLeaves;
 
     // pokered core.asm:3236-3243, soaked strikes and a missed Explosion (:3222-3225) included; GEN_DIFFERENCES.md → Rage.
     public bool RageBuildsOn(RageTrigger trigger, Attack move) =>
@@ -299,6 +308,9 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // pokered core.asm:3482-3500: .BideCheck adds wDamage on the Bide user's own turn.
     public BideAccumulation BideAccumulation => BideAccumulation.LastDamageOnOwnTurn;
+
+    // pokered .UnleashEnergy skips the damage calc and MoveHitTest, missing only on 0 stored (core.asm:3503-3529).
+    public BideReleaseChecks BideReleaseChecks => BideReleaseChecks.NothingStoredFails;
 
     // pokered core.asm:5328-5332: MoveHitTest's .moveMissed clears wDamage, for status effects that call it too.
     public bool MissZeroesLastDamage => true;
@@ -674,6 +686,9 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // pokered core.asm:3101-3116: the charge turn skips DisplayUsedMoveText, the release prints it.
     public TwoTurnTurn TwoTurnMoveRecordedOn => TwoTurnTurn.ReleaseTurn;
+
+    // pokered core.asm:3096-3116: every two-turn move charges first; nothing skips it.
+    public bool SkipsChargeTurn(Attack move) => false;
 
     // pokered effects.asm ChargeEffect: Fly by its effect, Dig by its move number.
     public SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move) =>

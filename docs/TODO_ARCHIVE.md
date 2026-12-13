@@ -140,6 +140,80 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 Inline rules C: lock-in moves sit behind seam members ✅ DONE (2026-12-13)
+
+*(group C of the inline-rules work, sixth in the order B, A, D, F, C, E, G, H; M, Ready, design pass 2026-12-11, rulings 2026-12-11: all five recommendations. C4 (when a two-turn move pays PP) shipped 2026-12-08 and is archived separately. Our lines as of `ce46825`; pret read at pokered `1982c0c`, pokecrystal `96e5274`. Cites: `core` = pokered `engine/battle/core.asm`, `effects` = `engine/battle/effects.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.)*
+
+| Rule | Code | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| C1 Rage locks its user in until it leaves | LockInMechanics.cs:189 | core:3568-3579 | **Differs**: no lock (`CheckPlayerLockedIn` core:581-605); any other move, item or switch ends Rage at selection (core:658-664, :680-698, enemy :5915-5920) |
+| C2 A trap locks the binder in and repeats the hit | LockInMechanics.cs:274-279 | core:3554-3566 | **Differs**: no lock; the victim loses 1/16 a turn instead (ec:5612-5637, core:1209-1264) |
+| C3 A two-turn move charges exactly one turn | LockInMechanics.cs:104-135 | core:3096-3116 | **Differs**: Solar Beam skips the charge in sun (`BattleCommand_SkipSunCharge` ec:6535-6541); else the same (ec:5464-5489) |
+| C5 Bide's release is typeless, skips the hit test and fails on nothing stored | LockInMechanics.cs:234-253, AttackAction.cs:140-150 | core:3503-3529 (skips damage calc and `MoveHitTest`, :3524-3528) | **Differs**: same failure (me/bide.asm:45-50), but the release runs `resettypematchup` (a type immunity misses) and `checkhit` (data/moves/effects.asm:795-809, ec:1473-1490) |
+| C6 A missed rampage turn still counts | LockInMechanics.cs:164 | core:3531-3552 | Same: `checkrampage` counts down before `checkhit` (ec:4887-4921, data/moves/effects.asm:811-817) |
+
+- **2 Design pass:** done 2026-12-11. Rulings: C2 seams the lock only, and Gen 2's 1/16 trap residual (its own
+  residual step, lines and Substitute check) is recorded in `GENERATION_SEAMS.md` as "built with Gen 2", so with
+  `BindingLocksUser` false a trapped victim takes no tick (reachable only on a test profile); C1 builds `WhileChosen`
+  in full, the selection-time end included; C5 builds the `TypeImmunity` and `HitTest` paths now; C3's member takes
+  the move only, weather joins it with Gen 2; C6's alternative is `EndsRampage`, after which the usual rampage-end
+  confusion rules apply.
+- **3 Seam members** (`IBattleRules`; Gen 1 value first):
+  - C1 `RageLock RageLock` — `UntilUserLeaves` | `WhileChosen`. `RageMechanic.ForcedMove` forces Rage only under
+    `UntilUserLeaves`; under `WhileChosen`, `Battle` ends a creature's Rage (`IsRaging`, `RageMove`) when it builds an
+    action for it that is not Rage (another move, an item, a switch), before either side moves.
+  - C2 `bool BindingLocksUser` — `true`. `BindingMechanic.ForcedMove` returns null when false.
+  - C3 `bool SkipsChargeTurn(Attack move)` — `false`. `TwoTurnMechanic.OnCommit` on a non-continuation returns
+    `Proceed` when true: no charge state, no `ChargingUp`, no semi-invulnerability, the up-front PP stands.
+  - C5 `BideReleaseChecks BideReleaseChecks` — flags `NothingStoredFails`, `TypeImmunity`, `HitTest`; Gen 1
+    `NothingStoredFails`, Gen 2 all three. `BideMechanic.OnRelease` fails on 0 stored only under `NothingStoredFails`;
+    the release in `AttackAction` meets a type immunity ("no effect") under `TypeImmunity` and rolls the hit test under
+    `HitTest` before dealing the damage.
+  - C6 `RampageMissedTurn RampageMissedTurn` — `Counts` | `EndsRampage`. The miss paths tell the lock-in context the
+    turn missed; `RampageMechanic.OnTurnEnd` ends the rampage on a miss under `EndsRampage`.
+- **6 Tests as drafted** (full battles, each alt row a `TestAltProfile` override; each Gen 1 row must fail against its
+  flipped value; an existing Gen 1 pin is reused rather than duplicated):
+  - `RageContractTests`: `Rage_WhileChosenLock_AnotherMoveEndsRage` (turn 2 Tackle is chosen, nothing forced, the
+    foe's hit raises no Attack).
+  - `BindingContractTests`: `Binding_UnlockedBinder_ChoosesItsNextMove`.
+  - `TwoTurnMoveContractTests`: `TwoTurn_SkippedCharge_StrikesOnTheFirstTurn` (no charging line, damage on turn 1,
+    never semi-invulnerable, PP paid once).
+  - `BideContractTests`: Gen 1 `Bide_Release_HitsAGhost`, `Bide_Release_SkipsTheHitTest`; alt
+    `Bide_ReleaseWithTypeImmunity_GhostIsUnaffected`, `Bide_ReleaseWithHitTest_CanMiss`,
+    `Bide_ReleaseWithoutEmptyCheck_PrintsNoFailure`.
+  - `RampageContractTests`: Gen 1 `Rampage_MissedTurn_StillCounts`; alt `Rampage_MissEndsRampage`.
+- **1, 4, 5, 7:** as in the shared inline-rules DoR; every Gen 1 cell is cited.
+
+**What shipped (2026-12-13):**
+- `IBattleRules` members, Gen 1 value first: `RageLock` (`UntilUserLeaves` | `WhileChosen`), `BindingLocksUser` (true),
+  `SkipsChargeTurn(move)` (false), `BideReleaseChecks` flags (`NothingStoredFails` only), `RampageMissedTurn`
+  (`Counts` | `EndsRampage`). Gen 1 play is unchanged.
+- `ILockInMechanic.ForcedMove` and `IsLockedIn` take the rules. `Battle.EndRageUnlessChosen` ends Rage on each side as
+  another action is chosen under `WhileChosen`. `AttackAction.UnleashLands` runs Bide's type-immunity check and hit
+  test; `EndMissedLockIn` sets `LockInContext.Missed` on the failed-hit paths; the accuracy roll moved into
+  `RollsAMiss` and the matchup into `Effectiveness`, with the same draw order.
+- Tests (full battles, named in each file's sentence style, not the entry's drafted names): `RageContractTests`,
+  `BindingContractTests`, `TwoTurnMoveContractTests`, `BideContractTests`, `RampageContractTests`, each with a
+  `TestAltProfile` row. Each new test failed when its value or code was broken. Beyond the entry's list:
+  `Gen1RagesLockedTurnsSpendNoPp`, `UnderAWhileChosenLockEachRageTurnSpendsPp`,
+  `UnderAWhileChosenLockAFoesRageEndsAsItChoosesAnotherMove`, `UnderAWhileChosenLockUsingAnItemEndsRage`,
+  `UnderTheRulesATypeImmuneTurnEndsTheRampageIntoConfusion`,
+  `UnderTheRulesAReleaseThatFailsLeavesCounterNothingToAnswer`,
+  `UnderAHitTestedReleaseBideMissesAFoeThatHasFlownUp`. The existing `AFoesSelfTargetingMoveNeverRollsAccuracy` test got
+  a Swift finisher: with Bide always missing it looped forever and filled memory.
+- Rulings by Mo after requirements-review (2026-12-13): a type immunity counts as a miss for `RampageMissedTurn`; the
+  `WhileChosen` PP test added. Fixed without asking: the Gen 2 Bide failure line in the docs.
+- Rulings by Mo after pr-review (2026-12-13): a failed Bide release zeroes the last damage, so Counter has nothing to
+  answer; the out-of-reach release test added; no second pr-review run. Fixed without asking: stale and banned
+  comments, doc notes on `SkipsBattleMenu` under `WhileChosen`, on the trap surviving a lost turn in Gen 2 and on which
+  states skip the Gen 2 menu, the `STATE_MODEL` Rage row, the test helper renamed `OpenWithRage`.
+- Left for Gen 2, recorded in `GENERATION_SEAMS.md` §2: the trap's 1/16 residual and its lines, the trap surviving a
+  lost turn, Solar Beam's weather check, Bide's "But it failed!" line.
+
+**Gate record.** Format, lint and `.\test.ps1 -Dotnet` green on the final code (E2E not run); `requirements-review` and `pr-review` ran and Mo ruled on every finding (above).
+
+---
+
 ## §3.1 The client's move menu asks the server which moves are selectable ✅ DONE (2026-12-10)
 
 *(S, Ready and greenlit; split from F-b by Mo 2026-12-10, after requirements-review; entry confirmed by Mo the same day, with the overridden-rule test added. `pk` = pokered.)*

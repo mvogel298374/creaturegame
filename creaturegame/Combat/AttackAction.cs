@@ -98,7 +98,7 @@ public class AttackAction : IBattleAction
         // Lock-in mechanics (two-turn, rampage, rage, bide) own their per-turn flow — charge/store/
         // unleash/self-confuse — behind ILockInMechanic. A non-lock-in move (or Struggle) leaves lockIn null.
         ILockInMechanic? lockIn = usingStruggle ? null : LockInMechanics.For(attackToUse.Effect);
-        bool isLockedInContinuation = lockIn?.IsLockedIn(Source) ?? false;
+        bool isLockedInContinuation = lockIn?.IsLockedIn(Source, _rules) ?? false;
         bool paysPp = _side == BattleSide.Player || _rules.OpponentPaysPp;
         LockInContext? lockCtx = lockIn is null
             ? null
@@ -143,7 +143,7 @@ public class AttackAction : IBattleAction
                 // Both route through DealDamageToTarget, so a Substitute soaks them.
                 if (release.ReplaysHit)
                     ReplayHit(release.Damage);
-                else if (release.Damage > 0)
+                else if (release.Damage > 0 && UnleashLands(attackToUse))
                     DealDamageToTarget(release.Damage, 1.0, false);
                 BuildRageAfterStrike(attackToUse);
                 return;
@@ -187,14 +187,7 @@ public class AttackAction : IBattleAction
 
         var category = usingStruggle ? DamageCategory.Standard : attackToUse.DamageCategory;
         int screenMult = DamageCalculator.ScreenMultiplier(Target, attackToUse, _rules);
-        double effectiveness = DamageCalculator.TakesTypes(Source, attackToUse, _rules)
-            ? DamageCalculator.GetTypeEffectiveness(
-                attackToUse.DamageType,
-                Target.Type1,
-                Target.Type2,
-                _typeChart
-            )
-            : 1.0;
+        double effectiveness = Effectiveness(attackToUse);
         bool immune =
             effectiveness == 0 && ChecksTypeImmunity(attackToUse, category, usingStruggle);
 
@@ -487,7 +480,61 @@ public class AttackAction : IBattleAction
         _emitter?.Emit(MoveFailureEvents.Miss(_rules, Source, move.Name ?? ""));
         LockDespiteTypeMiss(move, lockCtx);
         ApplyFailedHitSideEffects(move, category, crashes: true);
-        lockIn?.OnTurnEnd(lockCtx!);
+        EndMissedLockIn(lockIn, lockCtx);
+    }
+
+    private static void EndMissedLockIn(ILockInMechanic? lockIn, LockInContext? lockCtx)
+    {
+        if (lockIn is null)
+            return;
+        lockCtx!.Missed = true;
+        lockIn.OnTurnEnd(lockCtx);
+    }
+
+    private double Effectiveness(Attack move) =>
+        DamageCalculator.TakesTypes(Source, move, _rules)
+            ? DamageCalculator.GetTypeEffectiveness(
+                move.DamageType,
+                Target.Type1,
+                Target.Type2,
+                _typeChart
+            )
+            : 1.0;
+
+    private bool RollsAMiss(Attack move) =>
+        !move.NeverMisses
+        && !(_rules.XAccuracyBypassesAccuracyCheck && Source.Battle.UsingXAccuracy)
+        && _rng.Next(_rules.AccuracyRollBound)
+            >= _rules.GetHitThreshold(
+                move.Accuracy,
+                Source.Battle.Stages.Accuracy,
+                Target.Battle.Stages.Evasion
+            );
+
+    // Bide's release meets the checks IBattleRules.BideReleaseChecks names; GENERATION_SEAMS.md §2 (Bide).
+    private bool UnleashLands(Attack move)
+    {
+        var checks = _rules.BideReleaseChecks;
+        if (checks.HasFlag(BideReleaseChecks.TypeImmunity) && Effectiveness(move) == 0)
+        {
+            _lastDamage.Value = 0;
+            _emitter?.Emit(new MoveHadNoEffect(Target.Name, Target.Id, move.Name ?? ""));
+            return false;
+        }
+        if (!checks.HasFlag(BideReleaseChecks.HitTest))
+            return true;
+        var outOfReach = Target.Battle.SemiInvulnerability;
+        bool missed =
+            (
+                outOfReach != SemiInvulnerability.None
+                && _rules.HitOnSemiInvulnerable(move, outOfReach) != SemiInvulnerableHit.Lands
+            ) || RollsAMiss(move);
+        if (!missed)
+            return true;
+        if (_rules.MissZeroesLastDamage)
+            _lastDamage.Value = 0;
+        _emitter?.Emit(MoveFailureEvents.Miss(_rules, Source, move.Name ?? ""));
+        return false;
     }
 
     private void LockDespiteTypeMiss(Attack move, LockInContext? lockCtx)
@@ -528,27 +575,12 @@ public class AttackAction : IBattleAction
         if (reach == SemiInvulnerableHit.Fails)
         {
             _emitter?.Emit(new MoveFailed());
-            lockIn?.OnTurnEnd(lockCtx!);
+            EndMissedLockIn(lockIn, lockCtx);
             return false;
         }
 
-        bool dodged = reach == SemiInvulnerableHit.Misses;
-        bool skipsAccuracyRoll =
-            dodged
-            || move.NeverMisses
-            || !_rules.RunsHitTest(move)
-            || (_rules.XAccuracyBypassesAccuracyCheck && Source.Battle.UsingXAccuracy);
         bool missed =
-            dodged
-            || (
-                !skipsAccuracyRoll
-                && _rng.Next(_rules.AccuracyRollBound)
-                    >= _rules.GetHitThreshold(
-                        move.Accuracy,
-                        Source.Battle.Stages.Accuracy,
-                        Target.Battle.Stages.Evasion
-                    )
-            );
+            reach == SemiInvulnerableHit.Misses || (_rules.RunsHitTest(move) && RollsAMiss(move));
         bool immunityOutranksMiss =
             _rules.HitRollOrder == HitRollOrder.CritAndDamageThenAccuracy
             && !IsStatusMove(move, category, usingStruggle);
@@ -559,7 +591,7 @@ public class AttackAction : IBattleAction
             if (!missed)
                 LockDespiteTypeMiss(move, lockCtx);
             ApplyFailedHitSideEffects(move, category, crashes: _rules.CrashOnTypeImmunity);
-            lockIn?.OnTurnEnd(lockCtx!);
+            EndMissedLockIn(lockIn, lockCtx);
             return false;
         }
 
@@ -575,7 +607,7 @@ public class AttackAction : IBattleAction
                 _lastDamage.Value = 0;
             _emitter?.Emit(MissEvent(move, IsStatusMove(move, category, usingStruggle)));
             ApplyFailedHitSideEffects(move, category, crashes: true);
-            lockIn?.OnTurnEnd(lockCtx!);
+            EndMissedLockIn(lockIn, lockCtx);
             return false;
         }
 

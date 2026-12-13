@@ -1,6 +1,7 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
+using creaturegame.Items;
 using creaturegame.Tests.TestSupport;
 
 namespace creaturegame.Tests.Integration.Gen1Attacks;
@@ -227,11 +228,12 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
                 .ToList();
     }
 
-    private async Task<RageBattle> RageThenEmber(
+    private async Task<RageBattle> OpenWithRage(
         IBattleRules rules,
         DamageType enemyType = DamageType.Normal,
         bool enemyRaisesSubstitute = false,
-        int playerAttack = 100
+        int playerAttack = 100,
+        string secondMove = "ember"
     )
     {
         var player = TestCreatures.Make(
@@ -258,7 +260,7 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             player,
             enemy,
             Gen1TypeChart.Instance,
-            new ScriptedInput("rage", "ember"),
+            new ScriptedInput("rage", secondMove),
             enemyRaisesSubstitute
                 ? new ScriptedInput("substitute", "swift")
                 : new ScriptedInput("swift"),
@@ -297,7 +299,7 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     [Fact]
     public async Task ARageThatMissesLeavesTheUserFreeToPickItsNextMove()
     {
-        var battle = await RageThenEmber(new HitScriptRules(false));
+        var battle = await OpenWithRage(new HitScriptRules(false));
 
         Assert.Contains(battle.Events.Of<MoveMissed>(), m => m.AttackerName == "Player");
         Assert.Equal(["rage", "ember"], battle.PlayerMoves.Take(2));
@@ -307,7 +309,7 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     [Fact]
     public async Task ARageIntoAGhostTypeHasNoEffectAndDoesNotLockTheUserIn()
     {
-        var battle = await RageThenEmber(NoVarianceNoCritHitRules.Instance, DamageType.Ghost);
+        var battle = await OpenWithRage(NoVarianceNoCritHitRules.Instance, DamageType.Ghost);
 
         Assert.Contains(battle.Events.Of<MoveHadNoEffect>(), e => e.MoveName == "rage");
         Assert.Equal(["rage", "ember"], battle.PlayerMoves.Take(2));
@@ -317,7 +319,7 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     [Fact]
     public async Task ARageThatBreaksASubstituteDoesNotLockTheUserIn()
     {
-        var battle = await RageThenEmber(
+        var battle = await OpenWithRage(
             NoVarianceNoCritHitRules.Instance,
             enemyRaisesSubstitute: true,
             playerAttack: 1000
@@ -331,7 +333,7 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     [Fact]
     public async Task ARageThatHitsASubstituteThatHoldsLocksTheUserIn()
     {
-        var battle = await RageThenEmber(
+        var battle = await OpenWithRage(
             NoVarianceNoCritHitRules.Instance,
             enemyRaisesSubstitute: true
         );
@@ -373,12 +375,112 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     [Fact]
     public async Task ARageThatConnectsLocksTheUserInAndALaterMissKeepsTheLock()
     {
-        var battle = await RageThenEmber(new HitScriptRules(true, false));
+        var battle = await OpenWithRage(new HitScriptRules(true, false));
 
         Assert.Contains(battle.Events.Of<MoveMissed>(), m => m.AttackerName == "Player");
         Assert.True(battle.PlayerMoves.Count >= 3, "the lock outlasts the missed turn");
         Assert.All(battle.PlayerMoves, m => Assert.Equal("rage", m));
         Assert.True(battle.Player.Battle.IsRaging);
+    }
+
+    // pokered DecrementPP returns while USING_RAGE is set (decrement_pp.asm:11-12).
+    [Fact]
+    public async Task Gen1RagesLockedTurnsSpendNoPp()
+    {
+        var battle = await OpenWithRage(NoVarianceNoCritHitRules.Instance);
+
+        var rage = battle.Player.MoveSet[0];
+        Assert.True(battle.PlayerMoves.Count >= 3, "Rage ran several locked turns");
+        Assert.Equal(rage.Base.PowerPointsMax - 1, rage.PowerPointsCurrent);
+    }
+
+    [Fact]
+    public async Task UnderAWhileChosenLockEachRageTurnSpendsPp()
+    {
+        var battle = await OpenWithRage(new RageLockRules(), secondMove: "rage");
+
+        var rage = battle.Player.MoveSet[0];
+        Assert.True(battle.PlayerMoves.Count >= 3, "Rage was chosen several times");
+        Assert.All(battle.PlayerMoves, m => Assert.Equal("rage", m));
+        Assert.Equal(rage.Base.PowerPointsMax - battle.PlayerMoves.Count, rage.PowerPointsCurrent);
+    }
+
+    [Fact]
+    public async Task UnderAWhileChosenLockChoosingAnotherMoveEndsRage()
+    {
+        var battle = await OpenWithRage(new RageLockRules());
+
+        Assert.Equal(["rage", "ember"], battle.PlayerMoves.Take(2));
+        Assert.False(battle.Player.Battle.IsRaging);
+        Assert.True(HitsOnPlayer(battle.Events) >= 2, "the foe struck after Ember was chosen");
+        Assert.Equal(1, AttackRises(battle.Events));
+    }
+
+    // The faster player strikes after the foe's choice but before its Ember, so a Rage still up would build.
+    [Fact]
+    public async Task UnderAWhileChosenLockAFoesRageEndsAsItChoosesAnotherMove()
+    {
+        var player = TestCreatures.Make("Player", hp: 500, speed: 200);
+        player.AddAttack(Move("swift"));
+        var enemy = TestCreatures.Make("Enemy", hp: 2000, speed: 1);
+        enemy.AddAttack(Move("rage"));
+        enemy.AddAttack(Move("ember"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("swift"),
+            new ScriptedInput("rage", "ember"),
+            new RageLockRules()
+        );
+
+        Assert.Equal(
+            ["rage", "ember"],
+            log.Of<MoveUsed>().Where(m => m.AttackerName == "Enemy").Select(m => m.MoveName).Take(2)
+        );
+        Assert.DoesNotContain(
+            log.Of<StatStageChanged>(),
+            s => s.CreatureName == "Enemy" && s.Stat == "Attack"
+        );
+    }
+
+    [Fact]
+    public async Task UnderAWhileChosenLockUsingAnItemEndsRage()
+    {
+        var player = TestCreatures.Make("Player", hp: 2000, special: 200, speed: 200);
+        player.AddAttack(Move("rage"));
+        player.AddAttack(Move("ember"));
+        var enemy = TestCreatures.Make("Enemy", special: 20, speed: 1);
+        enemy.AddAttack(Move("swift"));
+        var potion = new Item
+        {
+            Id = 17,
+            Name = "potion",
+            Category = ItemCategory.Healing,
+            HealAmount = 20,
+        };
+        var bag = new Bag();
+        bag.Add(potion.Id);
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("rage", "ember").UsesItemOnTurn(2, potion),
+            new ScriptedInput("swift"),
+            new RageLockRules(),
+            playerBag: bag
+        );
+
+        Assert.Single(log.Of<ItemUsed>());
+        Assert.True(HitsOnPlayer(log) >= 2, "the foe struck on the item turn");
+        Assert.Equal(1, AttackRises(log));
+    }
+
+    private sealed class RageLockRules : NoVarianceNoCritHitRules
+    {
+        public override RageLock RageLock => Alt.RageLock;
+
+        public override bool SkipsBattleMenu(Creature creature) => Alt.SkipsBattleMenu(creature);
     }
 
     [Fact]

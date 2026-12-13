@@ -404,6 +404,36 @@ public enum SemiInvulnerableHit
     Fails,
 }
 
+/// <summary>How long Rage holds its user (<see cref="IBattleRules.RageLock"/>). See GENERATION_SEAMS.md §2 (Rage).</summary>
+public enum RageLock
+{
+    /// <summary>Rage is forced every turn until the user leaves. Gen 1.</summary>
+    UntilUserLeaves,
+
+    /// <summary>Nothing is forced; choosing any action but Rage ends it.</summary>
+    WhileChosen,
+}
+
+/// <summary>What a rampage turn that misses does to the lock (<see cref="IBattleRules.RampageMissedTurn"/>).</summary>
+public enum RampageMissedTurn
+{
+    /// <summary>The missed turn counts toward the lock like any other. Gen 1.</summary>
+    Counts,
+
+    /// <summary>The miss ends the rampage, with its usual end-of-lock confusion.</summary>
+    EndsRampage,
+}
+
+/// <summary>The checks Bide's release meets (<see cref="IBattleRules.BideReleaseChecks"/>). See GENERATION_SEAMS.md §2.</summary>
+[Flags]
+public enum BideReleaseChecks
+{
+    None = 0,
+    NothingStoredFails = 1 << 0,
+    TypeImmunity = 1 << 1,
+    HitTest = 1 << 2,
+}
+
 /// <summary>A Bide turn after the first, for <see cref="IBattleRules.BideAnnouncement"/>.</summary>
 public enum BideTurn
 {
@@ -728,6 +758,9 @@ public interface IBattleRules
     /// <summary>Where this charge move's charge turn puts the user out of reach (Gen 1: Fly and Dig). See GENERATION_SEAMS.md §2.</summary>
     SemiInvulnerability ChargeGrantsSemiInvulnerability(Attack move);
 
+    /// <summary>Whether this two-turn move skips its charge and strikes on the first turn. See GENERATION_SEAMS.md §2.</summary>
+    bool SkipsChargeTurn(Attack move);
+
     /// <summary>Which turn of a two-turn move pays its PP, from the calling slot for a called move. See GENERATION_SEAMS.md §2 (Two-turn PP).</summary>
     TwoTurnTurn TwoTurnMovePaysPpOn { get; }
 
@@ -815,6 +848,9 @@ public interface IBattleRules
     /// <summary>Whether a binding move missed by its type matchup still locks both sides in once its accuracy roll passes. See GENERATION_SEAMS.md §2.</summary>
     bool BindingLockSurvivesTypeMiss { get; }
 
+    /// <summary>Whether a binding move forces its user to repeat it while the target is trapped. See GENERATION_SEAMS.md §2.</summary>
+    bool BindingLocksUser { get; }
+
     /// <summary>The crash damage a jump-kick user takes when the move misses.</summary>
     int CalculateCrashDamage(Creature user);
 
@@ -832,6 +868,9 @@ public interface IBattleRules
 
     /// <summary>Whether a rampage's end rolls a fresh confusion counter over a running one. See GENERATION_SEAMS.md §2.</summary>
     bool RampageEndOverwritesConfusion { get; }
+
+    /// <summary>What a rampage turn that misses does to the lock. See GENERATION_SEAMS.md §2.</summary>
+    RampageMissedTurn RampageMissedTurn { get; }
 
     /// <summary>How many turns Disable locks one of the target's moves out of selection.</summary>
     int RollDisableTurns();
@@ -879,6 +918,9 @@ public interface IBattleRules
 
     /// <summary>Whether Rage locks its user in before the hit test, so a miss still locks. See GENERATION_SEAMS.md §2.</summary>
     bool RageStartsBeforeHitTest { get; }
+
+    /// <summary>How long Rage holds its user. See GENERATION_SEAMS.md §2 (Rage).</summary>
+    RageLock RageLock { get; }
 
     /// <summary>Whether <paramref name="move"/> builds a raging target's Rage on <paramref name="trigger"/>. See GENERATION_SEAMS.md §2 (Rage).</summary>
     bool RageBuildsOn(RageTrigger trigger, Attack move);
@@ -930,6 +972,9 @@ public interface IBattleRules
 
     /// <summary>What a Bide user stores: the last damage on each of its own turns, or every hit it takes. See GENERATION_SEAMS.md §2.</summary>
     BideAccumulation BideAccumulation { get; }
+
+    /// <summary>The checks Bide's release meets before it deals its damage. See GENERATION_SEAMS.md §2.</summary>
+    BideReleaseChecks BideReleaseChecks { get; }
 
     /// <summary>Whether <paramref name="move"/> skips the damage calculation, leaving <see cref="LastDamage"/> as it was. See GENERATION_SEAMS.md §2.</summary>
     bool SkipsDamageCalculation(Attack move);

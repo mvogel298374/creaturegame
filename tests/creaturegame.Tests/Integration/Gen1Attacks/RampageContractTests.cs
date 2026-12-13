@@ -91,6 +91,52 @@ public class RampageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.Contains(emitter.Events, IsPlayerConfusionMessage);
     }
 
+    [Fact]
+    public async Task UnderTheRulesAMissedTurnEndsTheRampageIntoConfusion()
+    {
+        var (emitter, input) = await RunRampageAsync(
+            "thrash",
+            new MissEndsRampageRules(),
+            Move("swift")
+        );
+
+        var beforeConfusion = BeforeFirstConfusionMessage(emitter);
+        Assert.Equal(
+            1,
+            beforeConfusion.OfType<MoveMissed>().Count(m => m.AttackerName == "Player")
+        );
+        Assert.Contains(emitter.Events, IsPlayerConfusionMessage);
+        Assert.Contains(2, input.ConsultedTurns);
+    }
+
+    [Fact]
+    public async Task UnderTheRulesATypeImmuneTurnEndsTheRampageIntoConfusion()
+    {
+        var (emitter, input) = await RunRampageAsync(
+            "thrash",
+            new MissEndsRampageRules(hitThreshold: 256),
+            Move("swift"),
+            enemyType: DamageType.Ghost
+        );
+
+        Assert.Single(BeforeFirstConfusionMessage(emitter).OfType<MoveHadNoEffect>());
+        Assert.DoesNotContain(emitter.Events, e => e is MoveMissed);
+        Assert.Contains(emitter.Events, IsPlayerConfusionMessage);
+        Assert.Contains(2, input.ConsultedTurns);
+    }
+
+    private sealed class MissEndsRampageRules(int hitThreshold = 0)
+        : DelegatingBattleRules(new LowestRollSource())
+    {
+        public override RampageMissedTurn RampageMissedTurn => AltRules().RampageMissedTurn;
+
+        public override int GetHitThreshold(int acc, int accStage, int evaStage) => hitThreshold;
+
+        public override double GetCritChance(Creature a, Attack m) => 0.0;
+
+        public override int RollDamageVariance() => DamageVarianceDivisor;
+    }
+
     // pokered .ThrashingAboutCheck prints ThrashingAboutText and jumps past DisplayUsedMoveText.
     [Theory]
     [InlineData("thrash")]
@@ -240,13 +286,21 @@ public class RampageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     private async Task<(RecordingEmitter Emitter, RecordingInput Input)> RunRampageAsync(
         string moveName,
         IBattleRules rules,
-        Attack? enemyMove = null
+        Attack? enemyMove = null,
+        DamageType enemyType = DamageType.Normal
     )
     {
         var player = TestCreatures.Make("Player", attack: 60, speed: 200);
         player.AddAttack(Move(moveName));
 
-        var enemy = TestCreatures.Make("Enemy", hp: 2000, defense: 200, special: 200, speed: 1);
+        var enemy = TestCreatures.Make(
+            "Enemy",
+            type1: enemyType,
+            hp: 2000,
+            defense: 200,
+            special: 200,
+            speed: 1
+        );
         enemy.AddAttack(
             enemyMove
                 ?? new Attack

@@ -176,6 +176,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool BindingLockSurvivesTypeMiss => _inner.BindingLockSurvivesTypeMiss;
 
+    public virtual bool BindingLocksUser => _inner.BindingLocksUser;
+
     public virtual bool TypeReducedZeroDamageMisses => _inner.TypeReducedZeroDamageMisses;
 
     public virtual int CalculateCrashDamage(Creature user) => _inner.CalculateCrashDamage(user);
@@ -265,6 +267,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual TwoTurnTurn TwoTurnMoveRecordedOn => _inner.TwoTurnMoveRecordedOn;
 
+    public virtual bool SkipsChargeTurn(Attack move) => _inner.SkipsChargeTurn(move);
+
     public virtual SemiInvulnerableHit HitOnSemiInvulnerable(
         Attack move,
         SemiInvulnerability state
@@ -320,6 +324,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool RampageEndOverwritesConfusion => _inner.RampageEndOverwritesConfusion;
 
+    public virtual RampageMissedTurn RampageMissedTurn => _inner.RampageMissedTurn;
+
     public virtual int RollDisableTurns() => _inner.RollDisableTurns();
 
     public virtual DisableTarget DisableTarget => _inner.DisableTarget;
@@ -354,6 +360,8 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual int RageAttackStagesPerHit => _inner.RageAttackStagesPerHit;
     public virtual bool RageStartsBeforeHitTest => _inner.RageStartsBeforeHitTest;
 
+    public virtual RageLock RageLock => _inner.RageLock;
+
     public virtual bool RageBuildsOn(RageTrigger trigger, Attack move) =>
         _inner.RageBuildsOn(trigger, move);
 
@@ -387,6 +395,8 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual int BideDamageMultiplier => _inner.BideDamageMultiplier;
 
     public virtual BideAccumulation BideAccumulation => _inner.BideAccumulation;
+
+    public virtual BideReleaseChecks BideReleaseChecks => _inner.BideReleaseChecks;
 
     public virtual bool MissZeroesLastDamage => _inner.MissZeroesLastDamage;
 
