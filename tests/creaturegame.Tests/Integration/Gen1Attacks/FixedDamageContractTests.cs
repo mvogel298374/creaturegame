@@ -6,7 +6,7 @@ namespace creaturegame.Tests.Integration.Gen1Attacks;
 
 /// <summary>
 /// Fixed-damage moves deal an exact amount of HP, independent of the attacker/defender stats and the type
-/// chart — in Gen 1 even an immune type takes it (<see cref="IBattleRules.FixedDamageChecksTypeImmunity"/>).
+/// chart — in Gen 1 even an immune type takes it (<see cref="IBattleRules.DamagingMoveChecksTypeImmunity"/>).
 /// </summary>
 [Collection(MovesCollection.Name)]
 public class FixedDamageContractTests(MovesFixture moves) : Gen1MoveContract(moves)

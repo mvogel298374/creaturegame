@@ -421,6 +421,68 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
         );
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExplosionFaintsItsUserEvenOnAMiss(bool lands)
+    {
+        var player = TestCreatures.Make("Player", speed: 200);
+        player.AddAttack(Move("explosion"));
+        var enemy = TestCreatures.Make("Enemy", hp: 9999, speed: 1);
+        enemy.AddAttack(Move("swift"));
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("explosion"),
+            new ScriptedInput("swift"),
+            new ExplosionRules(lands)
+        );
+
+        Assert.Equal(lands, log.Of<DamageDealt>().Any(d => d.TargetName == "Enemy"));
+        Assert.DoesNotContain(log.Of<DamageDealt>(), d => d.TargetName == "Player");
+        Assert.False(player.IsAlive());
+        Assert.True(enemy.IsAlive());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheRulesDecideWhetherAMissedExplosionFaintsItsUser(bool lands)
+    {
+        var result = await ExplodeWith(new FaintsOnlyWhenLandedRules(lands));
+
+        Assert.Equal(lands, result.Has<DamageDealt>());
+        Assert.Equal(!lands, result.Attacker.IsAlive());
+    }
+
+    [Fact]
+    public async Task AnAltProfilesExplosionLeavesItsUserStanding()
+    {
+        var result = await ExplodeWith(
+            TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+        );
+
+        Assert.True(result.Has<DamageDealt>());
+        Assert.True(result.Attacker.IsAlive());
+    }
+
+    private Task<MoveResult> ExplodeWith(IBattleRules rules) =>
+        new MoveScenario()
+            .Rules(rules)
+            .Defender(TestCreatures.Make("D", hp: 9999))
+            .Use(Move("explosion"));
+
+    private class ExplosionRules(bool lands) : DelegatingBattleRules
+    {
+        public override int GetHitThreshold(int acc, int accStage, int evaStage) => lands ? 256 : 0;
+    }
+
+    private sealed class FaintsOnlyWhenLandedRules(bool lands) : ExplosionRules(lands)
+    {
+        public override bool SelfDestructFaintsUser(bool landed) => landed;
+    }
+
     // Splash prints its line and leaves both battlers exactly as they were.
     [Fact]
     public async Task SplashDoesNothingButAnnouncesIt()

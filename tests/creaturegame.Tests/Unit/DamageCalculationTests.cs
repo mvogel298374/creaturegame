@@ -428,6 +428,74 @@ public class DamageCalculationTests
         Assert.Equal(999, FixedHit(capAttacker, capDefender, Hit(250), rules));
     }
 
+    // L50, power 40, equal stats: 22 × 40 ÷ 50 + 2; the alt formula doubles the power.
+    [Theory]
+    [InlineData(false, 19)]
+    [InlineData(true, 37)]
+    public void AHitAndAConfusionSelfHitBothFollowTheRulesBaseFormula(bool alt, int expected)
+    {
+        var rules = RulesFor(alt);
+        var user = TestCreatures.Make("U", type1: DamageType.Water);
+        var foe = TestCreatures.Make("F", type1: DamageType.Water);
+
+        Assert.Equal(
+            expected,
+            DamageCalculator.EstimateDamage(user, foe, Hit(40), Gen1TypeChart.Instance, rules)
+        );
+        Assert.Equal(expected, DamageCalculator.CalculateConfusionDamage(user, foe, rules));
+    }
+
+    // 999 against a screened 579: one ÷4 reads 249 against 1158 / 4 - 256 = 33, repeated ÷4 reads 62 against 72.
+    [Theory]
+    [InlineData(false, 134)]
+    [InlineData(true, 32)]
+    public void TheRulesScaleTheDamageStats(bool alt, int expected)
+    {
+        var attacker = TestCreatures.Make("A", type1: DamageType.Water, attack: 999);
+        var defender = TestCreatures.Make("D", type1: DamageType.Water, defense: 579);
+        defender.Battle.HasReflect = true;
+        defender.Battle.HasLightScreen = true;
+
+        var range = DamageCalculator.EstimateRange(
+            attacker,
+            defender,
+            Hit(40),
+            Gen1TypeChart.Instance,
+            RulesFor(alt),
+            BattleSide.Player
+        );
+
+        Assert.Equal(expected, range!.Value.Max);
+    }
+
+    [Theory]
+    [InlineData(DamageCategory.LevelBased, false, 50)]
+    [InlineData(DamageCategory.LevelBased, true, 100)]
+    [InlineData(DamageCategory.SuperFang, false, 100)]
+    [InlineData(DamageCategory.SuperFang, true, 50)]
+    [InlineData(DamageCategory.OHKO, false, 200)]
+    [InlineData(DamageCategory.OHKO, true, 100)]
+    public void DevModesRangeForDirectDamageFollowsTheRules(
+        DamageCategory category,
+        bool alt,
+        int expected
+    )
+    {
+        var range = DamageCalculator.EstimateRange(
+            TestCreatures.Make("A", level: 50),
+            TestCreatures.Make("D", hp: 200),
+            new Attack { Name = "Direct", DamageCategory = category },
+            Gen1TypeChart.Instance,
+            RulesFor(alt),
+            BattleSide.Player
+        );
+
+        Assert.Equal(DamageRange.Exact(expected), range);
+    }
+
+    private static IBattleRules RulesFor(bool alt) =>
+        alt ? TestAltProfile.Instance.BattleRules : Gen1BattleRules.Instance;
+
     private static Attack Hit(int power, DamageType type = DamageType.Normal) =>
         new()
         {
@@ -467,9 +535,15 @@ public class DamageCalculationTests
 
         public override int RollDamageVariance() => DamageVarianceDivisor;
 
-        public override int CritLevelMultiplier => 1;
-
-        public override int CritDamageMultiplier => 2;
+        public override int BaseDamage(
+            int level,
+            int power,
+            int attack,
+            int defense,
+            bool isCrit
+        ) =>
+            Math.Min((2 * level / 5 + 2) * power * attack / defense / 50 * (isCrit ? 2 : 1), 997)
+            + 2;
     }
 
     // Deterministic (no variance, always-hit, no crit, flat stat mult) so the only thing that

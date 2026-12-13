@@ -90,7 +90,7 @@ Fire = 1×). Accuracy uses the Gen 1 0–255 internal scale; a roll of 255 alway
   `Party`/`TargetPartySlot`); only Ball stays deferred (`ItemEffects.For` returns null). A transient **`Bag`**
   (item-id → qty, not yet persisted) gates and is consumed by `ItemAction`.
 - **`StatStages`** — class on `Creature`; holds per-battle Attack/Defense/Special/Speed/Accuracy/Evasion stages
-  clamped to [−6, +6]; cleared between battles. `Raise(stat, delta)` / `Of(stat)` are the generic accessors.
+  up to `IBattleRules.MaxStatStage` either way; cleared between battles. `Raise(stat, delta, limit)` / `Of(stat)` are the accessors.
 - All DB reads use `AsNoTracking()` before upserts. All DB operations are async.
 - Schema uses EF Core migrations (in `creaturegame/DB/Migrations/`). `EnsureDatabaseCreated()` calls
   `Database.Migrate()` — run `PokeApiConnector` on a fresh setup to create and populate the databases.

@@ -84,6 +84,66 @@ public class MultiHitContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         }
     }
 
+    // pokered core.asm:3238-3242, :5638-5642 return on a faint, before the hit count prints.
+    [Theory]
+    [InlineData(BattleSide.Player, 1, 1)]
+    [InlineData(BattleSide.Opponent, 1, 1)]
+    [InlineData(BattleSide.Player, 2, 2)]
+    public async Task AGen1MultiHitKoPrintsNoHitCount(BattleSide side, int strikesToFaint, int hits)
+    {
+        int strike = (await DoubleKick(side, hp: 9999, NoVarianceNoCritHitRules.Instance))
+            .Hits[0]
+            .Damage;
+
+        var result = await DoubleKick(
+            side,
+            hp: strike * strikesToFaint,
+            NoVarianceNoCritHitRules.Instance
+        );
+
+        Assert.False(result.Defender.IsAlive());
+        Assert.Equal(hits, result.Hits.Count);
+        Assert.False(result.Has<MultiHitCompleted>());
+    }
+
+    [Fact]
+    public async Task AnAltProfilesMultiHitKoPrintsTheHitCount()
+    {
+        var result = await DoubleKick(
+            BattleSide.Player,
+            hp: 1,
+            TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+        );
+
+        Assert.False(result.Defender.IsAlive());
+        Assert.Equal(1, result.First<MultiHitCompleted>()!.Hits);
+    }
+
+    [Theory]
+    [InlineData(BattleSide.Player, false, MultiHitLine.HitTheEnemy)]
+    [InlineData(BattleSide.Opponent, false, MultiHitLine.Hit)]
+    [InlineData(BattleSide.Player, true, MultiHitLine.Hit)]
+    [InlineData(BattleSide.Opponent, true, MultiHitLine.HitTheEnemy)]
+    public async Task EachSidesHitCountHasItsOwnLine(BattleSide side, bool alt, MultiHitLine line)
+    {
+        var result = await DoubleKick(
+            side,
+            hp: 9999,
+            alt
+                ? TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+                : NoVarianceNoCritHitRules.Instance
+        );
+
+        Assert.Equal(new MultiHitCompleted(2, line), result.First<MultiHitCompleted>());
+    }
+
+    private Task<MoveResult> DoubleKick(BattleSide side, int hp, IBattleRules rules) =>
+        new MoveScenario()
+            .Side(side)
+            .Rules(rules)
+            .Defender(TestCreatures.Make("D", hp: hp))
+            .Use(Move("double-kick"));
+
     [Fact]
     public void RollMultiHitCountStaysInTwoToFiveAndFavoursLowCounts()
     {

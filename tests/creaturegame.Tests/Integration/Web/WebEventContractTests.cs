@@ -909,6 +909,20 @@ public class WebEventContractTests
         Assert.Equal(expected, doc.RootElement.GetProperty("Line").GetString());
     }
 
+    /// <summary>The client picks the multi-hit line by the <c>Line</c> string, so pin each value.</summary>
+    [Theory]
+    [InlineData(MultiHitLine.HitTheEnemy, "HitTheEnemy")]
+    [InlineData(MultiHitLine.Hit, "Hit")]
+    public void MultiHitCompleted_Projection_CarriesTheLine(MultiHitLine line, string expected)
+    {
+        var (name, payload) = SignalRBattleEventEmitter.MapEvent(new MultiHitCompleted(3, line));
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal("MultiHitCompleted", name);
+        Assert.Equal(3, doc.RootElement.GetProperty("Hits").GetInt32());
+        Assert.Equal(expected, doc.RootElement.GetProperty("Line").GetString());
+    }
+
     /// <summary>The client picks Splash's line by the <c>Line</c> string, so pin each value.</summary>
     [Theory]
     [InlineData(SplashLine.NoEffect, "NoEffect")]

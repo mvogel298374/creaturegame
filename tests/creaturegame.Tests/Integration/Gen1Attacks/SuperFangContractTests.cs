@@ -39,4 +39,23 @@ public class SuperFangContractTests(MovesFixture moves) : Gen1MoveContract(moves
 
         Assert.Equal(200, result.TotalDamage);
     }
+
+    [Theory]
+    [InlineData(false, 200)]
+    [InlineData(true, 100)]
+    public async Task TheRulesSetTheShareOfHpSuperFangTakes(bool alt, int expected)
+    {
+        var result = await new MoveScenario()
+            .Rules(
+                alt
+                    ? TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+                    : AlwaysHitRules.Instance
+            )
+            .Rng(new LowestRollSource())
+            .Attacker(TestCreatures.Make("A"))
+            .Defender(TestCreatures.Make("D", hp: 400))
+            .Use(Move("super-fang"));
+
+        Assert.Equal(expected, result.TotalDamage);
+    }
 }

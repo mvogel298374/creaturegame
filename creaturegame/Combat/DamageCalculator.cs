@@ -41,11 +41,11 @@ public static class DamageCalculator
             case DamageCategory.Fixed:
                 return DamageRange.Exact(move.FixedDamageValue ?? 1);
             case DamageCategory.LevelBased:
-                return DamageRange.Exact(CalculateLevelBasedDamage(attacker));
+                return DamageRange.Exact(rules.LevelBasedDamage(attacker));
             case DamageCategory.OHKO:
-                return DamageRange.Exact(defender.Attributes.HP);
+                return DamageRange.Exact(rules.OneHitKoDamage(defender));
             case DamageCategory.SuperFang:
-                return DamageRange.Exact(CalculateSuperFangDamage(defender));
+                return DamageRange.Exact(rules.SuperFangDamage(defender));
             case DamageCategory.Psywave:
             {
                 var (min, max) = rules.PsywaveDamageRange(attacker, side);
@@ -179,13 +179,15 @@ public static class DamageCalculator
 
         if (!TakesTypes(attacker, move, rules))
             return damage;
-        if (attacker.Type1 == move.DamageType || attacker.Type2 == move.DamageType)
-            damage = (int)(damage * rules.StabMultiplier);
-        if (defender.Type1 is { } type1)
-            damage = (int)(damage * typeChart.GetMultiplier(move.DamageType, type1));
-        if (defender.Type2 is { } type2)
-            damage = (int)(damage * typeChart.GetMultiplier(move.DamageType, type2));
-        return damage;
+        return rules.TypedDamage(
+            damage,
+            attacker.Type1 == move.DamageType || attacker.Type2 == move.DamageType,
+            Matchup(defender.Type1),
+            Matchup(defender.Type2)
+        );
+
+        double Matchup(DamageType? type) =>
+            type is { } t ? typeChart.GetMultiplier(move.DamageType, t) : 1.0;
     }
 
     /// <summary>Whether <paramref name="move"/> meets STAB and the type chart: every move but a typeless Struggle.</summary>
@@ -225,33 +227,14 @@ public static class DamageCalculator
                 * screenDefenseMultiplier;
         }
 
-        (attackStat, defenseStat) = ScaleDamageStats(attackStat, defenseStat, rules);
-        defenseStat = Math.Max(1, defenseStat / defenseDivisor);
-        attackStat = Math.Max(1, attackStat);
-
-        int level = isCrit ? attacker.Level * rules.CritLevelMultiplier : attacker.Level;
-        int damage = (2 * level / 5 + 2) * power * attackStat / defenseStat / 50;
-        if (isCrit)
-            damage *= rules.CritDamageMultiplier;
-        return Math.Min(damage, rules.MaxBaseDamage) + 2;
-    }
-
-    // GENERATION_SEAMS.md §2 (Staged stats).
-    private static (int Attack, int Defense) ScaleDamageStats(
-        int attack,
-        int defense,
-        IBattleRules rules
-    )
-    {
-        int limit = rules.DamageStatScaleThreshold;
-        while (attack >= limit || defense >= limit)
-        {
-            attack = Math.Max(rules.MinStatValue, attack / 4);
-            defense /= 4;
-            if (rules.ScreenedStatWrapsAfterScaling)
-                return (attack, defense % limit);
-        }
-        return (attack, defense);
+        (attackStat, defenseStat) = rules.ScaleDamageStats(attackStat, defenseStat);
+        return rules.BaseDamage(
+            attacker.Level,
+            power,
+            attackStat,
+            defenseStat / defenseDivisor,
+            isCrit
+        );
     }
 
     /// <summary>
@@ -296,17 +279,8 @@ public static class DamageCalculator
             defenseDivisor: 1,
             screenDefenseMultiplier: screen
         );
-        if (r.ConfusionSelfHitRollsVariance)
-            damage = RollDamage(damage, r);
-        return Math.Max(1, damage);
+        return r.ConfusionSelfHitRollsVariance ? RollDamage(damage, r) : damage;
     }
-
-    /// <summary>Super Fang / Guillotine-variant: deals exactly half the target's current HP.</summary>
-    public static int CalculateSuperFangDamage(Creature defender) =>
-        Math.Max(1, defender.Attributes.HP / 2);
-
-    /// <summary>Seismic Toss / Night Shade: damage equals attacker's level.</summary>
-    public static int CalculateLevelBasedDamage(Creature attacker) => attacker.Level;
 
     public static double GetTypeEffectiveness(
         DamageType moveType,

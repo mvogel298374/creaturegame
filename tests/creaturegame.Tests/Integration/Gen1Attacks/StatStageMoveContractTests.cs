@@ -189,6 +189,32 @@ public class StatStageMoveContractTests(MovesFixture moves) : Gen1MoveContract(m
         Assert.Equal(-1, change.NewStage);
     }
 
+    [Theory]
+    [InlineData("swords-dance", false, 4)]
+    [InlineData("swords-dance", true, 3)]
+    [InlineData("screech", false, -4)]
+    [InlineData("screech", true, -3)]
+    public async Task TheRulesSetHowFarAStageGoes(string moveName, bool alt, int expected)
+    {
+        var attacker = TestCreatures.Make("A");
+        attacker.Battle.Stages.RaiseAttack(2);
+        var defender = TestCreatures.Make("D", hp: 500);
+        defender.Battle.Stages.RaiseDefense(-2);
+
+        var result = await new MoveScenario()
+            .Rules(
+                alt
+                    ? TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+                    : AlwaysHitRules.Instance
+            )
+            .Rng(new LowestRollSource())
+            .Attacker(attacker)
+            .Defender(defender)
+            .Use(Move(moveName));
+
+        Assert.Equal(expected, result.First<StatStageChanged>()!.NewStage);
+    }
+
     // ── At the ±6 cap (Gen 1: "Nothing happened!" for a primary move, silent for a side effect) ──────────
 
     [Fact]

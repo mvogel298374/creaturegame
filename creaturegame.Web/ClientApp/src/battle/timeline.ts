@@ -987,7 +987,8 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
 
     case 'MultiHitCompleted': {
       const hits = payload.hits as number;
-      return { steps: [w(120), d(log(`Hit ${hits} time${hits === 1 ? '' : 's'}!`))] };
+      const hit = payload.line === 'HitTheEnemy' ? 'Hit the enemy' : 'Hit';
+      return { steps: [w(120), d(log(`${hit} ${hits} times!`))] };
     }
 
     case 'CoinsScattered':

@@ -901,9 +901,10 @@ describe('expandEvent — crash / flinch / multi-hit', () => {
       .toEqual(["ARTICUNO flinched and couldn't move!"]);
   });
 
-  it('MultiHitCompleted pluralises the hit count', () => {
-    expect(logLines(expandEvent('MultiHitCompleted', { hits: 2 }, CTX).steps)).toEqual(['Hit 2 times!']);
-    expect(logLines(expandEvent('MultiHitCompleted', { hits: 1 }, CTX).steps)).toEqual(['Hit 1 time!']);
+  it('MultiHitCompleted words the line per side and always says "times"', () => {
+    expect(logLines(expandEvent('MultiHitCompleted', { hits: 2, line: 'HitTheEnemy' }, CTX).steps)).toEqual(['Hit the enemy 2 times!']);
+    expect(logLines(expandEvent('MultiHitCompleted', { hits: 2, line: 'Hit' }, CTX).steps)).toEqual(['Hit 2 times!']);
+    expect(logLines(expandEvent('MultiHitCompleted', { hits: 1, line: 'Hit' }, CTX).steps)).toEqual(['Hit 1 times!']);
   });
 });
 

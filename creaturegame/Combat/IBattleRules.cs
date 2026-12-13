@@ -22,7 +22,7 @@ public enum RedundantConfuseAnnouncement
     AlreadyConfused,
 }
 
-/// <summary>How a primary stat move announces a stat already at the ±6 cap. See GENERATION_SEAMS.md §2.</summary>
+/// <summary>How a primary stat move announces a stat already at the stage limit. See GENERATION_SEAMS.md §2.</summary>
 public enum StatCapAnnouncement
 {
     /// <summary>The generic "Nothing happened!" (pokered <c>PrintNothingHappenedText</c>). Gen 1.</summary>
@@ -371,6 +371,26 @@ public enum MistBlockAnnouncement
     ProtectedByMist,
 }
 
+/// <summary>What a multi-hit move does when a strike faints the target. See GENERATION_SEAMS.md §2 (Multi-hit).</summary>
+public enum MultiHitFaint
+{
+    /// <summary>The move ends there and prints no hit count. Gen 1.</summary>
+    StopsWithoutLine,
+
+    /// <summary>The move ends there and prints how many strikes landed.</summary>
+    StopsWithLine,
+}
+
+/// <summary>The line a multi-hit move ends on (<see cref="MultiHitCompleted"/>). See GENERATION_SEAMS.md §2 (Multi-hit).</summary>
+public enum MultiHitLine
+{
+    /// <summary>"Hit the enemy N times!". Gen 1, the player's moves.</summary>
+    HitTheEnemy,
+
+    /// <summary>"Hit N times!". Gen 1, the foe's moves.</summary>
+    Hit,
+}
+
 /// <summary>The wording of the crit, one-hit KO and effectiveness lines. See GENERATION_SEAMS.md §2.</summary>
 public enum HitLineWording
 {
@@ -491,8 +511,11 @@ public interface IBattleRules
     /// <summary>Per-turn chance (0–100) for a frozen Pokémon to thaw on its own at the start of its turn.</summary>
     int FreezeRandomThawPercent { get; }
 
-    /// <summary>Same-Type Attack Bonus multiplier.</summary>
-    double StabMultiplier { get; }
+    /// <summary>The damage before STAB, types and the roll, from the scaled stats. See GENERATION_SEAMS.md §2 (Damage formula).</summary>
+    int BaseDamage(int level, int power, int attack, int defense, bool isCrit);
+
+    /// <summary>The base damage after STAB and each defender type's multiplier (1 for none). See GENERATION_SEAMS.md §2 (Damage formula).</summary>
+    int TypedDamage(int damage, bool sameType, double firstMatchup, double secondMatchup);
 
     /// <summary>Percent chance (0–100) that a confused creature hits itself instead of acting.</summary>
     int ConfusionSelfHitPercent { get; }
@@ -508,6 +531,12 @@ public interface IBattleRules
 
     /// <summary>How many times a multi-hit move strikes when it connects; drawn once per use.</summary>
     int RollMultiHitCount();
+
+    /// <summary>What a multi-hit move does when a strike faints the target. See GENERATION_SEAMS.md §2 (Multi-hit).</summary>
+    MultiHitFaint MultiHitFaint { get; }
+
+    /// <summary>The line a multi-hit move by <paramref name="side"/> ends on. See GENERATION_SEAMS.md §2 (Multi-hit).</summary>
+    MultiHitLine MultiHitLineFor(BattleSide side);
 
     /// <summary>Pay Day's money per user level, picked up after the battle.</summary>
     int PayDayCoinMultiplier { get; }
@@ -553,12 +582,7 @@ public interface IBattleRules
     /// <summary>Whether a new confusion re-rolls a running one's count. See GENERATION_SEAMS.md §2.</summary>
     bool RunningConfusionRerolls { get; }
 
-    /// <summary>
-    /// How a PRIMARY stat move announces hitting a stat already at the ±6 cap — see
-    /// <see cref="StatCapAnnouncement"/>. Gen 1: <see cref="StatCapAnnouncement.NothingHappened"/> ("Nothing
-    /// happened!"). The ±6 clamp is gen-agnostic; this only picks the message. A secondary stat drop on a
-    /// damaging move stays silent regardless and never consults this.
-    /// </summary>
+    /// <summary>How a primary stat move announces a stat already at <see cref="MaxStatStage"/>.</summary>
     StatCapAnnouncement StatStageCapAnnouncement { get; }
 
     /// <summary>The recoil damage dealt to a Struggle user.</summary>
@@ -605,7 +629,10 @@ public interface IBattleRules
 
     // ── Stat stages ────────────────────────────────────────────────────────────
 
-    /// <summary>The ratio a stat is multiplied by at a stage in [-6, +6]. See GENERATION_SEAMS.md §2 (Staged stats).</summary>
+    /// <summary>How far a stat stage goes either way from 0.</summary>
+    int MaxStatStage { get; }
+
+    /// <summary>The ratio a stat is multiplied by at a stage. See GENERATION_SEAMS.md §2 (Staged stats).</summary>
     (int Numerator, int Denominator) StatStageRatio(int stage);
 
     /// <summary>The cap on a staged stat.</summary>
@@ -617,11 +644,8 @@ public interface IBattleRules
     /// <summary>The unmodified stat a stage scales, or null for a stage that scales none (accuracy, evasion).</summary>
     int? UnstagedStat(Creature creature, StageStat stat);
 
-    /// <summary>The damage stat at or above which both damage stats are divided by 4. See GENERATION_SEAMS.md §2 (Staged stats).</summary>
-    int DamageStatScaleThreshold { get; }
-
-    /// <summary>Whether one ÷4 pass leaves the defensive stat to wrap below the threshold, rather than dividing again.</summary>
-    bool ScreenedStatWrapsAfterScaling { get; }
+    /// <summary>Both damage stats scaled down to fit the formula, the screen already in. See GENERATION_SEAMS.md §2 (Staged stats).</summary>
+    (int Attack, int Defense) ScaleDamageStats(int attack, int defense);
 
     /// <summary>Whether a stat-change move fails on a staged stat already at <see cref="MaxStatValue"/> (up) or 1 (down).</summary>
     bool StatChangeFailsAtTheStatClamp { get; }
@@ -656,7 +680,7 @@ public interface IBattleRules
     /// <summary>Whether a repeat Dire Hit / Guard Spec / flag-style X Accuracy is refused instead of spent. See GENERATION_SEAMS.md §2.</summary>
     bool RepeatFlagItemRefused { get; }
 
-    /// <summary>Whether an X-item is refused instead of spent when its stat is already at +6. See GENERATION_SEAMS.md §2.</summary>
+    /// <summary>Whether an X-item is refused instead of spent when its stat is already at <see cref="MaxStatStage"/>. See GENERATION_SEAMS.md §2.</summary>
     bool CappedXItemRefused { get; }
 
     /// <summary>Whether Dire Hit / Guard Spec narrate their effect beyond the "used &lt;ITEM&gt;!" line. See GENERATION_SEAMS.md §2.</summary>
@@ -668,8 +692,8 @@ public interface IBattleRules
     /// <summary>Whether every strike of a multi-hit move repeats the first strike's crit and damage. See GENERATION_SEAMS.md §2.</summary>
     bool MultiHitRepeatsFirstStrike { get; }
 
-    /// <summary>Whether fixed-damage moves, Super Fang, Psywave and Counter respect a 0× type matchup. See GENERATION_SEAMS.md §2.</summary>
-    bool FixedDamageChecksTypeImmunity { get; }
+    /// <summary>Whether a 0× type matchup stops this damaging move. See GENERATION_SEAMS.md §2 (Damage vs immunity).</summary>
+    bool DamagingMoveChecksTypeImmunity(Attack move);
 
     /// <summary>Whether damage below 2 skips the damage roll (no draw). See GENERATION_SEAMS.md §2.</summary>
     bool DamageRollSkippedBelowTwo { get; }
@@ -685,6 +709,15 @@ public interface IBattleRules
 
     /// <summary>Whether a self-hit or crash by a Substitute holder lands on the foe's Substitute. See GENERATION_SEAMS.md §2.</summary>
     bool SelfInflictedDamageStrikesFoeSubstitute { get; }
+
+    /// <summary>The damage a one-hit KO deals a target with no Substitute. See GENERATION_SEAMS.md §2 (Direct damage).</summary>
+    int OneHitKoDamage(Creature target);
+
+    /// <summary>The damage Super Fang deals. See GENERATION_SEAMS.md §2 (Direct damage).</summary>
+    int SuperFangDamage(Creature target);
+
+    /// <summary>The damage Seismic Toss and Night Shade deal. See GENERATION_SEAMS.md §2 (Direct damage).</summary>
+    int LevelBasedDamage(Creature user);
 
     /// <summary>The damage an OHKO deals a standing Substitute. See GENERATION_SEAMS.md §2.</summary>
     int OhkoDamageToSubstitute { get; }
@@ -913,6 +946,12 @@ public interface IBattleRules
     /// <summary>Divisor applied to the target's defensive stat for Self-Destruct / Explosion damage.</summary>
     int SelfDestructDefenseDivisor { get; }
 
+    /// <summary>Whether Self-Destruct / Explosion faints its user; <paramref name="landed"/> is false on a miss or an immune target.</summary>
+    bool SelfDestructFaintsUser(bool landed);
+
+    /// <summary>Whether Dream Eater works on <paramref name="target"/>; it misses otherwise.</summary>
+    bool DreamEaterAffects(Creature target);
+
     /// <summary>Attack stages a raging user gains each time a damaging move hits it.</summary>
     int RageAttackStagesPerHit { get; }
 
@@ -984,6 +1023,9 @@ public interface IBattleRules
 
     /// <summary>Whether an overkill records only the HP the target had, as the damage drain, recoil and <see cref="LastDamage"/> read. See GENERATION_SEAMS.md §2.</summary>
     bool DrainAndRecoilUseHpLost { get; }
+
+    /// <summary>The HP a drain move restores for the damage it recorded.</summary>
+    int DrainHeal(Attack move, int damage);
 
     /// <summary>Whether a drain move leaves its heal as <see cref="LastDamage"/>. See GENERATION_SEAMS.md §2.</summary>
     bool DrainHealIsLastDamage { get; }
@@ -1096,15 +1138,6 @@ public interface IBattleRules
     /// Gen 1 uses BaseSpeed (unmodified by stages or status).
     /// </summary>
     double GetCritChance(Creature attacker, Attack move);
-
-    /// <summary>What a crit multiplies the attacker's level by inside the damage formula.</summary>
-    int CritLevelMultiplier { get; }
-
-    /// <summary>What a crit multiplies the base damage by, before the cap. See GENERATION_SEAMS.md → Damage formula.</summary>
-    int CritDamageMultiplier { get; }
-
-    /// <summary>The cap on the base damage before the formula's final +2.</summary>
-    int MaxBaseDamage { get; }
 
     /// <summary>Whether a crit bypasses all stat stages and the Burn Attack penalty.</summary>
     bool CritIgnoresStatStages { get; }

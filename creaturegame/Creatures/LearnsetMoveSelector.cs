@@ -53,8 +53,7 @@ public static class LearnsetMoveSelector
     private const double FixedDamageScore = 60.0; // OHKO/Fixed/SuperFang/etc. — attractive, not infinite
     private const double StatusMoveScore = 35.0; // status/stat moves — present sometimes
 
-    // A selection-time heuristic weight only — NOT the battle STAB multiplier (that lives on
-    // IBattleRules.StabMultiplier). This just nudges the enemy toward same-type attacks.
+    // A selection-time weight, not the battle's STAB (IBattleRules.TypedDamage).
     private const double StabWeightBonus = 1.5;
 
     public static IReadOnlyList<Attack> Select(

@@ -1,3 +1,4 @@
+using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Tests.TestSupport;
 
@@ -73,5 +74,28 @@ public class DrainContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         int hit = log.Of<DamageDealt>().Single(d => d.TargetName == "Enemy").Damage;
         Assert.True(hit > 41, "the hit overkills");
         Assert.Equal((capsOverkill ? 41 : hit) / 2, log.Of<DrainHealed>().Single().HealAmount);
+    }
+
+    // A level 2 Absorb deals 2, and 1 after the Fire-type resists it.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task AOneDamageDrainStillHealsOneUnlessTheRulesSayNot(bool alt, int expected)
+    {
+        var attacker = TestCreatures.Make("A", level: 2, special: 5);
+        attacker.Attributes.HP = 1;
+
+        var result = await new MoveScenario()
+            .Rules(
+                alt
+                    ? TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+                    : NoVarianceNoCritHitRules.Instance
+            )
+            .Attacker(attacker)
+            .Defender(TestCreatures.Make("D", type1: DamageType.Fire, hp: 500, special: 500))
+            .Use(Move("absorb"));
+
+        Assert.Equal(1, result.TotalDamage);
+        Assert.Equal(expected, result.First<DrainHealed>()!.HealAmount);
     }
 }

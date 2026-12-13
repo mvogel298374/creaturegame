@@ -179,6 +179,9 @@ routine that checks the other side's screen (`:4044-4055`, enemy `:5771-5815`, `
   `MoveHitTest` (`engine/battle/move_effects/paralyze.asm:13-29`).
 - **Multi-hit moves roll crit, damage and accuracy once; every strike repeats the first strike's damage**
   (`core.asm:3227`).
+- **A multi-hit KO prints no hit count**: the move returns as soon as a strike faints the target, the last strike
+  included (`core.asm:3238-3242`, `:5638-5642`). Otherwise the player's move ends on "Hit the enemy N times!" and the
+  foe's on "Hit N times!" (`data/text/text_2.asm:978-983`, `:1202-1206`). Seam: `MultiHitFaint`, `MultiHitLineFor`.
 - **Seismic Toss, Night Shade, Sonic Boom, Dragon Rage, Psywave, Super Fang and Counter ignore type
   immunity**: they skip `AdjustDamageForMoveType` (`core.asm:3136-3142`). So Seismic Toss, Sonic Boom, Super Fang
   and Counter hit Ghost-types, and Night Shade hits Normal-types. (Psywave and Dragon Rage have no Gen 1 immune
@@ -204,7 +207,7 @@ routine that checks the other side's screen (`:4044-4055`, enemy `:5771-5815`, `
   (`engine/battle/effects.asm` `CheckDefrost`). Gen 2–3 the same (pokecrystal `effect_commands.asm:3938`;
   pokeemerald `MOVEEND_DEFROST`, `src/battle_script_commands.c:4257-4263`, `hp != 0`). The thawing hit never also
   burns: the target still held its freeze when the side effect checked (`effects.asm:202-204`).
-- Seam: `IBattleRules.FireThawTiming` / `ThawEndsTheHitsSideEffect` / `StatusedTargetBlocksNewStatus` / `HitRollOrder` / `MultiHitRepeatsFirstStrike` / `FixedDamageChecksTypeImmunity` /
+- Seam: `IBattleRules.FireThawTiming` / `ThawEndsTheHitsSideEffect` / `StatusedTargetBlocksNewStatus` / `HitRollOrder` / `MultiHitRepeatsFirstStrike` / `DamagingMoveChecksTypeImmunity` /
   `DamageRollSkippedBelowTwo` / `StatusMoveImmunityBeforeAccuracy` / `CrashOnTypeImmunity` (`GENERATION_SEAMS.md` §2).
 
 #### Type Chart Quirks (Gen 1 only)
@@ -693,8 +696,12 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **Jump Kick / Hi Jump Kick no longer crash on a 0× target**, only on a miss (pokecrystal
   `engine/battle/effect_commands.asm:2225-2227`)
 - **Static-damage moves respect type immunity**: `StaticDamage` → `resettypematchup`, "If there is immunity in play,
-  the move automatically misses" (pokecrystal `engine/battle/effect_commands.asm:1473`); Super Fang, Psywave and
-  Counter are unverified
+  the move automatically misses" (pokecrystal `engine/battle/effect_commands.asm:1473`). Super Fang and Psywave share
+  the script (`data/moves/effects.asm:1237-1252`), and Counter makes the same check
+  (`engine/battle/move_effects/counter.asm:15-18`). Seam: `DamagingMoveChecksTypeImmunity`
+- **A resisted hit deals at least 1**: the type step raises a 0 to 1 unless the target is immune (pokecrystal
+  `engine/battle/effect_commands.asm:1350-1373`), where Gen 1 misses. Seam: `TypedDamage`
+- **Both sides' multi-hit moves print "Hit N times!"** (`data/text/battle.asm:763-773`). Seam: `MultiHitLineFor`
 - **Thunder Wave rolls accuracy before its Ground check**, so a miss on a Ground-type shows "missed" (pokecrystal
   `DoParalyze`, `data/moves/effects.asm:1050`); damage of 1 or less still draws no roll
   (`effect_commands.asm:1496-1508`)

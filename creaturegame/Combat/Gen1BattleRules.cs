@@ -73,8 +73,26 @@ public sealed class Gen1BattleRules : IBattleRules
 
     public bool ConfusionSelfHitUsesFoeReflect => true;
 
-    // Gen 1 Same-Type Attack Bonus.
-    public double StabMultiplier => 1.5;
+    // pokered core.asm:4299-4465 CalculateDamage; a crit doubles the level (:4135-4138), not the damage.
+    public int BaseDamage(int level, int power, int attack, int defense, bool isCrit)
+    {
+        int critLevel = isCrit ? level * 2 : level;
+        int damage = (2 * critLevel / 5 + 2) * power * attack / Math.Max(1, defense) / 50;
+        return Math.Min(damage, MaxNeutralDamage - MinNeutralDamage) + MinNeutralDamage;
+    }
+
+    // pokered constants/battle_constants.asm.
+    private const int MaxNeutralDamage = 999;
+    private const int MinNeutralDamage = 2;
+
+    // pokered core.asm:5101-5185 AdjustDamageForMoveType: every step rounds down.
+    public int TypedDamage(int damage, bool sameType, double firstMatchup, double secondMatchup)
+    {
+        if (sameType)
+            damage += damage / 2;
+        damage = (int)(damage * firstMatchup);
+        return (int)(damage * secondMatchup);
+    }
 
     // Gen 1 stores one effect chance per move, so every secondary effect kind reads the same column.
     public int GetSecondaryEffectChance(Attack move, SecondaryEffectKind effect) =>
@@ -238,6 +256,12 @@ public sealed class Gen1BattleRules : IBattleRules
     // Gen 1: Self-Destruct / Explosion halve the target's Defense before the damage calculation.
     public int SelfDestructDefenseDivisor => 2;
 
+    // pokered core.asm:3222-3237: ExplodeEffect runs after a miss too.
+    public bool SelfDestructFaintsUser(bool landed) => true;
+
+    // pokered core.asm:5240-5246 MoveHitTest .dreamEaterCheck.
+    public bool DreamEaterAffects(Creature target) => target.Battle.Status == StatusCondition.Sleep;
+
     // Gen 1: Rage raises the user's Attack by one stage each time it is hit while raging.
     public int RageAttackStagesPerHit => 1;
 
@@ -317,6 +341,9 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // pokered core.asm:4703-4712: an overkill rewrites wDamage to the HP the target had.
     public bool DrainAndRecoilUseHpLost => true;
+
+    // pokered move_effects/drain_hp.asm:1-13.
+    public int DrainHeal(Attack move, int damage) => Math.Max(1, damage * move.DrainPercent / 100);
 
     // pokered drain_hp.asm:2-12: DrainHPEffect_ halves wDamage in place.
     public bool DrainHealIsLastDamage => true;
@@ -480,6 +507,9 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // ── Stat stages ────────────────────────────────────────────────────────────
 
+    // pokered constants/battle_constants.asm MAX_STAT_LEVEL 13, with 7 as stage 0.
+    public int MaxStatStage => 6;
+
     // pokered core.asm:6376-6452 CalculateModifiedStat reads StatModifierRatios.
     public (int Numerator, int Denominator) StatStageRatio(int stage) =>
         StatModifierRatios[Math.Clamp(stage, -6, 6) + 6];
@@ -501,11 +531,11 @@ public sealed class Gen1BattleRules : IBattleRules
             _ => null,
         };
 
-    // pokered core.asm:4107-4131 .scaleStats runs when either stat's high byte is nonzero.
-    public int DamageStatScaleThreshold => 256;
-
-    // pokered core.asm:4129-4130: one ÷4 pass, then only the low byte is read.
-    public bool ScreenedStatWrapsAfterScaling => true;
+    // pokered core.asm:4107-4130 .scaleStats: one ÷4 pass, then only the Defense's low byte is read.
+    public (int Attack, int Defense) ScaleDamageStats(int attack, int defense) =>
+        attack < 256 && defense < 256
+            ? (attack, defense)
+            : (Math.Max(1, attack / 4), defense / 4 % 256);
 
     // pokered effects.asm StatModifierUpEffect .checkIf999 and StatModifierDownEffect CantLowerAnymore.
     public bool StatChangeFailsAtTheStatClamp => true;
@@ -577,7 +607,23 @@ public sealed class Gen1BattleRules : IBattleRules
 
     public bool MultiHitRepeatsFirstStrike => true;
 
-    public bool FixedDamageChecksTypeImmunity => false;
+    // pokered core.asm:3238-3242, :5638-5642 return on a faint, before the hit count prints.
+    public MultiHitFaint MultiHitFaint => MultiHitFaint.StopsWithoutLine;
+
+    // pokered data/text/text_2.asm _MultiHitText and _HitXTimesText.
+    public MultiHitLine MultiHitLineFor(BattleSide side) =>
+        side == BattleSide.Player ? MultiHitLine.HitTheEnemy : MultiHitLine.Hit;
+
+    // pokered core.asm:3134-3150: SetDamageEffects and HandleCounterMove jump past AdjustDamageForMoveType.
+    public bool DamagingMoveChecksTypeImmunity(Attack move) =>
+        move.Effect != MoveEffect.Counter
+        && move.DamageCategory
+            is not (
+                DamageCategory.Fixed
+                or DamageCategory.LevelBased
+                or DamageCategory.SuperFang
+                or DamageCategory.Psywave
+            );
 
     public bool DamageRollSkippedBelowTwo => true;
 
@@ -589,6 +635,15 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool CrashOnTypeImmunity => true;
 
     public bool SelfInflictedDamageStrikesFoeSubstitute => true;
+
+    // pokered core.asm:4703-4708 cuts the $FFFF to the HP the target had.
+    public int OneHitKoDamage(Creature target) => target.Attributes.HP;
+
+    // pokered core.asm:4624-4641 .superFangEffect.
+    public int SuperFangDamage(Creature target) => Math.Max(1, target.Attributes.HP / 2);
+
+    // pokered core.asm:4642-4650 .specialDamage.
+    public int LevelBasedDamage(Creature user) => user.Level;
 
     // pokered move_effects/one_hit_ko.asm sets wDamage to $FFFF.
     public int OhkoDamageToSubstitute => 65535;
@@ -824,14 +879,6 @@ public sealed class Gen1BattleRules : IBattleRules
         int numerator = move.IsHighCrit ? Math.Min(focused * 4, 255) : focused / 2;
         return numerator / 256.0;
     }
-
-    // pokered core.asm GetDamageVarsForPlayerAttack: a crit doubles the level (sla e), not the damage.
-    public int CritLevelMultiplier => 2;
-
-    public int CritDamageMultiplier => 1;
-
-    // pokered core.asm CalculateDamage: MAX_NEUTRAL_DAMAGE - MIN_NEUTRAL_DAMAGE.
-    public int MaxBaseDamage => 997;
 
     // Gen 1: crits use raw computed stats, bypassing stages and the Burn Attack penalty.
     public bool CritIgnoresStatStages => true;

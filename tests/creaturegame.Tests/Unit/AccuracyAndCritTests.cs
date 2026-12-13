@@ -143,9 +143,13 @@ public class AccuracyAndCritTests
     [Fact]
     public void Gen1CritDoublesTheLevelNotTheDamage()
     {
-        Assert.Equal(2, Gen1BattleRules.Instance.CritLevelMultiplier);
-        Assert.Equal(1, Gen1BattleRules.Instance.CritDamageMultiplier);
-        Assert.Equal(997, Gen1BattleRules.Instance.MaxBaseDamage);
+        var rules = Gen1BattleRules.Instance;
+
+        Assert.Equal(
+            rules.BaseDamage(100, 95, 120, 98, isCrit: false),
+            rules.BaseDamage(50, 95, 120, 98, isCrit: true)
+        );
+        Assert.Equal(999, rules.BaseDamage(100, 250, 255, 1, isCrit: true));
     }
 
     [Fact]

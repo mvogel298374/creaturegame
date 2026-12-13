@@ -111,15 +111,22 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.Equal(playerHits, attackRaises);
     }
 
-    [Fact]
-    public async Task RageAtPlusSixBuildsSilently()
+    [Theory]
+    [InlineData(null, 6)]
+    [InlineData(3, 3)]
+    public async Task RageAtTheStageLimitBuildsSilently(int? limit, int rises)
     {
         // pokered core.asm:4929-4930 returns before any text once Attack is +6.
-        var log = await RageAgainstPound(playerAttack: 30, NoVarianceNoCritHitRules.Instance);
+        var log = await RageAgainstPound(playerAttack: 30, new RageLimitRules(limit));
 
         Assert.True(HitsOnPlayer(log) >= 7, "the foe lands more hits than the six stages");
-        Assert.Equal(6, AttackRises(log));
+        Assert.Equal(rises, AttackRises(log));
         Assert.Empty(log.Of<ButNothingHappened>());
+    }
+
+    private sealed class RageLimitRules(int? limit) : NoVarianceNoCritHitRules
+    {
+        public override int MaxStatStage => limit ?? base.MaxStatStage;
     }
 
     [Theory]

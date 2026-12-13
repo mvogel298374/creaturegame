@@ -144,6 +144,18 @@ public class StabAndTypeEffectivenessContractTests(MovesFixture moves) : Gen1Mov
         Assert.Equal(0, result.TotalDamage);
     }
 
+    [Fact]
+    public async Task AnAltProfileNeverRoundsAResistedHitBelowOne()
+    {
+        var result = await WeakEmberInto(
+            TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0)),
+            DamageType.Water
+        );
+
+        Assert.False(result.Has<MoveMissed>());
+        Assert.Equal(1, result.TotalDamage);
+    }
+
     // Ember from a level 2 attacker into a high Special Rock: about 2 damage before the type multiplier.
     private Task<MoveResult> WeakEmberInto(IBattleRules rules, DamageType? type2) =>
         new MoveScenario()

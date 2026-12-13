@@ -56,6 +56,27 @@ public class MoveEvaluatorTests
         Assert.True(weak > 0);
     }
 
+    // Level 50 into 200 HP; a knockout scores 1.5.
+    [Theory]
+    [InlineData(DamageCategory.LevelBased, 0.25, 0.5)]
+    [InlineData(DamageCategory.SuperFang, 0.5, 0.25)]
+    [InlineData(DamageCategory.OHKO, 1.5, 0.5)]
+    public void Damage_DirectDamageFollowsTheRules(DamageCategory category, double gen1, double alt)
+    {
+        var attacker = TestCreatures.Make("A", level: 50);
+        var defender = TestCreatures.Make("D", hp: 200);
+        var move = new PokemonAttack(
+            new Attack("Direct", "Direct") { DamageCategory = category, Accuracy = 100 }
+        );
+        var eval = new DamageEvaluator();
+
+        Assert.Equal(gen1, eval.Score(move, Context(attacker, defender)));
+        Assert.Equal(
+            alt,
+            eval.Score(move, Context(attacker, defender, TestAltProfile.Instance.BattleRules))
+        );
+    }
+
     [Fact]
     public void Damage_NonDamagingMoveScoresZero()
     {
@@ -194,6 +215,24 @@ public class MoveEvaluatorTests
             Context(TestCreatures.Make("A"), defender)
         );
         Assert.True(score < 0);
+    }
+
+    [Theory]
+    [InlineData(StageTarget.Self, 1)]
+    [InlineData(StageTarget.Foe, -1)]
+    public void StatStage_ReadsTheStageLimitFromTheRules(StageTarget target, int delta)
+    {
+        var attacker = TestCreatures.Make("A");
+        attacker.Battle.Stages.RaiseAttack(3);
+        var defender = TestCreatures.Make("D");
+        defender.Battle.Stages.RaiseAttack(-3);
+        var move = StatMove(StageStat.Attack, delta, target);
+        var eval = new StatStageMoveEvaluator();
+
+        Assert.True(eval.Score(move, Context(attacker, defender)) > 0);
+        Assert.True(
+            eval.Score(move, Context(attacker, defender, TestAltProfile.Instance.BattleRules)) < 0
+        );
     }
 
     // ── StatusMoveEvaluator ──────────────────────────────────────────────────

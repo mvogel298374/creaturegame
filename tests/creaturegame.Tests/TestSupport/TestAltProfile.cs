@@ -25,6 +25,14 @@ internal static class TestAltProfile
     public static bool EveryLockInSkipsTheMenu(Creature creature, IBattleRules rules) =>
         creature.Battle.IsRecharging || LockInMechanics.All.Any(m => m.IsLockedIn(creature, rules));
 
+    /// <summary>The alt stat scaling: ÷4 repeats until both stats fit.</summary>
+    public static (int Attack, int Defense) ScaleUntilBothFit(int attack, int defense)
+    {
+        while (attack > 255 || defense > 255)
+            (attack, defense) = (Math.Max(1, attack / 4), Math.Max(1, defense / 4));
+        return (attack, defense);
+    }
+
     /// <summary>The DV this profile's stat calculator stamps on every stat — the marker a test reads to prove a
     /// creature was built with <b>this</b> profile's stat seam and not a leaked Gen 1 one. Deliberately outside
     /// Gen 1's 0–15 DV range so the assertion cannot pass by coincidence. See <see cref="AltStatCalculator"/>.</summary>
@@ -265,8 +273,6 @@ internal static class TestAltProfile
 
         public override bool BindingLocksUser => false;
 
-        public override bool TypeReducedZeroDamageMisses => false;
-
         public override MoveFailureAnnouncement PrimaryEffectFailureAnnouncement =>
             MoveFailureAnnouncement.Missed;
 
@@ -352,7 +358,47 @@ internal static class TestAltProfile
 
         public override bool DrainHealIsLastDamage => false;
 
-        public override bool ScreenedStatWrapsAfterScaling => false;
+        public override (int Attack, int Defense) ScaleDamageStats(int attack, int defense) =>
+            ScaleUntilBothFit(attack, defense);
+
+        public override int BaseDamage(
+            int level,
+            int power,
+            int attack,
+            int defense,
+            bool isCrit
+        ) => base.BaseDamage(level, power * 2, attack, defense, isCrit);
+
+        public override int TypedDamage(
+            int damage,
+            bool sameType,
+            double firstMatchup,
+            double secondMatchup
+        ) =>
+            firstMatchup * secondMatchup == 0
+                ? 0
+                : Math.Max(1, base.TypedDamage(damage, sameType, firstMatchup, secondMatchup));
+
+        public override bool DamagingMoveChecksTypeImmunity(Attack move) => true;
+
+        public override int OneHitKoDamage(Creature target) => target.Attributes.HP / 2;
+
+        public override int SuperFangDamage(Creature target) => target.Attributes.HP / 4;
+
+        public override int LevelBasedDamage(Creature user) => user.Level * 2;
+
+        public override bool SelfDestructFaintsUser(bool landed) => false;
+
+        public override MultiHitFaint MultiHitFaint => MultiHitFaint.StopsWithLine;
+
+        public override MultiHitLine MultiHitLineFor(BattleSide side) =>
+            side == BattleSide.Player ? MultiHitLine.Hit : MultiHitLine.HitTheEnemy;
+
+        public override int DrainHeal(Attack move, int damage) => damage / 4;
+
+        public override bool DreamEaterAffects(Creature target) => true;
+
+        public override int MaxStatStage => 3;
 
         public override bool StatChangeFailsAtTheStatClamp => false;
 

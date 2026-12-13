@@ -140,4 +140,23 @@ public class OneHitKoContractTests(MovesFixture moves) : Gen1MoveContract(moves)
         Assert.False(result.Has<DamageDealt>());
         Assert.Equal(500, result.Defender.Attributes.HP);
     }
+
+    [Theory]
+    [InlineData(false, 500)]
+    [InlineData(true, 250)]
+    public async Task TheRulesSetTheDamageOfAOneHitKo(bool alt, int expected)
+    {
+        var result = await new MoveScenario()
+            .Rules(
+                alt
+                    ? TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+                    : AlwaysHitRules.Instance
+            )
+            .Rng(new LowestRollSource())
+            .Attacker(TestCreatures.Make("A"))
+            .Defender(TestCreatures.Make("D", hp: 500))
+            .Use(Move("guillotine"));
+
+        Assert.Equal(expected, result.TotalDamage);
+    }
 }

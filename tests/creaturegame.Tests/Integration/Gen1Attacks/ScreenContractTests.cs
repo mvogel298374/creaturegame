@@ -111,7 +111,8 @@ public class ScreenContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     {
         public static new readonly RepeatedScalingRules Instance = new();
 
-        public override bool ScreenedStatWrapsAfterScaling => false;
+        public override (int Attack, int Defense) ScaleDamageStats(int attack, int defense) =>
+            TestAltProfile.ScaleUntilBothFit(attack, defense);
     }
 
     [Fact]

@@ -2,13 +2,7 @@ using creaturegame.Attacks;
 
 namespace creaturegame.Creatures;
 
-/// <summary>
-/// Per-battle stat stage modifiers, each clamped to [-6, +6].
-/// Cleared at the start of each battle and by moves like Haze.
-///
-/// Declared as a class so mutations via Raise* helpers are visible to callers
-/// without the copy-back ceremony required for structs assigned through properties.
-/// </summary>
+/// <summary>A creature's in-battle stat stages, cleared at the start of each battle and by Haze.</summary>
 public class StatStages
 {
     public int Attack { get; private set; }
@@ -35,50 +29,34 @@ public class StatStages
             Evasion = Evasion,
         };
 
-    private static int Clamp(int v) => Math.Clamp(v, -6, 6);
-
-    public void RaiseAttack(int delta) => Attack = Clamp(Attack + delta);
-
-    public void RaiseDefense(int delta) => Defense = Clamp(Defense + delta);
-
-    public void RaiseSpecial(int delta) => Special = Clamp(Special + delta);
-
-    public void RaiseSpeed(int delta) => Speed = Clamp(Speed + delta);
-
-    public void RaiseAccuracy(int delta) => Accuracy = Clamp(Accuracy + delta);
-
-    public void RaiseEvasion(int delta) => Evasion = Clamp(Evasion + delta);
-
-    /// <summary>
-    /// Raises one stat stage by <paramref name="delta"/> (clamped to [-6, +6]) and returns the resulting
-    /// stage. The generic counterpart to the per-stat Raise* helpers — lets callers that hold a
-    /// <see cref="StageStat"/> value (X-items, move stat effects) apply it without a six-arm switch.
-    /// </summary>
-    public int Raise(StageStat stat, int delta)
+    /// <summary>Moves one stage by <paramref name="delta"/>, stopping at ±<paramref name="limit"/>, and returns it.</summary>
+    public int Raise(StageStat stat, int delta, int limit)
     {
+        int stage = Math.Clamp(Of(stat) + delta, -limit, limit);
         switch (stat)
         {
             case StageStat.Attack:
-                RaiseAttack(delta);
-                return Attack;
+                Attack = stage;
+                break;
             case StageStat.Defense:
-                RaiseDefense(delta);
-                return Defense;
+                Defense = stage;
+                break;
             case StageStat.Special:
-                RaiseSpecial(delta);
-                return Special;
+                Special = stage;
+                break;
             case StageStat.Speed:
-                RaiseSpeed(delta);
-                return Speed;
+                Speed = stage;
+                break;
             case StageStat.Accuracy:
-                RaiseAccuracy(delta);
-                return Accuracy;
+                Accuracy = stage;
+                break;
             case StageStat.Evasion:
-                RaiseEvasion(delta);
-                return Evasion;
+                Evasion = stage;
+                break;
             default:
-                return 0;
+                throw new ArgumentOutOfRangeException(nameof(stat), stat, null);
         }
+        return stage;
     }
 
     /// <summary>Reads the current stage for <paramref name="stat"/> without mutating it.</summary>

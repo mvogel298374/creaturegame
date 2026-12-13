@@ -44,7 +44,21 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual bool WakingCostsTheTurn => _inner.WakingCostsTheTurn;
 
     public virtual int FreezeRandomThawPercent => _inner.FreezeRandomThawPercent;
-    public virtual double StabMultiplier => _inner.StabMultiplier;
+
+    public virtual int BaseDamage(int level, int power, int attack, int defense, bool isCrit) =>
+        _inner.BaseDamage(level, power, attack, defense, isCrit);
+
+    public virtual int TypedDamage(
+        int damage,
+        bool sameType,
+        double firstMatchup,
+        double secondMatchup
+    ) => _inner.TypedDamage(damage, sameType, firstMatchup, secondMatchup);
+
+    public virtual MultiHitFaint MultiHitFaint => _inner.MultiHitFaint;
+
+    public virtual MultiHitLine MultiHitLineFor(BattleSide side) => _inner.MultiHitLineFor(side);
+
     public virtual int ConfusionSelfHitPercent => _inner.ConfusionSelfHitPercent;
     public virtual int ConfusionSelfHitPower => _inner.ConfusionSelfHitPower;
     public virtual bool ConfusionSelfHitRollsVariance => _inner.ConfusionSelfHitRollsVariance;
@@ -118,9 +132,10 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual int? UnstagedStat(Creature creature, StageStat stat) =>
         _inner.UnstagedStat(creature, stat);
 
-    public virtual int DamageStatScaleThreshold => _inner.DamageStatScaleThreshold;
+    public virtual int MaxStatStage => _inner.MaxStatStage;
 
-    public virtual bool ScreenedStatWrapsAfterScaling => _inner.ScreenedStatWrapsAfterScaling;
+    public virtual (int Attack, int Defense) ScaleDamageStats(int attack, int defense) =>
+        _inner.ScaleDamageStats(attack, defense);
 
     public virtual bool StatChangeFailsAtTheStatClamp => _inner.StatChangeFailsAtTheStatClamp;
 
@@ -155,7 +170,21 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool MultiHitRepeatsFirstStrike => _inner.MultiHitRepeatsFirstStrike;
 
-    public virtual bool FixedDamageChecksTypeImmunity => _inner.FixedDamageChecksTypeImmunity;
+    public virtual bool DamagingMoveChecksTypeImmunity(Attack move) =>
+        _inner.DamagingMoveChecksTypeImmunity(move);
+
+    public virtual int OneHitKoDamage(Creature target) => _inner.OneHitKoDamage(target);
+
+    public virtual int SuperFangDamage(Creature target) => _inner.SuperFangDamage(target);
+
+    public virtual int LevelBasedDamage(Creature user) => _inner.LevelBasedDamage(user);
+
+    public virtual int DrainHeal(Attack move, int damage) => _inner.DrainHeal(move, damage);
+
+    public virtual bool DreamEaterAffects(Creature target) => _inner.DreamEaterAffects(target);
+
+    public virtual bool SelfDestructFaintsUser(bool landed) =>
+        _inner.SelfDestructFaintsUser(landed);
 
     public virtual bool DamageRollSkippedBelowTwo => _inner.DamageRollSkippedBelowTwo;
 
@@ -165,9 +194,6 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual double GetCritChance(Creature a, Attack m) => _inner.GetCritChance(a, m);
 
-    public virtual int CritLevelMultiplier => _inner.CritLevelMultiplier;
-    public virtual int CritDamageMultiplier => _inner.CritDamageMultiplier;
-    public virtual int MaxBaseDamage => _inner.MaxBaseDamage;
     public virtual bool CritIgnoresStatStages => _inner.CritIgnoresStatStages;
 
     public virtual int RollBindingTurns() => _inner.RollBindingTurns();
@@ -566,7 +592,7 @@ public sealed class FixedDamageImmunityRules : DelegatingBattleRules
 
     public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;
 
-    public override bool FixedDamageChecksTypeImmunity => true;
+    public override bool DamagingMoveChecksTypeImmunity(Attack move) => true;
 }
 
 /// <summary>Gen 1 except for the roll-order members, which take Gen 3-style accuracy-first values.</summary>
@@ -576,7 +602,7 @@ public sealed class AccuracyFirstRules(IRandomSource rng) : DelegatingBattleRule
 
     public override bool MultiHitRepeatsFirstStrike => false;
 
-    public override bool FixedDamageChecksTypeImmunity => true;
+    public override bool DamagingMoveChecksTypeImmunity(Attack move) => true;
 
     public override bool DamageRollSkippedBelowTwo => false;
 

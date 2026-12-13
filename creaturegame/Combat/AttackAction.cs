@@ -351,24 +351,10 @@ public class AttackAction : IBattleAction
         && move.BaseDamage == 0
         && move.Effect != MoveEffect.Counter;
 
-    // Whether a 0× matchup stops this move. Counter's rule is on the seam even though it is a 0-power move.
-    private bool ChecksTypeImmunity(Attack move, DamageCategory category, bool usingStruggle)
-    {
-        if (move.Effect == MoveEffect.Counter)
-            return _rules.FixedDamageChecksTypeImmunity;
-        return category switch
-        {
-            DamageCategory.Standard or DamageCategory.Drain => usingStruggle
-                || move.BaseDamage > 0
-                || _rules.PureStatusMoveChecksTypeImmunity(move),
-            DamageCategory.SelfDestruct or DamageCategory.OHKO => true,
-            DamageCategory.Fixed
-            or DamageCategory.LevelBased
-            or DamageCategory.SuperFang
-            or DamageCategory.Psywave => _rules.FixedDamageChecksTypeImmunity,
-            _ => false,
-        };
-    }
+    private bool ChecksTypeImmunity(Attack move, DamageCategory category, bool usingStruggle) =>
+        IsStatusMove(move, category, usingStruggle)
+            ? _rules.PureStatusMoveChecksTypeImmunity(move)
+            : _rules.DamagingMoveChecksTypeImmunity(move);
 
     // The rolls that precede the hit test under CritAndDamageThenAccuracy. False ends the turn.
     private bool TryRollBeforeHitTest(
@@ -561,7 +547,7 @@ public class AttackAction : IBattleAction
         LockInContext? lockCtx
     )
     {
-        if (move.Effect == MoveEffect.DreamEater && Target.Battle.Status != StatusCondition.Sleep)
+        if (move.Effect == MoveEffect.DreamEater && !_rules.DreamEaterAffects(Target))
         {
             _emitter?.Emit(MoveFailureEvents.Miss(_rules, Source, move.Name ?? ""));
             return false;
@@ -727,7 +713,8 @@ public class AttackAction : IBattleAction
     {
         if (category == DamageCategory.SelfDestruct)
         {
-            Source.Attributes.ReceiveDamage(Source.Attributes.HP);
+            if (_rules.SelfDestructFaintsUser(landed: false))
+                Source.Attributes.ReceiveDamage(Source.Attributes.HP);
             BuildRage(RageTrigger.MissedSelfDestruct, move);
         }
 
@@ -812,8 +799,12 @@ public class AttackAction : IBattleAction
                     }
                     _laterStrike = false;
 
-                    if (isMultiHit && !cutShort)
-                        _emitter?.Emit(new MultiHitCompleted(landed));
+                    bool printsHitCount =
+                        Target.IsAlive() || _rules.MultiHitFaint == MultiHitFaint.StopsWithLine;
+                    if (isMultiHit && !cutShort && printsHitCount)
+                        _emitter?.Emit(
+                            new MultiHitCompleted(landed, _rules.MultiHitLineFor(_side))
+                        );
 
                     if (
                         category == DamageCategory.Drain
@@ -821,7 +812,7 @@ public class AttackAction : IBattleAction
                         && !BreakCancels(move.Effect, category)
                     )
                     {
-                        int heal = Math.Max(1, recorded * move.DrainPercent / 100);
+                        int heal = _rules.DrainHeal(move, recorded);
                         Source.Attributes.ReceiveHealing(heal);
                         if (_rules.DrainHealIsLastDamage)
                             _lastDamage.Value = heal;
@@ -840,7 +831,7 @@ public class AttackAction : IBattleAction
                 break;
 
             case DamageCategory.LevelBased:
-                damage = DamageCalculator.CalculateLevelBasedDamage(Source);
+                damage = _rules.LevelBasedDamage(Source);
                 DealDamageToTarget(damage, 1.0, false);
                 break;
 
@@ -848,7 +839,7 @@ public class AttackAction : IBattleAction
                 damage =
                     Target.Battle.SubstituteHp > 0
                         ? _rules.OhkoDamageToSubstitute
-                        : Target.Attributes.HP;
+                        : _rules.OneHitKoDamage(Target);
                 _ohkoStrike = true;
                 DealDamageToTarget(damage, effectiveness, false);
                 break;
@@ -859,12 +850,15 @@ public class AttackAction : IBattleAction
                     damage = blast.Damage;
                     DealDamageToTarget(damage, effectiveness, blast.IsCrit);
                 }
-                if (!BreakCancels(move.Effect, category))
+                if (
+                    _rules.SelfDestructFaintsUser(landed: true)
+                    && !BreakCancels(move.Effect, category)
+                )
                     Source.Attributes.ReceiveDamage(Source.Attributes.HP);
                 break;
 
             case DamageCategory.SuperFang:
-                damage = DamageCalculator.CalculateSuperFangDamage(Target);
+                damage = _rules.SuperFangDamage(Target);
                 DealDamageToTarget(damage, 1.0, false);
                 break;
 
@@ -1252,39 +1246,6 @@ public class AttackAction : IBattleAction
         );
     }
 
-    private static int ApplyStageChange(Creature creature, StageStat stat, int delta) =>
-        stat switch
-        {
-            StageStat.Attack => After(
-                () => creature.Battle.Stages.RaiseAttack(delta),
-                () => creature.Battle.Stages.Attack
-            ),
-            StageStat.Defense => After(
-                () => creature.Battle.Stages.RaiseDefense(delta),
-                () => creature.Battle.Stages.Defense
-            ),
-            StageStat.Special => After(
-                () => creature.Battle.Stages.RaiseSpecial(delta),
-                () => creature.Battle.Stages.Special
-            ),
-            StageStat.Speed => After(
-                () => creature.Battle.Stages.RaiseSpeed(delta),
-                () => creature.Battle.Stages.Speed
-            ),
-            StageStat.Accuracy => After(
-                () => creature.Battle.Stages.RaiseAccuracy(delta),
-                () => creature.Battle.Stages.Accuracy
-            ),
-            StageStat.Evasion => After(
-                () => creature.Battle.Stages.RaiseEvasion(delta),
-                () => creature.Battle.Stages.Evasion
-            ),
-            _ => 0,
-        };
-
-    private static int After(Action mutate, Func<int> read)
-    {
-        mutate();
-        return read();
-    }
+    private int ApplyStageChange(Creature creature, StageStat stat, int delta) =>
+        creature.Battle.Stages.Raise(stat, delta, _rules.MaxStatStage);
 }

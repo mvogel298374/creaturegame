@@ -231,7 +231,10 @@ public sealed class BattleBoostItemEffect : IItemEffect
 
         return ctx.Item.StatBoostStat is { } stat
             && (ctx.Item.StatBoostStages ?? 0) != 0
-            && !(ctx.Rules.CappedXItemRefused && ctx.User.Battle.Stages.Of(stat) >= 6);
+            && !(
+                ctx.Rules.CappedXItemRefused
+                && ctx.User.Battle.Stages.Of(stat) >= ctx.Rules.MaxStatStage
+            );
     }
 
     public void Apply(ItemEffectContext ctx)
@@ -263,7 +266,7 @@ public sealed class BattleBoostItemEffect : IItemEffect
         int before = ctx.User.Battle.Stages.Of(stat);
         int newStage = StagedStats.ChangeFailsAtTheClamp(ctx.User, stat, delta, ctx.Rules)
             ? before
-            : ctx.User.Battle.Stages.Raise(stat, delta);
+            : ctx.User.Battle.Stages.Raise(stat, delta, ctx.Rules.MaxStatStage);
         if (newStage != before)
         {
             StoredStats.AfterStageChange(ctx.User, stat, ctx.Foe, ctx.Rules);

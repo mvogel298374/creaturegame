@@ -65,4 +65,25 @@ public class LevelBasedDamageContractTests(MovesFixture moves) : Gen1MoveContrac
 
         Assert.Equal(level, result.TotalDamage);
     }
+
+    [Theory]
+    [InlineData("seismic-toss", false, 50)]
+    [InlineData("seismic-toss", true, 100)]
+    [InlineData("night-shade", false, 50)]
+    [InlineData("night-shade", true, 100)]
+    public async Task TheRulesSetTheDamagePerLevel(string moveName, bool alt, int expected)
+    {
+        var result = await new MoveScenario()
+            .Rules(
+                alt
+                    ? TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0))
+                    : AlwaysHitRules.Instance
+            )
+            .Rng(new LowestRollSource())
+            .Attacker(TestCreatures.Make("A", level: 50))
+            .Defender(TestCreatures.Make("D", type1: DamageType.Water, hp: 500))
+            .Use(Move(moveName));
+
+        Assert.Equal(expected, result.TotalDamage);
+    }
 }

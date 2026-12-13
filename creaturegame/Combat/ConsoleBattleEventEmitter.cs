@@ -219,7 +219,9 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 break;
 
             case MultiHitCompleted e:
-                Console.WriteLine($"Hit {e.Hits} time{(e.Hits == 1 ? "" : "s")}!");
+                Console.WriteLine(
+                    $"Hit {(e.Line == MultiHitLine.HitTheEnemy ? "the enemy " : "")}{e.Hits} times!"
+                );
                 break;
 
             case CoinsScattered:

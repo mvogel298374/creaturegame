@@ -390,7 +390,7 @@ public record SoakedHitReport(
 
 public record RecoilDamage(string SourceName, int SourceId, int Damage, int HpAfter) : BattleEvent;
 
-public record MultiHitCompleted(int Hits) : BattleEvent;
+public record MultiHitCompleted(int Hits, MultiHitLine Line) : BattleEvent;
 
 public record CoinsScattered(string SourceName, int SourceId, int Amount) : BattleEvent;
 

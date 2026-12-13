@@ -218,7 +218,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
   takes STAB, meets the type chart (a Ghost-type is immune and no recoil follows), and rolls accuracy like any move, so
   it can miss on the 1-in-256 roll and against raised evasion.
 - The foe spends no PP, so it never runs out and Struggles only when its one move is disabled.
-- A multi-hit move rolls crit, damage and accuracy once; every strike deals the first strike's damage.
+- A multi-hit move rolls crit, damage and accuracy once; every strike deals the first strike's damage. It ends on "Hit
+  the enemy N times!" for the player and "Hit N times!" for the foe, and prints neither when a strike faints the target.
 - A Fire move thaws a frozen target after its damage, and not when the hit faints the target.
 - Jump Kick / Hi Jump Kick crash on a miss and against an immune target.
 - A confusion self-hit rolls no damage variance, uses the user's own stored Attack and Defense (a burn already halved the

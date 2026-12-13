@@ -190,7 +190,7 @@ public class ImmunityContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     {
         var result = await new MoveScenario()
             .Rules(FixedDamageImmunityRules.Instance)
-            .TypeChart(new PsychicImmuneChart(immuneType))
+            .TypeChart(new ImmuneChart(DamageType.Psychic, immuneType))
             .Defender(TestCreatures.Make("D", type1: immuneType, hp: 500))
             .Use(Move(move));
 
@@ -200,10 +200,10 @@ public class ImmunityContractTests(MovesFixture moves) : Gen1MoveContract(moves)
     }
 
     // Nothing is immune to Psychic in Gen 1, so Psywave's immune case needs a chart that makes one.
-    private sealed class PsychicImmuneChart(DamageType immuneType) : ITypeChart
+    private sealed class ImmuneChart(DamageType moveType, DamageType immuneType) : ITypeChart
     {
         public double GetMultiplier(DamageType attackType, DamageType defenderType) =>
-            attackType == DamageType.Psychic && defenderType == immuneType
+            attackType == moveType && defenderType == immuneType
                 ? 0
                 : Gen1TypeChart.Instance.GetMultiplier(attackType, defenderType);
     }
@@ -311,5 +311,45 @@ public class ImmunityContractTests(MovesFixture moves) : Gen1MoveContract(moves)
 
         Assert.False(result.Has<DamageDealt>());
         Assert.True(result.Has<MoveHadNoEffect>());
+    }
+
+    [Theory]
+    [InlineData("tackle", DamageType.Ghost)]
+    [InlineData("explosion", DamageType.Ghost)]
+    [InlineData("fissure", DamageType.Flying)]
+    [InlineData("mega-drain", DamageType.Psychic)]
+    public async Task TheRulesDecideWhetherAnOrdinaryHitMeetsAnImmunity(
+        string move,
+        DamageType immuneType
+    )
+    {
+        Assert.True((await UseOnImmune(AlwaysHitRules.Instance)).Has<MoveHadNoEffect>());
+        Assert.False((await UseOnImmune(new NoImmunityCheckRules())).Has<MoveHadNoEffect>());
+
+        Task<MoveResult> UseOnImmune(IBattleRules rules) =>
+            new MoveScenario()
+                .Rules(rules)
+                .TypeChart(new ImmuneChart(Move(move).DamageType, immuneType))
+                .Defender(TestCreatures.Make("D", type1: immuneType, hp: 500))
+                .Use(Move(move));
+    }
+
+    [Fact]
+    public async Task AnAltProfileStopsDirectDamageOnAnImmuneTarget()
+    {
+        var result = await new MoveScenario()
+            .Rules(TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0)))
+            .Defender(TestCreatures.Make("D", type1: DamageType.Ghost, hp: 500))
+            .Use(Move("seismic-toss"));
+
+        Assert.False(result.Has<DamageDealt>());
+        Assert.True(result.Has<MoveHadNoEffect>());
+    }
+
+    private sealed class NoImmunityCheckRules : DelegatingBattleRules
+    {
+        public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;
+
+        public override bool DamagingMoveChecksTypeImmunity(Attack move) => false;
     }
 }

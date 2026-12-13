@@ -49,7 +49,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 7 | Battle text and seams | `timeline.ts`, the console emitter, `GENERATION_SEAMS.md` | Inline rules, groups E, G and H |
+| 7 | Battle text and seams | `timeline.ts`, the console emitter, `GENERATION_SEAMS.md` | Inline rules, groups G and H |
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
@@ -60,15 +60,16 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 **A. Confirm the drafted lines, then Ready**
 
-No rows: nothing is waiting on a confirmation.
+| Item | Cost | Ready? | Next step / what it unblocks |
+|:-----|:----:|:-------|:-----------------------------|
+| **The foe's AI ignores immunity for one-hit KO moves** (§3.1) | S | ⚠️ 1, 2, 6 drafted | Confirm the drafted lines. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, F-a, copying moves, F-b, Struggle and single moves, and F-c, the opponent's PP, and C, lock-in moves, are done; next E).
+Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, F-a, copying moves, F-b, Struggle and single moves, and F-c, the opponent's PP, C, lock-in moves, and E, damage, are done; next G).
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Inline rules E: damage** (§3.1) | M–L | ✗ 2, 3, 4, 6 | Design pass; one member per whole calculation. |
 | **Inline rules G: turn order** (§3.1) | S–M | ✗ 2, 3, 4, 6 | Design pass. |
 | **Inline rules H: residual damage and battle items** (§3.1) | M | ✗ 2, 3, 4, 6 | Design pass. |
 
@@ -145,11 +146,31 @@ data/engine item usually also means updating the test that pins the wrong value.
   silent-failure, Rage, two-turn PP and binding and miss lines entries all shipped (2026-12-04 to 2026-12-08) and are
   archived.
 
+- **The foe's AI ignores immunity for one-hit KO moves (S; from `pr-review` 2026-12-13, entry approved by Mo).** A foe's
+  Horn Drill into a Ghost-type scores as a possible knockout, though it can't work. `TypeEffectivenessEvaluator` skips
+  every move with 0 power, and `moves.db` gives Guillotine, Horn Drill and Fissure 0, while `DamageEvaluator` still
+  scores the knockout. It predates the damage seam work (archived: inline rules E).
+  **DoR:** ⚠️ 1, 2 and 6 drafted, awaiting confirmation.
+  - **1 Acceptance (drafted):** the type check covers the one-hit KO category, so an immune target scores the no-effect
+    penalty and the foe picks another damaging move when it has one.
+  - **2 Design (drafted):** one condition in `TypeEffectivenessEvaluator.Score`: skip 0-power moves unless the category
+    is `OHKO`. A super-effective or resisted one-hit KO then gets the usual bonus or penalty too, as in Gen 1.
+  - **3 Gen-variable surface:** none new; the matchup comes from `ITypeChart`, and the weights are AI heuristics behind
+    `IBattleAi`.
+  - **4 Gen 1 source:** `AIMoveChoiceModification3` (pokered `engine/battle/trainer_ai.asm:191`) checks every move's type
+    through `AIGetTypeEffectiveness` (`core.asm:5192-5223`), and these moves have power 1 (`data/moves/moves.asm:25`,
+    `:45`, `:103`).
+  - **5 Data vs runtime:** runtime only.
+  - **6 Quirk to test (drafted):** one row per move in `MoveEvaluatorTests`, each into an immune type (Guillotine and Horn
+    Drill into Ghost, Fissure into Flying), and a row showing the foe's AI picks its other damaging move.
+  - **7 Dependencies:** none.
+  - *Not in this entry:* the AI's use of Dream Eater on an awake target; pokered's AI makes no sleep check.
+
 #### Inline battle rules behind seams (user rulings 2026-10-31 and 2026-12-03)
 
 Battle logic gets full generation separation: a rule goes on a seam even when the generations checked agree. The audit
 slice (done 2026-12-03, read-only, nothing run) found **56 rules still written inline**; at least 15 differ in Gen 2.
-Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves and the last-move record, F-b, Struggle and single moves, F-c, the opponent's PP, shipped 2026-12-09 and 2026-12-10, and C, lock-in moves, shipped 2026-12-13, all archived; next is E); each
+Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves and the last-move record, F-b, Struggle and single moves, F-c, the opponent's PP, shipped 2026-12-09 and 2026-12-10, C, lock-in moves, and E, damage, shipped 2026-12-13, all archived; next is G); each
 gets its own design pass and greenlight.
 
 **DoR shared by every group.** *Confirmed by the rulings:* 1: each rule in the table is reached through a seam member, Gen 1
@@ -161,27 +182,6 @@ Gen 2 cells.
 **Cites.** Gen 1 is pret/pokered, Gen 2 pret/pokecrystal. `effects` = `engine/battle/effects.asm`, `core` =
 `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.
 "(unchecked)" means not read yet. Our line numbers are as of `cc71b41`.
-
-**Inline rules E: damage — M–L, ✗ not Ready** (gaps **2, 3, 4** (E2, E7, E14) and **6**).
-Ruling 2026-12-03: a calculation that never varies in parts gets one member, so the whole base formula is one member,
-not one each for the `/50` and the `+2`. E12 (which hits build Rage) shipped 2026-12-08 and is archived. Doc rows: `GENERATION_SEAMS.md:104`
-(Explosion) and `:121` (the stage clamp).
-
-| Rule | Code | Gen 1 | Gen 2 |
-|:--|:--|:--|:--|
-| E1 The base formula: 2L/5+2, /50, +2, minimum stats of 1 | DamageCalculator.cs:216-222 | core:4343-4459 | Same, plus an item boost (ec:2948-3101) |
-| E2 The /4 in the stat scaling | DamageCalculator.cs:227-243 | Read in the staged stats item | (unchecked) |
-| E3 STAB first, then the types | DamageCalculator.cs:176-181 | core:5101-5185 | (unchecked past the STAB check) |
-| E4 Which damage kinds a type immunity stops | AttackAction.cs:354-370 | core:3136-3147 | (unchecked) |
-| E5 Super Fang halves HP, minimum 1 | DamageCalculator.cs:292, Ai/MoveEvaluators.cs:47-48 | core:4624-4641 | Same (ec:3180-3201) |
-| E6 Seismic Toss and Night Shade deal the user's level | DamageCalculator.cs:296, Ai/MoveEvaluators.cs:47-48 | core:4642-4650 | Same (ec:3141-3146) |
-| E7 A one-hit KO deals the target's HP | AttackAction.cs:800-807 | (unchecked) | (unchecked) |
-| E8 Explosion faints its user, on a miss too | AttackAction.cs:689-693, :815-816 | core:3222-3237 | Same (data/moves/effects.asm:139-151) |
-| E9 A multi-hit move stops when the target faints | AttackAction.cs:752 | core:3238-3242 | (unchecked) |
-| E10 A drain heals at least 1 | AttackAction.cs:777 | me/drain_hp.asm:9-13 | Same (ec:3847-3850) |
-| E11 Dream Eater needs a sleeping target | AttackAction.cs:509-513 | core:5240-5246 | Same (ec:1625-1636) |
-| E13 Stat stages stop at 6 either way | StatStages.cs:38, ItemEffects.cs:234 | effects:590-592, core:4928-4930 | (unchecked) |
-| E14 A confusion self-hit deals at least 1 | DamageCalculator.cs:288 | (unchecked) | (unchecked) |
 
 **Inline rules G: turn order — S–M, ✗ not Ready** (gaps **2, 3, 4** (G2, G3) and **6**).
 Doc row: `GENERATION_SEAMS.md:392` (`ItemPriority`).

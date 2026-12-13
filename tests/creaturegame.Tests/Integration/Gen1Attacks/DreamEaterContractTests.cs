@@ -4,12 +4,7 @@ using creaturegame.Tests.TestSupport;
 
 namespace creaturegame.Tests.Integration.Gen1Attacks;
 
-/// <summary>
-/// Dream Eater only works on a <b>sleeping</b> target: against a sleeper it deals damage and drains
-/// half of it back to the user; against anything awake it fails (no damage, no heal). The sleep
-/// requirement is invariant across generations, so it's enforced in <c>AttackAction</c> rather than on
-/// the rules seam; the 50% recovery rides on the normal <see cref="DamageCategory.Drain"/> path.
-/// </summary>
+/// <summary>Dream Eater's sleep gate (<see cref="IBattleRules.DreamEaterAffects"/>) and its drain.</summary>
 [Collection(MovesCollection.Name)]
 public class DreamEaterContractTests(MovesFixture moves) : Gen1MoveContract(moves)
 {
@@ -51,5 +46,17 @@ public class DreamEaterContractTests(MovesFixture moves) : Gen1MoveContract(move
         Assert.False(result.Has<DrainHealed>());
         Assert.Equal(500, result.Defender.Attributes.HP); // target untouched
         Assert.Equal(50, result.Attacker.Attributes.HP); // user gains nothing
+    }
+
+    [Fact]
+    public async Task AnAltProfileLetsItHitAnAwakeTarget()
+    {
+        var result = await new MoveScenario()
+            .Rules(TestAltProfile.Instance.BuildBattleRules(new SeededRandomSource(0)))
+            .Defender(TestCreatures.Make("D", hp: 500))
+            .Use(Move("dream-eater"));
+
+        Assert.False(result.Has<MoveMissed>());
+        Assert.True(result.TotalDamage > 0);
     }
 }

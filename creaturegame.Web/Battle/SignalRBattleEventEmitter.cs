@@ -639,7 +639,7 @@ public sealed class SignalRBattleEventEmitter(
             ),
             MistApplied e => ("MistApplied", new { e.CreatureName, e.CreatureId }),
             StatDropBlocked e => ("StatDropBlocked", new { e.CreatureName, e.CreatureId }),
-            MultiHitCompleted e => ("MultiHitCompleted", new { e.Hits }),
+            MultiHitCompleted e => ("MultiHitCompleted", new { e.Hits, Line = e.Line.ToString() }),
             CoinsScattered e => (
                 "CoinsScattered",
                 new

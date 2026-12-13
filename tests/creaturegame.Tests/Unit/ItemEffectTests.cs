@@ -97,7 +97,12 @@ public class ItemEffectTests
                 }
             );
 
-    private sealed class RulesRefusingNoEffectBoosters : DelegatingBattleRules
+    private sealed class RulesWithThreeStages : RulesRefusingNoEffectBoosters
+    {
+        public override int MaxStatStage => 3;
+    }
+
+    private class RulesRefusingNoEffectBoosters : DelegatingBattleRules
     {
         public override bool RepeatFlagItemRefused => true;
 
@@ -703,6 +708,17 @@ public class ItemEffectTests
         var c = TestCreatures.Make();
         c.Battle.Stages.RaiseAttack(6);
         Assert.False(CanApply(XAttack(), c, rules: new RulesRefusingNoEffectBoosters()));
+    }
+
+    [Fact]
+    public void XItem_ReadsTheStageLimitFromTheRules()
+    {
+        var c = TestCreatures.Make();
+        c.Battle.Stages.RaiseAttack(3);
+
+        Assert.False(CanApply(XAttack(), c, rules: new RulesWithThreeStages()));
+        var (user, _) = Apply(XAttack(), c, rules: TestAltProfile.Instance.BattleRules);
+        Assert.Equal(3, user.Battle.Stages.Attack);
     }
 
     private sealed class RulesAnnouncingBoosterEffects : DelegatingBattleRules

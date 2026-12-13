@@ -32,9 +32,6 @@ public sealed class DamageEvaluator : IMoveEvaluator
         return value * accuracy;
     }
 
-    // Resolves a move's expected damage across the damage categories. Standard/Drain/SelfDestruct go through
-    // the shared formula; the fixed/level/HP-fraction categories are computed directly. The exact figure only
-    // needs to be good enough to rank moves and spot a likely KO.
     private static int EstimateDamage(
         Attack move,
         Creature attacker,
@@ -44,9 +41,9 @@ public sealed class DamageEvaluator : IMoveEvaluator
         move.DamageCategory switch
         {
             DamageCategory.Fixed => move.FixedDamageValue ?? 0,
-            DamageCategory.LevelBased => attacker.Level,
-            DamageCategory.SuperFang => Math.Max(1, defender.Attributes.HP / 2),
-            DamageCategory.OHKO => defender.Attributes.HP,
+            DamageCategory.LevelBased => context.Rules.LevelBasedDamage(attacker),
+            DamageCategory.SuperFang => context.Rules.SuperFangDamage(defender),
+            DamageCategory.OHKO => context.Rules.OneHitKoDamage(defender),
             // Psywave deals 0–1.5× level (avg ~0.75×); the user's level is a fair central estimate.
             DamageCategory.Psywave => attacker.Level,
             _ => DamageCalculator.EstimateDamage(
@@ -112,18 +109,19 @@ public sealed class StatStageMoveEvaluator : IMoveEvaluator
         bool affectsSelf = effect.Target == StageTarget.Self;
         var subject = affectsSelf ? context.Attacker : context.Defender;
         int stage = subject.Battle.Stages.Of(effect.Stat);
+        int limit = context.Rules.MaxStatStage;
 
         if (effect.Delta > 0) // raising (a self-buff in Gen 1)
         {
-            if (stage >= 6)
+            if (stage >= limit)
                 return CappedPenalty;
-            return RaiseValue * ((6 - stage) / 6.0);
+            return RaiseValue * ((limit - stage) / (double)limit);
         }
 
         // lowering (a debuff on the foe)
-        if (stage <= -6)
+        if (stage <= -limit)
             return CappedPenalty;
-        return LowerValue * ((6 + stage) / 6.0);
+        return LowerValue * ((limit + stage) / (double)limit);
     }
 }
 

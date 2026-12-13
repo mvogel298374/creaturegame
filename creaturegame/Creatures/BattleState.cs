@@ -35,7 +35,6 @@ public sealed class BattleState
         SleepTurns = 0;
     }
 
-    // Stat stages, [-6, +6] per stat.
     public StatStages Stages { get; set; } = new StatStages();
 
     // Null until an event writes it; StoredStats derives it meanwhile (STATE_MODEL.md §2, Stored stats).

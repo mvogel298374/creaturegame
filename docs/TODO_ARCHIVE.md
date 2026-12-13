@@ -140,6 +140,90 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 Inline rules E: the damage rules sit behind seam members ✅ DONE (2026-12-13)
+
+*(group E of the inline-rules work, seventh in the order B, A, D, F, C, E, G, H; M–L, Ready, design pass and rulings 2026-12-13; 1, 5, 7 as in the shared DoR. Ruling 2026-12-03: a calculation that never varies in parts gets one member, so the whole base formula is one member, not one each for the `/50` and the `+2`. E12 (which hits build Rage) shipped 2026-12-08 and is archived. Our lines as of `acee285`; pret read at pokered `1982c0c`, pokecrystal `96e5274`. Doc rows: Damage formula, Staged stats, Direct damage vs immunity and Confusion self-hit in `GENERATION_SEAMS.md` §2. Cites: `core` = pokered `engine/battle/core.asm`, `effects` = `engine/battle/effects.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.)*
+
+| Rule | Code | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| E1 The base formula: 2L/5+2, /50, cap, +2, Defense at least 1 | DamageCalculator.cs:229-236 | core:4299-4465 | **Differs**: an item boost and the crit's ×2 sit between the /50 and the cap (ec:2900-3129) |
+| E2 The /4 in the stat scaling | DamageCalculator.cs:240-256 | core:4107-4130 | **Differs**: repeats until both fit, and a 0 Defense becomes 1 too (ec:2614-2658) |
+| E3 STAB first, then the types | DamageCalculator.cs:180-187 | core:5101-5185 | **Differs**: same order, but a non-immune hit never drops below 1 (ec:1262-1381) |
+| E4 Which damage kinds a type immunity stops | AttackAction.cs:355-373 | core:3134-3150: all but the `SetDamageEffects` moves and Counter | **Differs**: all of them, Super Fang, Psywave and Counter included (data/moves/effects.asm:1237-1252, me/counter.asm:15-18) |
+| E5 Super Fang halves HP, minimum 1 | DamageCalculator.cs:305, Ai/MoveEvaluators.cs:48 | core:4624-4641 | Same (ec:3180-3201) |
+| E6 Seismic Toss and Night Shade deal the user's level | DamageCalculator.cs:309, Ai/MoveEvaluators.cs:47 | core:4642-4650 | Same (ec:3141-3146) |
+| E7 A one-hit KO deals the target's HP | AttackAction.cs:847-855, DamageCalculator.cs:46, Ai/MoveEvaluators.cs:49 | me/one_hit_ko.asm:20-34: 65535, cut to the HP left (core:4703-4708) | Same (ec:5448-5455) |
+| E8 Explosion faints its user, on a miss too | AttackAction.cs:730, :862 | core:3222-3237, effects:175-192 | Same (data/moves/effects.asm:139-151) |
+| E9 A multi-hit move stops when the target faints | AttackAction.cs:799-816 | core:3238-3242, :5638-5642: stops, **and prints no "Hit N times" line** | Same (`checkfaint` ends the move before `endloop`, ec:2335-2420) |
+| E10 A drain heals at least 1 | AttackAction.cs:824 | me/drain_hp.asm:9-13 | Same (ec:3847-3850) |
+| E11 Dream Eater needs a sleeping target | AttackAction.cs:564 | core:5240-5246 | Same (ec:1625-1636) |
+| E13 Stat stages stop at 6 either way | StatStages.cs:38, ItemEffects.cs:234, Ai/MoveEvaluators.cs:118-126 | effects:370-381, :590-600, core:4928-4930 | Same (ec:4163-4174, :4339-4349) |
+| E14 A confusion self-hit deals at least 1 | DamageCalculator.cs:301 | No such rule: the formula's + 2 already gives at least 2 (core:3691-3697) | Same (ec:602-610) |
+| E15 The multi-hit line's words (found by the design pass) | timeline.ts:988, ConsoleBattleEventEmitter.cs:221 | The player's says "Hit the enemy N times!", the foe's "Hit N times!" (data/text/text_2.asm:978-983, :1202-1206) | Both "Hit N times!" (data/text/battle.asm:763-773) |
+
+Two Gen 1 gaps found by the pass (source-confirmed): E9, ours printed "Hit N times!" after a multi-hit KO; E15, ours
+used the foe's wording for the player too.
+
+**Rulings 2026-12-13 (design; all five recommendations accepted):**
+- **R1** E1–E3 fold the members that are parts of the same calculation. `BaseDamage` absorbs `CritLevelMultiplier`,
+  `CritDamageMultiplier` and `MaxBaseDamage`; `ScaleDamageStats` absorbs `DamageStatScaleThreshold` and
+  `ScreenedStatWrapsAfterScaling`; `TypedDamage` absorbs `StabMultiplier`. `SelfDestructDefenseDivisor` stays.
+- **R2** E4 replaces `FixedDamageChecksTypeImmunity` with one member that answers for every damaging move.
+- **R3** E9's KO line is fixed inside this item.
+- **R4** E15's wording is fixed inside this item.
+- **R5** E14's unreachable minimum is deleted, not seamed.
+
+**Seam members as designed** (`IBattleRules`; Gen 1 value first):
+- E1 `int BaseDamage(int level, int power, int attack, int defense, bool isCrit)`. Gen 2's item boost joins it with Gen 2.
+- E2 `(int Attack, int Defense) ScaleDamageStats(int attack, int defense)`.
+- E3 `int TypedDamage(int damage, bool sameType, double firstMatchup, double secondMatchup)`.
+- E4 `bool DamagingMoveChecksTypeImmunity(Attack move)`: false for the fixed, level, Super Fang and Psywave categories and Counter.
+- E5 `int SuperFangDamage(Creature target)`; E6 `int LevelBasedDamage(Creature user)`; E7 `int OneHitKoDamage(Creature target)`,
+  beside `OhkoDamageToSubstitute`. The live attack, Dev Mode's range and the AI all read them.
+- E8 `bool SelfDestructFaintsUser(bool landed)`: true for both.
+- E9 `MultiHitFaint MultiHitFaint`: `StopsWithoutLine` | `StopsWithLine`.
+- E10 `int DrainHeal(Attack move, int damage)`; E11 `bool DreamEaterAffects(Creature target)`.
+- E13 `int MaxStatStage`: 6. The six `StatStages.Raise*` helpers give way to `Raise(stat, delta, limit)`.
+- E15 `MultiHitLine MultiHitLineFor(BattleSide side)`: `HitTheEnemy` for the player, `Hit` for the foe; `MultiHitCompleted` carries it.
+
+**Tests as drafted** (each with a `TestAltProfile` row; each Gen 1 row must fail against its flipped value; existing Gen 1
+pins reused): the base formula, stat scaling and STAB-and-type steps at pinned amounts, with the confusion self-hit
+following the base formula (`DamageCalculationTests`, `ScreenContractTests`, `StabAndTypeEffectivenessContractTests`); a
+normal hit, a one-hit KO and Seismic Toss into an immune type (`ImmunityContractTests`); Super Fang, level and one-hit KO
+damage, each asserting the hit, Dev Mode's range and the AI's score (their own contract classes, `MoveEvaluatorTests`);
+Explosion's user after a hit and a miss (a full battle); a multi-hit KO on an early strike and on the last one printing no
+line, and the line's words per side (`MultiHitContractTests`, the projection pin, Vitest); a 1-damage drain
+(`DrainContractTests`); Dream Eater on an awake foe (`DreamEaterContractTests`); the stage cap for a move, an X item, Rage
+and the AI (`StatStageMoveContractTests`, `ItemEffectTests`, `RageContractTests`, `MoveEvaluatorTests`).
+
+**Not in this item:** the AI's Psywave estimate (the user's level) is a ranking heuristic, not a game rule.
+
+**What shipped (2026-12-13):**
+- `IBattleRules` members: `BaseDamage`, `TypedDamage`, `ScaleDamageStats`, `DamagingMoveChecksTypeImmunity`,
+  `SuperFangDamage`, `LevelBasedDamage`, `OneHitKoDamage`, `SelfDestructFaintsUser`, `DrainHeal`, `DreamEaterAffects`,
+  `MaxStatStage`, `MultiHitFaint`, `MultiHitLineFor`. Removed: `StabMultiplier`, `DamageStatScaleThreshold`,
+  `ScreenedStatWrapsAfterScaling`, `FixedDamageChecksTypeImmunity`, `CritLevelMultiplier`, `CritDamageMultiplier`,
+  `MaxBaseDamage`.
+- Two Gen 1 fixes a player sees: a multi-hit KO prints no hit count; the player's line is "Hit the enemy N times!", the
+  foe's "Hit N times!". `MultiHitCompleted` carries `Line` to the client. Other Gen 1 play is unchanged.
+- `StatStages.Raise(stat, delta, limit)` replaced the six `RaiseX` helpers; the tests keep them as extension methods
+  (`TestSupport/StatStagesExtensions.cs`).
+- Break-checks: 40 rule values and call sites were broken one at a time before the review rulings and each failed at
+  least one test; the full-battle Explosion test was break-checked separately afterwards.
+- Rulings by Mo after requirements-review: the multi-hit line always says "times!", also for a count of 1;
+  `StatStageRatio` keeps its fixed table centre of 6. The dual-type multiplier order was closed on the existing "not
+  modelled" note in `GEN_DIFFERENCES.md`.
+- Rulings by Mo after pr-review: the alt profile's `TypeReducedZeroDamageMisses` override deleted (it could no longer do
+  anything); the unreachable Attack minimum in `BaseDamage` deleted; the new entry "The foe's AI ignores immunity for one-hit
+  KO moves" filed (still open in `TODO.md`). No second pr-review ran after the rulings.
+- Fixed without a ruling: stale ±6 "gen-agnostic" wording in `IBattleRules` and `GENERATION_SEAMS.md`, a stale AI
+  evaluator comment, the Dream Eater test summary, stale references to `FixedDamageChecksTypeImmunity`.
+
+**Gate record.** Format clean, Rider lint PASS, `.\test.ps1 -Dotnet -Web` green on the final code (E2E not run);
+`requirements-review` and `pr-review` ran and Mo ruled on every finding (above).
+
+---
+
 ## §3.1 Inline rules C: lock-in moves sit behind seam members ✅ DONE (2026-12-13)
 
 *(group C of the inline-rules work, sixth in the order B, A, D, F, C, E, G, H; M, Ready, design pass 2026-12-11, rulings 2026-12-11: all five recommendations. C4 (when a two-turn move pays PP) shipped 2026-12-08 and is archived separately. Our lines as of `ce46825`; pret read at pokered `1982c0c`, pokecrystal `96e5274`. Cites: `core` = pokered `engine/battle/core.asm`, `effects` = `engine/battle/effects.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.)*
