@@ -459,32 +459,32 @@ public class StatusConditionTests
         );
     }
 
-    [Fact]
-    public void Burn_EndOfTurnDamageIs1Over16MaxHP()
-    {
-        var creature = new Creature("Charizard") { Level = 50 };
-        creature.Battle.Status = StatusCondition.Burn;
-        creature.CalculateStats();
-        creature.Attributes.MaxHP = 160;
-        creature.Attributes.HP = 160;
-
-        StatusResolver.ApplyEndOfTurnDamage(creature);
-
-        Assert.Equal(150, creature.Attributes.HP);
-    }
-
-    [Fact]
-    public void Poison_EndOfTurnDamageIs1Over16MaxHP()
+    [Theory]
+    [InlineData(StatusCondition.Burn, 160, false, 10)]
+    [InlineData(StatusCondition.Burn, 31, false, 1)]
+    [InlineData(StatusCondition.Burn, 15, false, 1)]
+    [InlineData(StatusCondition.Burn, 160, true, 20)]
+    [InlineData(StatusCondition.Poison, 160, false, 10)]
+    [InlineData(StatusCondition.Poison, 31, false, 1)]
+    [InlineData(StatusCondition.Poison, 15, false, 1)]
+    [InlineData(StatusCondition.Poison, 160, true, 16)]
+    public void ABurnOrPoisonTick_TakesASixteenthAndAtLeastOneUnlessTheRulesSayNot(
+        StatusCondition status,
+        int maxHp,
+        bool alt,
+        int expected
+    )
     {
         var creature = new Creature("Bulbasaur") { Level = 50 };
-        creature.Battle.Status = StatusCondition.Poison;
+        creature.Battle.Status = status;
         creature.CalculateStats();
-        creature.Attributes.MaxHP = 160;
-        creature.Attributes.HP = 160;
+        creature.Attributes.MaxHP = maxHp;
+        creature.Attributes.HP = maxHp;
+        var rules = alt ? TestAltProfile.Instance.BattleRules : Gen1BattleRules.Instance;
 
-        StatusResolver.ApplyEndOfTurnDamage(creature);
+        StatusResolver.ApplyEndOfTurnDamage(creature, rules);
 
-        Assert.Equal(150, creature.Attributes.HP);
+        Assert.Equal(maxHp - expected, creature.Attributes.HP);
     }
 
     [Fact]

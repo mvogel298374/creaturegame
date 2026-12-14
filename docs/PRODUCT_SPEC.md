@@ -424,9 +424,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Using a Potion/Full Restore-class healing item, a status cure, an Ether/Elixir-class PP restore, or a
   Revive/Max Revive shows a party-selection screen before the item is applied, matching Gen 1's "Use item on
   which POKÉMON?" prompt — not just the creature currently on the field.
-- Revive/Max Revive only offer **fainted** party members as valid targets; the other three categories above
-  only offer **living** members. Picking an ineligible member (e.g. a full-HP Potion, a status cure with
-  nothing to cure) refuses with "It won't have any effect!" — no item consumed, no announce.
+- Revive/Max Revive only offer **fainted** party members as valid targets, healing items and status cures only
+  **living** ones, and Ether/Elixir any member: a fainted one can be refilled and then revived, as in Gen 1. Picking
+  an ineligible member (e.g. a full-HP Potion, a status cure with nothing to cure) refuses with "It won't have any effect!" — no item consumed, no announce.
 - A refused item use costs no turn: the line shows, the bag list reopens on the same turn (backing out shows the action menu), and
   the foe neither chooses nor moves. A refresh or reconnect at that moment shows the action menu. Design →
   `GENERATION_SEAMS.md` (`FailedItemUseSpendsTurn`); history → `TODO_ARCHIVE.md` → *A failed item use spends no turn*
@@ -452,8 +452,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   applies (the moves Focus Energy and Mist still show theirs).
 - **A booster with nothing to do is still used up (Gen 1):** a second Dire Hit or Guard Spec. is spent silently, and
   an X-item whose stat is already at +6 shows the "used" line then "Nothing happened!".
-- Design detail → `GENERATION_SEAMS.md` §5.0.2 (gen-invariance judgment, including why X-items are the
-  exception), `ARCHITECTURE.md` §2.11, `STATE_MODEL.md` §2 (status cure clears both halves). History →
+- Design detail → `GENERATION_SEAMS.md` §2 (Item targets) and §5.0.2 (why X-items are the exception), `ARCHITECTURE.md` §2.11, `STATE_MODEL.md` §2 (status cure clears both halves). History →
   `TODO_ARCHIVE.md` → *In-Battle Item Party-Targeting — items other than Revive can target any living party
   member*; *Repo-sweep R1 — curing a status didn't clear `CarriedStatus`*; *Psychic's Special-drop chance + Full Restore on a
   statused full-HP creature*; *X Accuracy — Gen 1 "skip the accuracy check" flag*.

@@ -103,7 +103,7 @@ can transform it out of battle, e.g. Gen 1 Toxic → Poison).
 
 **Curing a status clears both halves.** A switched-out or between-battle creature holds its ailment in *both*
 `Battle.Status` and `CarriedStatus`, and the next send-in / opening lead re-applies `CarriedStatus` — so every
-cure path (`HealingItemEffect.ClearStatus` for Antidote-line / Full Heal / Full Restore items and the quick-heal
+cure path (`StatusCures.Clear` for Antidote-line / Full Heal / Full Restore items and the quick-heal
 reward, `Creature.FullHeal`, Revive) must null it too, or the "cured" creature re-enters afflicted. The shared
 `Creature.ClearMajorStatus` does this in one place, with the sleep and Toxic counters; a new cure path should route
 through it rather than touching `Battle.Status` alone. The cure guards (`CanApply`, the reward's `CureStatus` check) test `Battle.Status` only,

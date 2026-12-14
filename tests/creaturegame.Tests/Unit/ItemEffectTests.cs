@@ -125,7 +125,8 @@ public class ItemEffectTests
         Item item,
         Party party,
         int targetSlot,
-        int? moveSlot = null
+        int? moveSlot = null,
+        IBattleRules? rules = null
     )
     {
         var emitter = new RecordingEmitter();
@@ -134,7 +135,7 @@ public class ItemEffectTests
         {
             User = party.Lead,
             Item = item,
-            Rules = Gen1BattleRules.Instance,
+            Rules = rules ?? Gen1BattleRules.Instance,
             Party = party,
             TargetPartySlot = targetSlot,
             TargetMoveSlot = moveSlot,
@@ -149,7 +150,8 @@ public class ItemEffectTests
         Item item,
         Party party,
         int targetSlot,
-        int? moveSlot = null
+        int? moveSlot = null,
+        IBattleRules? rules = null
     ) =>
         ItemEffects
             .For(item.Category)!
@@ -158,7 +160,7 @@ public class ItemEffectTests
                 {
                     User = party.Lead,
                     Item = item,
-                    Rules = Gen1BattleRules.Instance,
+                    Rules = rules ?? Gen1BattleRules.Instance,
                     Party = party,
                     TargetPartySlot = targetSlot,
                     TargetMoveSlot = moveSlot,
@@ -292,19 +294,6 @@ public class ItemEffectTests
         var c = TestCreatures.Make(hp: 200);
         c.Battle.Status = StatusCondition.Poison;
         Assert.False(CanApply(Item(17, "potion", ItemCategory.Healing, heal: 20), c));
-    }
-
-    [Fact]
-    public void FullRestore_AtFullHpWithOnlyConfusion_HasNoEffect()
-    {
-        var c = TestCreatures.Make(hp: 200);
-        c.Battle.ConfusedTurns = 3;
-        Assert.False(
-            CanApply(
-                Item(23, "full-restore", ItemCategory.Healing, healsAll: true, curesAll: true),
-                c
-            )
-        );
     }
 
     [Fact]
@@ -522,6 +511,200 @@ public class ItemEffectTests
         );
     }
 
+    private static readonly Item[] CureItems =
+    [
+        Item(18, "antidote", ItemCategory.StatusCure, cured: StatusCondition.Poison),
+        Item(19, "burn-heal", ItemCategory.StatusCure, cured: StatusCondition.Burn),
+        Item(20, "ice-heal", ItemCategory.StatusCure, cured: StatusCondition.Freeze),
+        Item(21, "awakening", ItemCategory.StatusCure, cured: StatusCondition.Sleep),
+        Item(22, "paralyze-heal", ItemCategory.StatusCure, cured: StatusCondition.Paralysis),
+        Item(23, "full-restore", ItemCategory.Healing, healsAll: true, curesAll: true),
+        Item(27, "full-heal", ItemCategory.StatusCure, curesAll: true),
+        Item(17, "potion", ItemCategory.Healing, heal: 20),
+    ];
+
+    private static string[] ItemsCuring(StatusCondition status, IBattleRules rules) =>
+        [
+            .. CureItems
+                .Where(item =>
+                {
+                    var target = TestCreatures.Make(hp: 200);
+                    target.Battle.Status = status;
+                    var ctx = new ItemEffectContext
+                    {
+                        User = target,
+                        Item = item,
+                        Rules = rules,
+                    };
+                    var effect = ItemEffects.For(item.Category)!;
+                    if (effect.CanApply(ctx))
+                        effect.Apply(ctx);
+                    return target.Battle.Status != status;
+                })
+                .Select(item => item.Name!),
+        ];
+
+    [Theory]
+    [InlineData(StatusCondition.Poison, "antidote")]
+    [InlineData(StatusCondition.BadPoison, "antidote")]
+    [InlineData(StatusCondition.Burn, "burn-heal")]
+    [InlineData(StatusCondition.Freeze, "ice-heal")]
+    [InlineData(StatusCondition.Sleep, "awakening")]
+    [InlineData(StatusCondition.Paralysis, "paralyze-heal")]
+    public void EachStatus_IsCuredByItsOwnItemAndTheCureAllItemsOnly(
+        StatusCondition status,
+        string own
+    ) =>
+        Assert.Equal(
+            [own, "full-restore", "full-heal"],
+            ItemsCuring(status, Gen1BattleRules.Instance)
+        );
+
+    [Fact]
+    public void WhatACureItemClears_FollowsTheRules() =>
+        Assert.Empty(ItemsCuring(StatusCondition.BadPoison, TestAltProfile.Instance.BattleRules));
+
+    // pokered's medicine never reads the confusion bit (item_effects.asm:868-913, :1153-1176).
+    [Theory]
+    [InlineData("full-heal", 200, false, false)]
+    [InlineData("full-restore", 200, false, false)]
+    [InlineData("full-restore", 100, false, false)]
+    [InlineData("full-heal", 200, true, true)]
+    [InlineData("full-restore", 200, true, true)]
+    [InlineData("full-restore", 100, true, true)]
+    [InlineData("antidote", 200, true, false)]
+    public void ACureAllItem_CuresConfusionOnlyWhereTheRulesSaySo(
+        string name,
+        int hp,
+        bool curesConfusion,
+        bool cured
+    )
+    {
+        var user = TestCreatures.Make("Lead", hp: 200);
+        user.Attributes.HP = hp;
+        user.Battle.ConfusedTurns = 3;
+        var item = CureItems.Single(i => i.Name == name);
+        IBattleRules rules = curesConfusion ? new RulesCuringConfusion() : Gen1BattleRules.Instance;
+
+        bool usable = CanApply(item, user, rules: rules);
+        Assert.Equal(cured || hp < 200, usable);
+        if (!usable)
+            return;
+        var (_, em) = Apply(item, user, rules: rules);
+
+        Assert.Equal(cured ? 0 : 3, user.Battle.ConfusedTurns);
+        Assert.Equal(cured ? 1 : 0, em.Of<ConfusionCleared>().Count());
+    }
+
+    [Fact]
+    public void ACureAllItemOnABenchedMember_NeverCuresConfusion()
+    {
+        var party = PartyWithLivingBench();
+        party.Members[1].Battle.ConfusedTurns = 3;
+
+        Assert.False(
+            CanApplyToPartyMember(
+                Item(27, "full-heal", ItemCategory.StatusCure, curesAll: true),
+                party,
+                targetSlot: 1,
+                rules: new RulesCuringConfusion()
+            )
+        );
+    }
+
+    private sealed class RulesCuringConfusion : DelegatingBattleRules
+    {
+        public override bool CureAllItemCuresConfusion => true;
+    }
+
+    // ── Who an item may target ──────────────────────────────────────────────────────────────────
+
+    private sealed class RulesTargeting(ItemTarget target) : DelegatingBattleRules
+    {
+        public override ItemTarget ItemTargetFor(ItemCategory category) => target;
+    }
+
+    public static TheoryData<ItemCategory> PartyItemCategories =>
+        [
+            ItemCategory.Healing,
+            ItemCategory.StatusCure,
+            ItemCategory.PpRestore,
+            ItemCategory.Revive,
+        ];
+
+    [Theory]
+    [MemberData(nameof(PartyItemCategories))]
+    public void WhomAnItemMayTarget_FollowsTheRules(ItemCategory category)
+    {
+        var item = Item(
+            1,
+            "item",
+            category,
+            heal: 20,
+            cured: StatusCondition.Poison,
+            pp: 10,
+            ppAllMoves: true,
+            revivePercent: 50
+        );
+
+        bool Allowed(ItemTarget target, bool fainted)
+        {
+            var party = PartyWithLivingBench();
+            var bench = party.Members[1];
+            bench.AddAttack(Move("ember", 2, pp: 25));
+            bench.MoveSet[0].PowerPointsCurrent = 5;
+            bench.Battle.Status = StatusCondition.Poison;
+            bench.Attributes.HP = fainted ? 0 : 50;
+            return CanApplyToPartyMember(
+                item,
+                party,
+                targetSlot: 1,
+                rules: new RulesTargeting(target)
+            );
+        }
+
+        Assert.Equal(
+            (true, false),
+            (Allowed(ItemTarget.LivingMember, false), Allowed(ItemTarget.LivingMember, true))
+        );
+        Assert.Equal(
+            (false, true),
+            (Allowed(ItemTarget.FaintedMember, false), Allowed(ItemTarget.FaintedMember, true))
+        );
+        Assert.Equal(
+            (true, true),
+            (Allowed(ItemTarget.AnyMember, false), Allowed(ItemTarget.AnyMember, true))
+        );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABoosterReachesTheBenchOnlyWhereTheRulesLetItTargetAMember(bool allowed)
+    {
+        var party = PartyWithLivingBench();
+
+        var (_, em) = ApplyToPartyMember(
+            Item(
+                57,
+                "x-attack",
+                ItemCategory.BattleStatBoost,
+                boostStat: StageStat.Attack,
+                boostStages: 1
+            ),
+            party,
+            targetSlot: 1,
+            rules: allowed ? new RulesTargeting(ItemTarget.LivingMember) : null
+        );
+
+        Assert.Equal(allowed ? 0 : 1, party.Lead.Battle.Stages.Attack);
+        Assert.Equal(allowed ? 1 : 0, party.Members[1].Battle.Stages.Attack);
+        Assert.Equal(
+            allowed ? party.Members[1].Name : party.Lead.Name,
+            em.Of<StatStageChanged>().Single().CreatureName
+        );
+    }
+
     // ── PP restore ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -569,21 +752,26 @@ public class ItemEffectTests
         Assert.Equal("ember", em.Of<PpRestored>().Single().MoveName);
     }
 
-    [Fact]
-    public void Ether_OnFaintedBenchMember_HasNoEffect()
+    // pokered's ItemUsePPRestore has no faint check (item_effects.asm:1954-2128).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APpItemOnAFaintedBenchMember_RestoresItsPp(bool allMoves)
     {
         var party = PartyWithLivingBench();
         party.Members[1].AddAttack(Move("ember", 2, pp: 25));
         party.Members[1].MoveSet[0].PowerPointsCurrent = 5;
-        party.Members[1].Attributes.ReceiveDamage(200); // faint it
-        Assert.False(
-            CanApplyToPartyMember(
-                Item(38, "ether", ItemCategory.PpRestore, pp: 10),
-                party,
-                targetSlot: 1,
-                moveSlot: 0
-            )
+        party.Members[1].Attributes.ReceiveDamage(200);
+
+        ApplyToPartyMember(
+            Item(38, "ether", ItemCategory.PpRestore, pp: 10, ppAllMoves: allMoves),
+            party,
+            targetSlot: 1,
+            moveSlot: allMoves ? null : 0
         );
+
+        Assert.Equal(15, party.Members[1].MoveSet[0].PowerPointsCurrent);
+        Assert.False(party.Members[1].IsAlive());
     }
 
     [Fact]
@@ -912,28 +1100,6 @@ public class ItemEffectTests
         Assert.False(user.Battle.UsingXAccuracy);
     }
 
-    [Fact]
-    public void XAttack_IgnoresAnyPartyTargetSlot_AlwaysBoostsTheActiveCreature()
-    {
-        // Unlike Healing/StatusCure/PpRestore, BattleStatBoost has no real party-target scope to honor: Gen 1
-        // stores stat stages only for the currently active battler, so even if a TargetPartySlot is somehow
-        // supplied (e.g. a stale/malformed client request), the effect must still resolve against ctx.User,
-        // never ctx.ResolvedTarget — a benched member's stage must NOT move.
-        var party = PartyWithLivingBench();
-        var item = Item(
-            57,
-            "x-attack",
-            ItemCategory.BattleStatBoost,
-            boostStat: StageStat.Attack,
-            boostStages: 1
-        );
-        var (p, em) = ApplyToPartyMember(item, party, targetSlot: 1);
-
-        Assert.Equal(1, p.Lead.Battle.Stages.Attack); // active creature boosted regardless of the party pick
-        Assert.Equal(0, p.Members[1].Battle.Stages.Attack); // bench member untouched
-        Assert.Equal("Lead", em.Of<StatStageChanged>().Single().CreatureName);
-    }
-
     // ── Revive (targets a fainted PARTY member, not the active creature) ──────────────────────────
 
     // Revive resolves against Party + TargetPartySlot rather than User, so it gets its own harness.
@@ -1000,37 +1166,30 @@ public class ItemEffectTests
 
         var bench = p.Members[1];
         Assert.True(bench.IsAlive());
-        Assert.Equal(100, bench.Attributes.HP); // ⌈200 · ½⌉
+        Assert.Equal(100, bench.Attributes.HP);
         var ev = em.Of<Revived>().Single();
         Assert.Equal("Bench", ev.CreatureName);
         Assert.Equal(100, ev.HpAfter);
     }
 
-    [Fact]
-    public void Revive_FloorsTheHalfFraction_LikeGen1AndRecover()
+    [Theory]
+    [InlineData(false, 20)]
+    [InlineData(true, 21)]
+    public void Revive_RoundsHalfOfAnOddMaxHpDownUnlessTheRulesSayNot(bool alt, int expected)
     {
-        // Gen 1 (and this repo's Recover) truncates the ½: 41 max HP → ⌊20.5⌋ = 20, NOT 21 (a ceil convention).
-        // This MaxHP is chosen so floor and ceil genuinely disagree (a 200-HP pool wouldn't discriminate them).
         var party = new Party(TestCreatures.Make("Lead"));
         var bench = TestCreatures.Make("Bench", hp: 41);
         bench.Attributes.ReceiveDamage(41);
         party.Add(bench);
 
-        ApplyRevive(Revive50(), party, slot: 1);
-        Assert.Equal(20, party.Members[1].Attributes.HP); // ⌊41 · ½⌋
-    }
+        ApplyToPartyMember(
+            Revive50(),
+            party,
+            targetSlot: 1,
+            rules: alt ? TestAltProfile.Instance.BattleRules : null
+        );
 
-    [Fact]
-    public void Revive_NeverComesBackBelowOne_OnATinyPool()
-    {
-        // ⌊1 · ½⌋ = 0, but Math.Max(1, …) keeps a revived member ≥ 1 HP.
-        var party = new Party(TestCreatures.Make("Lead"));
-        var bench = TestCreatures.Make("Bench", hp: 1);
-        bench.Attributes.ReceiveDamage(1);
-        party.Add(bench);
-
-        ApplyRevive(Revive50(), party, slot: 1);
-        Assert.Equal(1, party.Members[1].Attributes.HP);
+        Assert.Equal(expected, party.Members[1].Attributes.HP);
     }
 
     [Fact]

@@ -5,6 +5,9 @@
 import type { PartyMember } from './timeline';
 import { overviewSlotUrl } from './overviewPicker';
 
+// The engine's ItemTarget: whom the item may be used on.
+export type ItemTarget = 'ActiveCreature' | 'LivingMember' | 'FaintedMember' | 'AnyMember';
+
 export interface BagItem {
   id: number;
   name: string;
@@ -17,6 +20,7 @@ export interface BagItem {
   // The server's verdict on whether the item does anything in battle (BagItemView.UsableInBattle). Read this
   // flag; don't re-derive usability from `category` — that mapping lives only in the backend.
   usableInBattle: boolean;
+  target: ItemTarget;
 }
 
 export function isUsableInBattle(item: Pick<BagItem, 'usableInBattle'>): boolean {
@@ -29,18 +33,13 @@ export function needsMoveTarget(item: Pick<BagItem, 'category' | 'restoresPpAllM
   return item.category === 'PpRestore' && !item.restoresPpAllMoves;
 }
 
-// Whether picking this item asks which party member to use it on — the real games' "Use item on which
-// POKÉMON?" screen. True for every category except BattleStatBoost (X-items/Guard Spec/Dire Hit always apply
-// to the active creature — Gen 1 has no per-party-member stat-stage storage). Ball/Other never reach the bag
-// menu (usableInBattle is false). Why the split → GENERATION_SEAMS.md §5.0.2.
-export function needsPartyTarget(item: Pick<BagItem, 'category'>): boolean {
-  return item.category !== 'BattleStatBoost';
+export function needsPartyTarget(item: Pick<BagItem, 'target'>): boolean {
+  return item.target !== 'ActiveCreature';
 }
 
-// Which party members are valid picks when needsPartyTarget is true: Revive/Max Revive need a FAINTED one;
-// every other category needs a LIVING one (the inverse).
-export function partyTargetMode(item: Pick<BagItem, 'category'>): 'fainted' | 'living' {
-  return item.category === 'Revive' ? 'fainted' : 'living';
+export function canTarget(item: Pick<BagItem, 'target'>, member: Pick<PartyMember, 'hp'>): boolean {
+  if (item.target === 'AnyMember') return true;
+  return item.target === 'FaintedMember' ? member.hp <= 0 : member.hp > 0;
 }
 
 // For a single-move PP restore (Ether/Max Ether) once a party member is picked: where to read THEIR moveset

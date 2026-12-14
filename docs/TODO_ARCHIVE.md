@@ -140,6 +140,85 @@ generation surface); 7 none.*
 
 ---
 
+## §3.1 Inline rules H: residual damage and battle items sit behind seam members ✅ DONE (2026-12-14)
+
+*(group H of the inline-rules work, last in the order B, A, D, F, C, E, G, H; M, Ready, design pass and rulings 2026-12-14; 1, 5, 7 as in the shared DoR below. pret read at pokered `1982c0c`, pokecrystal `96e5274`; our lines as of `1556385`. `items` = `engine/items/item_effects.asm` in each. Doc rows: Burn/Poison damage, Leech Seed drain and §5.0.2 (item effects) in `GENERATION_SEAMS.md`. Cites: `core` = pokered `engine/battle/core.asm`.)*
+
+*Shared DoR of the whole inline-rules work (user rulings 2026-10-31 and 2026-12-03; the audit slice, read-only, found 56 rules written inline, at least 15 differing in Gen 2; one entry per group).* Confirmed by the rulings: 1: each rule in the table is reached through a seam member, Gen 1 behaviour is unchanged (the existing suites stay green), a test shows a `TestAltProfile` override changing each outcome, and no doc row for the group says "inline". 5: runtime only. 7: none beyond the order. From each design pass: 2 and 3 (the members), 4 where a Gen 1 cell says "(unchecked)", and 6 (the tests by name). Gen 1 is pret/pokered, Gen 2 pret/pokecrystal.
+
+| Rule | Code | Gen 1 | Gen 2 |
+|:--|:--|:--|:--|
+| H1 Burn, poison and Leech Seed deal at least 1 | StatusResolver.cs:346-347, :373 | 1/16, at least 1 (core:550-571) | 1/8, at least 1 (core:1033, :1079, :1844-1856) |
+| H2 Leech Seed heals the full tick on an overkill | StatusResolver.cs:378-384 | The full tick (core:616-666) | **Differs**: only the HP the victim had (core:1079-1083, :1800-1829) |
+| H3 Which statuses each cure item clears | ItemEffects.cs:119-120, :141-157 | One status each, Antidote covers Toxic, Full Heal all; never confusion (items:868-891) | **Differs**: the same, but Full Heal and Full Restore also cure the active creature's confusion (items:1395-1467, data/items/heal_status.asm) |
+| H4 Revive rounds down, minimum 1 | ItemEffects.cs:311-313 | Half, rounded down, no minimum (items:1129-1141) | Same (items:1801-1815) |
+| H5 Who an item may target | ItemEffects.cs:78, :144, :172, :226, :305; GameSessionManager.cs `UsableInBattle`; bag.ts:36-44 | HP items a living member, Revive a fainted one, boosters the active creature (items:914-961, :1544-1669); **PP items any member, fainted too** (items:1954-2128) | Same (items:1395-1398, :1528-1531, :1660-1662, :2287-2470) |
+| H6 A medicine that would do nothing is refused (found by the pass) | ItemEffects.cs:75-86, :141-157, :169-182 | Refused, kept, no turn (items:1186-1188, :2120-2128) | Same (items:1773-1775, :2462-2469) |
+
+**Gen 1 gap found by the pass** (source-confirmed, not reproduced in a run): pokered's `ItemUsePPRestore` never checks for a
+faint, so an Ether or Elixir works on a fainted member. Ours refused it and the client greyed the member out; the test
+`Ether_OnFaintedBenchMember_HasNoEffect` pinned the wrong rule and was flipped. A status cure on a fainted member stays
+refused: pokered has no check there either, but its faint zeroes the status (core:1022-1023), so it finds none. Ours
+keeps the status through a faint and refuses the cure on the faint itself (filed as its own entry, "A fainted creature keeps its major status").
+
+**Rulings 2026-12-14** (all four recommendations accepted; R4 waives the caps):
+- **R1** The members below as drafted. H4's minimum of 1 is deleted, not seamed: it needs a max HP of 1, which no creature
+  has (precedent: group E, R5).
+- **R2** Build the confusion cure now, off in Gen 1, instead of leaving it as a "not modelled" note in §5.0.2. Its line
+  reuses `ConfusionCleared`; Gen 2's own wording ("came to its senses") is chosen with Gen 2.
+- **R3** Fix the PP-item gap inside this item, server and client.
+- **R4** H6 goes on the seam. The caps at max HP and max PP stay inline, as limits of the creature rather than item rules.
+
+**Seam members** (`IBattleRules`; Gen 1 value first):
+- H1 `int BurnDamage(int maxHp)`, `int PoisonDamage(int maxHp)`, `int LeechSeedDrain(int maxHp)`, replacing the three
+  `*Denominator` members; the same shape as `BadPoisonDamage`.
+- H2 `int LeechSeedHeal(int drain, int hpLost)`: the drain | the HP lost.
+- H3 `bool CureItemClears(Item item, StatusCondition status)`, read by the cure items and Full Restore;
+  `bool CureAllItemCuresConfusion`: false | true, for the active creature only.
+- H4 `int ReviveHp(int maxHp, int percent)`.
+- H5 `ItemTarget ItemTargetFor(ItemCategory category)`: `ActiveCreature`, `LivingMember`, `FaintedMember` or `AnyMember`. The
+  effects and `UsableInBattle` read it, and `BagItemView` carries it, so the client stops keeping its own copy of the rule
+  (`needsPartyTarget` and `canTarget` read the field).
+- H6 `bool NoEffectMedicineRefused`: true for both.
+
+**Tests as drafted** (each with a `TestAltProfile` row or a test-local rule; each Gen 1 row must fail against its flipped
+value): burn, poison and the drain on a max HP under 16, and one full battle each under an alt amount
+(`ResidualOrderTests`, `LeechSeedContractTests`, `AttributesAndRulesTests`); a Leech Seed overkill healing the full tick, and
+only the HP lost under the alt rule (a full battle, `LeechSeedContractTests`); every cure item against every status, and Full
+Heal and Full Restore on a confused creature, active and benched (`ItemEffectTests`); Revive on an odd max HP and under an
+alt amount (`ItemEffectTests`); an Ether and an Elixir on a fainted member restoring PP, the member then revived with it (a
+full battle, `ItemActionBattleTests`), plus a target flip per category (`ItemEffectTests`); the bag view carrying the target
+from the rules (`BagViewProjectionTests`) and the picker reading it (Vitest, `bag.test.ts`); a Potion at full HP spent under
+the alt rule (`ItemActionBattleTests`).
+
+**Rulings 2026-12-14 after `requirements-review`** (all four recommendations accepted):
+- The bag view's choice of rules gets a test: an unregistered generation makes `GetBagContents` throw
+  (`GameSessionLifecycleTests`).
+- The drain's check that the seeder is alive stays inline, waived: both games end the turn on the seeder's faint before
+  the victim's tick (pokered `core.asm:419-424`, pokecrystal `core.asm:925-931`), so it can't be seen.
+- A revived participant earning XP again is pinned by a full battle (`ItemActionBattleTests`) and noted in
+  `GEN_DIFFERENCES.md`; the engine already did it.
+- A fainted creature keeping its status is filed as its own entry.
+
+**Rulings 2026-12-14 after `pr-review`** (all five recommendations accepted, no second review):
+- A test ties the engine's `ItemTarget` names to the client's union (`WebEventContractTests`).
+- A full battle cures a status and confusion with one Full Heal where the rules allow it (`ItemActionBattleTests`).
+- `BattleBoostItemEffect` resolves its target once; behaviour unchanged.
+- The burn and poison theory is renamed (now `StatusConditionTests.ABurnOrPoisonTick_TakesASixteenthAndAtLeastOneUnlessTheRulesSayNot`), and two tests the new theories cover are deleted (`FullRestore_AtFullHpWithOnlyConfusion_HasNoEffect`,
+  `XAttack_IgnoresAnyPartyTargetSlot_AlwaysBoostsTheActiveCreature`).
+- Waived: an automated test of the party picker's one line of wiring. The client has no component-test setup, and
+  `canTarget` is tested on its own.
+
+**What shipped (2026-12-14):**
+- `IBattleRules` members: `BurnDamage`, `PoisonDamage`, `LeechSeedDrain`, `LeechSeedHeal`, `ItemTargetFor`, `CureItemClears`, `CureAllItemCuresConfusion`, `NoEffectMedicineRefused`, `ReviveHp`. Removed: the three `*Denominator` members, the client's `partyTargetMode`, `HealingItemEffect.ClearStatus`.
+- The one Gen 1 play change: Ether and Elixir work on a fainted party member, server and client. `BagItemView` carries `Target` and the client's picker reads it.
+- The tests listed above shipped, with the named changes: `Ether_OnFaintedBenchMember_HasNoEffect` was flipped, and the burn and poison theory was renamed.
+- Docs updated: GENERATION_SEAMS, GENERATION_PROFILE, GEN_DIFFERENCES, PRODUCT_SPEC, STATE_MODEL, ARCHITECTURE.
+
+**Gate record.** Format, lint, test step (.NET, tsc, Vitest; E2E not run), `requirements-review` and `pr-review` ran and every finding was decided as ruled (above); no second `pr-review`. With H, every inline-rules group is archived.
+
+---
+
 ## §3.1 Inline rules G: turn order sits behind seam members ✅ DONE (2026-12-13)
 
 *(group G of the inline-rules work, eighth in the order B, A, D, F, C, E, G, H; M, Ready, design pass and rulings 2026-12-13; 1, 5, 7 as in the shared DoR. Our lines as of `a20d4e4`; pret read at pokered `1982c0c`, pokecrystal `96e5274`. Doc rows: Residual timing, Menu action before the foe's choice, A binder's item turn, Guards, and the `ItemPriority` note in §5.0.2 of `GENERATION_SEAMS.md`. Cites: `core` = pokered `engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`.)*

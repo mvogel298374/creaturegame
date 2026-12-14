@@ -185,12 +185,8 @@ public class LeechSeedContractTests(MovesFixture moves) : Gen1MoveContract(moves
     }
 
     [Fact]
-    public async Task DrainReadsItsOwnSeamMemberNotThePoisonDenominator()
+    public async Task DrainReadsItsOwnSeamMemberNotThePoisonTick()
     {
-        // The drain divisor is LeechSeedDrainDenominator, NOT PoisonDamageDenominator — numerically
-        // equal in Gen 1, but they diverge in Gen 2 (drain 1/8, poison still 1/16), so the drain
-        // must not borrow the poison member. Override only the leech member and assert the drain
-        // follows it while the poison rate is untouched.
         var player = TestCreatures.Make("Player", type1: DamageType.Grass, hp: 400, speed: 200);
         player.AddAttack(Move("leech-seed"));
 
@@ -261,10 +257,67 @@ public class LeechSeedContractTests(MovesFixture moves) : Gen1MoveContract(moves
         Assert.Equal(toxicTicks, result.All<StatusDamage>().Take(2).Select(d => d.Damage));
     }
 
-    /// <summary>Always-hit rules with the leech drain at 1/8 while poison stays 1/16 — the Gen 2 split.</summary>
+    /// <summary>Always-hit rules with the leech drain at 1/8 while poison stays 1/16.</summary>
     private sealed class LeechEightPoisonSixteenRules : DelegatingBattleRules
     {
-        public override int LeechSeedDrainDenominator => 8;
+        public override int LeechSeedDrain(int maxHp) => maxHp / 8;
+
+        public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;
+    }
+
+    [Fact]
+    public async Task ADrainOnAFoeWithUnderSixteenMaxHp_TakesOne()
+    {
+        var player = TestCreatures.Make("Player", type1: DamageType.Grass, hp: 400, speed: 200);
+        player.AddAttack(Move("leech-seed"));
+        player.AddAttack(Move("splash"));
+        var enemy = TestCreatures.Make("Enemy", type1: DamageType.Water, hp: 3, speed: 1);
+        enemy.AddAttack(Move("splash"));
+
+        var result = await new BattleScenario()
+            .Player(player)
+            .Enemy(enemy)
+            .PlayerUses("leech-seed", "splash")
+            .EnemyUses("splash")
+            .Rules(new ScriptableRules().Deterministic())
+            .RunAsync();
+
+        Assert.Equal([1, 1, 1], result.All<LeechSeedDamage>().Select(d => d.Damage));
+    }
+
+    // pokered core.asm:616-666 heals the whole tick even when the victim had less HP.
+    [Theory]
+    [InlineData(false, 10)]
+    [InlineData(true, 4)]
+    public async Task ADrainThatOverkills_HealsTheWholeTickUnlessTheRulesCapIt(
+        bool alt,
+        int expectedHeal
+    )
+    {
+        var player = TestCreatures.Make("Player", type1: DamageType.Grass, hp: 400, speed: 200);
+        player.Attributes.HP = 100;
+        player.AddAttack(Move("leech-seed"));
+        var enemy = TestCreatures.Make("Enemy", type1: DamageType.Water, hp: 160, speed: 1);
+        enemy.Attributes.HP = 4;
+        enemy.AddAttack(Move("splash"));
+
+        var result = await new BattleScenario()
+            .Player(player)
+            .Enemy(enemy)
+            .PlayerUses("leech-seed")
+            .EnemyUses("splash")
+            .Rules(alt ? new AltLeechSeedHealRules() : new ScriptableRules().Deterministic())
+            .RunAsync();
+
+        Assert.Equal(10, Assert.Single(result.All<LeechSeedDamage>()).Damage);
+        Assert.Equal(expectedHeal, Assert.Single(result.All<LeechSeedHealed>()).Amount);
+        Assert.Equal(100 + expectedHeal, player.Attributes.HP);
+    }
+
+    private sealed class AltLeechSeedHealRules : DelegatingBattleRules
+    {
+        public override int LeechSeedHeal(int drain, int hpLost) =>
+            TestAltProfile.Instance.BattleRules.LeechSeedHeal(drain, hpLost);
 
         public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;
     }

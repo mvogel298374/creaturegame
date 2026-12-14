@@ -1863,6 +1863,18 @@ public class WebEventContractTests
         );
     }
 
+    [Fact]
+    public void EveryItemTarget_IsInTheClientsUnion()
+    {
+        var bag = ReadClientAppSource("battle", "bag.ts");
+        var union = bag.Split("export type ItemTarget =")[1].Split(';')[0];
+
+        Assert.Equal(
+            Enum.GetNames<ItemTarget>().Order(),
+            union.Split('|').Select(name => name.Trim().Trim('\'')).Order()
+        );
+    }
+
     // Read a ClientApp/src/<dir>/<file> source file via this test file's compile-time path.
     private static string ReadClientAppSource(
         string dir,

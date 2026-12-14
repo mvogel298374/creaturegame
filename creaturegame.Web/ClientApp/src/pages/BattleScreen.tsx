@@ -26,7 +26,7 @@ import type { Species } from '../types/Species';
 import type { MoveInfo } from '../types/BattleEvents';
 import { formatMoveName, formatDamageRange } from '../utils/format';
 import { friendlyFetchError } from '../utils/fetchError';
-import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, partyTargetMode, moveSourceForPartyPick, formatItemName } from '../battle/bag';
+import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarget, moveSourceForPartyPick, formatItemName } from '../battle/bag';
 import type { PlayerOverview } from '../types/PlayerOverview';
 import { loadActiveGame, clearActiveGame } from '../utils/activeGame';
 import { PartyStrip } from '../components/PartyStrip';
@@ -1036,26 +1036,21 @@ function MoveMenu({ gameId, moves, canChoose, onChoose, onBack }: {
   );
 }
 
-// Party-member pick for any battle item — the party analogue of the real games' "Use item on which POKÉMON?"
-// screen. `mode` decides which members are valid: Revive/Max Revive need a FAINTED one; every other category
-// needs a LIVING one (the inverse) — this is only the alive/fainted split, not full eligibility: a full-HP
-// member is still offered for a Potion (and every other living/fainted member) and only refused server-side
-// ("It won't have any effect!") after picking, since the client doesn't know each item's specific precondition.
-function PartyTargetPicker({ item, party, mode, onPick, onBack }: {
+// A member the item can't help right now is still offered; the server refuses it.
+function PartyTargetPicker({ item, party, onPick, onBack }: {
   item: BagItem;
   party: PartyMember[];
-  mode: 'fainted' | 'living';
   onPick: (slot: number) => void;
   onBack: () => void;
 }) {
-  const verb = mode === 'fainted' ? 'Revive' : 'Use';
+  const verb = item.target === 'FaintedMember' ? 'Revive' : 'Use';
   return (
     <div className="move-menu">
       <p className="bag-pp-prompt">{verb} on which party member? ({formatItemName(item.name)})</p>
       <div className="bag-list">
         {party.map((m, i) => {
           const fainted = m.hp <= 0;
-          const eligible = mode === 'fainted' ? fainted : !fainted;
+          const eligible = canTarget(item, m);
           return (
             <button
               key={i}
@@ -1083,10 +1078,6 @@ function PartyTargetPicker({ item, party, mode, onPick, onBack }: {
   );
 }
 
-// The in-battle bag: fetched fresh each time it opens (quantities change as items are consumed), grouped by
-// pocket, with only battle-usable categories shown (see bag.ts). Picking an item always asks which party
-// member it targets (PartyTargetPicker) before it's used as the turn; a single-move PP restore (Ether) then
-// asks a second question — which of that member's moves to refill (PpTargetPicker).
 function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
   gameId: string | null;
   gold: number;
@@ -1097,8 +1088,7 @@ function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
 }) {
   const [items, setItems] = useState<BagItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // When set, we're picking which party member to use the item on instead of the item list — every category
-  // except BattleStatBoost (see needsPartyTarget/partyTargetMode).
+  // When set, we're picking which party member to use the item on instead of the item list.
   const [partyTarget, setPartyTarget] = useState<BagItem | null>(null);
   // When set, the party member is chosen and we're picking which of THEIR moves to refill (Ether/Max Ether
   // only) — `moves` is that member's own moveset (the already-loaded active-creature prop, or fetched fresh
@@ -1118,7 +1108,7 @@ function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
 
   const pick = (item: BagItem) => {
     if (needsPartyTarget(item)) setPartyTarget(item);
-    else onUse(item.id, null, null); // BattleStatBoost: always the active creature, no picker
+    else onUse(item.id, null, null);
   };
 
   const handlePartyPick = (item: BagItem, partySlot: number) => {
@@ -1161,7 +1151,6 @@ function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
       <PartyTargetPicker
         item={partyTarget}
         party={party}
-        mode={partyTargetMode(partyTarget)}
         onPick={slot => handlePartyPick(partyTarget, slot)}
         onBack={() => setPartyTarget(null)}
       />

@@ -4,7 +4,7 @@ import {
   isUsableInBattle,
   needsMoveTarget,
   needsPartyTarget,
-  partyTargetMode,
+  canTarget,
   moveSourceForPartyPick,
   formatItemName,
   groupBagItems,
@@ -33,6 +33,7 @@ const item = (over: Partial<BagItem> = {}): BagItem => ({
   description: '',
   restoresPpAllMoves: false,
   usableInBattle: true,
+  target: 'LivingMember',
   ...over,
 });
 
@@ -61,27 +62,25 @@ describe('needsMoveTarget', () => {
 });
 
 describe('needsPartyTarget', () => {
-  it('is true for every category except BattleStatBoost', () => {
-    expect(needsPartyTarget({ category: 'Healing' })).toBe(true);
-    expect(needsPartyTarget({ category: 'StatusCure' })).toBe(true);
-    expect(needsPartyTarget({ category: 'PpRestore' })).toBe(true);
-    expect(needsPartyTarget({ category: 'Revive' })).toBe(true);
-  });
-
-  it('is false for BattleStatBoost (Gen 1 has no per-member stat-stage slot)', () => {
-    expect(needsPartyTarget({ category: 'BattleStatBoost' })).toBe(false);
+  it('asks for a member unless the server says the item acts on the active creature', () => {
+    expect(needsPartyTarget({ target: 'LivingMember' })).toBe(true);
+    expect(needsPartyTarget({ target: 'FaintedMember' })).toBe(true);
+    expect(needsPartyTarget({ target: 'AnyMember' })).toBe(true);
+    expect(needsPartyTarget({ target: 'ActiveCreature' })).toBe(false);
   });
 });
 
-describe('partyTargetMode', () => {
-  it('is "fainted" only for Revive', () => {
-    expect(partyTargetMode({ category: 'Revive' })).toBe('fainted');
-  });
+describe('canTarget', () => {
+  const up = member({ hp: 1 });
+  const down = member({ hp: 0 });
 
-  it('is "living" for every other category', () => {
-    expect(partyTargetMode({ category: 'Healing' })).toBe('living');
-    expect(partyTargetMode({ category: 'StatusCure' })).toBe('living');
-    expect(partyTargetMode({ category: 'PpRestore' })).toBe('living');
+  it.each([
+    ['LivingMember', true, false],
+    ['FaintedMember', false, true],
+    ['AnyMember', true, true],
+  ] as const)('%s offers a living member: %s, a fainted one: %s', (target, living, fainted) => {
+    expect(canTarget({ target }, up)).toBe(living);
+    expect(canTarget({ target }, down)).toBe(fainted);
   });
 });
 

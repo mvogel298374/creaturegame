@@ -1,5 +1,6 @@
 using creaturegame.Attacks;
 using creaturegame.Creatures;
+using creaturegame.Items;
 
 namespace creaturegame.Combat;
 
@@ -132,12 +133,15 @@ public sealed class Gen1BattleRules : IBattleRules
     // pokered effects.asm:1283-1285 SplashEffect prints NoEffectText.
     public SplashLine SplashLine => SplashLine.NoEffect;
 
-    // Gen 1: Burn and Poison each deal 1/16 max HP per turn.
-    public int BurnDamageDenominator => 16;
-    public int PoisonDamageDenominator => 16;
+    // pokered core.asm:550-571 HandlePoisonBurnLeechSeed_DecreaseOwnHP serves all three.
+    public int BurnDamage(int maxHp) => Math.Max(1, maxHp / 16);
 
-    // Gen 1: Leech Seed drains 1/16 max HP per turn.
-    public int LeechSeedDrainDenominator => 16;
+    public int PoisonDamage(int maxHp) => Math.Max(1, maxHp / 16);
+
+    public int LeechSeedDrain(int maxHp) => Math.Max(1, maxHp / 16);
+
+    // pokered core.asm:616-666: "bc isn't updated if HP subtracted was capped to prevent overkill".
+    public int LeechSeedHeal(int drain, int hpLost) => drain;
 
     // pokered core.asm:6283-6364 QuarterSpeedDueToParalysis and HalveAttackDueToBurn.
     public int StatusPenaltyDivisor(StageStat stat, StatusCondition status) =>
@@ -613,6 +617,33 @@ public sealed class Gen1BattleRules : IBattleRules
     public bool CappedXItemRefused => false;
 
     public bool BoosterItemAnnouncesEffect => false;
+
+    // pokered item_effects.asm:914-961 reads the faint; ItemUsePPRestore (:1954-2128) never does.
+    public ItemTarget ItemTargetFor(ItemCategory category) =>
+        category switch
+        {
+            ItemCategory.BattleStatBoost => ItemTarget.ActiveCreature,
+            ItemCategory.Revive => ItemTarget.FaintedMember,
+            ItemCategory.PpRestore => ItemTarget.AnyMember,
+            _ => ItemTarget.LivingMember,
+        };
+
+    // pokered item_effects.asm:1186-1188, :2120-2128.
+    public bool NoEffectMedicineRefused => true;
+
+    // pokered item_effects.asm:868-891: Toxic sits on the poison bit, so an Antidote clears it.
+    public bool CureItemClears(Item item, StatusCondition status) =>
+        status != StatusCondition.None
+        && (
+            item.CuresAllStatus
+            || item.CuredStatus == status
+            || (item.CuredStatus == StatusCondition.Poison && status == StatusCondition.BadPoison)
+        );
+
+    public bool CureAllItemCuresConfusion => false;
+
+    // pokered item_effects.asm:1129-1141.
+    public int ReviveHp(int maxHp, int percent) => maxHp * percent / 100;
 
     public HitRollOrder HitRollOrder => HitRollOrder.CritAndDamageThenAccuracy;
 

@@ -482,19 +482,22 @@ public sealed class GameSessionManager(
     {
         if (!_active.TryGetValue(gameId, out var battle) || battle.Bag is null)
             return null;
-        return ProjectBagView(battle.Bag, battle.ItemsById, battle.Party);
+        return ProjectBagView(
+            battle.Bag,
+            battle.ItemsById,
+            ProfileFor(battle.Generation).BattleRules,
+            battle.Party
+        );
     }
 
     /// <summary>Projects the held bag (id → qty) plus the item catalog into the client's <see cref="BagItemView"/>
     /// list, ordered by id. Pure (no session state) so the wire projection — notably the
     /// <see cref="BagItemView.UsableInBattle"/> flag — is unit-testable without standing up a live battle.
-    /// <para><paramref name="party"/> is needed only to gate <b>Revive</b>: every other category's usability is a
-    /// fixed property of the category regardless of party state, but a Revive is usable only when a
-    /// <em>fainted</em> party member exists to target — so the menu hides it (rather than offering a
-    /// guaranteed no-op) when the roster is all up.</para></summary>
+    /// </summary>
     internal static IReadOnlyList<BagItemView> ProjectBagView(
         Bag bag,
         IReadOnlyDictionary<int, Item> itemsById,
+        IBattleRules rules,
         Party? party = null
     ) =>
         bag
@@ -509,26 +512,20 @@ public sealed class GameSessionManager(
                     e.Value,
                     item.Description ?? "",
                     item.RestoresPpAllMoves,
-                    UsableInBattle(item, party)
+                    UsableInBattle(item, party, rules),
+                    rules.ItemTargetFor(item.Category).ToString()
                 );
             })
             .OrderBy(v => v.Id)
             .ToList();
 
-    /// <summary>Whether using <paramref name="item"/> in battle now would do anything — the client filters the bag
-    /// menu on this instead of re-encoding the category→effect mapping. The base rule is the single source of truth
-    /// for "does anything in battle": the engine's <see cref="ItemEffects"/> registry (Ball/Other have no effect ⇒
-    /// hidden). <b>Revive is the one state-dependent category</b>: it has an effect, but only when a fainted party
-    /// member exists to target — so it stays hidden while the whole roster is up (mirrors <c>ReviveItemEffect.CanApply</c>,
-    /// which would otherwise refuse the use as a no-op).</summary>
-    internal static bool UsableInBattle(Item item, Party? party)
-    {
-        if (ItemEffects.For(item.Category) is null)
-            return false;
-        if (item.Category == ItemCategory.Revive)
-            return party is { } p && p.Members.Any(m => !m.IsAlive());
-        return true;
-    }
+    /// <summary>Whether the bag menu offers the item.</summary>
+    internal static bool UsableInBattle(Item item, Party? party, IBattleRules rules) =>
+        ItemEffects.For(item.Category) is not null
+        && (
+            rules.ItemTargetFor(item.Category) != ItemTarget.FaintedMember
+            || (party?.Members.Any(m => !m.IsAlive()) ?? false)
+        );
 
     /// <summary>Routes a level-up replace-move answer (slot 0–3, or null to decline) to the battle's input.</summary>
     public void SetForgetChoice(string connectionId, int? slotIndex)
@@ -733,11 +730,6 @@ public enum Difficulty
 }
 
 /// <summary>A bag entry for the client: the item plus how many the run is holding.</summary>
-/// <remarks><see cref="RestoresPpAllMoves"/> lets the bag menu tell a whole-moveset PP restore (Elixir/Max
-/// Elixir — use directly) from a single-move one (Ether/Max Ether — needs a move-slot pick) without
-/// re-deriving it from the item name. <see cref="UsableInBattle"/> is the server's verdict (from the
-/// <see cref="ItemEffects"/> registry) on whether using the item now would do anything, so the client
-/// filters the menu on a flag instead of re-encoding the category→effect mapping.</remarks>
 public sealed record BagItemView(
     int Id,
     string Name,
@@ -745,7 +737,8 @@ public sealed record BagItemView(
     int Quantity,
     string Description,
     bool RestoresPpAllMoves,
-    bool UsableInBattle
+    bool UsableInBattle,
+    string Target
 );
 
 /// <summary>A running battle plus the connection currently bound to it and its abandon timer.</summary>

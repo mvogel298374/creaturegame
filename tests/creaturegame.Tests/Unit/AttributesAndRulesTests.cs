@@ -105,14 +105,6 @@ public class AttributesAndRulesTests
     }
 
     [Fact]
-    public void Gen1BattleRules_BurnAndPoisonDenominators_Are16()
-    {
-        var rules = Gen1BattleRules.Instance;
-        Assert.Equal(16, rules.BurnDamageDenominator);
-        Assert.Equal(16, rules.PoisonDamageDenominator);
-    }
-
-    [Fact]
     public void ResetBattleState_ReplacesWholeBattleState_ClearingEveryTransientField()
     {
         // Locks in the BattleState contract: reset swaps in a fresh instance, so every

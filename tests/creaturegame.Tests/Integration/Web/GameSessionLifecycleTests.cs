@@ -229,6 +229,17 @@ public class GameSessionLifecycleTests
     }
 
     [Fact]
+    public void GetBagContents_ReadsTheRulesOfTheRunsOwnGeneration()
+    {
+        using var run = new StartedRun();
+        Assert.NotNull(run.Manager.GetBagContents(run.GameId));
+
+        run.Battle.Generation = (Generation)99;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => run.Manager.GetBagContents(run.GameId));
+    }
+
+    [Fact]
     public async Task RunLoopThrowing_SendsRunFaultedOnce_AndDropsTheSession()
     {
         using var run = new StartedRun();

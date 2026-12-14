@@ -32,12 +32,7 @@ public class BattleHub(GameSessionManager manager, DevModeOptions devMode) : Hub
         return Task.CompletedTask;
     }
 
-    /// <summary>Uses a bag item this turn. <paramref name="targetMoveSlot"/> (0–3) is a single-move PP
-    /// restore's target and <paramref name="targetPartySlot"/> the party member Healing/StatusCure/PpRestore/
-    /// Revive act on (any living member, or fainted for Revive); both null to act on the active creature
-    /// (always true for a BattleStatBoost item — it has no party-target scope). A no-effect use resolves as
-    /// <c>ItemUseFailed</c> in the engine.
-    /// </summary>
+    /// <summary>Uses a bag item this turn; a null party slot is the active creature.</summary>
     public Task UseItem(int itemId, int? targetMoveSlot, int? targetPartySlot)
     {
         manager.SetItemChoice(Context.ConnectionId, itemId, targetMoveSlot, targetPartySlot);

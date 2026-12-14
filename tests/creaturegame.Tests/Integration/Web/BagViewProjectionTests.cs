@@ -1,3 +1,4 @@
+using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.Items;
 using creaturegame.Tests.TestSupport;
@@ -42,7 +43,7 @@ public class BagViewProjectionTests
         foreach (var id in new[] { 1, 2, 3, 4 })
             bag.Add(id, 1);
 
-        var view = GameSessionManager.ProjectBagView(bag, catalog);
+        var view = GameSessionManager.ProjectBagView(bag, catalog, Gen1BattleRules.Instance);
 
         Assert.All(view, v => Assert.True(v.UsableInBattle, $"item {v.Id} ({v.Category})"));
     }
@@ -56,7 +57,7 @@ public class BagViewProjectionTests
         var bag = new Bag();
         bag.Add(1, 1);
 
-        var view = GameSessionManager.ProjectBagView(bag, catalog);
+        var view = GameSessionManager.ProjectBagView(bag, catalog, Gen1BattleRules.Instance);
 
         Assert.All(view, v => Assert.False(v.UsableInBattle, $"item {v.Id} ({v.Category})"));
     }
@@ -64,22 +65,30 @@ public class BagViewProjectionTests
     [Fact]
     public void ProjectBagView_MarksReviveUsableOnlyWhenAPartyMemberIsFainted()
     {
-        // Revive is the one state-dependent category: it has an engine effect, but is only usable when a
-        // fainted member exists to target — so the menu hides it while the whole roster is up.
         var catalog = Catalog(MakeItem(1, ItemCategory.Revive));
         var bag = new Bag();
         bag.Add(1, 1);
 
         var healthyParty = new Party(TestCreatures.Make("Lead"));
         healthyParty.Add(TestCreatures.Make("Bench")); // all up
-        var upView = GameSessionManager.ProjectBagView(bag, catalog, healthyParty);
+        var upView = GameSessionManager.ProjectBagView(
+            bag,
+            catalog,
+            Gen1BattleRules.Instance,
+            healthyParty
+        );
         Assert.False(upView.Single().UsableInBattle);
 
         var faintedParty = new Party(TestCreatures.Make("Lead"));
         var bench = TestCreatures.Make("Bench", hp: 100);
         bench.Attributes.ReceiveDamage(100); // faint the bench member
         faintedParty.Add(bench);
-        var downView = GameSessionManager.ProjectBagView(bag, catalog, faintedParty);
+        var downView = GameSessionManager.ProjectBagView(
+            bag,
+            catalog,
+            Gen1BattleRules.Instance,
+            faintedParty
+        );
         Assert.True(downView.Single().UsableInBattle);
     }
 
@@ -91,8 +100,48 @@ public class BagViewProjectionTests
         var bag = new Bag();
         bag.Add(1, 1);
 
-        var view = GameSessionManager.ProjectBagView(bag, catalog);
+        var view = GameSessionManager.ProjectBagView(bag, catalog, Gen1BattleRules.Instance);
         Assert.False(view.Single().UsableInBattle);
+    }
+
+    [Theory]
+    [InlineData(ItemCategory.Healing, "LivingMember", "AnyMember")]
+    [InlineData(ItemCategory.StatusCure, "LivingMember", "AnyMember")]
+    [InlineData(ItemCategory.PpRestore, "AnyMember", "LivingMember")]
+    [InlineData(ItemCategory.Revive, "FaintedMember", "AnyMember")]
+    [InlineData(ItemCategory.BattleStatBoost, "ActiveCreature", "LivingMember")]
+    public void ProjectBagView_CarriesEachItemsTargetFromTheRules(
+        ItemCategory category,
+        string gen1,
+        string alt
+    )
+    {
+        var catalog = Catalog(MakeItem(1, category));
+        var bag = new Bag();
+        bag.Add(1);
+
+        string TargetUnder(IBattleRules rules) =>
+            GameSessionManager.ProjectBagView(bag, catalog, rules).Single().Target;
+
+        Assert.Equal(gen1, TargetUnder(Gen1BattleRules.Instance));
+        Assert.Equal(alt, TargetUnder(TestAltProfile.Instance.BattleRules));
+    }
+
+    [Fact]
+    public void ProjectBagView_OffersAReviveToAFullRosterWhenTheRulesAllowAnyTarget()
+    {
+        var catalog = Catalog(MakeItem(1, ItemCategory.Revive));
+        var bag = new Bag();
+        bag.Add(1);
+
+        var view = GameSessionManager.ProjectBagView(
+            bag,
+            catalog,
+            TestAltProfile.Instance.BattleRules,
+            new Party(TestCreatures.Make("Lead"))
+        );
+
+        Assert.True(view.Single().UsableInBattle);
     }
 
     [Fact]
@@ -106,7 +155,7 @@ public class BagViewProjectionTests
         bag.Add(1, 1);
         bag.Add(2, 1);
 
-        var view = GameSessionManager.ProjectBagView(bag, catalog);
+        var view = GameSessionManager.ProjectBagView(bag, catalog, Gen1BattleRules.Instance);
 
         Assert.False(view.Single(v => v.Id == 1).RestoresPpAllMoves);
         Assert.True(view.Single(v => v.Id == 2).RestoresPpAllMoves);
@@ -124,7 +173,7 @@ public class BagViewProjectionTests
         bag.Add(1, 1);
         bag.Add(99, 5); // not in the catalog — dropped
 
-        var view = GameSessionManager.ProjectBagView(bag, catalog);
+        var view = GameSessionManager.ProjectBagView(bag, catalog, Gen1BattleRules.Instance);
 
         Assert.Equal(new[] { 1, 3 }, view.Select(v => v.Id)); // ordered by id, unknown 99 omitted
         Assert.Equal(2, view.Count);

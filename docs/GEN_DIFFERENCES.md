@@ -480,6 +480,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
     `:1061`).
   - **Leech Seed on a badly poisoned creature is a Toxic tick** (`_DecreaseOwnHP`, `:546-591`): it reads and advances
     the counter, so the counter rises twice a turn and the drain outgrows the poison. Gen 2 drains a flat 1/8.
+  - **A Leech Seed overkill heals the full tick** (`:616-666`): the seeder gains more HP than the victim had. Gen 2
+    heals only the HP lost (pokecrystal `SubtractHP`, `core.asm:1800-1829`).
   - **Toxic floors the 1/16 first** (`:561-591`): `max(1, MaxHP/16) × counter`, so 40 max HP at counter 3 deals 6.
   - **A switch or item turn keeps a player slot** for the residual, ordered by the stale `wPlayerSelectedMove` (no
     switch resets it) and then the on-field creature's Speed (`:370-412`): a poisoned switch-in after a Quick Attack
@@ -639,6 +641,11 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   moves, and a binder's trap counts down only after a success. Seam: `IBattleRules.FailedItemUseSpendsTurn` (false).
   Ours reopens the bag list as Gen 1 does (the client's `reopenBag` flag, set by the `ItemUseFailed` step), except
   after a refresh or reconnect, which shows the action menu.
+- **PP items work on a fainted Pokémon**: `ItemUsePPRestore` never reads the HP (pokered
+  `engine/items/item_effects.asm:1954-2128`; Gen 2 the same, pokecrystal `:2287-2470`), so a member can be refilled and
+  then revived. Every other medicine but a Revive needs a living one. Seam: `IBattleRules.ItemTargetFor`.
+- **No item cures confusion**; Gen 2's Full Heal and Full Restore do, on the active creature (pokecrystal
+  `engine/items/item_effects.asm:1395-1467`). Seam: `IBattleRules.CureAllItemCuresConfusion`.
 - **Max Ether and Max Elixir ignore PP Ups when checking for "nothing to restore"**: `.fullyRestorePP` compares the
   PP byte without masking the PP Up bits (pokered `engine/items/item_effects.asm`), so on a full-PP move that has had
   PP Ups the item is used up and takes the turn. Not modelled: the game has no PP Up yet, so `PpRestoreItemEffect`
@@ -653,6 +660,10 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   divides the base-exp yield and the five base stats by the live participant count before × L / 7, each floored
   on its own, so the remainder is lost. Wild L10 Pidgey (55), two participants: 38 XP and Stat Exp 20/22/20/17/28
   each; trainer-owned, 38 + 19 = 57.
+- **A revived participant earns its share again:** a faint clears the member's `wPartyGainExpFlags` bit (pokered
+  `engine/battle/core.asm:1003-1008`), and a Revive in battle sets it back if the member fought the current foe
+  (`wPartyFoughtCurrentEnemyFlags`, `engine/items/item_effects.asm:931-950`). Ours keeps every participant and counts
+  the living ones when the foe faints (`Battle.LiveParticipants`), with the same result.
 
 #### No Systems (not yet introduced)
 - No held items

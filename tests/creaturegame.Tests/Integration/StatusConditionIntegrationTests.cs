@@ -2,6 +2,7 @@ using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.DB;
+using creaturegame.Tests.TestSupport;
 using Microsoft.EntityFrameworkCore;
 
 namespace creaturegame.Tests.Integration;
@@ -21,6 +22,55 @@ public class StatusConditionIntegrationTests : IDisposable
             .UseSqlite($"Data Source={_movesDb};Pooling=False")
             .Options;
         return new MovesDbContext(options);
+    }
+
+    [Theory]
+    [InlineData(StatusCondition.Burn, false, 10)]
+    [InlineData(StatusCondition.Burn, true, 20)]
+    [InlineData(StatusCondition.Poison, false, 10)]
+    [InlineData(StatusCondition.Poison, true, 16)]
+    public async Task InABattle_ABurnOrPoisonTickDealsWhatTheRulesSay(
+        StatusCondition status,
+        bool alt,
+        int expected
+    )
+    {
+        var tackle = new Attack
+        {
+            Name = "tackle",
+            BaseDamage = 40,
+            PowerPointsMax = 35,
+            DamageType = DamageType.Normal,
+            AttackType = AttackType.Physical,
+        };
+        var player = TestCreatures.Make("Player", hp: 160, speed: 200);
+        player.AddAttack(tackle);
+        var enemy = TestCreatures.Make("Enemy", hp: 60, attack: 1, speed: 1);
+        enemy.AddAttack(tackle);
+
+        var log = await FullBattle.Fight(
+            player,
+            enemy,
+            new ScriptedInput("tackle"),
+            new ScriptedInput("tackle"),
+            alt ? new AltTickRules() : new ScriptableRules().Deterministic(),
+            playerEntryStatus: new CarriedStatus(status, 0)
+        );
+
+        var ticks = log.Of<StatusDamage>().ToList();
+        Assert.NotEmpty(ticks);
+        Assert.All(ticks, t => Assert.Equal((status, expected), (t.Source, t.Damage)));
+    }
+
+    private sealed class AltTickRules : DelegatingBattleRules
+    {
+        public override int BurnDamage(int maxHp) =>
+            TestAltProfile.Instance.BattleRules.BurnDamage(maxHp);
+
+        public override int PoisonDamage(int maxHp) =>
+            TestAltProfile.Instance.BattleRules.PoisonDamage(maxHp);
+
+        public override int GetHitThreshold(int acc, int accStage, int evaStage) => 256;
     }
 
     [Fact]

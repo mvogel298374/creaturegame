@@ -464,6 +464,30 @@ internal static class TestAltProfile
         public override int BadPoisonDamage(int maxHp, int toxicCounter) =>
             (maxHp * toxicCounter + 15) / 16;
 
+        public override int BurnDamage(int maxHp) => maxHp / 8;
+
+        public override int PoisonDamage(int maxHp) => maxHp / 10;
+
+        public override int LeechSeedDrain(int maxHp) => maxHp / 4;
+
+        public override int LeechSeedHeal(int drain, int hpLost) => hpLost;
+
+        public override ItemTarget ItemTargetFor(ItemCategory category) =>
+            category switch
+            {
+                ItemCategory.PpRestore or ItemCategory.BattleStatBoost => ItemTarget.LivingMember,
+                _ => ItemTarget.AnyMember,
+            };
+
+        public override bool NoEffectMedicineRefused => false;
+
+        public override bool CureItemClears(Item item, StatusCondition status) =>
+            status != StatusCondition.BadPoison && base.CureItemClears(item, status);
+
+        public override bool CureAllItemCuresConfusion => true;
+
+        public override int ReviveHp(int maxHp, int percent) => (maxHp * percent + 99) / 100;
+
         public override bool HealFails(int currentHp, int maxHp) => currentHp >= maxHp;
 
         public override MoveFailureAnnouncement HealFailureAnnouncement =>

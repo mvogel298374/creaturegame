@@ -148,7 +148,7 @@ internal static class RewardResolution
         }
 
         if (heal.CureStatus && player.Battle.Status != StatusCondition.None)
-            HealingItemEffect.ClearStatus(player, emitter);
+            StatusCures.Clear(player, emitter);
 
         if (heal.RestoreLowPp)
         {

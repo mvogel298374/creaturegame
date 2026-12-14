@@ -45,11 +45,10 @@ Ranked within each tier; the tiers run from the shortest path to a greenlight to
 gap has drafted text, awaiting your confirmation · ✗ gaps remain.
 
 **Code groups** (user ruling 2026-11-15): items that touch the same code are tackled together, so one pokered read or
-design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test and accuracy) and 4 (damage formula) are finished and archived.
+design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test and accuracy), 4 (damage formula) and 7 (battle text and seams, the inline-rules work) are finished and archived.
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 7 | Battle text and seams | `timeline.ts`, the console emitter, `GENERATION_SEAMS.md` | Inline rules, group H |
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
@@ -63,14 +62,12 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
 | **The foe's AI ignores immunity for one-hit KO moves** (§3.1) | S | ⚠️ 1, 2, 6 drafted | Confirm the drafted lines. |
+| **A fainted creature keeps its major status** (§3.1) | S | ⚠️ 1, 2, 3, 6 drafted | Confirm the drafted lines. |
+| **Max Revive is a Gen 1 item and is missing** (§3.2) | S | ✅ | Approved 2026-12-14; next, now that inline rules H is archived; reverses the 2026-07-30 removal. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-Ruling 2026-12-03: the bugs go ahead of the seam work, and the rule groups follow in the order below (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, F-a, copying moves, F-b, Struggle and single moves, and F-c, the opponent's PP, C, lock-in moves, E, damage, and G, turn order, are done; next H).
-
-| Item | Cost | Ready? | Next step / what it unblocks |
-|:-----|:----:|:-------|:-----------------------------|
-| **Inline rules H: residual damage and battle items** (§3.1) | M | ✗ 2, 3, 4, 6 | Design pass. |
+Nothing open. The inline-rules groups (B through H) are all archived.
 
 **C. Needs a `/plan` or a verify slice**
 
@@ -165,36 +162,39 @@ data/engine item usually also means updating the test that pins the wrong value.
   - **7 Dependencies:** none.
   - *Not in this entry:* the AI's use of Dream Eater on an awake target; pokered's AI makes no sleep check.
 
-#### Inline battle rules behind seams (user rulings 2026-10-31 and 2026-12-03)
-
-Battle logic gets full generation separation: a rule goes on a seam even when the generations checked agree. The audit
-slice (done 2026-12-03, read-only, nothing run) found **56 rules still written inline**; at least 15 differ in Gen 2.
-Rulings 2026-12-03: one entry per group, worked in the order B, A, D, F, C, E, G, H after the five bug entries above (B, Haze, A, status and pre-move checks, D, screens, Mist, Focus Energy and Substitute, and F-a, copying moves and the last-move record, F-b, Struggle and single moves, F-c, the opponent's PP, shipped 2026-12-09 and 2026-12-10, C, lock-in moves, E, damage, and G, turn order, shipped 2026-12-13, all archived; next is H); each
-gets its own design pass and greenlight.
-
-**DoR shared by every group.** *Confirmed by the rulings:* 1: each rule in the table is reached through a seam member, Gen 1
-behaviour is unchanged (the existing suites stay green), a test shows a `TestAltProfile` override changing each outcome, and
-no doc row for the group says "inline". 5: runtime only. 7: none beyond the order. *From each design pass:* 2 and 3 (the
-members), 4 where a Gen 1 cell says "(unchecked)", and 6 (the tests by name). A pass also fills the group's unchecked
-Gen 2 cells.
-
-**Cites.** Gen 1 is pret/pokered, Gen 2 pret/pokecrystal. `effects` = `engine/battle/effects.asm`, `core` =
-`engine/battle/core.asm`, `ec` = pokecrystal `engine/battle/effect_commands.asm`, `me/` = `engine/battle/move_effects/`.
-"(unchecked)" means not read yet. Our line numbers are as of `cc71b41`.
-
-**Inline rules H: residual damage and battle items — M, ✗ not Ready** (gaps **2, 3, 4** (H3, H4, H5) and **6**).
-Doc row: `GENERATION_SEAMS.md:415` (item target scope).
-
-| Rule | Code | Gen 1 | Gen 2 |
-|:--|:--|:--|:--|
-| H1 Burn, poison and Leech Seed deal at least 1 | StatusResolver.cs:348-349, :375 | core:567-571 | (unchecked) |
-| H2 Leech Seed heals the full tick on an overkill | StatusResolver.cs:379-385 | core:616-617 | (unchecked) |
-| H3 Which statuses each cure item clears | ItemEffects.cs:148-157 | (unchecked) | (unchecked) |
-| H4 Revive rounds down, minimum 1 | ItemEffects.cs:308-311 | (unchecked) | (unchecked) |
-| H5 Who an item may target | ItemEffects.cs, GENERATION_SEAMS.md:415 | (unchecked) | (unchecked) |
+- **A fainted creature keeps its major status (S; from `requirements-review` 2026-12-14, entry approved by Mo;
+  read-confirmed).** pokered zeroes the player's status on a faint (`engine/battle/core.asm:1022-1024`); ours keeps it
+  until a Revive clears it, so a fainted member's overview page still shows "Poison". Cures are refused on a fainted
+  member, so only the display differs.
+  **DoR:** ⚠️ 1, 2, 3 and 6 drafted, awaiting confirmation.
+  - **1 Acceptance (drafted):** once a party member faints, its overview and the party snapshots show no status.
+  - **2 Design (drafted):** `Battle` calls `ClearMajorStatus` on the player's creature where it emits `CreatureFainted`.
+    `ReviveItemEffect` keeps its own clear, which the flipped rule still needs.
+  - **3 Gen-variable surface (drafted):** a bool on `IBattleRules`, true in Gen 1; Gen 2 is unread.
+  - **4 Gen 1 source:** the cite above.
+  - **5 Data vs runtime:** runtime only.
+  - **6 Quirk to test (drafted):** a full battle in which a poisoned creature faints and a replacement enters; the
+    snapshot shows the fainted member with no status, and with the poison under the flipped rule.
+  - **7 Dependencies:** none.
 
 ### 3.2 Data and importer
 
+- **Max Revive is a Gen 1 item and is missing (S; found 2026-12-14 by the inline rules H design pass; source-confirmed,
+  approved by Mo 2026-12-14; inline rules H shipped 2026-12-14, so it is next).** It was removed on 2026-07-30 because our docs called it a Gen 2 item. pokered has it: item
+  `$36` (`constants/item_constants.asm:66`), priced 4000 (`data/items/prices.asm:56`), lying in Silph Co. 4F, Victory Road 3F,
+  the Safari Zone and Cerulean Cave (`data/maps/objects/`), and reviving to full HP (`items:1126-1127`).
+  **DoR:** ✅ Ready.
+  - **1 Acceptance:** Max Revive is imported at 4000 and revives a fainted member to full HP; it can turn up
+    wherever Revive can; no doc, comment or test calls it a Gen 2 item.
+  - **2 Design:** add the slug, price, text and `RevivePercent` 100 to `ItemMapper`, then re-run the full import. The
+    reward and shop channels take it through its category; check its rarity band and shop price when building.
+  - **3 Gen-variable surface:** none new; the roster is per-generation import data (§4.4).
+  - **4 Gen 1 source:** the cites above.
+  - **5 Data vs runtime:** importer and `items.db`; no engine change.
+  - **6 Quirk to test:** the mapper row (100%, 4000), the roster guard flipped to contain it, and the live Revive
+    test at 100%.
+  - **7 Dependencies:** none; touches §4.4's item line, §9's Max Revive line, `DATA_IMPORT.md` §4.5 and
+    `GENERATION_PROFILE.md`.
 - **The unsold-item rule keys on price, not category (S; from `requirements-review` 2026-10-25, finding 2).**
   `RarityOf`/`IsLootOnly` treat any `Cost == 0` item as loot only with a PP-shaped fixed rarity. Today only the
   four PP items reach it. A future 0-priced item in another category (Master Ball, once Catch adds Balls to the

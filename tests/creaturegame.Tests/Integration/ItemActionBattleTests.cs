@@ -779,6 +779,42 @@ public class ItemActionBattleTests
     }
 
     [Fact]
+    public async Task AParticipantThatFaintedAndWasRevived_EarnsItsShareOfTheXp()
+    {
+        var fallen = TestCreatures.Make("Fallen", hp: 200, speed: 200, attack: 1);
+        fallen.AddAttack(Tackle());
+        fallen.Attributes.ReceiveDamage(199);
+        var finisher = TestCreatures.Make("Finisher", hp: 200, speed: 200, attack: 999);
+        finisher.AddAttack(Tackle());
+        var enemy = TestCreatures.Make("Enemy", hp: 60, speed: 1, defense: 10);
+        enemy.SpeciesBaseExperience = 200;
+        enemy.AddAttack(Tackle());
+        var party = new Party(fallen);
+        party.Add(finisher);
+        var bag = new Bag();
+        bag.Add(62);
+
+        var em = await RunAsync(
+            new TurnChoiceInput(
+                new MoveTurnChoice(fallen.MoveSet[0]),
+                new ItemTurnChoice(Revive(), TargetPartySlot: 0)
+            ),
+            bag,
+            fallen,
+            enemy,
+            party: party
+        );
+
+        Assert.Contains(em.Of<CreatureFainted>(), f => f.Name == "Fallen");
+        Assert.Equal("Fallen", em.Of<Revived>().Single().CreatureName);
+        int share = 200 / 2 * enemy.Level / 7;
+        Assert.Equal(
+            [("Fallen", share), ("Finisher", share)],
+            em.Of<ExperienceGained>().Select(x => (x.CreatureName, x.Amount)).Order()
+        );
+    }
+
+    [Fact]
     public async Task UsingRevive_OnANonFaintedMember_FailsWithoutConsuming()
     {
         var player = TestCreatures.Make("Player", hp: 200, speed: 200, attack: 999);
@@ -803,6 +839,155 @@ public class ItemActionBattleTests
         Assert.True(em.Of<ItemUseFailed>().Any());
         Assert.False(em.Of<Revived>().Any());
         Assert.Equal(1, bag.Count(62)); // not consumed
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APpItemOnAFaintedMember_TakesTheTurn_AndTheMemberIsRevivedWithThePp(
+        bool allMoves
+    )
+    {
+        var player = TestCreatures.Make("Player", hp: 200, speed: 200, attack: 999);
+        player.AddAttack(Tackle());
+        var enemy = TestCreatures.Make("Enemy", hp: 30, attack: 1, speed: 1, defense: 1);
+        enemy.AddAttack(Tackle());
+        var bench = TestCreatures.Make("Bench", hp: 200);
+        bench.AddAttack(Tackle());
+        bench.MoveSet[0].PowerPointsCurrent = 0;
+        bench.Attributes.ReceiveDamage(200);
+        var party = new Party(player);
+        party.Add(bench);
+        var ppItem = new Item
+        {
+            Id = 38,
+            Name = "ether",
+            Category = ItemCategory.PpRestore,
+            PpRestoreAmount = 10,
+            RestoresPpAllMoves = allMoves,
+        };
+        var bag = new Bag();
+        bag.Add(38);
+        bag.Add(62);
+
+        var em = await RunAsync(
+            new TurnChoiceInput(
+                new ItemTurnChoice(ppItem, allMoves ? null : 0, TargetPartySlot: 1),
+                new ItemTurnChoice(Revive(), TargetPartySlot: 1)
+            ),
+            bag,
+            player,
+            enemy,
+            party: party
+        );
+
+        Assert.Empty(em.Of<ItemUseFailed>());
+        Assert.Equal(["Bench", "Bench"], em.Of<ItemUsed>().Select(u => u.TargetName));
+        Assert.Equal((0, 0), (bag.Count(38), bag.Count(62)));
+        Assert.Equal(0, em.Of<PartyUpdated>().First().Members[1].Hp);
+        Assert.Equal((100, 10), (bench.Attributes.HP, bench.MoveSet[0].PowerPointsCurrent));
+        Assert.Single(em.Of<TurnStarted>(), t => t.TurnNumber == 1);
+    }
+
+    private sealed class RulesCuringConfusion() : DelegatingBattleRules(new SeededRandomSource(1))
+    {
+        public override bool CureAllItemCuresConfusion => true;
+    }
+
+    [Fact]
+    public async Task WhereTheRulesCureConfusion_AFullHealClearsItWithTheStatus()
+    {
+        var player = TestCreatures.Make("Player", hp: 200, speed: 200);
+        player.AddAttack(Tackle());
+        var enemy = TestCreatures.Make("Enemy", hp: 150, speed: 1);
+        enemy.AddAttack(
+            new Attack
+            {
+                Id = 2,
+                Name = "confuse",
+                Effect = MoveEffect.Confuse,
+                PowerPointsMax = 10,
+            }
+        );
+        enemy.AddAttack(Tackle());
+        var fullHeal = new Item
+        {
+            Id = 27,
+            Name = "full-heal",
+            Category = ItemCategory.StatusCure,
+            CuresAllStatus = true,
+        };
+        var bag = new Bag();
+        bag.Add(27);
+
+        var em = await RunAsync(
+            new TurnChoiceInput(
+                new MoveTurnChoice(player.MoveSet[0]),
+                new ItemTurnChoice(fullHeal)
+            ),
+            bag,
+            player,
+            enemy,
+            entryStatus: new CarriedStatus(StatusCondition.Poison, 0),
+            rules: new RulesCuringConfusion(),
+            enemyInput: new ScriptedInput("confuse", "tackle")
+        );
+
+        Assert.Equal("Player", em.Of<ConfusionStarted>().Single().TargetName);
+        Assert.Equal(StatusCondition.Poison, em.Of<StatusCleared>().Single().WasStatus);
+        Assert.Equal("Player", em.Of<ConfusionCleared>().Single().CreatureName);
+        Assert.Contains(em.Of<TurnStarted>(), t => t.TurnNumber == 3);
+        Assert.Empty(em.Of<ConfusionMessage>());
+    }
+
+    private sealed class RulesSpendingNoEffectMedicine()
+        : DelegatingBattleRules(new SeededRandomSource(1))
+    {
+        public override bool NoEffectMedicineRefused => false;
+    }
+
+    public static TheoryData<string> MedicineThatWouldDoNothing =>
+        ["potion", "antidote", "ether", "elixir"];
+
+    [Theory]
+    [MemberData(nameof(MedicineThatWouldDoNothing))]
+    public async Task UnderRulesThatSpendIt_MedicineThatDoesNothingTakesTheTurn(string name)
+    {
+        var player = TestCreatures.Make("Player", hp: 200, speed: 200, attack: 999);
+        player.AddAttack(Tackle());
+        var enemy = TestCreatures.Make("Enemy", hp: 30, attack: 1, speed: 1, defense: 1);
+        enemy.AddAttack(Tackle());
+        var item = name switch
+        {
+            "potion" => Potion(),
+            "antidote" => Antidote(),
+            _ => new Item
+            {
+                Id = 38,
+                Name = name,
+                Category = ItemCategory.PpRestore,
+                PpRestoreAmount = 10,
+                RestoresPpAllMoves = name == "elixir",
+            },
+        };
+        var bag = new Bag();
+        bag.Add(item.Id);
+
+        var em = await RunAsync(
+            new TurnChoiceInput(new ItemTurnChoice(item, TargetMoveSlot: 0)),
+            bag,
+            player,
+            enemy,
+            rules: new RulesSpendingNoEffectMedicine()
+        );
+
+        Assert.Empty(em.Of<ItemUseFailed>());
+        Assert.Single(em.Of<ItemUsed>());
+        Assert.Equal(0, bag.Count(item.Id));
+        Assert.Single(em.Of<TurnStarted>(), t => t.TurnNumber == 1);
+        Assert.Empty(em.Of<Healed>());
+        Assert.Empty(em.Of<StatusCleared>());
+        Assert.Empty(em.Of<PpRestored>());
     }
 
     private sealed class RulesWhereAFailedItemSpendsTheTurn()

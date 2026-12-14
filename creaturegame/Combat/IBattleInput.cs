@@ -12,10 +12,7 @@ public abstract record TurnChoice;
 /// <summary>FIGHT: the selected move for this turn.</summary>
 public sealed record MoveTurnChoice(PokemonAttack Move) : TurnChoice;
 
-/// <summary>ITEM: use a bag item. <paramref name="TargetMoveSlot"/> is the move slot (0–3) a single-move PP
-/// restore targets; <paramref name="TargetPartySlot"/> is the party-member index Healing/StatusCure/PpRestore/
-/// Revive act on — any living member, or a fainted one for Revive. Both null to act on the active creature
-/// (BattleStatBoost always does — see <see cref="ItemEffects.BattleBoostItemEffect"/>).</summary>
+/// <summary>ITEM: use a bag item; a null party slot is the active creature.</summary>
 public sealed record ItemTurnChoice(
     Item Item,
     int? TargetMoveSlot = null,

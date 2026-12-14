@@ -1,5 +1,6 @@
 using creaturegame.Attacks;
 using creaturegame.Creatures;
+using creaturegame.Items;
 
 namespace creaturegame.Combat;
 
@@ -50,6 +51,19 @@ public enum TrapCountdown
 
     /// <summary>Once between turns, whatever the binder did.</summary>
     BetweenTurns,
+}
+
+/// <summary>Whom an item may be used on. See GENERATION_SEAMS.md §2 (Item targets).</summary>
+public enum ItemTarget
+{
+    /// <summary>The creature in battle, with no party pick.</summary>
+    ActiveCreature,
+
+    LivingMember,
+
+    FaintedMember,
+
+    AnyMember,
 }
 
 /// <summary>What one side brings to the turn order: its Speed, the priority of its selected move (null when it has none), and whether a switch or item spent its turn.</summary>
@@ -633,14 +647,17 @@ public interface IBattleRules
     /// <summary>The line Splash prints. See GENERATION_SEAMS.md §2 (Splash).</summary>
     SplashLine SplashLine { get; }
 
-    /// <summary>Divisor of max HP for a Burn tick (16 → 1/16).</summary>
-    int BurnDamageDenominator { get; }
+    /// <summary>The damage of a burn tick.</summary>
+    int BurnDamage(int maxHp);
 
-    /// <summary>Divisor of max HP for a Poison tick (16 → 1/16).</summary>
-    int PoisonDamageDenominator { get; }
+    /// <summary>The damage of a regular poison tick.</summary>
+    int PoisonDamage(int maxHp);
 
-    /// <summary>Divisor of the seeded creature's max HP for the Leech Seed drain; its own rule, not Poison's.</summary>
-    int LeechSeedDrainDenominator { get; }
+    /// <summary>The Leech Seed drain on a creature of <paramref name="maxHp"/>; its own rule, not Poison's.</summary>
+    int LeechSeedDrain(int maxHp);
+
+    /// <summary>The HP a Leech Seed drain offers the seeder, when it took <paramref name="hpLost"/>. See GENERATION_SEAMS.md §2 (Leech Seed drain).</summary>
+    int LeechSeedHeal(int drain, int hpLost);
 
     /// <summary>The divisor a status applies to a stored stat; 1 when it leaves that stat alone. See GENERATION_SEAMS.md §2 (Stored stats).</summary>
     int StatusPenaltyDivisor(StageStat stat, StatusCondition status);
@@ -718,6 +735,21 @@ public interface IBattleRules
 
     /// <summary>Whether Dire Hit / Guard Spec narrate their effect beyond the "used &lt;ITEM&gt;!" line. See GENERATION_SEAMS.md §2.</summary>
     bool BoosterItemAnnouncesEffect { get; }
+
+    /// <summary>Whom an item of <paramref name="category"/> may be used on. See GENERATION_SEAMS.md §2 (Item targets).</summary>
+    ItemTarget ItemTargetFor(ItemCategory category);
+
+    /// <summary>Whether a healing, cure or PP item that would do nothing is refused instead of spent.</summary>
+    bool NoEffectMedicineRefused { get; }
+
+    /// <summary>Whether <paramref name="item"/> clears <paramref name="status"/>; false for None.</summary>
+    bool CureItemClears(Item item, StatusCondition status);
+
+    /// <summary>Whether an item that cures every status also cures the active creature's confusion.</summary>
+    bool CureAllItemCuresConfusion { get; }
+
+    /// <summary>The HP a revived creature comes back with.</summary>
+    int ReviveHp(int maxHp, int percent);
 
     /// <summary>The order a move draws its crit, damage and accuracy rolls. See GENERATION_SEAMS.md §2.</summary>
     HitRollOrder HitRollOrder { get; }

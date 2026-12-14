@@ -1,6 +1,7 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
+using creaturegame.Items;
 
 namespace creaturegame.Tests.TestSupport;
 
@@ -103,9 +104,13 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual SplashLine SplashLine => _inner.SplashLine;
 
-    public virtual int BurnDamageDenominator => _inner.BurnDamageDenominator;
-    public virtual int PoisonDamageDenominator => _inner.PoisonDamageDenominator;
-    public virtual int LeechSeedDrainDenominator => _inner.LeechSeedDrainDenominator;
+    public virtual int BurnDamage(int maxHp) => _inner.BurnDamage(maxHp);
+
+    public virtual int PoisonDamage(int maxHp) => _inner.PoisonDamage(maxHp);
+
+    public virtual int LeechSeedDrain(int maxHp) => _inner.LeechSeedDrain(maxHp);
+
+    public virtual int LeechSeedHeal(int drain, int hpLost) => _inner.LeechSeedHeal(drain, hpLost);
 
     public virtual int StatusPenaltyDivisor(StageStat stat, StatusCondition status) =>
         _inner.StatusPenaltyDivisor(stat, status);
@@ -165,6 +170,18 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual bool CappedXItemRefused => _inner.CappedXItemRefused;
 
     public virtual bool BoosterItemAnnouncesEffect => _inner.BoosterItemAnnouncesEffect;
+
+    public virtual ItemTarget ItemTargetFor(ItemCategory category) =>
+        _inner.ItemTargetFor(category);
+
+    public virtual bool NoEffectMedicineRefused => _inner.NoEffectMedicineRefused;
+
+    public virtual bool CureItemClears(Item item, StatusCondition status) =>
+        _inner.CureItemClears(item, status);
+
+    public virtual bool CureAllItemCuresConfusion => _inner.CureAllItemCuresConfusion;
+
+    public virtual int ReviveHp(int maxHp, int percent) => _inner.ReviveHp(maxHp, percent);
 
     public virtual HitRollOrder HitRollOrder => _inner.HitRollOrder;
 

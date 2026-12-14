@@ -115,9 +115,7 @@ public sealed class SignalRInput : IBattleInput
         tcs?.TrySetResult(new MoveRequest(index));
     }
 
-    /// <summary>Completes the turn handshake with a bag-item choice (the resolved <see cref="Item"/> plus, for a
-    /// single-move PP restore, the target move slot, and for a Revive, the fainted party-member slot). Routed from
-    /// <c>BattleHub.UseItem</c>.</summary>
+    /// <summary>Completes the turn handshake with a bag-item choice; routed from <c>BattleHub.UseItem</c>.</summary>
     public void SetItemChoice(Item item, int? targetMoveSlot, int? targetPartySlot = null)
     {
         var tcs = _turnTcs;

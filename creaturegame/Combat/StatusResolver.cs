@@ -343,8 +343,8 @@ public static class StatusResolver
                 creature,
                 rules
             ),
-            StatusCondition.Burn => Math.Max(1, maxHp / rules.BurnDamageDenominator),
-            StatusCondition.Poison => Math.Max(1, maxHp / rules.PoisonDamageDenominator),
+            StatusCondition.Burn => rules.BurnDamage(maxHp),
+            StatusCondition.Poison => rules.PoisonDamage(maxHp),
             _ => 0,
         };
 
@@ -370,16 +370,16 @@ public static class StatusResolver
         int damage =
             rules.LeechSeedDrainUsesToxicCounter && drained.Battle.IsBadlyPoisoned
                 ? NextToxicTick(drained, rules)
-                : Math.Max(1, drained.Attributes.MaxHP / rules.LeechSeedDrainDenominator);
+                : rules.LeechSeedDrain(drained.Attributes.MaxHP);
+        int before = drained.Attributes.HP;
         drained.Attributes.ReceiveDamage(damage);
         emitter?.Emit(new LeechSeedDamage(drained.Name, drained.Id, damage, drained.Attributes.HP));
 
         if (healed.IsAlive())
         {
-            healed.Attributes.ReceiveHealing(damage);
-            emitter?.Emit(
-                new LeechSeedHealed(healed.Name, healed.Id, damage, healed.Attributes.HP)
-            );
+            int heal = rules.LeechSeedHeal(damage, before - drained.Attributes.HP);
+            healed.Attributes.ReceiveHealing(heal);
+            emitter?.Emit(new LeechSeedHealed(healed.Name, healed.Id, heal, healed.Attributes.HP));
         }
     }
 

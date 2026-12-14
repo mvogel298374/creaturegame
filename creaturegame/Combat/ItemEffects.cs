@@ -22,12 +22,7 @@ public sealed class ItemEffectContext
     /// via <see cref="ResolvedTarget"/>.</summary>
     public Party? Party { get; init; }
 
-    /// <summary>The <see cref="Party"/> member index this use targets — any living member for Healing /
-    /// StatusCure / PpRestore, or a fainted member for Revive. Null to act on <see cref="User"/> (the default:
-    /// no party wired, or the player didn't need to pick). Never set for BattleStatBoost — see
-    /// <see cref="BattleBoostItemEffect"/>, which always reads <see cref="User"/> directly instead of
-    /// <see cref="ResolvedTarget"/>: Gen 1 has no party-member slot for a stat stage, so that category has no
-    /// party-target scope to resolve.</summary>
+    /// <summary>The <see cref="Party"/> member index the player picked, or null for <see cref="User"/>.</summary>
     public int? TargetPartySlot { get; init; }
 
     public IBattleEventEmitter? Emitter { get; init; }
@@ -37,15 +32,26 @@ public sealed class ItemEffectContext
 
     public required IBattleRules Rules { get; init; }
 
-    /// <summary>The creature this use actually acts on: the <see cref="Party"/> member at
-    /// <see cref="TargetPartySlot"/> when one is given and in range, else <see cref="User"/>. Read by every
-    /// category except <see cref="BattleBoostItemEffect"/> (see <see cref="TargetPartySlot"/>) — including
-    /// Revive, whose <see cref="ReviveItemEffect.CanApply"/> requires the resolved creature to be fainted
-    /// (never true for the <see cref="User"/> fallback, since a creature mid-turn is always alive).</summary>
+    private ItemTarget Target => Rules.ItemTargetFor(Item.Category);
+
+    /// <summary>The picked <see cref="Party"/> member, or <see cref="User"/> when none was picked or the rules allow no pick.</summary>
     public Creature ResolvedTarget =>
-        Party is { } party && TargetPartySlot is { } slot && slot >= 0 && slot < party.Count
+        Target != ItemTarget.ActiveCreature
+        && Party is { } party
+        && TargetPartySlot is { } slot
+        && slot >= 0
+        && slot < party.Count
             ? party.Members[slot]
             : User;
+
+    /// <summary>Whether the rules let this item be used on <see cref="ResolvedTarget"/>.</summary>
+    public bool TargetAllowed =>
+        Target switch
+        {
+            ItemTarget.AnyMember => true,
+            ItemTarget.FaintedMember => !ResolvedTarget.IsAlive(),
+            _ => ResolvedTarget.IsAlive(),
+        };
 }
 
 /// <summary>
@@ -74,13 +80,13 @@ public sealed class HealingItemEffect : IItemEffect
 
     public bool CanApply(ItemEffectContext ctx)
     {
-        var target = ctx.ResolvedTarget;
-        if (!target.IsAlive())
+        if (!ctx.TargetAllowed)
             return false;
+        var target = ctx.ResolvedTarget;
         bool healsHp =
             (ctx.Item.HealsAllHp || ctx.Item.HealAmount is > 0)
             && target.Attributes.HP < target.Attributes.MaxHP;
-        return healsHp || CuresStatus(ctx.Item, target);
+        return healsHp || StatusCures.Any(ctx) || !ctx.Rules.NoEffectMedicineRefused;
     }
 
     public void Apply(ItemEffectContext ctx)
@@ -95,42 +101,60 @@ public sealed class HealingItemEffect : IItemEffect
         if (healed > 0)
             ctx.Emitter?.Emit(new Healed(target.Name, target.Id, healed, target.Attributes.HP));
 
-        if (CuresStatus(ctx.Item, target))
+        StatusCures.Apply(ctx, alsoHealedHp: healed > 0);
+    }
+}
+
+/// <summary>The cure half of a status-cure item or a Full Restore.</summary>
+internal static class StatusCures
+{
+    public static bool Any(ItemEffectContext ctx) => ClearsStatus(ctx) || CuresConfusion(ctx);
+
+    // pokered item_effects.asm:897-905 touches the stored stats and the Toxic bit only for the creature in battle.
+    public static void Apply(ItemEffectContext ctx, bool alsoHealedHp)
+    {
+        var target = ctx.ResolvedTarget;
+        if (ClearsStatus(ctx))
         {
-            CureWithItem(ctx, target, alsoHealedHp: healed > 0);
+            bool active = IsActive(ctx);
+            if (active)
+                StoredStats.BeforeStatusCure(
+                    target,
+                    ctx.Rules.StatusCureItemStoredStats(alsoHealedHp),
+                    ctx.Rules
+                );
+            Clear(
+                target,
+                ctx.Emitter,
+                keepsToxic: active && !ctx.Rules.StatusCureItemClearsBadPoison(alsoHealedHp)
+            );
+        }
+
+        if (CuresConfusion(ctx))
+        {
+            target.Battle.ConfusedTurns = 0;
+            ctx.Emitter?.Emit(new ConfusionCleared(target.Name, target.Id));
         }
     }
 
-    // pokered item_effects.asm:897-905 touches the stored stats and the Toxic bit only for the creature in battle.
-    internal static void CureWithItem(ItemEffectContext ctx, Creature target, bool alsoHealedHp)
-    {
-        bool active = ReferenceEquals(target, ctx.User);
-        if (active)
-            StoredStats.BeforeStatusCure(
-                target,
-                ctx.Rules.StatusCureItemStoredStats(alsoHealedHp),
-                ctx.Rules
-            );
-        ClearStatus(
-            target,
-            ctx.Emitter,
-            keepsToxic: active && !ctx.Rules.StatusCureItemClearsBadPoison(alsoHealedHp)
-        );
-    }
-
-    private static bool CuresStatus(Item item, Creature target) =>
-        item.CuresAllStatus && target.Battle.Status != StatusCondition.None;
-
-    internal static void ClearStatus(
-        Creature target,
-        IBattleEventEmitter? emitter,
-        bool keepsToxic = false
-    )
+    public static void Clear(Creature target, IBattleEventEmitter? emitter, bool keepsToxic = false)
     {
         var was = target.Battle.Status;
         target.ClearMajorStatus(keepsToxic);
         emitter?.Emit(new StatusCleared(target.Name, target.Id, was));
     }
+
+    private static bool ClearsStatus(ItemEffectContext ctx) =>
+        ctx.Rules.CureItemClears(ctx.Item, ctx.ResolvedTarget.Battle.Status);
+
+    private static bool CuresConfusion(ItemEffectContext ctx) =>
+        ctx.Item.CuresAllStatus
+        && ctx.Rules.CureAllItemCuresConfusion
+        && IsActive(ctx)
+        && ctx.ResolvedTarget.Battle.ConfusedTurns > 0;
+
+    private static bool IsActive(ItemEffectContext ctx) =>
+        ReferenceEquals(ctx.ResolvedTarget, ctx.User);
 }
 
 /// <summary>Antidote / Burn Heal / Ice Heal / Awakening / Paralyze Heal / Full Heal — cure major status.</summary>
@@ -138,27 +162,10 @@ public sealed class StatusCureItemEffect : IItemEffect
 {
     public ItemCategory Category => ItemCategory.StatusCure;
 
-    public bool CanApply(ItemEffectContext ctx)
-    {
-        var target = ctx.ResolvedTarget;
-        if (!target.IsAlive() || target.Battle.Status == StatusCondition.None)
-            return false;
-        if (ctx.Item.CuresAllStatus)
-            return true;
-        // A single-status cure works on the matching condition. Gen 1 Toxic shows as BadPoison; an
-        // Antidote (cures Poison) also clears BadPoison.
-        return ctx.Item.CuredStatus is { } cure
-            && (
-                target.Battle.Status == cure
-                || (
-                    cure == StatusCondition.Poison
-                    && target.Battle.Status == StatusCondition.BadPoison
-                )
-            );
-    }
+    public bool CanApply(ItemEffectContext ctx) =>
+        ctx.TargetAllowed && (StatusCures.Any(ctx) || !ctx.Rules.NoEffectMedicineRefused);
 
-    public void Apply(ItemEffectContext ctx) =>
-        HealingItemEffect.CureWithItem(ctx, ctx.ResolvedTarget, alsoHealedHp: false);
+    public void Apply(ItemEffectContext ctx) => StatusCures.Apply(ctx, alsoHealedHp: false);
 }
 
 /// <summary>Ether / Max Ether (one move) and Elixir / Max Elixir (all moves) — restore PP.</summary>
@@ -169,17 +176,19 @@ public sealed class PpRestoreItemEffect : IItemEffect
     public bool CanApply(ItemEffectContext ctx)
     {
         var target = ctx.ResolvedTarget;
-        if (!target.IsAlive() || target.MoveSet.Count == 0)
+        if (!ctx.TargetAllowed || target.MoveSet.Count == 0)
             return false;
         if (ctx.Item.RestoresPpAllMoves)
-            return target.MoveSet.Any(m => m.PowerPointsCurrent < m.Base.PowerPointsMax);
+            return target.MoveSet.Any(HasRoom) || !ctx.Rules.NoEffectMedicineRefused;
 
-        // Single-move: a valid target slot that isn't already full.
         return ctx.TargetMoveSlot is { } slot
             && slot >= 0
             && slot < target.MoveSet.Count
-            && target.MoveSet[slot].PowerPointsCurrent < target.MoveSet[slot].Base.PowerPointsMax;
+            && (HasRoom(target.MoveSet[slot]) || !ctx.Rules.NoEffectMedicineRefused);
     }
+
+    private static bool HasRoom(PokemonAttack move) =>
+        move.PowerPointsCurrent < move.Base.PowerPointsMax;
 
     public void Apply(ItemEffectContext ctx)
     {
@@ -197,7 +206,7 @@ public sealed class PpRestoreItemEffect : IItemEffect
 
     private static void RestoreMove(ItemEffectContext ctx, Creature target, PokemonAttack move)
     {
-        if (move.PowerPointsCurrent >= move.Base.PowerPointsMax)
+        if (!HasRoom(move))
             return;
         move.PowerPointsCurrent = ctx.Item.RestoresAllPp
             ? move.Base.PowerPointsMax
@@ -216,14 +225,9 @@ public sealed class BattleBoostItemEffect : IItemEffect
 {
     public ItemCategory Category => ItemCategory.BattleStatBoost;
 
-    // Always acts on ctx.User, never ctx.ResolvedTarget: unlike the other four categories, this one has no
-    // real party-target scope to close. Gen 1 stores stat stages (and the Focus Energy / Mist volatiles) only
-    // for the currently active battler — there is no slot for a benched Pokémon's stage — so the real games
-    // never show the "use it on which POKÉMON?" screen for X-items/Guard Spec/Dire Hit at all; they apply
-    // straight to the active creature. See GENERATION_SEAMS.md §5.0.2.
     public bool CanApply(ItemEffectContext ctx)
     {
-        if (!ctx.User.IsAlive())
+        if (!ctx.TargetAllowed)
             return false;
 
         if (ctx.Item.BoostsCrit || ctx.Item.SetsMist || SetsXAccuracyFlag(ctx))
@@ -233,93 +237,83 @@ public sealed class BattleBoostItemEffect : IItemEffect
             && (ctx.Item.StatBoostStages ?? 0) != 0
             && !(
                 ctx.Rules.CappedXItemRefused
-                && ctx.User.Battle.Stages.Of(stat) >= ctx.Rules.MaxStatStage
+                && ctx.ResolvedTarget.Battle.Stages.Of(stat) >= ctx.Rules.MaxStatStage
             );
     }
 
     public void Apply(ItemEffectContext ctx)
     {
+        var target = ctx.ResolvedTarget;
         if (ctx.Item.BoostsCrit)
         {
-            if (ctx.Rules.BoosterItemAnnouncesEffect && !ctx.User.Battle.HasFocusEnergy)
-                ctx.Emitter?.Emit(new FocusEnergyApplied(ctx.User.Name, ctx.User.Id));
-            Guards.Raise(ctx.User.Battle, GuardEffect.FocusEnergy, ctx.Rules);
+            if (ctx.Rules.BoosterItemAnnouncesEffect && !target.Battle.HasFocusEnergy)
+                ctx.Emitter?.Emit(new FocusEnergyApplied(target.Name, target.Id));
+            Guards.Raise(target.Battle, GuardEffect.FocusEnergy, ctx.Rules);
             return;
         }
 
         if (ctx.Item.SetsMist)
         {
-            if (ctx.Rules.BoosterItemAnnouncesEffect && !ctx.User.Battle.HasMist)
-                ctx.Emitter?.Emit(new MistApplied(ctx.User.Name, ctx.User.Id));
-            Guards.Raise(ctx.User.Battle, GuardEffect.Mist, ctx.Rules);
+            if (ctx.Rules.BoosterItemAnnouncesEffect && !target.Battle.HasMist)
+                ctx.Emitter?.Emit(new MistApplied(target.Name, target.Id));
+            Guards.Raise(target.Battle, GuardEffect.Mist, ctx.Rules);
             return;
         }
 
         if (SetsXAccuracyFlag(ctx))
         {
-            ctx.User.Battle.UsingXAccuracy = true;
+            target.Battle.UsingXAccuracy = true;
             return;
         }
 
         var stat = ctx.Item.StatBoostStat!.Value;
         int delta = ctx.Item.StatBoostStages ?? 0;
-        int before = ctx.User.Battle.Stages.Of(stat);
-        int newStage = StagedStats.ChangeFailsAtTheClamp(ctx.User, stat, delta, ctx.Rules)
+        int before = target.Battle.Stages.Of(stat);
+        int newStage = StagedStats.ChangeFailsAtTheClamp(target, stat, delta, ctx.Rules)
             ? before
-            : ctx.User.Battle.Stages.Raise(stat, delta, ctx.Rules.MaxStatStage);
+            : target.Battle.Stages.Raise(stat, delta, ctx.Rules.MaxStatStage);
         if (newStage != before)
         {
-            StoredStats.AfterStageChange(ctx.User, stat, ctx.Foe, ctx.Rules);
+            StoredStats.AfterStageChange(target, stat, ctx.Foe, ctx.Rules);
             ctx.Emitter?.Emit(
-                new StatStageChanged(ctx.User.Name, ctx.User.Id, stat.ToString(), delta, newStage)
+                new StatStageChanged(target.Name, target.Id, stat.ToString(), delta, newStage)
             );
             return;
         }
 
         if (ctx.Rules.StatStageCapAnnouncement == StatCapAnnouncement.NothingHappened)
-            ctx.Emitter?.Emit(new ButNothingHappened(ctx.User.Name, ctx.User.Id));
+            ctx.Emitter?.Emit(new ButNothingHappened(target.Name, target.Id));
     }
 
-    private static bool FlagAlreadySet(ItemEffectContext ctx) =>
-        ctx.Item.BoostsCrit ? ctx.User.Battle.HasFocusEnergy
-        : ctx.Item.SetsMist ? ctx.User.Battle.HasMist
-        : ctx.User.Battle.UsingXAccuracy;
+    private static bool FlagAlreadySet(ItemEffectContext ctx)
+    {
+        var state = ctx.ResolvedTarget.Battle;
+        return ctx.Item.BoostsCrit ? state.HasFocusEnergy
+            : ctx.Item.SetsMist ? state.HasMist
+            : state.UsingXAccuracy;
+    }
 
     private static bool SetsXAccuracyFlag(ItemEffectContext ctx) =>
         ctx.Item.StatBoostStat == StageStat.Accuracy && ctx.Rules.XAccuracyBypassesAccuracyCheck;
 }
 
-/// <summary>
-/// Revive / Max Revive — restore a <b>fainted party member</b> to a fraction of its max HP (Gen 1: Revive
-/// ½, Max Revive full, off <see cref="Item.RevivePercent"/>). Every category resolves its target via
-/// <see cref="ItemEffectContext.ResolvedTarget"/>; Revive is the one category that requires that target to be
-/// <em>fainted</em> rather than alive, so it refuses — no announce, no consume (the Gen 1 "won't have any
-/// effect" rule) — unless the picked party member is down. The member stays benched; reviving does not switch
-/// it in (a mid-battle send-in is the separate forced-switch path).
-/// </summary>
+/// <summary>Revive / Max Revive — bring a member back with part of its max HP; it stays benched.</summary>
 public sealed class ReviveItemEffect : IItemEffect
 {
     public ItemCategory Category => ItemCategory.Revive;
 
     public bool CanApply(ItemEffectContext ctx) =>
-        !ctx.ResolvedTarget.IsAlive() && (ctx.Item.RevivePercent ?? 0) > 0;
+        ctx.TargetAllowed && (ctx.Item.RevivePercent ?? 0) > 0;
 
     public void Apply(ItemEffectContext ctx)
     {
         var target = ctx.ResolvedTarget;
-        int pct = ctx.Item.RevivePercent ?? 0;
-        // Gen 1 fraction-HP math truncates (floor), like Recover/Soft-Boiled (HealEffect) — a Revive on 41 max
-        // HP gives 20, not 21. Math.Max(1, …) keeps a revived member ≥ 1 HP on a tiny pool (floor(1·½) = 0 → 1).
-        int restored = Math.Max(1, target.Attributes.MaxHP * pct / 100);
+        int restored = ctx.Rules.ReviveHp(target.Attributes.MaxHP, ctx.Item.RevivePercent ?? 0);
         target.Attributes.HP = restored;
 
         target.ClearMajorStatus();
 
         ctx.Emitter?.Emit(new Revived(target.Name, target.Id, restored, target.Attributes.HP));
-
-        // The roster-panel repaint (PartyUpdated) is emitted centrally by ItemAction for any use that
-        // touched a non-active member — see its ExecuteAsync — so every category gets it uniformly, not
-        // just Revive.
     }
 }
 
@@ -329,9 +323,7 @@ public static class ItemEffects
     /// <summary>
     /// Every in-battle item effect. Ball is intentionally absent: it needs the catch mechanic (deferred, gated
     /// on Encounter Logic) — <see cref="For"/> returns null for it, so <see cref="ItemAction"/> reports no
-    /// effect. Revive now targets a fainted party member (the roster exists), so it is registered here; note its
-    /// usability still depends on run state (a fainted member must exist), which its <see cref="IItemEffect.CanApply"/>
-    /// checks per use rather than the static category presence this registry exposes.
+    /// effect.
     /// </summary>
     public static readonly IReadOnlyList<IItemEffect> All = new IItemEffect[]
     {

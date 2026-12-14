@@ -85,9 +85,8 @@ Fire = 1×). Accuracy uses the Gen 1 0–255 internal scale; a roll of 255 alway
   defaults to delegating to `ChooseMoveAsync`, so only the interactive player input offers the bag.
   `AutoSelectInput` is the current default.
 - **`IItemEffect` / `ItemEffects`** — the item-effect registry, keyed by `ItemCategory` (the item-side analogue of
-  `IMoveEffect` / `MoveEffects`): Heal, StatusCure, PpRestore, X-item. Item *amounts* are data (read off the
-  `Item` row). Revive is a party-targeting effect (acts on a fainted bench member via the context's
-  `Party`/`TargetPartySlot`); only Ball stays deferred (`ItemEffects.For` returns null). A transient **`Bag`**
+  `IMoveEffect` / `MoveEffects`): Heal, StatusCure, PpRestore, X-item, Revive. Item *amounts* are data (read off the
+  `Item` row), and `IBattleRules.ItemTargetFor` says whom each category may target (§2.11). Only Ball stays deferred (`ItemEffects.For` returns null). A transient **`Bag`**
   (item-id → qty, not yet persisted) gates and is consumed by `ItemAction`.
 - **`StatStages`** — class on `Creature`; holds per-battle Attack/Defense/Special/Speed/Accuracy/Evasion stages
   up to `IBattleRules.MaxStatStage` either way; cleared between battles. `Raise(stat, delta, limit)` / `Of(stat)` are the accessors.
@@ -418,7 +417,7 @@ Each entry: **Decision · Why · Where it lives.**
   branched inline. Multi-turn "lock-in" moves (two-turn, rampage, rage, bide, binding) are each an
   `ILockInMechanic` via `LockInMechanics.For(effect)`. The ~20 post-damage move effects (Haze, Counter,
   Reflect, Transform, Rest, Substitute…) are each an `IMoveEffect` via `MoveEffects.For(effect)`. The in-battle
-  **item effects** (Heal, StatusCure, PpRestore, X-item) are each an `IItemEffect` via
+  **item effects** (Heal, StatusCure, PpRestore, X-item, Revive) are each an `IItemEffect` via
   `ItemEffects.For(category)`, keyed by `ItemCategory`.
 - **Why:** lock-ins differ sharply turn-to-turn (charge / store / strike); post-damage effects were a
   ~320-line switch that concentrated change-risk. Owning their own hooks keeps the main pipeline linear and
@@ -426,13 +425,11 @@ Each entry: **Decision · Why · Where it lives.**
   `DealDamageToTarget` through a context delegate, so the Substitute-soak / Bide / shared last damage stays in
   one place. **Item effects** mirror the same shape: `CanApply` gates the announce + bag-consume (the Gen 1
   "won't have any effect" rule), `Apply` mutates state and emits events; their *amounts* are **data** read off
-  the `Item` row (never inlined). Four of the five categories resolve their target via
+  the `Item` row (never inlined). Every category resolves its target via
   `ItemEffectContext.ResolvedTarget` (the context's `Party`/`TargetPartySlot`, falling back to the active
-  creature) — Healing/StatusCure/PpRestore for any *living* party member, Revive for a *fainted* one — since
-  they act on persistent per-Pokémon data (HP, status, PP, or a faint) that exists whether or not that member
-  is on the field. `BattleBoostItemEffect` (X-items, Guard Spec, Dire Hit) is the deliberate exception,
-  reading `ctx.User` directly: Gen 1 has no per-party-member slot for a stat stage, so that category never
-  targets anyone but the active creature. See `GENERATION_SEAMS.md` §5.0.2. The still-deferred Ball category
+  creature), and `IBattleRules.ItemTargetFor` says whom a category may target: in Gen 1 a living member, a fainted
+  one for Revive, any member for PP items, and only the active creature for X-items, Guard Spec and Dire Hit. See
+  `GENERATION_SEAMS.md` §2 (Item targets). The still-deferred Ball category
   (needs Catch) is simply absent from the registry so `For` returns null.
 - **Where:** `Combat/LockInMechanics.cs`, `Combat/MoveEffects.cs`, `Combat/ItemEffects.cs`.
 
