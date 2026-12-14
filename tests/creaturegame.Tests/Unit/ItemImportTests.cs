@@ -35,6 +35,8 @@ public class ItemImportTests
     [InlineData("potion")]
     [InlineData("full-restore")]
     [InlineData("antidote")]
+    [InlineData("revive")]
+    [InlineData("max-revive")]
     [InlineData("ether")]
     [InlineData("x-attack")]
     [InlineData("x-sp-atk")] // modern slug for Gen 1's X Special
@@ -76,6 +78,7 @@ public class ItemImportTests
     [InlineData("antidote", 100)]
     [InlineData("full-heal", 600)]
     [InlineData("x-accuracy", 950)]
+    [InlineData("max-revive", 4000)]
     [InlineData("ether", 0)] // Gen 1 never sold PP items
     [InlineData("master-ball", 0)]
     public void MapToItem_TakesTheGen1Price(string slug, int gen1Price)
@@ -232,27 +235,13 @@ public class ItemImportTests
         Assert.Null(item.CuredStatus);
     }
 
-    [Fact]
-    public void MapToItem_Revive_RestoresHalfHp()
+    [Theory]
+    [InlineData("revive", 50)]
+    [InlineData("max-revive", 100)]
+    public void MapToItem_Revives_RestoreHalfOrFullHp(string name, int percent)
     {
-        // A Fact, not a Theory: Revive is Gen 1's only revival item. This was a two-case Theory until Max Revive
-        // (Gen 2) was dropped from the roster — see the guard below.
-        var item = ItemMapper.MapToItem(PokeItem("revive", "revival"));
-        Assert.Equal(50, item.RevivePercent);
-    }
-
-    [Fact]
-    public void Gen1BattleItemNames_ExcludesMaxRevive_TheItemsCatalogIsOneGenerationsContent()
-    {
-        // Max Revive is Gen 2 (Red/Blue/Yellow shipped Revive alone). It used to be imported as forward
-        // scaffolding and then name-matched out of the reward and shop channels — two mechanisms for one
-        // question, and a catalog that quietly held another generation's content. Generation Profile Stage 2b
-        // made that question a seam (IContentScope), whose Gen 1 implementation is an identity function; that is
-        // only honest if the catalog really does hold one generation's content, so the item was dropped from the
-        // roster and from items.db. It returns via the per-generation item data in TODO.md -> Multi-Generation,
-        // not by being re-added here — hence this guard rather than a comment.
-        Assert.DoesNotContain("max-revive", ItemMapper.Gen1BattleItemNames);
-        Assert.Contains("revive", ItemMapper.Gen1BattleItemNames);
+        var item = ItemMapper.MapToItem(PokeItem(name, "revival"));
+        Assert.Equal(percent, item.RevivePercent);
     }
 
     [Theory]

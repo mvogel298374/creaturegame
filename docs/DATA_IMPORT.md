@@ -116,6 +116,9 @@ data-driven source** of Gen 1 move fidelity — there are deliberately **no per-
 stat/type corrections**. It is the move-side analogue of `past_types` for species typing (§4.2),
 and it *superseded* an earlier hardcoded type-correction switch.
 
+`past_values` can lag a change: Rest and Soft-Boiled were stored at the modern 5 PP until PokeAPI added their older 10
+(fixed 2026-12-14). `MovePpDataContractTests` pins every move's stored PP to pokered, Struggle's unread row aside.
+
 **The one documented exception.** `past_values` only covers `power/accuracy/pp/effect_chance/
 type`. Where a Gen 1 fact falls outside those — a secondary's *target stat*, an ailment, priority,
 or a whole-effect rewrite — add a **small, explicitly-commented override** after the mapping,
@@ -324,24 +327,16 @@ knowledge**: `ItemMapper.Gen1BattleItemNames` is the curated allowlist of PokeAP
 **drives the fetch** — `ItemImport` requests exactly those `/item/{slug}` details, maps, and upserts.
 ("x-sp-atk" is the modern slug for Gen 1's single X Special; X Sp. Def didn't exist in Gen 1.)
 
-**No exceptions: every slug here is a genuine Gen 1 item.** This was not always true, and the correction is worth
-recording. `max-revive` — a **Gen-2** item (Red/Blue/Yellow shipped only Revive) — used to sit in the allowlist as
-*forward scaffolding*, imported and engine-supported, and kept away from players by a **name-matched hold-out** in
-`RewardCalculator.UsableItems` so runs stayed Gen-1-authentic.
+**No exceptions: every slug here is a genuine Gen 1 item, checked against pokered's `constants/item_constants.asm`.**
+Max Revive shows why the check must be the primary source. It was removed on 2026-07-30 because our own docs called it
+a Gen 2 item, and came back on 2026-12-14: pokered has it as item `$36`, priced 4000 (`data/items/prices.asm:56`) and
+reviving to full HP (`engine/items/item_effects.asm:1126-1127`). `ItemImportTests.Gen1Roster_IncludesBattleUsableGen1Items`
+and `Gen1Roster_ExcludesOutOfScopeItems` pin the roster's edges.
 
-**Removed 2026-07-30** (user's call, raised by `requirements-review` during Generation Profile Stage 2b): the item
-is out of the allowlist and out of `items.db`, and the hold-out is deleted with it. The reason is that Stage 2b
-made "which content belongs to this generation" a real seam — `IContentScope`, whose Gen 1 implementation is an
-**identity function**. That identity is only honest if the catalogs genuinely hold one generation's content, so a
-stray Gen-2 row plus a name-match elsewhere was two sources of truth for the same question, and the seam was
-resting on the wrong one. `ItemImportTests.Gen1BattleItemNames_ExcludesMaxRevive_TheItemsCatalogIsOneGenerationsContent`
-now pins it.
-
-> **The rule this establishes: never add another generation's row to a catalog "as scaffolding."** The scaffolding
-> a future generation needs is the **per-generation schema** (`TODO.md` §4.4), where a row can say
-> which generation it belongs to. Until that exists, a stray row is indistinguishable from Gen 1 content to every
-> consumer that isn't specially taught otherwise. `ReviveItemEffect` reading `RevivePercent` generically means Max
-> Revive returns as **pure data** when that schema lands — nothing in the engine has to change.
+> **The rule: never add another generation's row to a catalog "as scaffolding."** `IContentScope`'s Gen 1
+> implementation is an **identity function**, which is only honest if the catalogs hold one generation's content. The
+> scaffolding a future generation needs is the **per-generation schema** (`TODO.md` §4.4), where a row can say which
+> generation it belongs to. Until that exists, a stray row is indistinguishable from Gen 1 content to every consumer.
 
 **Gen 1 gameplay numbers are a layer-2 override**, exactly like the moves importer. PokeAPI gives no
 machine-readable "this heals 20 HP" / "this cures poison," so `ItemMapper.ApplyGen1Gameplay` sets the
@@ -371,8 +366,8 @@ no `cost`), and its old prices were modern anyway (Antidote ¥200, not Gen 1's �
 holds pokered's `data/items/prices.asm` price for every roster slug, and PokeAPI's price field is not read at
 all. A roster item with no entry fails that item and so the items stage (exit 1);
 `ItemImportTests.Gen1Prices_CoverExactlyTheRoster` keeps the table and the roster in step, and
-`ItemPriceDataContractTests` pins the stored prices. A 0 means Gen 1 never sold the item: Master Ball and the four
-PP items (`prices.asm` lines 3 and 82–85). `Cost` drives the run's rarity bands, shop prices and starting bag
+`ItemPriceDataContractTests` pins the stored prices (`ItemReviveDataContractTests` the stored revive percentages). A 0
+means Gen 1 never sold the item: Master Ball and the four PP items (`prices.asm` lines 3 and 82–85). `Cost` drives the run's rarity bands, shop prices and starting bag
 (`ENCOUNTER_DESIGN.md` §5.1).
 
 The split mirrors `EvolutionImport`/`EvolutionMapper`: `ItemImport` does network + DB; `ItemMapper`

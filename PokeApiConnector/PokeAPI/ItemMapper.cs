@@ -30,8 +30,9 @@ public static class ItemMapper
         "awakening",
         "paralyze-heal",
         "full-heal",
-        // Revival — Gen 1 shipped Revive only; Max Revive is Gen 2, deliberately excluded (DATA_IMPORT.md §4.5)
+        // Revival
         "revive",
+        "max-revive",
         // PP restore
         "ether",
         "max-ether",
@@ -67,6 +68,7 @@ public static class ItemMapper
         ["paralyze-heal"] = 200,
         ["full-heal"] = 600,
         ["revive"] = 1500,
+        ["max-revive"] = 4000,
         ["ether"] = 0,
         ["max-ether"] = 0,
         ["elixir"] = 0,
@@ -103,6 +105,7 @@ public static class ItemMapper
         ["paralyze-heal"] = "Cures paralysis.",
         ["full-heal"] = "Cures any status ailment, but not confusion.",
         ["revive"] = "Revives with half HP.",
+        ["max-revive"] = "Revives with full HP.",
         ["ether"] = "Restores 10 PP for one move.",
         ["max-ether"] = "Restores PP to full for one move.",
         ["elixir"] = "Restores 10 PP for each move.",
@@ -197,6 +200,9 @@ public static class ItemMapper
 
             case "revive":
                 item.RevivePercent = 50;
+                break;
+            case "max-revive":
+                item.RevivePercent = 100;
                 break;
 
             // PP restore — Ether/Max Ether target one move; Elixir/Max Elixir restore every move.

@@ -89,6 +89,15 @@ public class ItemActionBattleTests
             RevivePercent = 50,
         };
 
+    private static Item MaxRevive() =>
+        new()
+        {
+            Id = 63,
+            Name = "max-revive",
+            Category = ItemCategory.Revive,
+            RevivePercent = 100,
+        };
+
     [Fact]
     public async Task UsingPotion_HealsConsumesAndAnnounces()
     {
@@ -733,10 +742,13 @@ public class ItemActionBattleTests
         Assert.Equal(bench.Id, em.Of<ItemUsed>().Single().TargetId);
     }
 
-    [Fact]
-    public async Task UsingRevive_RestoresAFaintedBenchMemberAndConsumes()
+    [Theory]
+    [InlineData(false, 100)]
+    [InlineData(true, 200)]
+    public async Task UsingRevive_RestoresAFaintedBenchMemberAndConsumes(bool max, int expectedHp)
     {
-        // The player (lead) uses a Revive on turn 1 targeting a fainted bench member, then wins the fight.
+        // The player (lead) uses the item on turn 1 targeting a fainted bench member, then wins the fight.
+        var item = max ? MaxRevive() : Revive();
         var player = TestCreatures.Make("Player", hp: 200, speed: 200, attack: 999);
         player.AddAttack(Tackle());
         var enemy = TestCreatures.Make("Enemy", hp: 30, speed: 1, defense: 1);
@@ -749,32 +761,32 @@ public class ItemActionBattleTests
         party.Add(bench);
 
         var bag = new Bag();
-        bag.Add(62, 1);
+        bag.Add(item.Id);
 
         var em = await RunAsync(
-            new TurnChoiceInput(new ItemTurnChoice(Revive(), TargetPartySlot: 1)),
+            new TurnChoiceInput(new ItemTurnChoice(item, TargetPartySlot: 1)),
             bag,
             player,
             enemy,
             party: party
         );
 
-        // The bench member is back (½ of 200), the active creature/lead is untouched, one revive consumed.
+        // The bench member is back, the active creature/lead is untouched, one item consumed.
         Assert.True(bench.IsAlive());
-        Assert.Equal(100, bench.Attributes.HP);
+        Assert.Equal(expectedHp, bench.Attributes.HP);
         Assert.Equal(0, party.LeadIndex);
         Assert.Same(player, party.Lead);
-        Assert.Equal(0, bag.Count(62));
+        Assert.Equal(0, bag.Count(item.Id));
 
         var used = em.Of<ItemUsed>().Single();
-        Assert.Equal("revive", used.ItemName);
+        Assert.Equal(item.Name, used.ItemName);
         Assert.Equal("Bench", used.TargetName); // named the revived member, not the active creature
         Assert.Equal("Bench", em.Of<Revived>().Single().CreatureName);
 
         // The roster snapshot (emitted by ItemAction, not the effect itself, so every party-targeting
         // category gets it uniformly) repaints the bench bar with the restored HP and cleared status.
         var snapshot = em.Of<PartyUpdated>().Single();
-        Assert.Equal(100, snapshot.Members[1].Hp);
+        Assert.Equal(expectedHp, snapshot.Members[1].Hp);
         Assert.Equal(StatusCondition.None, snapshot.Members[1].Status);
     }
 

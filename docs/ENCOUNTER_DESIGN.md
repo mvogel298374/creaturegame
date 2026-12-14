@@ -500,8 +500,8 @@ provisional playtest knob):
   Epic)` never decreases with depth); Boss's table skews hardest toward Rare/Epic. Then an item is drawn from
   that rarity's **cost band**, falling back to the whole usable pool if the rolled band is empty. `RarityOf`
   bands the Gen 1 shop price (`Item.Cost`, `DATA_IMPORT.md` §4.5): ≤400 Common, ≤1200 Uncommon, ≤2500 Rare,
-  else Epic. That puts cheap sustain like Potion at Common, Hyper Potion and Revive at Rare, and Full Restore at
-  Epic. Two floors sit on top (user ruling 2026-10-25):
+  else Epic. That puts cheap sustain like Potion at Common, Hyper Potion and Revive at Rare, and Full Restore and
+  Max Revive at Epic. Two floors sit on top (user ruling 2026-10-25):
   - **Unsold items** (Gen 1 price 0) are **loot only**, never shop stock, and take a fixed rarity: Rare for a
     partial one-move PP restore (Ether), Epic otherwise (Max Ether, Elixir, Max Elixir). The rule keys on the
     price, not the category; today only the four PP items reach it (Master Ball is 0 too, but Balls aren't in the
@@ -511,13 +511,14 @@ provisional playtest knob):
   Two consequences, both playtest knobs:
   - **PP comes only from loot.** No shop sells a PP item, so a run's PP sustain rests on reward rolls and Quick
     Heal.
-  - **Revive is buyable but Boss-only as loot.** A shop can stock it at ≈ 43 ₽ (Rare), while reward rolls offer
-    it only on Boss nodes.
+  - **Revive and Max Revive are buyable but Boss-only as loot.** A shop can stock them at ≈ 43 ₽ (Rare) and
+    ≈ 114 ₽ (Epic), while reward rolls offer them only on Boss nodes. No Gen 1 mart sells Max Revive
+    (pokered `data/items/marts.asm`; it is only found), but it has a price, and the shop stocks by price.
 - **Shop prices derive from the Gen 1 price** (`ShopCalculator.PriceFor`): `Cost ÷ 35`, lifted by depth (+4% per
   depth, capped at +80%) and ±10% jitter, at least 1 ₽. The divisor maps Gen 1's 100s–1000s onto the run's
-  tens-of-₽ wallet: Antidote ≈ 3, Potion ≈ 9, Super Potion 20, Hyper Potion/Revive ≈ 43, Full Restore ≈ 86 at
-  depth 0. Price follows the Gen 1 order, not the rarity; the offer still carries the rarity for the client's
-  colour. Stock draws the rarity first and the item second, like a reward, but from sellable items only.
+  tens-of-₽ wallet: Antidote ≈ 3, Potion ≈ 9, Super Potion 20, Hyper Potion/Revive ≈ 43, Full Restore ≈ 86,
+  Max Revive ≈ 114 at depth 0. Price follows the Gen 1 order, not the rarity; the offer still carries the rarity for the
+  client's colour. Stock draws the rarity first and the item second, like a reward, but from sellable items only.
 - **The starting bag** is the cheapest item per category (`EncounterFactory.BuildStartingBag`; Healing ×4, two
   StatusCures ×1, one PpRestore ×1), ties broken by id. On Gen 1 prices that is Potion, Antidote + Awakening,
   and Ether.
@@ -560,9 +561,8 @@ provisional playtest knob):
   would need to re-examine this assumption.
 - **The obtainable item subset** is simply the run's item catalog filtered to five eligible categories
   (Healing, StatusCure, PpRestore, BattleStatBoost, Revive) — Ball has no in-battle effect so it's dead loot.
-  No generation hold-out on top of that filter: an earlier `max-revive` name-match hold-out was deleted when
-  `IContentScope` made "which content belongs to this generation" a real seam, so a stray out-of-generation row
-  is now caught at the catalog, not re-filtered here (`DATA_IMPORT.md` §4.5).
+  No generation hold-out on top of that filter: which content belongs to the generation is `IContentScope`'s
+  question, answered at the catalog and not re-filtered here (`DATA_IMPORT.md` §4.5).
 
 Each node is an **`IRunEvent` returning a typed `Outcome`** (the target abstraction in `GAME_LOOP.md §3`). The
 **biome's seeded node plan is walked by `chooseNextEvent` / `EventForNode`** — the *single* owner of sequence —

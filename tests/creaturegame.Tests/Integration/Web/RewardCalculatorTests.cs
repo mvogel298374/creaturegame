@@ -38,6 +38,7 @@ public class RewardCalculatorTests
             MakeItem(7, ItemCategory.Ball, 200),
             MakeItem(8, ItemCategory.Revive, 1500), // Rare band — Boss reward + shop only
             MakeItem(9, ItemCategory.Other, 50),
+            MakeItem(10, ItemCategory.Revive, 4000), // Max Revive: Epic band, same channels as Revive
         ];
 
     [Fact]
@@ -47,7 +48,7 @@ public class RewardCalculatorTests
         var usable = RewardCalculator.UsableItems(FullCatalog());
 
         Assert.Equal(
-            new[] { 1, 2, 3, 4, 5, 6, 8 },
+            new[] { 1, 2, 3, 4, 5, 6, 8, 10 },
             usable.Select(i => i.Id).OrderBy(x => x).ToArray()
         );
         Assert.DoesNotContain(usable, i => i.Category is ItemCategory.Ball or ItemCategory.Other);
@@ -56,19 +57,12 @@ public class RewardCalculatorTests
     [Fact]
     public void UsableItems_FiltersByCategoryAlone_NotByItemName()
     {
-        // This used to assert a name-matched hold-out on `max-revive`, a Gen-2 item the importer nonetheless
-        // imported. Generation Profile Stage 2b removed the cause rather than the symptom: the item is no longer
-        // imported and no longer in items.db, and "which content belongs to this generation" is now the content
-        // scope's question (IContentScope), asked once when the catalog is loaded. So eligibility here is purely
-        // categorical — a second, name-based notion of "not our generation" would be exactly the duplicated
-        // source of truth the generation feature keeps deleting.
+        // Which items belong to the generation is IContentScope's question, never a name match here.
         IReadOnlyList<Item> catalog =
         [
             MakeItem(1, ItemCategory.Healing, 200),
             MakeItem(62, ItemCategory.Revive, 2000, name: "revive"),
-            // A same-category item whose name is unusual: it must still be eligible, because the name is not a
-            // filter. Pinned so a name-matched hold-out cannot quietly return.
-            MakeItem(63, ItemCategory.Revive, 4000, name: "some-future-revive"),
+            MakeItem(63, ItemCategory.Revive, 4000, name: "max-revive"),
         ];
 
         var usable = RewardCalculator.UsableItems(catalog);
@@ -76,10 +70,11 @@ public class RewardCalculatorTests
         Assert.Equal(new[] { 1, 62, 63 }, usable.Select(i => i.Id).OrderBy(x => x).ToArray());
     }
 
-    [Fact]
-    public void RollRewardChoice_OffersRevive_OnBossNodes()
+    [Theory]
+    [InlineData(8)] // Revive
+    [InlineData(10)] // Max Revive
+    public void RollRewardChoice_OffersRevive_OnBossNodes(int reviveId)
     {
-        // Revive (id 8) is a prime Boss reward (category weight 4.0, Rare band) — over many Boss rolls it surfaces.
         var usable = RewardCalculator.UsableItems(FullCatalog());
         var rng = new SeededRandomSource(31);
         bool sawRevive = false;
@@ -90,7 +85,7 @@ public class RewardCalculatorTests
                 usable,
                 rng
             );
-            sawRevive = choice.Options.OfType<ItemRewardOption>().Any(o => o.ItemId == 8);
+            sawRevive = choice.Options.OfType<ItemRewardOption>().Any(o => o.ItemId == reviveId);
         }
         Assert.True(sawRevive, "a Boss reward should surface a Revive within many rolls");
     }
@@ -102,7 +97,7 @@ public class RewardCalculatorTests
     [InlineData(RunNodeKind.Mystery)]
     public void RollRewardChoice_NeverOffersRevive_OnNonBossNodes(RunNodeKind tier)
     {
-        // "Extremely rare" = Boss-reward-only: no non-Boss reward node ever hands out a Revive (id 8).
+        // No non-Boss reward node ever hands out a Revive (id 8) or a Max Revive (id 10).
         var usable = RewardCalculator.UsableItems(FullCatalog());
         var rng = new SeededRandomSource(52);
         for (int i = 0; i < 3000; i++)
@@ -112,7 +107,10 @@ public class RewardCalculatorTests
                 usable,
                 rng
             );
-            Assert.DoesNotContain(choice.Options.OfType<ItemRewardOption>(), o => o.ItemId == 8);
+            Assert.DoesNotContain(
+                choice.Options.OfType<ItemRewardOption>(),
+                o => o.ItemId is 8 or 10
+            );
         }
     }
 

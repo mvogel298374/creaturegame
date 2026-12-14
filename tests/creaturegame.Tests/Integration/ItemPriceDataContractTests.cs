@@ -38,6 +38,7 @@ public class ItemPriceDataContractTests
     [InlineData("paralyze-heal", 200)]
     [InlineData("full-heal", 600)]
     [InlineData("revive", 1500)]
+    [InlineData("max-revive", 4000)]
     [InlineData("ether", 0)]
     [InlineData("max-ether", 0)]
     [InlineData("elixir", 0)]

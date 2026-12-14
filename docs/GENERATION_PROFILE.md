@@ -391,10 +391,9 @@ returns its query untouched, which is correct only because the three catalogs ho
 every consumer asks the scope rather than the table. **The fix:** a `GenerationIntroduced` column on
 `PokemonSpecies`, `Attack` and `Item`, and each accessor becomes `all.Where(x => x.GenerationIntroduced <= 1)`
 (`<=`, not `==`: a generation inherits everything before it), translated to SQL because the seam passes the query
-along. **The premise is enforced, not assumed:** Max Revive, imported early as scaffolding, was removed from the
-roster and `items.db` (2026-07-30) and is pinned out by
-`ItemImportTests.Gen1BattleItemNames_ExcludesMaxRevive_TheItemsCatalogIsOneGenerationsContent`; adding another
-generation's row "as scaffolding" is what breaks the stub. The identity is still load-bearing: it makes every call
+along. **The premise is enforced, not assumed:** `ItemImportTests.Gen1Roster_ExcludesOutOfScopeItems` pins later
+generations' items out of the roster; adding another generation's row "as scaffolding" is what breaks the stub
+(`DATA_IMPORT.md` §4.5). The identity is still load-bearing: it makes every call
 site *ask*, and §3's second scope proves each site reaches it. The actual
 `GenerationIntroduced` columns and filtered queries are **importer/schema work** and stay in `TODO.md`
 §4.4, explicitly sequenced after this.
@@ -412,17 +411,12 @@ including the one read (the evolved form) where the scope is arguably redundant 
 already generation-filtered: a rule a reviewer can check at a glance beats a judgement call that must be re-made
 per site, and the redundancy costs nothing.
 
-**The stub's premise had to be made true first.** `Gen1ContentScope`'s identity is justified by *"the catalogs
-hold one generation's content"* — and when the seam was written that was **false**: `items.db` held **Max
-Revive**, a Gen-2 item imported as forward scaffolding (`DATA_IMPORT.md` §4.5) and kept away from players by a
-name-matched hold-out in `RewardCalculator.UsableItems`. So the identity was "correct" only via a second,
-unrelated mechanism — the exact duplicated-source-of-truth hazard this feature keeps deleting.
-`requirements-review` caught it. **User's call (2026-07-30): fix the premise, not the wording** — the item was
-removed from the import roster and from `items.db`, and the hold-out deleted, so reward eligibility is
-categorical again. It returns through the per-generation item schema (`TODO.md` §4.4,
-*Per-generation ITEM data*, added for this). The rule it establishes is worth carrying forward: **the scaffolding
-a future generation needs is the schema, not a stray row** — a row that cannot say which generation it belongs to
-is indistinguishable from Gen 1 content to every consumer not specially taught otherwise.
+**The stub's premise is that the catalogs hold one generation's content**, with no second filter elsewhere. On
+2026-07-30 a name-matched hold-out for Max Revive in `RewardCalculator.UsableItems` was deleted for that reason, so
+reward eligibility is categorical (user ruling). Max Revive was dropped from the roster with it, on our docs' wrong claim
+that it is a Gen 2 item, and came back on 2026-12-14 (`DATA_IMPORT.md` §4.5). The rule still holds: **the scaffolding a
+future generation needs is the schema (`TODO.md` §4.4), not a stray row**, because a row that cannot say which generation
+it belongs to is indistinguishable from Gen 1 content to every consumer.
 
 **What the scope deliberately does not cover, and why that is not an omission:** learnsets and evolution edges
 carry an explicit `Generation` column and Stage 1b already filters their six queries on it — they solved the

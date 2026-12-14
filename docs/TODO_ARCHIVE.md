@@ -140,6 +140,56 @@ generation surface); 7 none.*
 
 ---
 
+## §3.2 Max Revive is a Gen 1 item and was missing ✅ DONE (2026-12-14)
+
+*(found 2026-12-14 by the inline rules H design pass; S, Ready, approved by Mo 2026-12-14; shipped in one commit with the Rest and Soft-Boiled PP fix below.)*
+It was removed on 2026-07-30 because our docs called it a Gen 2 item. pokered has it: item `$36`
+(`constants/item_constants.asm:66`), priced 4000 (`data/items/prices.asm:56`), lying in Silph Co. 4F, Victory Road 3F, the Safari Zone
+and Cerulean Cave (`data/maps/objects/`), and reviving to full HP (`engine/items/item_effects.asm:1126-1127`). The work reverses the 2026-07-30 removal.
+
+**DoR as shipped:** ✅ Ready.
+- **1 Acceptance (met):** Max Revive is imported at 4000 and revives a fainted member to full HP; it can turn up wherever Revive can; no doc, comment or test calls it a Gen 2 item.
+- **2 Design:** `ItemMapper` gets the slug, price, text and `RevivePercent` 100, then a full import re-run. No engine change.
+- **3 Gen-variable surface:** none new; the roster is per-generation import data (§4.4).
+- **4 Gen 1 source:** the cites above.
+- **5 Data vs runtime:** importer and `items.db`.
+- **6 Quirk to test:** the mapper row (100%, 4000), the roster guard flipped to contain it, and the live Revive test at 100%.
+- **7 Dependencies:** none.
+
+**Rulings by Mo, 2026-12-14:** the shop may stock it although no Gen 1 mart sells it (`data/items/marts.asm`); `pr-review` waived for this commit (five added importer lines).
+
+**Result.** The full import re-run added exactly one `items.db` row (id 29); `pokemon.db` is unchanged. Rarity Epic (4000), shop price about 114 at depth 0,
+loot only after a Boss, the same as Revive.
+
+**Tests.** The roster guard is flipped (`Gen1BattleItemNames_ExcludesMaxRevive...` deleted); mapper rows; a full battle at 50% and 100%; Boss and non-Boss loot and shop stock for
+both revives; the new `ItemReviveDataContractTests` pins the stored percentages. Each of the four mapper values was broken once and failed a test.
+
+**Docs.** `DATA_IMPORT.md` §4.5, `GENERATION_PROFILE.md`, `GENERATION_SEAMS.md`, `ENCOUNTER_DESIGN.md` and `PRODUCT_SPEC.md` updated; the §4.4 item line and the §9 Max Revive line reworded.
+
+---
+
+## §3.2 Rest and Soft-Boiled have 5 PP, not Gen 1's 10 ✅ DONE (2026-12-14)
+
+*(found 2026-12-14 by the Max Revive import; S; DoR lines 1 and 6 confirmed by Mo 2026-12-14, ruled into the same commit as Max Revive.)*
+pokered gives both moves 10 PP (`data/moves/moves.asm:148, 169`). Our stored 5 was the modern value: PokeAPI had no older one when we last imported and has since
+added it to `past_values`. The full re-import changed exactly those two `moves.db` rows. Every other move's PP already matched pokered (Struggle's unread row aside, TODO §9).
+
+**DoR as shipped:** ✅ Ready.
+- **1 Acceptance (met):** `moves.db` holds 10 PP for both, and every move's PP matches pokered.
+- **2 Design:** none; the full import re-run, `moves.db` committed.
+- **3 Gen-variable surface:** none new; PP is per-generation import data (§4.4).
+- **4 Gen 1 source:** pokered `data/moves/moves.asm`.
+- **5 Data vs runtime:** `moves.db` only; no importer or engine change.
+- **6 Quirk to test:** a data pin in which each move's stored PP equals pokered's.
+- **7 Dependencies:** none.
+
+**Tests.** The new `MovePpDataContractTests` pins 164 moves' stored PP to pokered, Struggle's unread row left out (waived earlier). Run against the old `moves.db` it failed
+for exactly `soft-boiled` and `rest`.
+
+**Docs.** `DATA_IMPORT.md` notes that `past_values` can lag a change.
+
+---
+
 ## §3.1 Inline rules H: residual damage and battle items sit behind seam members ✅ DONE (2026-12-14)
 
 *(group H of the inline-rules work, last in the order B, A, D, F, C, E, G, H; M, Ready, design pass and rulings 2026-12-14; 1, 5, 7 as in the shared DoR below. pret read at pokered `1982c0c`, pokecrystal `96e5274`; our lines as of `1556385`. `items` = `engine/items/item_effects.asm` in each. Doc rows: Burn/Poison damage, Leech Seed drain and §5.0.2 (item effects) in `GENERATION_SEAMS.md`. Cites: `core` = pokered `engine/battle/core.asm`.)*

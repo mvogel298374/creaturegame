@@ -68,14 +68,16 @@ public class ShopCalculatorTests
         Assert.Equal(new[] { 1, 2 }, offer.Items.Select(i => i.ItemId).OrderBy(x => x).ToArray());
     }
 
-    [Fact]
-    public void BuildStock_CanStockRevive()
+    [Theory]
+    [InlineData(1500)] // Revive
+    [InlineData(4000)] // Max Revive
+    public void BuildStock_CanStockRevive(int cost)
     {
         // Unlike the reward roll (Boss-only), the shop draws Revive straight from the usable pool — the rare
         // premium-stock acquisition channel. Over many visits of a small pool holding one, it surfaces.
         var usable = RewardCalculator.UsableItems([
             MakeItem(1, ItemCategory.Healing, 200),
-            MakeItem(2, ItemCategory.Revive, 1500),
+            MakeItem(2, ItemCategory.Revive, cost),
         ]);
         var rng = new SeededRandomSource(19);
         bool sawRevive = false;

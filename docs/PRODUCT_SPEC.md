@@ -478,7 +478,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
 ### Shop prices and item rarity
 - Shop prices follow Gen 1's item price order: a pricier Gen 1 item never sells cheaper at the same depth. The price is
   the Gen 1 price ÷ 35, rising with run depth (+4% per depth, capped at +80%), with ±10% jitter, at least 1 ₽
-  (Potion ≈ 9 ₽, Super Potion 20 ₽, Hyper Potion/Revive ≈ 43 ₽, Full Restore ≈ 86 ₽ at depth 0).
+  (Potion ≈ 9 ₽, Super Potion 20 ₽, Hyper Potion/Revive ≈ 43 ₽, Full Restore ≈ 86 ₽, Max Revive ≈ 114 ₽ at depth 0).
+- Revive brings a fainted member back with half its max HP, Max Revive with all of it. Both can turn up in a shop; as a
+  reward they appear only after a Boss.
 - PP items (Ether, Max Ether, Elixir, Max Elixir) are never sold in shops; they drop as loot only (Ether as Rare, the
   others as Epic).
 - Item reward rarity follows the Gen 1 price: Common up to 400, Uncommon up to 1200, Rare up to 2500, Epic above.

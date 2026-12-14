@@ -63,7 +63,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:-----|:----:|:-------|:-----------------------------|
 | **The foe's AI ignores immunity for one-hit KO moves** (§3.1) | S | ⚠️ 1, 2, 6 drafted | Confirm the drafted lines. |
 | **A fainted creature keeps its major status** (§3.1) | S | ⚠️ 1, 2, 3, 6 drafted | Confirm the drafted lines. |
-| **Max Revive is a Gen 1 item and is missing** (§3.2) | S | ✅ | Approved 2026-12-14; next, now that inline rules H is archived; reverses the 2026-07-30 removal. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -179,22 +178,6 @@ data/engine item usually also means updating the test that pins the wrong value.
 
 ### 3.2 Data and importer
 
-- **Max Revive is a Gen 1 item and is missing (S; found 2026-12-14 by the inline rules H design pass; source-confirmed,
-  approved by Mo 2026-12-14; inline rules H shipped 2026-12-14, so it is next).** It was removed on 2026-07-30 because our docs called it a Gen 2 item. pokered has it: item
-  `$36` (`constants/item_constants.asm:66`), priced 4000 (`data/items/prices.asm:56`), lying in Silph Co. 4F, Victory Road 3F,
-  the Safari Zone and Cerulean Cave (`data/maps/objects/`), and reviving to full HP (`items:1126-1127`).
-  **DoR:** ✅ Ready.
-  - **1 Acceptance:** Max Revive is imported at 4000 and revives a fainted member to full HP; it can turn up
-    wherever Revive can; no doc, comment or test calls it a Gen 2 item.
-  - **2 Design:** add the slug, price, text and `RevivePercent` 100 to `ItemMapper`, then re-run the full import. The
-    reward and shop channels take it through its category; check its rarity band and shop price when building.
-  - **3 Gen-variable surface:** none new; the roster is per-generation import data (§4.4).
-  - **4 Gen 1 source:** the cites above.
-  - **5 Data vs runtime:** importer and `items.db`; no engine change.
-  - **6 Quirk to test:** the mapper row (100%, 4000), the roster guard flipped to contain it, and the live Revive
-    test at 100%.
-  - **7 Dependencies:** none; touches §4.4's item line, §9's Max Revive line, `DATA_IMPORT.md` §4.5 and
-    `GENERATION_PROFILE.md`.
 - **The unsold-item rule keys on price, not category (S; from `requirements-review` 2026-10-25, finding 2).**
   `RarityOf`/`IsLootOnly` treat any `Cost == 0` item as loot only with a PP-shaped fixed rarity. Today only the
   four PP items reach it. A future 0-priced item in another category (Master Ball, once Catch adds Balls to the
@@ -308,8 +291,7 @@ each). Their seam and data-vs-runtime lines are already written in the text.
   items (`DATA_IMPORT.md` §4.5), so a second generation needs an `Item.GenerationIntroduced` column, a
   per-generation allowlist, and the `Gen1ContentScope.Items` identity replaced by the same `<=` filter. Gameplay
   numbers follow the moves' layer-2 pattern; an item re-added without its `ApplyGen1Gameplay`-equivalent override
-  imports with zero amounts (silently broken). Max Revive returns here as data; pinned meanwhile by
-  `ItemImportTests.Gen1BattleItemNames_ExcludesMaxRevive_TheItemsCatalogIsOneGenerationsContent`.
+  imports with zero amounts (silently broken).
 - [ ] **Importer Gen-1-isms to generation-scope** (inventory from a grep of `PokeApiConnector`, 2026-10-03; fine while
   Gen 1 is the only generation; scope each via `GenerationImportScope` when a second one is planned):
   - *Species:* `PokemonImport.Gen1TypeSlots` + its `PreGen6`/`GenOrder` tables (types = earliest pre-Gen-6
@@ -661,8 +643,8 @@ recommendation, and what it unblocks.
 - **WAIVED (user 2026-10-18): no test for a generation response with no list at all** (e.g. `{}`; the `?.moves` /
   `?.pokemon_species` null path in the importer). The empty-list and no-usable-URL shapes are pinned; this third one
   is a tiny risk and the test was declined as not worth the cost. Don't re-file it.
-- **Max Revive** is out of `items.db` and the roster; the scaffolding a future generation needs is the schema, not a
-  stray row (§4.4).
+- **No other generation's rows in the catalogs "as scaffolding":** a future generation needs the schema, not a stray row
+  (§4.4; `DATA_IMPORT.md` §4.5).
 - **Repo docs and comments can be wrong about Gen 1/Gen 2:** `GEN_DIFFERENCES.md` and three code comments misstated the
   Gen 2 type-chart changes (corrected 2026-10-03 against pret/pokecrystal). Verify against the primary source.
 - **The 2026-07-19 repo-wide PR-audit is fully closed** — don't re-file "Repo-wide PR-audit findings" as an open
