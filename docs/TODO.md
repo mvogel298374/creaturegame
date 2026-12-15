@@ -52,7 +52,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
-| 11 | Client UX | modals, Title, the level-up panel | Continue card species · `RunFaulted` handler test · Level-up panel · 4d+ surface catalog |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · Level-up panel · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | CI E2E + fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
@@ -94,7 +94,6 @@ Nothing open. The inline-rules groups (B through H) are all archived.
 | **E2E play helper hangs on an open move grid** (§6) | S | ✗ 2 | Confirm the trigger from the trace. |
 | **Level-up panel follow-ups** (§4.3) | S | ✗ 4 | Verify pokered's level-up stats box. |
 | **`voluntary-switch.spec.ts` is still slow** (§6) | S | ✗ 1, 7 | Investigate; likely waits on Dev Mode "force the first enemy". |
-| **The Continue card shows the starter's species** (§5) | S–M | ✗ 1, 2, 6 | Needs a persisted-shape change. |
 
 **E. Waiting on you, parked or blocked**
 
@@ -351,12 +350,6 @@ surface: `/help` and the explainer describe the active generation, so they are p
 
 ## 5. UX, accessibility and robustness (all unverified unless noted)
 
-- **Player species is taken from the starter** (`BattleScreen.tsx:77,237,400`, `activeGame.ts`) — game-over shows the
-  starter's sprite with the final creature's name after an evolution or lead change; Continue also shows the
-  starter's name/level. The on-field sprite and the game-over card were fixed by R1d-d (`TODO_ARCHIVE.md` → *§2 R1d-d*, 2026-10-27);
-  **the Continue card stays open here**: it reads a saved `Species` object from `localStorage` (`activeGame.ts`), so
-  it needs a persisted-shape change. *DoR: ✗ not Ready — gaps 1, 2, 6 (acceptance, the saved shape, the quirk);
-  its R1d-d dependency is met.*
 - **Unverified note, not an item (2026-12-08, headless Chrome only):** the battle canvas logged Phaser's boot banner about
   5,200 times in 6 s, as if the Phaser game is re-created in a loop. Seen while chasing the bag's party-picker bug
   (`TODO_ARCHIVE.md` → *§5 The bag's party picker*); unconfirmed in a real browser and not filed. If it reproduces

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { loadActiveGame, type ActiveGame } from '../utils/activeGame';
+import { continueLabel, loadActiveGame, type ActiveGame } from '../utils/activeGame';
 import './TitleScreen.css';
 
 export function TitleScreen() {
@@ -37,7 +37,7 @@ export function TitleScreen() {
             className="btn-continue"
             onClick={() => nav('/battle', { state: continueGame })}
           >
-            ▶ CONTINUE — {continueGame.species.name.toUpperCase()} (Lv {continueGame.level})
+            {continueLabel(continueGame)}
           </button>
         )}
         <button className="btn-new-game" onClick={() => nav('/select')}>

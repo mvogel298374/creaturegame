@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { saveActiveGame, loadActiveGame, clearActiveGame } from './activeGame';
+import { saveActiveGame, loadActiveGame, clearActiveGame, continueLabel, updateSavedLead } from './activeGame';
+import type { PartyMember } from '../battle/timeline';
 import type { Species } from '../types/Species';
 import { installFakeLocalStorage } from './fakeLocalStorage';
 
@@ -40,4 +41,64 @@ describe('activeGame', () => {
     localStorage.setItem('creaturegame.activeGame', JSON.stringify({ gameId: 'abc123', level: 50 }));
     expect(loadActiveGame()).toBeNull();
   });
+});
+
+describe('the Continue label', () => {
+  const KEY = 'creaturegame.activeGame';
+  const member = (name: string, level: number, isLead: boolean): PartyMember =>
+    ({ speciesId: 1, id: level, name, level, hp: 10, maxHp: 10, status: 'None', isLead });
+  const label = () => continueLabel(loadActiveGame()!);
+
+  beforeEach(() => saveActiveGame({ gameId: 'abc123', species, level: 50, generation: 'One' }));
+
+  it('shows the starter until a party snapshot arrives', () => {
+    updateSavedLead('abc123', []);
+    expect(label()).toBe('▶ CONTINUE — BULBASAUR (Lv 50)');
+  });
+
+  it("shows the lead's nickname and level, not party slot 1's", () => {
+    updateSavedLead('abc123', [member('IVYSAUR', 51, false), member('Sparky', 33, true)]);
+    expect(label()).toBe('▶ CONTINUE — Sparky (Lv 33)');
+  });
+
+  it('follows a level-up that keeps the name and an evolution that keeps the level', () => {
+    updateSavedLead('abc123', [member('BULBASAUR', 50, true)]);
+    updateSavedLead('abc123', [member('BULBASAUR', 51, true)]);
+    expect(label()).toBe('▶ CONTINUE — BULBASAUR (Lv 51)');
+    updateSavedLead('abc123', [member('IVYSAUR', 51, true)]);
+    expect(label()).toBe('▶ CONTINUE — IVYSAUR (Lv 51)');
+  });
+
+  it('keeps the fields a refresh falls back to', () => {
+    updateSavedLead('abc123', [member('Sparky', 33, true)]);
+    expect(loadActiveGame()).toMatchObject({ gameId: 'abc123', species, level: 50, generation: 'One' });
+  });
+
+  it("leaves another run's entry alone", () => {
+    const before = localStorage.getItem(KEY);
+    updateSavedLead('other', [member('Sparky', 33, true)]);
+    expect(localStorage.getItem(KEY)).toBe(before);
+  });
+
+  it('does not bring back a cleared run', () => {
+    clearActiveGame();
+    updateSavedLead('abc123', [member('Sparky', 33, true)]);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('writes nothing when the lead is unchanged', () => {
+    updateSavedLead('abc123', [member('Sparky', 33, true)]);
+    let writes = 0;
+    localStorage.setItem = () => { writes++; };
+    updateSavedLead('abc123', [member('Sparky', 33, true)]);
+    expect(writes).toBe(0);
+  });
+
+  it.each([null, 'Sparky', {}, { name: 'Sparky' }, { name: '', level: 33 }, { name: 'Sparky', level: '33' }])(
+    'falls back to the starter on a malformed saved lead: %j',
+    lead => {
+      localStorage.setItem(KEY, JSON.stringify({ gameId: 'abc123', species, level: 50, generation: 'One', lead }));
+      expect(label()).toBe('▶ CONTINUE — BULBASAUR (Lv 50)');
+    },
+  );
 });

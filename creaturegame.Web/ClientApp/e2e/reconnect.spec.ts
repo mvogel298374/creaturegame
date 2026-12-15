@@ -102,8 +102,9 @@ test.describe('A second window takes the run over (R1d-c)', () => {
     test.setTimeout(90_000);
     await startBattle(page, 'CHARIZARD', 50, 1);
     await expect(fightButton(page)).toBeEnabled({ timeout: 20_000 });
-    const saved = await page.evaluate(() => localStorage.getItem('creaturegame.activeGame'));
-    expect(saved).not.toBeNull();
+    const savedGame = () => page.evaluate(() => localStorage.getItem('creaturegame.activeGame'));
+    await expect.poll(async () => JSON.parse((await savedGame()) ?? '{}').lead).toEqual({ name: 'CHARIZARD', level: 50 });
+    const saved = await savedGame();
 
     const second = await context.newPage();
     await second.goto(page.url());

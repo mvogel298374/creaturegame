@@ -1,16 +1,16 @@
-// The lightweight resume feature (ARCHITECTURE.md §2.7 — Session Resume): persists just enough of a run's nav state
-// to `localStorage` for BattleScreen to fall back to when react-router state is gone (a hard refresh, a closed/
-// reopened tab, or a bookmarked /battle URL) and for TitleScreen to offer a Continue button. Deliberately the
-// *same* shape StarterSelection already passes as nav state, so a load from here needs no special-casing on the
-// reading end. No `save.db` / player-account concept yet — same browser-local scope as `utils/settings.ts`.
+// The browser-saved run behind a refresh and the Title screen's Continue button: ARCHITECTURE.md §2.7.
 
+import type { PartyMember } from '../battle/timeline';
 import type { Species } from '../types/Species';
+
+export type SavedLead = Pick<PartyMember, 'name' | 'level'>;
 
 export interface ActiveGame {
   gameId: string;
   species: Species;
   level: number;
   generation: string;
+  lead?: SavedLead; // absent until the first party snapshot, and in older entries
   savedAt: number; // epoch ms — informational only; the connection attempt itself is the staleness check
 }
 
@@ -36,10 +36,28 @@ export function loadActiveGame(): ActiveGame | null {
       || typeof parsed.level !== 'number'
       || typeof parsed.generation !== 'string'
     ) return null;
-    return parsed as ActiveGame;
+    return { ...parsed, lead: isSavedLead(parsed.lead) ? parsed.lead : undefined } as ActiveGame;
   } catch {
     return null;
   }
+}
+
+function isSavedLead(value: unknown): value is SavedLead {
+  const lead = value as Partial<SavedLead> | null | undefined;
+  return typeof lead?.name === 'string' && lead.name !== '' && typeof lead.level === 'number';
+}
+
+export function updateSavedLead(gameId: string, party: readonly PartyMember[]): void {
+  const lead = party.find(m => m.isLead);
+  const game = loadActiveGame();
+  if (!lead || game?.gameId !== gameId) return;
+  if (game.lead?.name === lead.name && game.lead.level === lead.level) return;
+  saveActiveGame({ ...game, lead: { name: lead.name, level: lead.level } });
+}
+
+export function continueLabel({ lead, species, level }: ActiveGame): string {
+  const shown = lead ?? { name: species.name.toUpperCase(), level };
+  return `▶ CONTINUE — ${shown.name} (Lv ${shown.level})`;
 }
 
 export function clearActiveGame(): void {

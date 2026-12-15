@@ -28,7 +28,7 @@ import { formatMoveName, formatDamageRange } from '../utils/format';
 import { friendlyFetchError } from '../utils/fetchError';
 import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarget, moveSourceForPartyPick, formatItemName } from '../battle/bag';
 import type { PlayerOverview } from '../types/PlayerOverview';
-import { loadActiveGame, clearActiveGame } from '../utils/activeGame';
+import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
 import { PartyStrip } from '../components/PartyStrip';
 import { Modal } from '../components/modals/Modal';
 import { BattleEndedOverlay } from '../components/modals/BattleEndedOverlay';
@@ -143,6 +143,10 @@ export function BattleScreen() {
   useEffect(() => {
     if (state.phase === 'ended' && !state.sessionTakenOver) clearActiveGame();
   }, [state.phase, state.sessionTakenOver]);
+
+  useEffect(() => {
+    if (gameId && !state.sessionTakenOver) updateSavedLead(gameId, state.party);
+  }, [gameId, state.party, state.sessionTakenOver]);
 
   useEffect(() => {
     if (state.phase === 'choosing' && state.reopenBag) setControlView('bag');

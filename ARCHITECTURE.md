@@ -250,9 +250,13 @@ Each entry: **Decision · Why · Where it lives.**
   close that gap, all client-scoped (no `save.db`, no server persistence beyond the existing in-memory run):
   - **Client-side `gameId` persistence.** `ClientApp/src/utils/activeGame.ts` persists `{gameId, species, level,
     generation}` to `localStorage` on run start. `BattleScreen` falls back to it when react-router nav state is
-    empty (the remount case); `TitleScreen` offers a **Continue** button from it. Browser-local only, like
-    `utils/settings.ts` — bounded by however long the server keeps the run alive (below), not a durability
-    guarantee.
+    empty (the remount case); `TitleScreen` offers a **Continue** button from it. The entry has the same shape as the
+    nav state, so a load needs no special case. An optional `lead: {name, level}` follows the run's current lead:
+    `BattleScreen` writes it from each party snapshot, only into an entry for the same `gameId` and only when it
+    changed, and never after another window took the run over. The button shows it, or the starter when it is missing
+    (2026-12-15). Asking the server from the Title screen was rejected: a request, a late-changing label and a failure
+    case. Browser-local only, like `utils/settings.ts` — bounded by however long the server keeps the run alive
+    (below), not a durability guarantee.
   - **Reject, don't silently attach, an unknown/expired `gameId`.** `GameSessionManager.AttachConnection` now
     returns whether it actually attached to something; `BattleHub.OnConnectedAsync` throws `HubException` on
     `false` instead of leaving the connection bound to nothing. Because that exception fires *after* the

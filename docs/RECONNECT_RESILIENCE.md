@@ -140,7 +140,7 @@ claim, and the retry also covers a failed pull after a reconnect.
   Its automatic reconnect then takes the run back, and the newer window gets the panel instead. It needs two windows
   and a blip at the same moment; one window still plays on, and blocking it would take per-connection server state.
 - **Acceptance.** Opening the run in a second window → the first shows the panel and can't be played; the second
-  continues; `activeGame` in `localStorage` is untouched; a plain refresh of a single window never shows the panel.
+  continues; the first window leaves `activeGame` in `localStorage` untouched (the second's party updates still write the lead); a plain refresh of a single window never shows the panel.
 - **DoR.** Ready (user 2026-10-28; last-window-wins confirmed). Gen-variable: none. Runtime/web + a small client
   change. Dependencies: none (independent of a/b/d).
 
@@ -206,8 +206,8 @@ The sections below are the design record; the as-built list is `TODO_ARCHIVE.md`
     builds its scene once, on the first `BATTLE_STARTED`, so a later change can't rebuild it mid-battle; live swaps
     stay on the bridge commands) and the game-over card. The nav-state starter remains the fallback before the
     first battle.
-  - **Out of scope:** the Title screen's Continue card reads a saved `Species` object from `localStorage`, so
-    fixing it needs a persisted-shape change; it keeps its §5 entry. Duplicate prompt log lines after a blip
+  - **Out of scope:** the Title screen's Continue card, fixed later by saving the lead (`ARCHITECTURE.md` §2.7;
+    `TODO_ARCHIVE.md` → *§5 The Continue card shows the starter's species*). Duplicate prompt log lines after a blip
     (R1d-a's replay re-expands the recovery / move-replacement / evolution intros) were fixed as R1d-e (below).
 - **DoR.** Gen-variable: none (species identity, route state — gen-invariant). Gen 1 source: n/a. Data vs runtime:
   runtime — one engine event field (`BattleStarted.PlayerSpeciesId`), the web emitter and a transport notice, and

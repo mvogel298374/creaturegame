@@ -572,8 +572,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Refreshing, closing/reopening the tab, or reloading a bookmarked `/battle` URL during a run does not lose it:
   the client persists the active run's `gameId`/species/level/generation to `localStorage` on run start, and
   the page reattaches to the same server-side run on reload.
-- The Title Screen shows a `▶ CONTINUE — {species} (Lv {level})` button whenever a persisted run exists,
-  alongside NEW GAME.
+- The Title Screen shows a `▶ CONTINUE — {name} (Lv {level})` button whenever a persisted run exists, alongside
+  NEW GAME. It names the run's current lead (its nickname if it has one) as of the last party update the client
+  played; a run saved without one shows its starter's species and level.
 - A reconnect during an active run restores full interactivity within the server's 60-second reconnect grace
   window — battle state (enemy/player sprite, HP, move list) when mid-fight, plus the Town Map overlay and the
   current biome's encounter ladder, each re-sent from whatever the server still has live.
@@ -604,16 +605,16 @@ the linked design doc instead — pull it there and leave only the pointer here.
   on the game-over card (also after an in-battle switch, evolution or lead change). A blip changes none of these.
 - Opening the same run in a second window moves it there: the first window stops its connection and shows only a
   blocking "This run is now open in another window" panel, with no actions, and can't be played. The second window
-  plays on, and the saved run is untouched. A plain refresh or blip of a single window never shows the panel.
+  plays on, and the saved run is untouched by the first window. A plain refresh or blip of a single window never shows the panel.
 - **Not covered:** an old window that is mid-blip at the moment of a takeover misses the panel, and its automatic
   reconnect takes the run back. A prompt raised mid-battle (move replacement after a level-up, switch-in after a faint) shows the
   battle's last known HP behind it after a refresh, until it is answered; the fainted creature's HP is right (0), but
-  other HP changes of that last turn show their pre-turn values. The Title Screen's Continue card still shows the
-  starter's name and level.
+  other HP changes of that last turn show their pre-turn values. The Continue card's lead is as of the last party
+  update the client played, so a tab closed mid-animation can show the lead of the update before.
 - Design detail → `ARCHITECTURE.md` §2.7 (Web session lifecycle). History → `TODO_ARCHIVE.md` → *Session Resume
   — refresh/reopen-safe `gameId` persistence*, *§2 R1d-a — an open blocking prompt is replayed on reconnect* and
   *§2 R1d-d — a refresh keeps the route trail…*, *§2 R1d-e — a blip no longer re-logs a prompt's intro* and
-  *§2 R1d-c — a second window takes the run over*. Design → `RECONNECT_RESILIENCE.md`.
+  *§2 R1d-c — a second window takes the run over* and *§5 The Continue card shows the starter's species*. Design → `RECONNECT_RESILIENCE.md`.
 
 ### Client navigation and input
 - Space as well as Enter selects a starter card.

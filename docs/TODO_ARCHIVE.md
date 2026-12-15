@@ -103,6 +103,48 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §5 The Continue card shows the starter's species ✅ DONE (2026-12-15)
+
+*(S; read-confirmed, design drafted 2026-12-15; Mo confirmed the lines and greenlit it 2026-12-15: save the lead in the
+browser rather than ask the server, show nicknames, run the reconnect E2E spec once.)*
+
+**Was.** The Title screen's `▶ CONTINUE` button printed the species and level saved at run start (`StarterSelection.tsx`,
+`activeGame.ts`) and nothing updated them, so after a level-up, an evolution or a lead change it named the wrong creature
+or level; a nicknamed starter showed its species name from the first turn. The on-field sprite and the game-over card were
+fixed earlier by R1d-d (*§2 R1d-d*, 2026-10-27).
+
+**Shipped.** The saved game gains an optional `lead: { name, level }`. `updateSavedLead(gameId, party)` in `activeGame.ts`
+writes the party's `isLead` row, only into an entry with the same `gameId` and only when it changed. A `BattleScreen`
+effect calls it whenever `state.party` changes, and not once another window has taken the run over (found while
+implementing: queued animations in the old window could save an outdated lead). `continueLabel(game)` builds the button
+text and falls back to the starter when `lead` is missing or malformed; `TitleScreen` uses it. `species` and `level` stay as
+`BattleScreen`'s fallback. A run saved before the change still shows its starter and still resumes. The multi-line header
+comment in `activeGame.ts` became a one-line pointer to `ARCHITECTURE.md` §2.7.
+*Rejected:* the Title screen asking the server (`GET /party`): exact even if the tab closed mid-animation, but it adds a
+request, a label that changes after it appears, and a failure case.
+
+**DoR: Ready.**
+- 1 Acceptance: the button reads `▶ CONTINUE — {name} (Lv {level})` for the run's current lead, with its nickname if it has
+  one, as of the last party update the client played. A run saved before this change still shows its starter and resumes.
+- 2 Design: as Shipped.
+- 3 Gen-variable surface: none; a menu label outside battle.
+- 4 Gen 1 source: n/a; browser resume is ours.
+- 5 Data vs runtime: runtime only, client only; the saved entry gains one optional field.
+- 6 Quirk to test: in `activeGame.test.ts`: the lead is saved, not party slot 1; a nickname shows; another run's or a
+  cleared entry is untouched; an unchanged lead writes nothing; an old or malformed entry falls back to the starter. The
+  `BattleScreen` effect has no fast test; `reconnect.spec.ts` compares the saved entry across two windows.
+- 7 Dependencies: none.
+
+**Tests.** A "the Continue label" group in `activeGame.test.ts`; seven deliberate breaks in `activeGame.ts` each failed a
+test. The two-window case in `e2e/reconnect.spec.ts` waits for the saved lead before comparing, which covers the
+`BattleScreen` effect; `.\e2e.ps1 -Spec reconnect.spec.ts -StartStack`: 5 passed.
+
+**Gate record.** `.\test.ps1 -Web` green (tsc, Vitest); no .NET file changed, so the .NET suite and Rider lint did not
+run. `requirements-review` and `pr-review` not required (display wiring, not logic-heavy, G3). Not verified: the button was
+not watched after an evolution or lead change in a running game; those cases are unit-tested only.
+
+---
+
 ## §5 The battle nameplate keeps its status badge after a faint ✅ DONE (2026-12-15)
 
 *(S; from `pr-review` 2026-12-15, entry approved by Mo; read-confirmed; lines 1, 2, 3 and 6 confirmed and greenlit 2026-12-15.)*
