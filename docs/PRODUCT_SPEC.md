@@ -503,8 +503,10 @@ the linked design doc instead — pull it there and leave only the pointer here.
   strip and player nameplate without covering them, until the player's next input) renders as an ink-on-fill box with the same double-line frame as the battle
   log: square corners, no drop shadow, `--ks-*` palette colours only.
 - The title reads `LEVEL UP!` on its own line, with the creature's `NAME · Lv N` in a dim sub-line beneath it.
-- Each stat row shows the gain in bold ink (`+N`) and the new total in the dim tone; the panel's content,
-  position and dismissal are the same as with no generation skin.
+- The panel lists four rows, ATTACK, DEFENSE, SPEED, SPECIAL, in that order, with no HP row; the rows come from the
+  generation's presentation (`levelUpRows`). Each row shows the gain in bold ink (`+N`) and the new total in the dim
+  tone (Gen 1's own box shows totals only; the gain is ours). The panel's content, position and dismissal are the same
+  as with no generation skin.
 - With no generation profile applied, the panel keeps its original dark look.
 - The NICKNAME modal (starter pick and acquisition) wears the same double-line frame under the Gen 1 profile:
   ink title, dim sub-line, text input on the fog tone with an ink border and a thickened focus ring; OK / CANCEL
@@ -542,7 +544,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   icon frames keep the type colour. With no profile applied the overlay keeps its original dark deep-night map
   with gold, red and pink accents.
 - Design detail → `GENERATION_PROFILE.md` §7.3.  History → `TODO_ARCHIVE.md` → *Generation Profile 4d+ ·
-  Level-up stat panel — Kanto Sage skin*.
+  Level-up stat panel — Kanto Sage skin*, *The level-up box lists Gen 1's four stats*.
 
 ## 7. Web / session layer
 

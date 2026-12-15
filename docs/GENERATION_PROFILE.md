@@ -596,8 +596,8 @@ glyph), so this is a consistency fix, not a bug fix. `TypeBadge.tsx` (18 colours
 stays gen-blind.
 
 **The client presentation registry** — the client-side analogue of `GenerationProfiles`: a `src/generations/`
-module mapping generation id → a `GenerationPresentation` (theme selector, menu-layout descriptors as the
-surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
+module mapping generation id → a `GenerationPresentation` (theme selector, the level-up box's stat rows
+(`levelUpRows`), menu-layout descriptors as the surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
 blocks key off it. Components read the registry, never a hardcoded default.
 
 **Falsification leg (client-side):** `TestAltProfile` is C#-side and cannot probe the client, so 4a lands its

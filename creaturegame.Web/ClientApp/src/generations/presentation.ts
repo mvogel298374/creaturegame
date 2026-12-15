@@ -4,18 +4,34 @@
 // entry — not an edit hunt. (§7.2 covers why the client needs both route state AND the server echo.)
 
 import { hasBossNamePool } from '../battle/bossTrainer';
+import type { StatBlock } from '../battle/timeline';
 import { hasTypeIcon } from '../pages/mapGlyphs';
+
+export interface LevelUpRow {
+  stat: keyof StatBlock;
+  label: string;
+}
 
 export interface GenerationPresentation {
   /** The wire id, matching the server's Generation enum member name. */
   id: string;
   /** The document-root theme key: `data-generation="<theme>"`, which per-gen CSS blocks key off (4b). */
   theme: string;
+  levelUpRows: readonly LevelUpRow[];
 }
 
 // The registry. One real entry today; a new generation adds a line here (and its CSS block), nothing else.
 const PRESENTATIONS: Record<string, GenerationPresentation> = {
-  One: { id: 'One', theme: 'gen1' },
+  One: {
+    id: 'One',
+    theme: 'gen1',
+    levelUpRows: [
+      { stat: 'attack', label: 'ATTACK' },
+      { stat: 'defense', label: 'DEFENSE' },
+      { stat: 'speed', label: 'SPEED' },
+      { stat: 'special', label: 'SPECIAL' },
+    ],
+  },
 };
 
 // The default mirrors the server's parse boundary (GameController.ParseGeneration): a missing or

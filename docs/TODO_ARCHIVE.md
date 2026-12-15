@@ -103,6 +103,46 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 The level-up box lists Gen 1's four stats ✅ DONE (2026-12-15)
+
+*(S; source-confirmed, design drafted 2026-12-15; Mo confirmed the lines and greenlit it 2026-12-15: keep the gains column,
+leave the frame copies as they are, file the two related problems as their own entries, run the level-up E2E spec once.)*
+
+**Was.** The level-up panel showed five rows (HP, ATTACK, DEFENSE, SPECIAL, SPEED), each with the gain and the new total.
+pokered's box has four rows, ATTACK, DEFENSE, SPEED, SPECIAL, with totals only, and stays until a button press. The gains
+column is ours, from the 2026-06-09 scope "stat-growth surfacing".
+
+**Shipped.** `GenerationPresentation` (`generations/presentation.ts`) gains `levelUpRows`, an ordered list of stat key and
+label; Gen 1 = ATTACK, DEFENSE, SPEED, SPECIAL. `LevelUpStatPanel` moved out of `pages/BattleScreen.tsx` into
+`components/LevelUpStatPanel.tsx` and renders the rows it is given; `BattleScreen` passes
+`presentationFor(state.generation || routeGeneration).levelUpRows`. The event still carries HP; the panel no longer shows
+it, and SPEED now comes before SPECIAL. Title, frame, position and dismissal are unchanged.
+*Rejected:* totals only, as in pokered: it drops the gains Mo scoped. The `.battle-screen` / `.battle-log` copies of the
+frame styling stay: neither matches the shared modal frame exactly (no border and a fog ground; an open right edge), so each
+would still need its own overrides.
+
+**DoR: Ready.**
+- 1 Acceptance: the box lists ATTACK, DEFENSE, SPEED, SPECIAL in that order, no HP row, each with its gain and new total.
+- 2 Design: as Shipped.
+- 3 Gen-variable surface: the row list, in the client's generation registry. Gen 2 shows ATTACK, DEFENSE, SPCL.ATK,
+  SPCL.DEF, SPEED (pokecrystal `mon_stats.asm:116-122`), so a later generation is a registry entry.
+- 4 Gen 1 source: pokered `status_screen.asm:250-287` (`.LevelUpStatsBox`, `.StatsText`), `experience.asm:248-251` (the box,
+  then the button wait).
+- 5 Data vs runtime: runtime only, client only.
+- 6 Quirk to test: a Vitest case renders the panel for Gen 1 and pins the four labels in order, no HP, each with its own
+  gain and total.
+- 7 Dependencies: none.
+
+**Tests.** New `components/LevelUpStatPanel.test.ts` (two cases); `presentation.test.ts` fixtures gained the field. Four
+deliberate breaks (row order, an HP row, gains and totals swapped each way) each failed a test.
+`.\e2e.ps1 -Spec level-up -StartStack`: 2 passed.
+
+**Gate record.** `.\test.ps1 -Web` green (tsc, Vitest); no .NET file changed, so the .NET suite and Rider lint did not run.
+`requirements-review` and `pr-review` not required (display wiring, not logic-heavy, G3). **Filed from it, still open in
+`TODO.md`:** *Jumping several levels at once* (§4.2) and *Level-up boxes replace each other* (§4.3).
+
+---
+
 ## §5 The Continue card shows the starter's species ✅ DONE (2026-12-15)
 
 *(S; read-confirmed, design drafted 2026-12-15; Mo confirmed the lines and greenlit it 2026-12-15: save the lead in the

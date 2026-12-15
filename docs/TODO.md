@@ -51,8 +51,8 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · Level-up panel · 4d+ surface catalog |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory`, `Battle`'s level-up loop | Progressive difficulty · Jumping several levels at once |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · Level-up boxes replace each other · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | CI E2E + fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
@@ -63,7 +63,12 @@ Nothing open.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-Nothing open. The inline-rules groups (B through H) are all archived.
+| Item | Cost | Ready? | Next step / what it unblocks |
+|:-----|:----:|:-------|:-----------------------------|
+| **Jumping several levels at once** (§4.2) | M | ✗ 1, 2, 3, 6 | You choose Gen 1's behaviour or ours, then a design pass. |
+| **Level-up boxes replace each other** (§4.3) | S–M | ✗ 1, 2, 6 | A design pass: how a box waits while the run goes on. |
+
+The inline-rules groups (B through H) are all archived.
 
 **C. Needs a `/plan` or a verify slice**
 
@@ -92,7 +97,6 @@ Nothing open. The inline-rules groups (B through H) are all archived.
 | **Dependencies — `npm audit`** (§7.2) | S | ✗ 1, 7 | Re-run `npm audit`; the bumps need your E2E run. |
 | **The client `RunFaulted` handler is unpinned** (§6) | S | ✗ 1, 2, 7 | Choose: extract the handler logic, or test it in place. |
 | **E2E play helper hangs on an open move grid** (§6) | S | ✗ 2 | Confirm the trigger from the trace. |
-| **Level-up panel follow-ups** (§4.3) | S | ✗ 4 | Verify pokered's level-up stats box. |
 | **`voluntary-switch.spec.ts` is still slow** (§6) | S | ✗ 1, 7 | Investigate; likely waits on Dev Mode "force the first enemy". |
 
 **E. Waiting on you, parked or blocked**
@@ -200,6 +204,19 @@ channel of a broader acquisition layer.
   - **Seam:** gen-invariant `RunRules` tuning; trainer rosters per region would be profile content.
   - **Data vs runtime:** runtime.
   - **Dependencies:** none (the per-area floor was settled 2026-10-17, §9).
+- [ ] **Jumping several levels at once (M; source-confirmed 2026-12-15).** pokered sets the creature straight to the level
+  its XP reaches, prints one message and one box, and offers only the moves of that final level; moves of the levels it
+  skipped are missed. Our `Battle.RunLevelUpLoopAsync` goes level by level, with a message, a box and the moves of each.
+  Its doc comment calls that "canonical Gen 1 order", which is wrong. The stats and HP at the end are the same.
+  **DoR:** ✗ not Ready: gaps **1, 2, 3, 6**.
+  - **1, your choice first:** Gen 1's behaviour, or ours as a deliberate difference. Ours matches the 2026-06-09 scope
+    "honest multi-level animation" (`TODO_ARCHIVE.md`). If ours stays, the work is the comment and a `GEN_DIFFERENCES.md` note.
+  - **3:** differs by generation: pokecrystal prints a message per level for the creature on the field (`core.asm`,
+    `.LoopLevels`) and one for a benched one, shows one box, and offers every level's moves (`.level_loop`). Going
+    Gen 1 needs a rules member; move learning's 2026-12-03 inline waiver (§9) didn't consider this case.
+  - **4 Gen 1 source:** pokered `experience.asm:158-171` (the level jump), `:242-257` (one message, one box),
+    `evos_moves.asm:341-349` (`LearnMoveFromLevelUp` matches the final level only).
+  - **5:** runtime only. **7:** none.
 
 ### 4.3 Generation Profile — presentation catalog (Stage 4d+) and the falsification rule
 
@@ -213,13 +230,16 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
   added, the wild pool filters by `PokemonGameAvailability`). The battle command menu is
   settled (2×2 grid, verbs fixed). Already skinned: the encounter overlay, every run-prompt modal, the SWITCH menu
   cards, CHECK POKEMON's party picker, and the level-up panel.
-  - **Level-up panel follow-ups.** *Flagged, not decided — a domain claim for `requirements-review`:* whether Gen 1's
-    real level-up box lists HP at all (recollection: four rows, ATTACK/DEFENSE/SPEED/SPECIAL) and whether it shows
-    gains first, then totals on a keypress; today's panel shows five rows with gain + total together. Also:
-    `.battle-screen` and `.battle-log` still carry their own copies of the double-frame recipe that
-    `components/modals/ModalFrame.css` now shares. `level-up.spec.ts` is opt-in — recommend `.\e2e.ps1 -Spec level-up`.
-    **DoR (V16):** ✗ not Ready — gap **4** first: verify pokered's level-up stats box (rows, gains vs totals) before
-    any change. Then 1 and 6 follow from it. Client-only; gen surface is the profile's theme.
+  - **Level-up boxes replace each other (S–M; read-confirmed 2026-12-15, not watched in play).** pokered waits for a button
+    after each creature's box. Our client holds one box (`battleReducer.ts`, `SHOW_LEVEL_UP`), so when several creatures
+    level in one win, or one gains several levels, the next box replaces the last after about a second and the player can
+    miss one.
+    **DoR:** ✗ not Ready: gaps **1, 2, 6**.
+    - **2:** the run doesn't wait for this box, and any input closes it, so the design must say how queued boxes advance
+      and what happens to the rest when the player opens a menu or the next battle starts.
+    - **3:** none beyond the generation's row list. **4:** pokered `experience.asm:242-251`, in the per-creature loop;
+      pokecrystal `core.asm` also waits per creature. **5:** runtime only, client only as far as read.
+    - **7:** *Jumping several levels at once* (§4.2) decides whether one creature can raise several boxes.
   **DoR (V16), 4d+ catalog:** ✗ not Ready by design — gaps **1, 2** per surface. Each surface gets its own
   mini-plan with you.
 

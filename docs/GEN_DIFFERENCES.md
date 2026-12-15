@@ -673,6 +673,12 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   (`wPartyFoughtCurrentEnemyFlags`, `engine/items/item_effects.asm:931-950`). Ours keeps every participant and counts
   the living ones when the foe faints (`Battle.LiveParticipants`), with the same result.
 
+#### Level-up box
+- **Four rows, totals only:** the box lists ATTACK, DEFENSE, SPEED, SPECIAL with the new totals and waits for a button
+  (pokered `engine/pokemon/status_screen.asm:250-287`, `engine/battle/experience.asm:248-251`). HP is not in it. Gen 2
+  lists five: ATTACK, DEFENSE, SPCL.ATK, SPCL.DEF, SPEED (pokecrystal `mon_stats.asm:116-122`). Ours shows the Gen 1 rows
+  from the client's `levelUpRows`; the gain beside each total is a deliberate addition, not Gen 1 behaviour.
+
 #### No Systems (not yet introduced)
 - No held items
 - No abilities

@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom';
 import { TypeBadge } from '../components/TypeBadge';
 import { MapGlyphSprite, TypeChip, nodeIconId } from './mapGlyphs';
-import { applyGenerationTheme, warnOnMissingTypeAssets } from '../generations/presentation';
+import { applyGenerationTheme, presentationFor, warnOnMissingTypeAssets } from '../generations/presentation';
 import { BattleCanvas } from '../battle/BattleCanvas';
-import { useBattleHub, type LevelUpPanel, type DropToast, type PartyMember } from '../hooks/useBattleHub';
+import { useBattleHub, type DropToast, type PartyMember } from '../hooks/useBattleHub';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { type RegionBiome, type RegionRoute, type BiomeOption } from '../battle/timeline';
 import { regionEdgeKey, travelledEdgeKeys } from '../battle/regionMap';
@@ -29,6 +29,7 @@ import { friendlyFetchError } from '../utils/fetchError';
 import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarget, moveSourceForPartyPick, formatItemName } from '../battle/bag';
 import type { PlayerOverview } from '../types/PlayerOverview';
 import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
+import { LevelUpStatPanel } from '../components/LevelUpStatPanel';
 import { PartyStrip } from '../components/PartyStrip';
 import { Modal } from '../components/modals/Modal';
 import { BattleEndedOverlay } from '../components/modals/BattleEndedOverlay';
@@ -259,7 +260,12 @@ export function BattleScreen() {
             two never overlap at any window scale (a flex column auto-adjusts to the nameplate's height). */}
         <div className="player-corner">
           {/* Level-up box: in-flow at the top of the stack so it grows upward and never covers the nameplate. */}
-          {state.levelUp && <LevelUpStatPanel panel={state.levelUp} />}
+          {state.levelUp && (
+            <LevelUpStatPanel
+              panel={state.levelUp}
+              rows={presentationFor(state.generation || routeGeneration).levelUpRows}
+            />
+          )}
           {/* Party roster strip — the run's owned creatures (shown once the party grows past the lone starter via a
               themed draft). The lead is flagged; benched members show a compact HP read. Single non-wrapping row so
               its footprint stays constant at a max of 6 chips. */}
@@ -816,42 +822,6 @@ function XpBar({ xp, xpToNext }: { xp: number; xpToNext: number }) {
       <div className="bar-track">
         <div className="bar-fill bar-fill--xp" style={{ width: `${pct}%` }} />
       </div>
-    </div>
-  );
-}
-
-// Gen 1 level-up box: the stat names with the gain (+N) from this level and the new total.
-function LevelUpStatPanel({ panel }: { panel: LevelUpPanel }) {
-  const { gains, totals } = panel;
-  const rows: [string, number, number][] = [
-    ['HP', gains.maxHp, totals.maxHp],
-    ['ATTACK', gains.attack, totals.attack],
-    ['DEFENSE', gains.defense, totals.defense],
-    ['SPECIAL', gains.special, totals.special],
-    ['SPEED', gains.speed, totals.speed],
-  ];
-  return (
-    <div className="levelup-panel" role="status" aria-label={`${panel.creatureName} reached level ${panel.level}`}>
-      {/* One line in the base look ("NAME · LEVEL UP! · Lv N"); the spans let a generation skin re-flow it
-          (Kanto Sage puts LEVEL UP! on its own line above the name) without changing the text. */}
-      <div className="levelup-title">
-        <span className="levelup-name">{panel.creatureName}</span>
-        <span className="levelup-sep"> · </span>
-        <span className="levelup-head">LEVEL UP!</span>
-        <span className="levelup-sep levelup-sep--tail"> · </span>
-        <span className="levelup-lv">Lv {panel.level}</span>
-      </div>
-      <table className="levelup-table">
-        <tbody>
-          {rows.map(([label, gain, total]) => (
-            <tr key={label}>
-              <td className="levelup-stat">{label}</td>
-              <td className="levelup-gain">+{gain}</td>
-              <td className="levelup-total">{total}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }
