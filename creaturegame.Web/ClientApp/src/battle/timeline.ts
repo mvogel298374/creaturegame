@@ -1000,6 +1000,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         emit({ type: 'playFaintAnimation', side: side(payload.id as number) }),
         anim(),
         w(200),
+        d({ type: 'CLEAR_STATUS', id: payload.id as number }),
         d(log(`${faintedName} fainted!`)),
       ] };
     }

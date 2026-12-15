@@ -52,16 +52,14 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
-| 11 | Client UX | modals, Title, the level-up panel | Nameplate badge after a faint · Continue card species · `RunFaulted` handler test · Level-up panel · 4d+ surface catalog |
+| 11 | Client UX | modals, Title, the level-up panel | Continue card species · `RunFaulted` handler test · Level-up panel · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | CI E2E + fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
 
 **A. Confirm the drafted lines, then Ready**
 
-| Item | Cost | Ready? | Next step / what it unblocks |
-|:-----|:----:|:-------|:-----------------------------|
-| **The battle nameplate keeps its status badge after a faint** (§5) | S | ⚠️ 1, 2, 3, 6 drafted | Confirm the drafted lines; rule on badge only or the whole nameplate, and on the seam waiver. |
+Nothing open.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -359,20 +357,6 @@ surface: `/help` and the explainer describe the active generation, so they are p
   **the Continue card stays open here**: it reads a saved `Species` object from `localStorage` (`activeGame.ts`), so
   it needs a persisted-shape change. *DoR: ✗ not Ready — gaps 1, 2, 6 (acceptance, the saved shape, the quirk);
   its R1d-d dependency is met.*
-- **The battle nameplate keeps its status badge after a faint (S; from `pr-review` 2026-12-15, entry approved by Mo;
-  read-confirmed, not run).** The `CreatureFainted` step (`timeline.ts:997`) plays the animation and logs the line but
-  never clears the side's status, so "POI" stays on the nameplate behind the switch-in prompt until the replacement
-  enters; the foe's side goes through the same step. It predates `FaintClearsStatus`.
-  **DoR:** ⚠️ 1, 2, 3 and 6 drafted, awaiting confirmation.
-  - **1 Acceptance (drafted):** after "X fainted!", that side's nameplate shows no status badge. *Open:* pokered clears the
-    whole nameplate; badge only is recommended as the small fix.
-  - **2 Design (drafted):** the `CreatureFainted` step also dispatches the existing `CLEAR_STATUS` for the fainted id.
-  - **3 Gen-variable surface (drafted):** none, if Mo waives the seam for this display-only clear as for the "FNT" label.
-  - **4 Gen 1 source:** pokered clears the nameplate's screen area on a faint (`engine/battle/core.asm:1024-1026` for the
-    player, `:773-775` for the foe).
-  - **5 Data vs runtime:** runtime only, client only.
-  - **6 Quirk to test (drafted):** a `timeline.test.ts` case per side: the faint dispatches `CLEAR_STATUS` for its own id.
-  - **7 Dependencies:** none.
 - **Unverified note, not an item (2026-12-08, headless Chrome only):** the battle canvas logged Phaser's boot banner about
   5,200 times in 6 s, as if the Phaser game is re-created in a loop. Seen while chasing the bag's party-picker bug
   (`TODO_ARCHIVE.md` → *§5 The bag's party picker*); unconfirmed in a real browser and not filed. If it reproduces

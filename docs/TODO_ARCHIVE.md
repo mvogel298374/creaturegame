@@ -103,6 +103,35 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §5 The battle nameplate keeps its status badge after a faint ✅ DONE (2026-12-15)
+
+*(S; from `pr-review` 2026-12-15, entry approved by Mo; read-confirmed; lines 1, 2, 3 and 6 confirmed and greenlit 2026-12-15.)*
+
+**Was.** The `CreatureFainted` step (`timeline.ts`) played the animation and logged the line but never cleared the side's
+status, so "POI" stayed on the nameplate behind the switch-in prompt until the replacement entered; the foe's side went
+through the same step. It predated `FaintClearsStatus`.
+
+**Shipped.** The `CreatureFainted` step dispatches the existing `CLEAR_STATUS` for the fainted creature's id, after the
+faint animation and before the "X fainted!" line, for either side. Name, level and the empty HP bar stay.
+
+**DoR: Ready.**
+- 1 Acceptance: by the time "X fainted!" prints, that side's nameplate shows no status badge. The name, level and empty HP
+  bar stay (ruling: badge only, though pokered clears the whole nameplate).
+- 2 Design: the `CreatureFainted` step also dispatches the existing `CLEAR_STATUS`, after the faint animation and before the line.
+- 3 Gen-variable surface: none; Mo waived the seam for this display-only clear, as for the "FNT" label.
+- 4 Gen 1 source: pokered clears the nameplate's screen area on a faint, before the text (`engine/battle/core.asm:1024-1026`
+  for the player, `:773-775` for the foe).
+- 5 Data vs runtime: runtime only, client only.
+- 6 Quirk to test: a `timeline.test.ts` case per side: the faint dispatches `CLEAR_STATUS` for its own id, before the line.
+- 7 Dependencies: none.
+
+**Tests.** One `timeline.test.ts` case per side; both failed with the dispatch removed.
+
+**Gate record.** `.\test.ps1 -Web` green on the final code (tsc, Vitest); no .NET file changed, so the .NET suite and Rider
+lint did not run; E2E did not run. `requirements-review` and `pr-review` not required (display wiring, not logic-heavy, G3).
+
+---
+
 ## §3.1 A fainted creature keeps its major status ✅ DONE (2026-12-15)
 
 *(S; from `requirements-review` 2026-12-14, entry approved by Mo; read-confirmed; lines 1, 2, 3 and 6 redrafted, confirmed and greenlit 2026-12-15.)*
@@ -138,7 +167,7 @@ the moment they describe; the double-faint test proves the poisoning by the `Sta
 - After `requirements-review` (2026-12-15): the `$80` status left by a double knockout under the low-health alarm is noted
   in `GEN_DIFFERENCES.md`, not modelled; waived: a double-knockout row for `BeforeTurnEnd` with the status kept, and a
   component test that the overview page calls `formatStatus`.
-- After `pr-review` (2026-12-15): the battle nameplate's leftover badge filed as its own entry (still open in `TODO.md` §5);
+- After `pr-review` (2026-12-15): the battle nameplate's leftover badge filed as its own entry (shipped 2026-12-15, see *§5 The battle nameplate keeps its status badge after a faint* above);
   no second review after the comment and wording fixes.
 
 **Gate record.** Format, Rider lint and `.\test.ps1 -Dotnet -Web` green on the final code (E2E not run);

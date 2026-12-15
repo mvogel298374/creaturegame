@@ -1072,6 +1072,16 @@ describe('expandEvent — faint side resolves against the player id', () => {
     const emit = steps!.find(s => s.kind === 'emit') as Extract<Step, { kind: 'emit' }>;
     expect(emit.command).toEqual({ type: 'playFaintAnimation', side: 'enemy' });
   });
+  it.each([
+    ['player', 'MEWTWO', 1],
+    ['enemy', 'ARTICUNO', 2],
+  ])('%s faint clears that side\'s status badge before the line', (_side, name, id) => {
+    const { steps } = expandEvent('CreatureFainted', { name, id }, CTX);
+    expect(dispatched(steps)).toEqual([
+      { type: 'CLEAR_STATUS', id },
+      expect.objectContaining({ type: 'LOG', message: `${name} fainted!` }),
+    ]);
+  });
 });
 
 // The run-layer arms (Poké Center recovery, endless-chain game-over, the honest XP bar) are the newest

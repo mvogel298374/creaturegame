@@ -177,6 +177,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   counter rises on the drain too, so twice a turn. The seeder heals the full drain, up to its max HP.
 - A seeded creature that faints to poison is still drained, and its seeder heals.
 - A party member loses its burn, poison or other major status as it faints, so a Revive brings it back healthy.
+- When either side's creature faints, its nameplate drops the status badge as "X fainted!" prints.
 - Rest, and a Full Restore used below full HP, cure Toxic's status but not its escalation: a later Leech Seed drain,
   burn or poison continues from the same counter (160 max HP, ticks of 10 and 20, Rest, then Poison Powder: 30). Any
   other status cure, a Full Restore at full HP, Haze or a switch-out ends it, and a new Toxic starts again at 1.
