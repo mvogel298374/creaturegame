@@ -327,12 +327,12 @@ public class Battle
                     _emitter?.Emit(
                         new ExperienceGained(PlayerCreature.Name, PlayerCreature.Id, fighterPay)
                     );
-                    // Award Stat-Exp before the level-up loop so a level gained this battle already reflects it.
+                    // Award Stat-Exp before the level-up so a level gained this battle already reflects it.
                     GainFighterStatExp(PlayerCreature, statExpDivisor, benchBonusOn);
                     // Revert a Transform/Mimic copy before learning mutates the PERMANENT MoveSet.
                     PlayerCreature.RestoreMimickedMoves();
                     PlayerCreature.RestoreOriginalIdentity();
-                    anyLevelled = await RunLevelUpLoopAsync(PlayerCreature, onBench: false);
+                    anyLevelled = await RunLevelUpAsync(PlayerCreature, onBench: false);
                 }
 
                 anyLevelled |= await PayOtherParticipantsAsync(
@@ -440,7 +440,7 @@ public class Battle
             GainFighterStatExp(member, statExpDivisor, benchBonusOn);
 
             // Its Mimic/Transform identity was already restored by RestoreOutgoing() as it left the field.
-            anyLevelled |= await RunLevelUpLoopAsync(member, onBench: true);
+            anyLevelled |= await RunLevelUpAsync(member, onBench: true);
         }
 
         return anyLevelled;
@@ -465,7 +465,7 @@ public class Battle
                 _emitter?.Emit(new ExperienceGained(member.Name, member.Id, share, OnBench: true));
             }
             member.GainStatExp(EnemyCreature, yieldDivisor: 1);
-            anyLevelled |= await RunLevelUpLoopAsync(member, onBench: true);
+            anyLevelled |= await RunLevelUpAsync(member, onBench: true);
         }
 
         return anyLevelled;
@@ -492,38 +492,33 @@ public class Battle
             ? xp
             : Math.Max(0, (int)Math.Round(xp * multiplier, MidpointRounding.AwayFromZero));
 
-    /// <summary>Drives one creature's level-ups one at a time, learning that level's moves before stepping on —
-    /// canonical Gen 1 order for a multi-level award. Returns whether at least one level was gained.</summary>
-    private async Task<bool> RunLevelUpLoopAsync(Creature creature, bool onBench)
+    /// <summary>Raises a creature to the level its XP reaches; returns whether it grew. GENERATION_SEAMS.md §2.</summary>
+    private async Task<bool> RunLevelUpAsync(Creature creature, bool onBench)
     {
-        bool levelled = false;
-        while (true)
-        {
-            var before = creature.StatSnapshot();
-            if (!creature.TryLevelUp())
-                break;
-            levelled = true;
-            var after = creature.StatSnapshot();
-            _emitter?.Emit(
-                new LeveledUp(
-                    creature.Name,
-                    creature.Id,
-                    creature.Level,
-                    creature.XpThisLevel,
-                    creature.XpToNextLevel,
-                    after,
-                    after.Minus(before),
-                    OnBench: onBench
-                )
-            );
-            await MoveLearning.LearnMovesForLevelAsync(
-                creature,
+        int oldLevel = creature.Level;
+        var before = creature.StatSnapshot();
+        while (creature.TryLevelUp()) { }
+        if (creature.Level == oldLevel)
+            return false;
+
+        var after = creature.StatSnapshot();
+        _emitter?.Emit(
+            new LeveledUp(
+                creature.Name,
+                creature.Id,
                 creature.Level,
-                _emitter,
-                _playerInput
-            );
-        }
-        return levelled;
+                creature.XpThisLevel,
+                creature.XpToNextLevel,
+                after,
+                after.Minus(before),
+                OnBench: onBench
+            )
+        );
+
+        int firstTaught = _rules.SkippedLevelsTeachMoves ? oldLevel + 1 : creature.Level;
+        for (int level = firstTaught; level <= creature.Level; level++)
+            await MoveLearning.LearnMovesForLevelAsync(creature, level, _emitter, _playerInput);
+        return true;
     }
 
     /// <summary>Resolves which move a combatant uses. Lock-in mechanics (two-turn release, rampage, Bide,

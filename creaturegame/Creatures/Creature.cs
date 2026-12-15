@@ -72,7 +72,7 @@ public class Creature
 
     /// <summary>
     /// The moves this creature learns exactly at <paramref name="level"/>, excluding any it already knows.
-    /// Consulted by the battle loop after each level gained to drive auto-learn / replacement prompts.
+    /// Consulted after a level-up to drive auto-learn / replacement prompts.
     /// </summary>
     public IEnumerable<Attack> MovesLearnedAtLevel(int level) =>
         Learnset
@@ -156,11 +156,7 @@ public class Creature
             Attributes.Speed
         );
 
-    /// <summary>
-    /// Adds XP and levels up as many times as that allows — the convenience path for callers that don't
-    /// need to observe each level individually. The battle loop instead drives <see cref="AddExperience"/>
-    /// + <see cref="TryLevelUp"/> so it can emit a per-level event carrying that level's stats.
-    /// </summary>
+    /// <summary>Adds XP and levels up as many times as that allows.</summary>
     public void GainExperience(int amount)
     {
         AddExperience(amount);
@@ -170,15 +166,11 @@ public class Creature
     /// <summary>Accumulates XP without applying any level-ups (see <see cref="TryLevelUp"/>).</summary>
     public void AddExperience(int amount) => Experience += amount;
 
-    /// <summary>Accumulates training for defeating <paramref name="defeated"/>; call it before the win's level-up loop.</summary>
+    /// <summary>Accumulates training for defeating <paramref name="defeated"/>; call it before the win's level-up.</summary>
     public void GainStatExp(Creature defeated, int yieldDivisor) =>
         StatCalculator.AwardStatExp(this, defeated, yieldDivisor);
 
-    /// <summary>
-    /// Levels up once if the accumulated XP has crossed the next threshold and the cap isn't reached.
-    /// Returns true if a level was gained, so a caller can loop to step through a multi-level award and
-    /// observe each level's resulting stats.
-    /// </summary>
+    /// <summary>Levels up once if the XP has crossed the next threshold below the cap; returns whether it did.</summary>
     public bool TryLevelUp()
     {
         if (Level >= MaxLevel)

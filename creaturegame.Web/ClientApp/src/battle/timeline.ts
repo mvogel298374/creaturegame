@@ -1021,7 +1021,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       // drives that bar (mirrors LeveledUp.onBench).
       const onBench = payload.onBench as boolean;
       // Fill the bar by the award, capped at the current level's max. If it tops out, the level-up
-      // events that follow handle the reset + refill into the next level.
+      // event that follows handles the reset + refill into the new level.
       return { steps: [
         d(log(`${cName} gained ${amount} EXP. Points!`)),
         ...(onBench ? [] : [d({ type: 'XP_GAIN' as const, amount })]),
@@ -1050,10 +1050,9 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
           w(700),
         ] };
       }
-      // The active creature. The bar is full from the preceding gain (or prior level). Reset it onto the new
+      // The active creature. The bar is full from the preceding gain. Reset it onto the new
       // level's scale and tick the level, announce the level, play the level-up fanfare, then show the Gen 1
-      // stat-gain panel (gains + new totals) and refill the bar to the leftover XP — "full again" for an
-      // intermediate level in a multi-level award, or a partial fill for the final one. The panel is NOT
+      // stat-gain panel (gains + new totals) and refill the bar to the leftover XP. The panel is NOT
       // auto-hidden here: it stays up until the player's next input (BattleScreen dispatches HIDE_LEVEL_UP).
       return { steps: [
         w(300),
@@ -1063,7 +1062,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         emit({ type: 'playLevelUpSound' }),
         d({ type: 'SHOW_LEVEL_UP', creatureName: cName, level: newLevel, gains, totals: stats }),
         w(300),
-        d({ type: 'XP_SET', value: Math.min(xpThisLevel, xpToNextLevel) }),
+        d({ type: 'XP_SET', value: xpThisLevel }),
         w(500),
       ] };
     }

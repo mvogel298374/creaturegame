@@ -456,6 +456,17 @@ public sealed class ScriptableRules : DelegatingBattleRules
 
     public override bool FaintClearsStatus => !_faintKeepsStatus && base.FaintClearsStatus;
 
+    private bool _skippedLevelsTeach;
+
+    public ScriptableRules SkippedLevelsTeach(bool teach = true)
+    {
+        _skippedLevelsTeach = teach;
+        return this;
+    }
+
+    public override bool SkippedLevelsTeachMoves =>
+        _skippedLevelsTeach || base.SkippedLevelsTeachMoves;
+
     private bool _selectsWhileIdle;
 
     /// <summary>A creature that is asleep, recharging or held by a trap still selects the move it picks.</summary>

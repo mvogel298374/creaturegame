@@ -73,7 +73,7 @@ public sealed class EncounterFactory(
             profile
         );
         // Only the player levels up, so only the player carries a learnset (its moves resolved up-front and
-        // consulted by the battle loop on each level gained). Persists with the creature across the chain.
+        // consulted on a level-up). Persists with the creature across the chain.
         player.Learnset = BuildLearnset(learnsets, allMoves);
 
         // Seed the run's starting bag; the run economy (battle drops, Treasure/Mystery) grows it from here —

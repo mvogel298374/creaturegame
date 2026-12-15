@@ -52,10 +52,9 @@ public class FullBattleFlowTests(MovesFixture moves) : InteractionTest(moves)
     }
 
     // Beating an enemy awards Gen 1 wild XP (BaseExperience × level / 7); a big award on an underleveled
-    // winner crosses several thresholds at once, and Battle must emit one LeveledUp per level crossed, in
-    // a consecutive run — the sequence the XP bar and (future) move-learning prompt step through.
+    // winner crosses several thresholds at once, and Gen 1 announces only the level it lands on.
     [Fact]
-    public async Task WinningBattle_AwardsXp_AndEmitsConsecutiveLeveledUpEvents()
+    public async Task WinningBattle_SeveralLevelsAtOnce_EmitsOneLeveledUpForTheFinalLevel()
     {
         var player = new Creature("Player")
         {
@@ -85,19 +84,17 @@ public class FullBattleFlowTests(MovesFixture moves) : InteractionTest(moves)
 
         Assert.Equal("Player", result.Winner);
 
-        var levels = result.All<LeveledUp>().Select(e => e.NewLevel).ToList();
-        Assert.True(levels.Count >= 2, $"expected a multi-level XP award (got {levels.Count})");
-        // One event per level crossed, consecutive, starting just above the player's old level.
-        Assert.Equal(Enumerable.Range(6, levels.Count), levels);
-        Assert.Equal(levels[^1], player.Level); // final event matches the creature's real level
+        // 125 + floor(200 × 30 / 7) = 982 XP: past 9³ = 729, short of 10³.
+        Assert.Equal(9, player.Level);
+        Assert.Equal(9, Assert.Single(result.All<LeveledUp>()).NewLevel);
     }
 
     // The win must emit exactly one ExperienceGained (carrying the Gen 1 wild award) and it must precede
-    // every LeveledUp — the client needs the amount to start the bar fill before any level boundary plays.
-    // Each LeveledUp then carries that level's bar parameters: XpThisLevel = total XP minus the level floor,
+    // the LeveledUp — the client needs the amount to start the bar fill before the level boundary plays.
+    // The LeveledUp then carries the final level's bar parameters: XpThisLevel = total XP minus the level floor,
     // XpToNextLevel = the growth-rate span of that level.
     [Fact]
-    public async Task WinningBattle_EmitsExperienceGained_BeforeLevelUps_AndLeveledUpCarriesCorrectThresholds()
+    public async Task WinningBattle_EmitsExperienceGained_BeforeLeveledUp_WhichCarriesTheFinalLevelsThresholds()
     {
         var player = new Creature("Player")
         {
@@ -125,7 +122,7 @@ public class FullBattleFlowTests(MovesFixture moves) : InteractionTest(moves)
             .EnemyUses("splash")
             .RunAsync();
 
-        // Exactly one ExperienceGained, with the awarded amount, before the first LeveledUp.
+        // Exactly one ExperienceGained, with the awarded amount, before the LeveledUp.
         var gains = result.All<ExperienceGained>();
         Assert.Single(gains);
         Assert.Equal("Player", gains[0].CreatureName);
@@ -133,44 +130,29 @@ public class FullBattleFlowTests(MovesFixture moves) : InteractionTest(moves)
 
         var events = result.Events;
         int xpIndex = IndexOfFirst<ExperienceGained>(events);
-        int firstLevelIndex = IndexOfFirst<LeveledUp>(events);
+        int levelIndex = IndexOfFirst<LeveledUp>(events);
         Assert.True(
-            xpIndex >= 0 && firstLevelIndex > xpIndex,
-            "ExperienceGained must be emitted before the first LeveledUp"
+            xpIndex >= 0 && levelIndex > xpIndex,
+            "ExperienceGained must be emitted before the LeveledUp"
         );
 
-        // Total XP doesn't change across the level-up loop, so each event's thresholds derive from the
-        // growth-rate table at that level: XpThisLevel = Experience − floor(level), XpToNextLevel = span.
-        foreach (var lu in result.All<LeveledUp>())
-        {
-            int floor = player.CalculateExperienceForLevel(lu.NewLevel);
-            int span = player.CalculateExperienceForLevel(lu.NewLevel + 1) - floor;
-            Assert.Equal(player.Experience - floor, lu.XpThisLevel);
-            Assert.Equal(span, lu.XpToNextLevel);
-        }
-
-        // Bar-fill contract the client relies on: an intermediate level's XP overshoots its span (the
-        // client caps the fill at full, then the next level resets the bar), while the final level is a
-        // partial fill. Guards the Math.min(...) cap in timeline.ts from being silently removed.
-        var levelUps = result.All<LeveledUp>();
-        for (int i = 0; i < levelUps.Count - 1; i++)
-            Assert.True(
-                levelUps[i].XpThisLevel >= levelUps[i].XpToNextLevel,
-                $"intermediate level {levelUps[i].NewLevel} should overshoot its span (client caps the bar)"
-            );
-        Assert.True(
-            levelUps[^1].XpThisLevel <= levelUps[^1].XpToNextLevel,
-            "the final level is a partial fill"
-        );
-
-        // The final event's stat block is the creature's current (post-level-up) stats.
-        Assert.Equal(player.StatSnapshot(), levelUps[^1].Stats);
+        var lu = Assert.Single(result.All<LeveledUp>());
+        int floor = player.CalculateExperienceForLevel(lu.NewLevel);
+        int span = player.CalculateExperienceForLevel(lu.NewLevel + 1) - floor;
+        Assert.Equal(player.Experience - floor, lu.XpThisLevel);
+        Assert.Equal(span, lu.XpToNextLevel);
+        Assert.True(lu.XpThisLevel < lu.XpToNextLevel, "the final level is a partial fill");
+        Assert.Equal(player.StatSnapshot(), lu.Stats);
     }
 
-    // The stat block on LeveledUp must equal what CalculateStats produces at the new level — verified
-    // against an independently-built reference creature, so a regression in the snapshot is caught.
-    [Fact]
-    public async Task LeveledUp_StatBlock_MatchesCalculateStatsAtTheNewLevel()
+    // Stats and gains are checked against an independently built reference creature.
+    [Theory]
+    [InlineData(100, 11)] // floor(100 × 35 / 7) = 500 XP
+    [InlineData(255, 13)] // 1275 XP: 2275 in total, past 13³ = 2197
+    public async Task LeveledUp_StatBlock_MatchesCalculateStatsAtTheNewLevel(
+        int foeBaseExperience,
+        int newLevel
+    )
     {
         // Clean stats (no Attribute overrides): the level-up's "before" snapshot must be the real level-10
         // stats so StatGains reflects natural growth. A 1-HP enemy using Splash lets the player win anyway.
@@ -180,7 +162,7 @@ public class FullBattleFlowTests(MovesFixture moves) : InteractionTest(moves)
 
         var enemy = Mon("Enemy", hp: 1, attack: 1, speed: 1, DamageType.Normal, "splash");
         enemy.Level = 35;
-        enemy.SpeciesBaseExperience = 100; // award = floor(100×35/7) = 500 → exactly one level (10→11)
+        enemy.SpeciesBaseExperience = foeBaseExperience;
 
         var result = await new BattleScenario()
             .Player(player)
@@ -190,13 +172,13 @@ public class FullBattleFlowTests(MovesFixture moves) : InteractionTest(moves)
             .RunAsync();
 
         var lu = Assert.Single(result.All<LeveledUp>());
-        Assert.Equal(11, lu.NewLevel);
+        Assert.Equal(newLevel, lu.NewLevel);
 
-        var reference = BuildStatTestCreature("Ref", level: 11);
+        var reference = BuildStatTestCreature("Ref", level: newLevel);
         reference.CalculateStats();
         Assert.Equal(reference.StatSnapshot(), lu.Stats);
 
-        // StatGains are the per-stat deltas from the previous level — what the Gen 1 level-up panel shows.
+        // StatGains are the per-stat deltas from the old level — what the Gen 1 level-up panel shows.
         var atLevel10 = BuildStatTestCreature("Ref10", level: 10).StatSnapshot();
         Assert.Equal(reference.StatSnapshot().Minus(atLevel10), lu.StatGains);
         // Every Gen 1 stat grows by at least 1 per level given non-zero base stats.

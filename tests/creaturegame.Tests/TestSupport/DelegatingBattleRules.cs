@@ -519,6 +519,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual ExperienceRules Experience => _inner.Experience;
 
+    public virtual bool SkippedLevelsTeachMoves => _inner.SkippedLevelsTeachMoves;
+
     public virtual bool FaintEndsTurnImmediately => _inner.FaintEndsTurnImmediately;
 
     public virtual bool ResidualFollowsOwnAction => _inner.ResidualFollowsOwnAction;

@@ -103,6 +103,66 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.2 Jumping several levels at once ✅ DONE (2026-12-16)
+
+*(M; source-confirmed 2026-12-15; ruled and greenlit 2026-12-15: Gen 1's behaviour.)*
+
+**Was.** pokered sets the creature straight to the level its XP reaches, prints one message and one box, and offers only
+the moves of that final level; moves of the levels it skipped are missed. Ours went level by level
+(`Battle.RunLevelUpLoopAsync`), with a message, a box and the moves of each; its doc comment called that "canonical Gen 1
+order", which was wrong. The stats and HP at the end were the same. This supersedes the 2026-06-09 scope "honest
+multi-level animation".
+
+**Shipped.** `Battle.RunLevelUpAsync` replaces `RunLevelUpLoopAsync`: it applies every level the XP reaches, emits one
+`LeveledUp` with the total gains, then offers the final level's moves only. New `IBattleRules.SkippedLevelsTeachMoves`
+(Gen 1 `false`; Gen 2 `true`, pokecrystal `core.asm:7326-7335`). The creature on the field, a switched-out one and a bench
+creature share the path. Client: `timeline.ts`'s `XP_SET` cap removed, since only the middle levels of a jump ever
+overfilled the bar. The single message and box stay inline, waived as display only (recorded in `TODO.md` §9): Gen 2 also
+shows one box, but prints a message per level for the creature on the field (`.LoopLevels`, `:7516-7545`), left for the
+Gen 2 work.
+
+**DoR: Ready.**
+- 1 Acceptance: a win worth several levels gives one `LeveledUp` (one message, one box, the total gains) and offers only the
+  final level's moves, for the creature on the field and on the bench.
+- 2 Design: as Shipped.
+- 3 Seam: `SkippedLevelsTeachMoves`; message and box inline (waived).
+- 4 Gen 1 source: pokered `experience.asm:158-171` (the level jump), `:242-257` (one message, one box),
+  `evos_moves.asm:341-349` (`LearnMoveFromLevelUp` matches the final level only).
+- 5 Data vs runtime: runtime only. 7 Dependencies: none.
+- 6 Quirk: a jump over a move's level never offers it, landing on its level does; with the rule flipped, every level's moves
+  are offered, in level order.
+
+**Rulings (Mo).** Gen 1's behaviour over ours. A skipped move is gone for good; only a move-teach reward can bring one back,
+if it is also a TM (`move-replacement.spec.ts` stays as it is). After `pr-review`: add the order assertion (the level is
+announced before its moves) and remove the XP-bar cap; no second review.
+
+**Tests.** `LearnsetLevelUpTests` (a jump on the field and from the bench, both rule values; the level is announced before
+its moves); `FullBattleFlowTests` (one event for the final level, thresholds, gains summed over a jump). Six deliberate
+breaks each failed a test.
+
+**Frequency (estimate, Normal, run start to 10 encounters deep, lead only).** 42–62% of wins jump 2+ levels at level 5,
+18–36% at 10, 1–5% at 20, about 0% from 30; at most 0.5% of wins miss a move.
+
+---
+
+## §6 E2E play helper runs past its target ✅ DONE (2026-12-16)
+
+*(S; found and greenlit 2026-12-15.)*
+
+**Was.** `playCurrentRunUntil` (`e2e/helpers.ts`) checked `reached`, spent about 150 ms probing for prompts, then attacked if
+FIGHT had become clickable, without checking again. A target that needs a clickable FIGHT could be missed every turn: the
+trace of `reconnect.spec.ts` "a blip mid-battle re-announces nothing, keeps the pin, and the move menu stays live" (:124)
+showed seven misses in a row until the run was lost (Mo's full E2E run: 49 of 50 passed, "the run never reached a second
+battle"). Not caused by *Jumping several levels at once*.
+
+**Shipped.** The helper checks `reached` again once FIGHT is clickable, before attacking. Mo re-ran E2E after the fix and
+reported it fine.
+
+**DoR: Ready.** Acceptance: the helper never attacks while `reached` holds. Gen surface: none. Gen 1 source: n/a. Data vs
+runtime: E2E helper only. Quirk: FIGHT turning clickable between the two checks. Dependencies: none.
+
+---
+
 ## §4.3 The level-up box lists Gen 1's four stats ✅ DONE (2026-12-15)
 
 *(S; source-confirmed, design drafted 2026-12-15; Mo confirmed the lines and greenlit it 2026-12-15: keep the gains column,
@@ -138,8 +198,8 @@ deliberate breaks (row order, an HP row, gains and totals swapped each way) each
 `.\e2e.ps1 -Spec level-up -StartStack`: 2 passed.
 
 **Gate record.** `.\test.ps1 -Web` green (tsc, Vitest); no .NET file changed, so the .NET suite and Rider lint did not run.
-`requirements-review` and `pr-review` not required (display wiring, not logic-heavy, G3). **Filed from it, still open in
-`TODO.md`:** *Jumping several levels at once* (§4.2) and *Level-up boxes replace each other* (§4.3).
+`requirements-review` and `pr-review` not required (display wiring, not logic-heavy, G3). **Filed from it:** *Jumping several levels at once* (§4.2,
+archived above, done 2026-12-16) and *Level-up boxes replace each other* (§4.3, still open in `TODO.md`).
 
 ---
 

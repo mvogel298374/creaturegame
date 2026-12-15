@@ -27,7 +27,7 @@ internal static class MoveLearning
     }
 
     /// <summary>Teaches a single, already-resolved <paramref name="move"/> to <paramref name="learner"/> — the
-    /// primitive both the level-up loop above and the TM/HM move-teach reward (<c>RewardResolution</c>) call.
+    /// primitive both the level-up batch above and the TM/HM move-teach reward (<c>RewardResolution</c>) call.
     /// Not gated on legality here: the caller (level-up learnset lookup, or the reward's own
     /// <c>MoveTeachRewardOption.AbleBySlot</c> check) already decided this move is legal for this creature.</summary>
     public static async Task TeachMoveAsync(

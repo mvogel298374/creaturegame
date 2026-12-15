@@ -673,6 +673,15 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   (`wPartyFoughtCurrentEnemyFlags`, `engine/items/item_effects.asm:931-950`). Ours keeps every participant and counts
   the living ones when the foe faints (`Battle.LiveParticipants`), with the same result.
 
+#### Gaining several levels at once
+- **One jump, one message, one box, the final level's moves only:** the creature is set straight to the level its XP
+  reaches (pokered `engine/battle/experience.asm:158-171`), "grew to level N!" and the box show once (`:242-257`), and
+  `LearnMoveFromLevelUp` matches only that level (`engine/pokemon/evos_moves.asm:341-349`), so a move of a skipped level
+  is missed. Gen 2 offers every crossed level's moves (pokecrystal `engine/battle/core.asm:7326-7335`) and prints a message
+  per level for the creature on the field, one for a benched one, with one box (`:7287-7314`, `:7516-7545`). Seam:
+  `IBattleRules.SkippedLevelsTeachMoves`. Our XP multiplier and bench bonus
+  (`RunRules`) make such jumps more common at low levels than the plain Gen 1 award does.
+
 #### Level-up box
 - **Four rows, totals only:** the box lists ATTACK, DEFENSE, SPEED, SPECIAL with the new totals and waits for a button
   (pokered `engine/pokemon/status_screen.asm:250-287`, `engine/battle/experience.asm:248-251`). HP is not in it. Gen 2

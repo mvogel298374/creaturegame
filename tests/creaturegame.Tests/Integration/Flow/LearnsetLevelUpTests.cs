@@ -90,6 +90,70 @@ public class LearnsetLevelUpTests(MovesFixture moves) : InteractionTest(moves)
         Assert.DoesNotContain(player.MoveSet, m => m.Base.Name == "growl");
     }
 
+    [Theory]
+    [InlineData(false, new[] { "water-gun" })]
+    [InlineData(true, new[] { "ember", "vine-whip", "water-gun" })]
+    public async Task Learnset_JumpOfSeveralLevels_AnnouncesTheLevelThenOffersMovesByRule(
+        bool skippedLevelsTeach,
+        string[] expected
+    )
+    {
+        var player = LevelFiveBruiser("tackle");
+        player.Learnset = JumpLearnset();
+
+        var result = await new BattleScenario()
+            .Player(player)
+            .Enemy(FaintableXpEnemy(level: 30))
+            .PlayerUses("tackle")
+            .EnemyUses("splash")
+            .Rules(JumpRules(skippedLevelsTeach))
+            .RunAsync();
+
+        Assert.Equal(9, player.Level);
+        Assert.Equal(expected, result.All<MoveLearned>().Select(e => e.MoveName));
+        Assert.IsType<LeveledUp>(result.Events.First(e => e is LeveledUp or MoveLearned));
+    }
+
+    // The same rule for a creature that levels from the bench.
+    [Theory]
+    [InlineData(false, new[] { "water-gun" })]
+    [InlineData(true, new[] { "ember", "vine-whip", "water-gun" })]
+    public async Task Learnset_BenchJumpOfSeveralLevels_AnnouncesOnceAndOffersMovesByRule(
+        bool skippedLevelsTeach,
+        string[] expected
+    )
+    {
+        var lead = LevelFiveBruiser("tackle");
+        lead.Level = 80;
+        lead.Experience = lead.CalculateExperienceForLevel(80);
+        var rookie = LevelFiveBruiser("tackle");
+        rookie.Learnset = JumpLearnset();
+        var party = new Party(lead);
+        party.Add(rookie);
+
+        var result = await new BattleScenario()
+            .Party(party)
+            .Enemy(FaintableXpEnemy(level: 30))
+            .PlayerUses("tackle")
+            .EnemyUses("splash")
+            .RunRules(new RunRules { BenchXpShare = 1.0 })
+            .Rules(JumpRules(skippedLevelsTeach))
+            .RunAsync();
+
+        var levelUp = Assert.Single(result.All<LeveledUp>());
+        Assert.Equal(rookie.Id, levelUp.CreatureId);
+        Assert.Equal(9, levelUp.NewLevel);
+        Assert.Equal(expected, result.All<MoveLearned>().Select(e => e.MoveName));
+    }
+
+    private LearnsetMove[] JumpLearnset() =>
+        [new(6, Move("ember")), new(7, Move("vine-whip")), new(9, Move("water-gun"))];
+
+    private static ScriptableRules JumpRules(bool skippedLevelsTeach) =>
+        new ScriptableRules(new SeededRandomSource(0))
+            .Deterministic()
+            .SkippedLevelsTeach(skippedLevelsTeach);
+
     // Cross-cut with Transform: a move learned on the winning level-up must survive Transform's
     // end-of-battle identity restore. The player Transforms into the enemy (copying its moveset), KOs it
     // with a copied move, then levels into a learnset move. The learn must act on the RESTORED original
@@ -120,7 +184,7 @@ public class LearnsetLevelUpTests(MovesFixture moves) : InteractionTest(moves)
         enemy.Attributes.Attack = 200;
         enemy.Attributes.Defense = 10;
         enemy.Attributes.Speed = 1;
-        enemy.SpeciesBaseExperience = 100; // the win awards enough XP to cross level 6
+        enemy.SpeciesBaseExperience = 20; // floor(20 × 50 / 7) = 142 XP: lands on level 6
         enemy.AddAttack(Move("quick-attack")); // the priority move the player copies and KOs with
 
         var emitter = new RecordingEmitter();
@@ -137,7 +201,7 @@ public class LearnsetLevelUpTests(MovesFixture moves) : InteractionTest(moves)
         await battle.StartFightAsync();
 
         Assert.False(enemy.IsAlive());
-        Assert.True(player.Level >= 6, "the win must carry the player past the learnset level");
+        Assert.Equal(6, player.Level);
         Assert.NotNull(emitter.Of<TransformedInto>().FirstOrDefault());
 
         // Ember was learned onto the restored original moveset; the copied Quick Attack is gone with the
@@ -167,12 +231,11 @@ public class LearnsetLevelUpTests(MovesFixture moves) : InteractionTest(moves)
         return c;
     }
 
-    // A 1-HP enemy with real base XP at level 30 → ~857 XP, enough to carry the level-5 player past level 6
-    // (so a learnset entry at level 6 fires). Uses Splash so it never threatens the player.
-    private Creature FaintableXpEnemy()
+    // A 1-HP Splash user: its XP lands the level-5 player on level 6 (142 XP), or on 9 at foe level 30 (857 XP).
+    private Creature FaintableXpEnemy(int level = 5)
     {
         var enemy = Mon("Enemy", hp: 1, attack: 1, speed: 1, DamageType.Normal, "splash");
-        enemy.Level = 30;
+        enemy.Level = level;
         enemy.SpeciesBaseExperience = 200;
         return enemy;
     }
@@ -186,10 +249,7 @@ public class LearnsetLevelUpTests(MovesFixture moves) : InteractionTest(moves)
             .EnemyUses("splash")
             .RunAsync();
         Assert.Equal("Player", result.Winner);
-        Assert.True(
-            player.Level >= 6,
-            "the XP award must carry the player past the learnset level"
-        );
+        Assert.Equal(6, player.Level);
         return result;
     }
 }

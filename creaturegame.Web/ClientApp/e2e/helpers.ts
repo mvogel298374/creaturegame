@@ -407,6 +407,8 @@ export async function playCurrentRunUntil(
 
     if ((await logLines(page)).some(l => /Run over/.test(l))) return reached(page);
     if (await fightButton(page).isEnabled().catch(() => false)) {
+      // FIGHT may have enabled since the check above.
+      if (await reached(page)) return true;
       // Play to win, not just to take a turn — see `chooseBestMove`. These reaches are several battles deep,
       // so a weak-move auto-player simply loses every run before the state under test exists.
       await chooseBestMove(page).catch(() => {});

@@ -186,7 +186,7 @@ public class PartyExpShareTests
     public async Task BenchLevelUpIsAttributedAndFlaggedOnBench()
     {
         var lead = OneShotLead(level: 80); // high enough that the full award never crosses a threshold
-        var rookie = Bench("Rookie", level: 5); // low floor → the shared XP levels it several times
+        var rookie = Bench("Rookie", level: 5); // low floor → the shared XP takes it up several levels
         var party = new Party(lead);
         party.Add(rookie);
 

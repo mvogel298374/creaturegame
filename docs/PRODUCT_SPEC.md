@@ -420,6 +420,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
   (unsplit) award times the share, floored, plus the full Stat Exp yield. Participants receive it on top of their
   split, in one combined XP gain, so a creature that fought always out-earns one that sat out.
 - Stat Exp is capped at 65535 per stat.
+- A win worth several levels takes the creature straight to the final level: one "grew to level N!" line and one stat
+  panel with the total gains. Only the final level's moves are offered; moves of the skipped levels are missed, as in
+  Gen 1. The same holds for a benched creature.
 - Design detail → `GENERATION_SEAMS.md` (`ExperienceRules`, `AwardStatExp`), `STATE_MODEL.md` §2.  History →
   `TODO_ARCHIVE.md` → *XP formula: generic integer pipeline*.
 

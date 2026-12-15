@@ -453,6 +453,8 @@ internal static class TestAltProfile
 
         public override bool FaintClearsStatus => false;
 
+        public override bool SkippedLevelsTeachMoves => true;
+
         public override bool ResidualChecksFaintOnlyAtEnd => false;
 
         public override bool LeechSeedDrainUsesToxicCounter => false;

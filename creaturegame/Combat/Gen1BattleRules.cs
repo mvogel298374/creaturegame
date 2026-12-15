@@ -931,4 +931,7 @@ public sealed class Gen1BattleRules : IBattleRules
     // pokered engine/battle/experience.asm: GEN_DIFFERENCES.md → Experience.
     public ExperienceRules Experience { get; } =
         new(LevelDivisor: 7, Split: ExperienceSplit.Yields, Boosts: [ExperienceBoost.Trainer]);
+
+    // pokered LearnMoveFromLevelUp, evos_moves.asm:341-349.
+    public bool SkippedLevelsTeachMoves => false;
 }

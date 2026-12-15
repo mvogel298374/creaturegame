@@ -595,7 +595,7 @@ public record CreatureSwitchedIn(
 ) : BattleEvent;
 
 /// <summary>The amount of XP a creature earned from a win — emitted once per earning creature, before that
-/// creature's <see cref="LeveledUp"/> events, so the client can show the gain and begin filling the XP bar.
+/// creature's <see cref="LeveledUp"/> event, so the client can show the gain and begin filling the XP bar.
 /// <para><paramref name="OnBench"/> marks an award earned by a creature that is not the one on the field — either
 /// a participant that fought and was switched back out (earning the same share as the finisher), or a
 /// never-deployed member paid the innate party Exp-Share (<see cref="RunRules.BenchXpShare"/>). Both are
@@ -609,10 +609,10 @@ public record ExperienceGained(
     bool OnBench = false
 ) : BattleEvent;
 
-/// <summary>One level gained. Carries the new level's bar parameters (<paramref name="XpThisLevel"/> /
+/// <summary>A creature grew, by one level or several. Carries the new level's bar parameters (<paramref name="XpThisLevel"/> /
 /// <paramref name="XpToNextLevel"/>), the resulting stat totals (<paramref name="Stats"/>) and the per-stat
-/// gains from this level (<paramref name="StatGains"/>) so the client can refill the bar and show the Gen 1
-/// level-up stat panel. A multi-level award emits one of these per level, in order.
+/// gains since the old level (<paramref name="StatGains"/>) so the client can refill the bar and show the Gen 1
+/// level-up stat panel. A multi-level award emits one, for the final level.
 /// <para><paramref name="OnBench"/> marks a level-up earned by a party member that is <em>not</em> the creature
 /// on the field — either a participant that fought and was switched back out (levelling off its equal share of
 /// the participation split) or a never-deployed member levelled by the innate Exp-Share. The client shows the

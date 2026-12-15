@@ -1212,6 +1212,9 @@ public interface IBattleRules
     /// <summary>The XP and Stat Exp terms <see cref="ExperienceFormula"/> reads. See GENERATION_SEAMS.md → XP on faint.</summary>
     ExperienceRules Experience { get; }
 
+    /// <summary>Whether a jump of several levels also offers the moves of the levels it passed. See GENERATION_SEAMS.md §2 (Moves of skipped levels).</summary>
+    bool SkippedLevelsTeachMoves { get; }
+
     /// <summary>Whether a mid-turn faint skips an end-of-turn residual phase and Hyper Beam's recharge. See GEN_DIFFERENCES.md.</summary>
     bool FaintEndsTurnImmediately { get; }
 
