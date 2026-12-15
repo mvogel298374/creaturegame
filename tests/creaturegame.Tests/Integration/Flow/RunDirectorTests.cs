@@ -230,13 +230,9 @@ public class RunDirectorTests
 
         await runner.RunAsync();
 
-        // Proves the carry actually fired (not vacuously): the player ends the run regularly Poisoned —
-        // that status was wiped by encounter 2's reset and only re-appears because it was carried + normalised.
-        Assert.Equal(StatusCondition.Poison, player.Battle.Status);
-
+        // Encounter 2's turns see the carried status; it must be regular Poison, never BadPoison.
         var playerStatuses = recorder.Of<TurnStarted>().Select(t => t.PlayerStatus).ToList();
-        // Encounter 2's first turn sees the carried status; it must be regular Poison, never BadPoison.
-        Assert.Contains(StatusCondition.Poison, playerStatuses);
+        Assert.Equal(StatusCondition.Poison, playerStatuses.Last());
         Assert.DoesNotContain(StatusCondition.BadPoison, playerStatuses);
     }
 

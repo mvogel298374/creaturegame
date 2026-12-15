@@ -83,7 +83,8 @@ field. The finisher is the creature *active at the KO* — normally the lead tha
 the forced faint-switch (Phase 4 Stage 3) a mid-battle switch-in can finish instead, so `BattleRunEvent` re-reads
 `s.Player` post-battle and captures onto whoever actually ended the fight. So a
 poisoned creature **does** stay poisoned between encounters — *and* a benched party member keeps its ailment while
-it sits out (each member has its own slot). A Poké Center heal (`Creature.FullHeal`) clears it per member.
+it sits out (each member has its own slot). A Poké Center heal (`Creature.FullHeal`) clears it per member, and so does
+a faint where `IBattleRules.FaintClearsStatus` says so (Gen 1: yes), which clears the battle status with it.
 Volatiles (confusion, Leech Seed, stat stages, Mist, Focus Energy, X Accuracy, binding, flinch, recharge, two-turn)
 are never captured — they die with the per-battle reset, exactly as Gen 1 requires, so a creature that switches out
 and back in has lost them.

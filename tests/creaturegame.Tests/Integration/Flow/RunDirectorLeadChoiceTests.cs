@@ -231,6 +231,7 @@ public class RunDirectorLeadChoiceTests
         party.Add(lead1);
 
         var battlers = new List<string>();
+        var carriedIntoBattle = new List<(StatusCondition? Alpha, StatusCondition? Bravo)>();
         int built = 0;
         Func<Creature, int, BiomeDefinition?, EncounterTier, Task<Creature>> supplier = (
             p,
@@ -241,6 +242,7 @@ public class RunDirectorLeadChoiceTests
         {
             built++;
             battlers.Add(p.Name);
+            carriedIntoBattle.Add((lead0.CarriedStatus?.Status, lead1.CarriedStatus?.Status));
             var enemy =
                 built == 1
                     ? Fighter("Boss1", hp: 1, attack: 1, speed: 1, level: 5)
@@ -256,11 +258,8 @@ public class RunDirectorLeadChoiceTests
 
         Assert.Equal(new[] { "Alpha", "Bravo" }, battlers.ToArray()); // the swap took effect: Bravo led biome 2
         // The outgoing lead kept its Poison on the bench (the Center was declined, so nothing cured it), and the
-        // switch-in entered on its own footing — the previous lead's status never leaked onto it. (Stage 3's
-        // forced switch may bring Alpha back in on the biome-2 wipe; the loss path never re-captures status, so
-        // Alpha's carried Poison and Bravo's clean slate both stand.)
-        Assert.Equal(StatusCondition.Poison, lead0.CarriedStatus?.Status);
-        Assert.Null(lead1.CarriedStatus);
+        // switch-in entered on its own footing — the previous lead's status never leaked onto it.
+        Assert.Equal((StatusCondition.Poison, null), carriedIntoBattle[1]);
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatMoveName, formatDamageRange, formatStage } from './format';
+import { formatMoveName, formatDamageRange, formatStage, formatStatus } from './format';
 
 describe('formatMoveName', () => {
   it('uppercases and de-hyphenates a move slug', () => {
@@ -20,6 +20,18 @@ describe('formatDamageRange', () => {
     expect(formatDamageRange(40, 40)).toBe('40');
     expect(formatDamageRange(null, null)).toBeNull();
     expect(formatDamageRange(undefined, 5)).toBeNull();
+  });
+});
+
+describe('formatStatus', () => {
+  it('reads FNT at 0 HP, with or without a stored status', () => {
+    expect(formatStatus('None', 0)).toBe('FNT');
+    expect(formatStatus('Poison', 0)).toBe('FNT');
+  });
+
+  it('reads the status, or OK without one, while the creature stands', () => {
+    expect(formatStatus('Poison', 1)).toBe('Poison');
+    expect(formatStatus('None', 1)).toBe('OK');
   });
 });
 

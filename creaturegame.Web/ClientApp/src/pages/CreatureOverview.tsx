@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { TypeBadge } from '../components/TypeBadge';
 import { PartyCard } from '../components/modals/PartyCard';
-import { formatMoveName, formatDamageRange, formatStage } from '../utils/format';
+import { formatMoveName, formatDamageRange, formatStage, formatStatus } from '../utils/format';
 import { useDamageRanges, type DamageRange } from '../hooks/useDamageRanges';
 import { friendlyFetchError } from '../utils/fetchError';
 import { defaultOverviewSlot, showOverviewPicker, overviewSlotUrl, enemyOverviewUrl } from '../battle/overviewPicker';
@@ -110,7 +110,7 @@ function InfoTab({ d, hideXp }: { d: PlayerOverview; hideXp: boolean }) {
         </div>
       </div>
       <div className="overview-fields">
-        <div className="overview-field"><span>Status</span><span>{d.status === 'None' ? 'OK' : d.status}</span></div>
+        <div className="overview-field"><span>Status</span><span>{formatStatus(d.status, d.hp)}</span></div>
         <div className="overview-field"><span>HP</span><span>{d.hp} / {d.maxHp}</span></div>
         {!hideXp && (
           <>

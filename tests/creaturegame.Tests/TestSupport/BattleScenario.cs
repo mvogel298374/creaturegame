@@ -446,6 +446,16 @@ public sealed class ScriptableRules : DelegatingBattleRules
 
     public override ReplacementEntry ReplacementEntry => _replacementEntry ?? base.ReplacementEntry;
 
+    private bool _faintKeepsStatus;
+
+    public ScriptableRules FaintKeepsStatus(bool keeps = true)
+    {
+        _faintKeepsStatus = keeps;
+        return this;
+    }
+
+    public override bool FaintClearsStatus => !_faintKeepsStatus && base.FaintClearsStatus;
+
     private bool _selectsWhileIdle;
 
     /// <summary>A creature that is asleep, recharging or held by a trap still selects the move it picks.</summary>

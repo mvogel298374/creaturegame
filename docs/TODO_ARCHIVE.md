@@ -103,6 +103,49 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 A fainted creature keeps its major status ✅ DONE (2026-12-15)
+
+*(S; from `requirements-review` 2026-12-14, entry approved by Mo; read-confirmed; lines 1, 2, 3 and 6 redrafted, confirmed and greenlit 2026-12-15.)*
+
+**Was.** pokered zeroes the player's status on a faint (`engine/battle/core.asm:1022-1024`); ours kept it until a Revive
+cleared it, so a fainted member's overview page still showed "Poison". Cures are refused on a fainted member, so only the
+display differed.
+
+**Shipped.** New `IBattleRules.FaintClearsStatus` (true in Gen 1, false in `TestAltProfile`). `Battle.FaintPlayerCreature`
+clears the battle and carried status, then emits `CreatureFainted`, at all three player-side faints, double knockouts
+included. `ReviveItemEffect` keeps its own clear. The overview's Status line goes through `formatStatus`
+(`ClientApp/src/utils/format.ts`) and reads "FNT" at 0 HP, as the switch and TM screens do. Seam row: `GENERATION_SEAMS.md`
+(Faint and status); also `GENERATION_PROFILE.md`, `STATE_MODEL.md`, `GEN_DIFFERENCES.md`.
+
+**DoR: Ready.**
+- 1 Acceptance: once a party member faints, its stored status is none, and its overview page shows "FNT".
+- 2 Design: one helper in `Battle` clears the status and emits the player's `CreatureFainted`, at all three player-side
+  emits. `ReviveItemEffect` keeps its own clear, which the flipped rule still needs.
+- 3 Gen-variable surface: a bool on `IBattleRules`, true in Gen 1 and in Gen 2 (pokecrystal `engine/battle/core.asm:2669-2670`),
+  false in the alternate test rules. The "FNT" label stays inline: display only, the same in both generations (seam waived
+  by Mo 2026-12-15).
+- 4 Gen 1 source: the cite above; "FNT" is `PrintStatusCondition` (pokered `home/pokemon.asm:311-325`).
+- 5 Data vs runtime: runtime only.
+- 6 Quirk to test: a full battle in which a poisoned creature faints and a replacement enters; the snapshot shows the fainted
+  member with no status, and with the poison under the flipped rule. A double knockout. A Vitest case for "FNT".
+- 7 Dependencies: none.
+
+**Tests.** A full-battle theory and the double-faint status rows in `BattleForcedSwitchTests`; Vitest cases for
+`formatStatus`. `RunDirectorTests`, `RunDirectorLeadChoiceTests` and `BattleVoluntarySwitchTests` now check the status at
+the moment they describe; the double-faint test proves the poisoning by the `StatusApplied` event.
+
+**Rulings.**
+- After `requirements-review` (2026-12-15): the `$80` status left by a double knockout under the low-health alarm is noted
+  in `GEN_DIFFERENCES.md`, not modelled; waived: a double-knockout row for `BeforeTurnEnd` with the status kept, and a
+  component test that the overview page calls `formatStatus`.
+- After `pr-review` (2026-12-15): the battle nameplate's leftover badge filed as its own entry (still open in `TODO.md` §5);
+  no second review after the comment and wording fixes.
+
+**Gate record.** Format, Rider lint and `.\test.ps1 -Dotnet -Web` green on the final code (E2E not run);
+`requirements-review` and `pr-review` ran and Mo ruled on every finding (above).
+
+---
+
 ## §3.1 The foe's AI ignores immunity for one-hit KO moves ✅ DONE (2026-12-15)
 
 *(S; from `pr-review` 2026-12-13 on inline rules E, entry approved by Mo; Ready and greenlit 2026-12-15.)*

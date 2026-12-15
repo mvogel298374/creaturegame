@@ -510,6 +510,9 @@ public sealed class Gen1BattleRules : IBattleRules
     // pokered HandlePlayerMonFainted, core.asm:969-992: ChooseNextMon, then MainInBattleLoop.
     public ReplacementEntry ReplacementEntry => ReplacementEntry.AfterTurn;
 
+    // pokered RemoveFaintedPlayerMon, core.asm:1022-1024.
+    public bool FaintClearsStatus => true;
+
     // HandlePoisonBurnLeechSeed tests the faint only at its end (core.asm:525-527).
     public bool ResidualChecksFaintOnlyAtEnd => true;
 

@@ -251,7 +251,7 @@ public class Battle
                 && !EitherFled()
             )
             {
-                _emitter?.Emit(new CreatureFainted(PlayerCreature.Name, PlayerCreature.Id));
+                FaintPlayerCreature();
                 if (!await TrySwitchInAsync())
                     break;
             }
@@ -300,13 +300,9 @@ public class Battle
             {
                 PlayerWon = true;
                 _emitter?.Emit(new CreatureFainted(EnemyCreature.Name, EnemyCreature.Id));
-                // A MUTUAL KO drops the player's creature on the same turn, and this branch breaks out before the
-                // losing-faint branch below (the only other CreatureFainted emitter) — so without this the client
-                // would never play the player-side faint animation/cry: its creature would just sit at an empty HP
-                // bar through the victory. Emitted after the enemy's, matching the check order that makes the
-                // trade a win. Cannot double-emit: the branch below is unreachable once we break here.
+                // A mutual KO: the break below skips the player's own faint branch.
                 if (!PlayerCreature.IsAlive())
-                    _emitter?.Emit(new CreatureFainted(PlayerCreature.Name, PlayerCreature.Id));
+                    FaintPlayerCreature();
                 // Gen-exact award per participant, then the roguelite XP curve (GENERATION_SEAMS.md → XP on faint).
                 var participants = LiveParticipants();
                 double xpMult = _runRules.XpMultiplierForLevel(PlayerCreature.Level);
@@ -356,7 +352,7 @@ public class Battle
             }
             if (!PlayerCreature.IsAlive())
             {
-                _emitter?.Emit(new CreatureFainted(PlayerCreature.Name, PlayerCreature.Id));
+                FaintPlayerCreature();
                 // Not when a side fled this turn — no foe left to send anyone in against, so the flee gate
                 // below owns the ending instead.
                 if (!fledThisTurn && await TrySwitchInAsync())
@@ -729,7 +725,7 @@ public class Battle
         if (_playerParty is null || FirstLiveMemberIndex() < 0)
             return false;
 
-        // No status captured: it fainted, and a fainted member carries nothing.
+        // No capture here: FaintPlayerCreature has already applied FaintClearsStatus.
         RestoreOutgoing();
 
         _emitter?.Emit(
@@ -817,6 +813,13 @@ public class Battle
             PlayerCreature.Battle.Status = entry.Status;
             PlayerCreature.Battle.SleepTurns = entry.SleepTurns;
         }
+    }
+
+    private void FaintPlayerCreature()
+    {
+        if (_rules.FaintClearsStatus)
+            PlayerCreature.ClearMajorStatus();
+        _emitter?.Emit(new CreatureFainted(PlayerCreature.Name, PlayerCreature.Id));
     }
 
     private int FirstLiveMemberIndex() => _playerParty?.FirstLiveIndex() ?? -1;

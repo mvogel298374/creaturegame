@@ -528,6 +528,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual ReplacementEntry ReplacementEntry => _inner.ReplacementEntry;
 
+    public virtual bool FaintClearsStatus => _inner.FaintClearsStatus;
+
     public virtual bool ResidualChecksFaintOnlyAtEnd => _inner.ResidualChecksFaintOnlyAtEnd;
 
     public virtual int CritStat(Creature c, StageStat s, BattleSide side) =>

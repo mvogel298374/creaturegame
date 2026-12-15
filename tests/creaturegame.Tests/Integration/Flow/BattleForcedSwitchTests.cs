@@ -271,10 +271,13 @@ public class BattleForcedSwitchTests
     }
 
     [Theory]
-    [InlineData(ReplacementEntry.AfterTurn)]
-    [InlineData(ReplacementEntry.BeforeTurnEnd)]
+    [InlineData(ReplacementEntry.AfterTurn, false, StatusCondition.None)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd, false, StatusCondition.None)]
+    [InlineData(ReplacementEntry.AfterTurn, true, StatusCondition.Poison)]
     public async Task DoubleFaint_WithALiveBenchMember_OffersNoSwitch_ButStillCountsAsTheWin(
-        ReplacementEntry entry
+        ReplacementEntry entry,
+        bool faintKeepsStatus,
+        StatusCondition leadStatusAfter
     )
     {
         // The enemy-faint (win) check runs BEFORE the player-faint/switch check, so the forced switch only ever
@@ -300,7 +303,10 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("poisonpowder"),
-            rules: new ScriptableRules().Deterministic().ReplacementEnters(entry),
+            rules: new ScriptableRules()
+                .Deterministic()
+                .ReplacementEnters(entry)
+                .FaintKeepsStatus(faintKeepsStatus),
             emitter: recorder,
             rng: new SeededRandomSource(0),
             playerParty: party
@@ -311,7 +317,11 @@ public class BattleForcedSwitchTests
         // Both dropped to the Self-Destruct, and the KO left the lead's own poison unticked.
         Assert.False(lead.IsAlive());
         Assert.False(enemy.IsAlive());
-        Assert.Equal(StatusCondition.Poison, lead.Battle.Status);
+        Assert.Contains(
+            recorder.Of<StatusApplied>(),
+            s => s is { TargetName: "Lead", Status: StatusCondition.Poison }
+        );
+        Assert.Equal(leadStatusAfter, lead.Battle.Status);
         Assert.Empty(recorder.Of<StatusDamage>());
 
         // The live bench member was never offered, never sent in, and never became the lead.
@@ -329,11 +339,55 @@ public class BattleForcedSwitchTests
         Assert.True(battle.PlayerWon);
         Assert.Equal("Lead", recorder.Of<BattleEnded>().Last().WinnerName);
 
-        // BOTH faints are announced. The win branch breaks out before the losing-faint branch (the only other
-        // CreatureFainted emitter), so the player's own faint has to be emitted here or the client never plays its
-        // faint animation — the creature would sit at an empty HP bar through the victory. Enemy first, matching
-        // the check order that makes the trade a win.
+        // Both faints are announced, the enemy's first: the check order that makes the trade a win.
         Assert.Equal(["Foe", "Lead"], recorder.Of<CreatureFainted>().Select(f => f.Name));
+    }
+
+    [Theory]
+    [InlineData(ReplacementEntry.AfterTurn, false, StatusCondition.None)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd, false, StatusCondition.None)]
+    [InlineData(ReplacementEntry.AfterTurn, true, StatusCondition.Poison)]
+    [InlineData(ReplacementEntry.BeforeTurnEnd, true, StatusCondition.Poison)]
+    public async Task APoisonedCreatureThatFaints_KeepsItsStatusOnlyWhereTheRulesSaySo(
+        ReplacementEntry entry,
+        bool faintKeepsStatus,
+        StatusCondition expected
+    )
+    {
+        var poison = new CarriedStatus(StatusCondition.Poison, 0);
+        var lead = Fighter("Lead", hp: 10, attack: 1, defense: 1, speed: 1);
+        lead.CarriedStatus = poison;
+        var bench = Fighter("Bench", hp: 320, attack: 999, defense: 200, speed: 150);
+        var party = new Party(lead);
+        party.Add(bench);
+
+        StatusCondition? whenAnnounced = null;
+        var events = await FullBattle.Fight(
+            lead,
+            Fighter("Foe", hp: 200, attack: 200, defense: 10, speed: 100),
+            new ScriptedInput("tackle"),
+            new ScriptedInput("tackle"),
+            new ScriptableRules()
+                .Deterministic()
+                .ReplacementEnters(entry)
+                .FaintKeepsStatus(faintKeepsStatus),
+            playerParty: party,
+            playerEntryStatus: poison,
+            onEvent: e =>
+            {
+                if (e is CreatureFainted { Name: "Lead" })
+                    whenAnnounced = lead.Battle.Status;
+            }
+        );
+
+        Assert.Equal(StatusCondition.Poison, events.Of<TurnStarted>().First().PlayerStatus);
+        Assert.Equal(expected, whenAnnounced);
+        Assert.Equal(expected, LeadIn(events.Of<SwitchInOffered>().Single().Party).Status);
+        Assert.Equal(expected, LeadIn(events.Of<PartyUpdated>().First().Members).Status);
+        Assert.Equal(faintKeepsStatus ? poison : null, lead.CarriedStatus);
+
+        static PartyMemberInfo LeadIn(IReadOnlyList<PartyMemberInfo> members) =>
+            members.Single(m => m.Name == "Lead");
     }
 
     // Which combination each generation uses: GENERATION_SEAMS.md §2 (Replacement).

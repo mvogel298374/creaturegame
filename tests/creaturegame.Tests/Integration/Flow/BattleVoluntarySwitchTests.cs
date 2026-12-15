@@ -288,7 +288,12 @@ public class BattleVoluntarySwitchTests
         // Turn 1: FIGHT (Swords Dance → Attack +2, and the enemy poisons the lead). Turn 2: SWITCH to bench.
         // Turn 3: SWITCH back to the lead. Then FIGHT "tackle" until the frail enemy drops.
         var input = new ScriptedInput("swordsdance", "tackle").TurnPlan(null, 1, 0);
-        var recorder = new RecordingEmitter();
+        var carriedByLead = new List<StatusCondition?>();
+        var recorder = new RecordingEmitter(e =>
+        {
+            if (e is CreatureSwitchedIn)
+                carriedByLead.Add(lead.CarriedStatus?.Status);
+        });
         var battle = new Battle(
             lead,
             enemy,
@@ -304,7 +309,7 @@ public class BattleVoluntarySwitchTests
         await battle.StartFightAsync();
 
         // Captured on switch-out: the lead's own carried status is now Poison (Gen 1 keeps it out of battle).
-        Assert.Equal(StatusCondition.Poison, lead.CarriedStatus?.Status);
+        Assert.Equal(StatusCondition.Poison, carriedByLead[0]);
         // Restored on switch-back-in: the SECOND switch-in (the lead returning) enters poisoned.
         var switchIns = recorder.Of<CreatureSwitchedIn>().ToList();
         Assert.Equal("Bench", switchIns[0].Name);

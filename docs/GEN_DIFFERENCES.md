@@ -320,6 +320,14 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **A replacement enters after the turn** (`:969-992`): it neither acts nor takes a tick. In Gen 2 it enters at the faint and
   the between-turn effects (screens, weather) still reach it, but not poison, burn or Leech Seed (pokecrystal
   `core.asm:211-223`, `:885-891`). Seam: `ReplacementEntry`.
+- **A faint clears the player's Pokémon's major status** (`:1022-1024`), so a revived one comes back healthy. Every party
+  and status screen prints "FNT" at 0 HP instead of a status (`PrintStatusCondition`, `home/pokemon.asm:311-325`).
+  Gen 2 does both (pokecrystal `core.asm:2669-2670`, `engine/pokemon/mon_stats.asm:366-387`). Seam: `FaintClearsStatus`.
+  **Not modelled** (ruling 2026-12-15): the clear writes register `a`, which is `$80`, not 0, while the low-health alarm
+  is on (`:1011-1024`, `home/delay.asm:15-18`). The HUD redraw switches the alarm off at 0 HP (`:1855-1868`), so only a
+  double knockout in a trainer battle, by the player's own recoil or Explosion at red HP, gets there. A Revive doesn't
+  write the status, so the creature then reads "OK" but still counts as statused: Poison Powder fails on it
+  (`engine/battle/effects.asm:89-92`).
 
 #### Thrash / Petal Dance
 - **Attack for 3 or 4 turns, at 1/2 each.** `ThrashPetalDanceEffect` sets a counter of 2 or 3 on the first turn

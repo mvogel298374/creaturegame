@@ -79,6 +79,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - With exactly one party member, no picker renders and CHECK POKEMON shows that sole creature's sheet directly,
   as before this feature.
 - The picker reuses the same party-card component the SWITCH menu and the lead/switch-in prompts already render.
+- The INFO tab's Status line reads FNT for a creature at 0 HP, whatever it suffered from before, else its status or OK.
 - Design detail / plan → `docs/TODO_ARCHIVE.md` → *CHECK POKEMON party-member picker*. History → same section.
 
 ### Same-named creatures stay distinct in battle
@@ -175,10 +176,11 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Leech Seed on a badly poisoned creature drains like Toxic: the drain is multiplied by the counter, and the
   counter rises on the drain too, so twice a turn. The seeder heals the full drain, up to its max HP.
 - A seeded creature that faints to poison is still drained, and its seeder heals.
+- A party member loses its burn, poison or other major status as it faints, so a Revive brings it back healthy.
 - Rest, and a Full Restore used below full HP, cure Toxic's status but not its escalation: a later Leech Seed drain,
   burn or poison continues from the same counter (160 max HP, ticks of 10 and 20, Rest, then Poison Powder: 30). Any
   other status cure, a Full Restore at full HP, Haze or a switch-out ends it, and a new Toxic starts again at 1.
-- Design detail → `GENERATION_SEAMS.md` §2 (Residual timing, Burn/Poison damage, Toxic after a cure and Leech Seed drain rows),
+- Design detail → `GENERATION_SEAMS.md` §2 (Residual timing, Burn/Poison damage, Toxic after a cure, Leech Seed drain and Faint and status rows),
   `GEN_DIFFERENCES.md` → Status Quirks.  History → `TODO_ARCHIVE.md` → *§4.2 Gen 1 has no end-of-turn residual
   phase: each side's poison, burn and Leech Seed tick after its own action* and *§3.1 Rest and a Full Restore below full
   HP keep Toxic's escalation, as in Gen 1*.

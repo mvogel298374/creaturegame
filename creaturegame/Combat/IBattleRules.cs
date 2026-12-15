@@ -1224,6 +1224,9 @@ public interface IBattleRules
     /// <summary>When the replacement for a fainted creature takes the field. See GENERATION_SEAMS.md §2 (Replacement).</summary>
     ReplacementEntry ReplacementEntry { get; }
 
+    /// <summary>Whether the player's creature loses its major status as it faints. See GENERATION_SEAMS.md §2 (Faint and status).</summary>
+    bool FaintClearsStatus { get; }
+
     /// <summary>Whether a creature's residual ticks run even when it has fainted, the faint read only after all of them. See GENERATION_SEAMS.md §2 (Residual).</summary>
     bool ResidualChecksFaintOnlyAtEnd { get; }
 }

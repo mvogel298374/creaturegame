@@ -13,6 +13,11 @@ export function formatStage(stage: number): string {
   return stage > 0 ? `+${stage}` : stage < 0 ? `−${-stage}` : '0';
 }
 
+export function formatStatus(status: string, hp: number): string {
+  if (hp <= 0) return 'FNT';
+  return status === 'None' ? 'OK' : status;
+}
+
 export function formatMoveName(slug: string): string {
   if (!slug || slug === '---') return slug;
   return slug.replace(/-/g, ' ').toUpperCase();

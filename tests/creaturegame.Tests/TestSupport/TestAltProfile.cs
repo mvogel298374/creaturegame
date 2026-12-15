@@ -451,6 +451,8 @@ internal static class TestAltProfile
 
         public override ReplacementEntry ReplacementEntry => ReplacementEntry.BeforeTurnEnd;
 
+        public override bool FaintClearsStatus => false;
+
         public override bool ResidualChecksFaintOnlyAtEnd => false;
 
         public override bool LeechSeedDrainUsesToxicCounter => false;
