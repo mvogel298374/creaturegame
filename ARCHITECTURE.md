@@ -463,10 +463,20 @@ Each entry: **Decision · Why · Where it lives.**
   major status and `StatusedTargetBlocksNewStatus` refuses a second, when `PureStatusMoveCanAffect` (a pure move) or `CanReceiveStatus` (a secondary) refuses it, or when the engine would block a pure status move by type
   (`PureStatusMoveChecksTypeImmunity` plus a 0× chart result, e.g. Thunder Wave vs Ground). That last case is
   our extension and goes beyond the Gen 1 AI.
-- **Why:** the AI must never value what the engine won't do. Every rule it consults comes through the same seams
-  the engine rolls through, so a new generation's rules flow into the AI unchanged. Linear scaling was chosen
-  over a minimum value so a low-chance secondary can't outrank a stronger plain hit.
-- **Where:** `Combat/Ai/MoveEvaluators.cs`, `Combat/Ai/CompositeEvaluator.cs`; pinned by `MoveEvaluatorTests`.
+- **Immunity (rulings 2026-12-15):** a damaging move the target's type stops scores no damage and the no-effect
+  penalty (−2.0), one-hit KO moves included. Both evaluators and Dev Mode's range decide it through
+  `DamagingMoveChecksTypeImmunity` and the type chart; `DamageCalculator.ImmunityBlocks` is the shared check for the
+  damage score and the range. In Gen 1 the fixed-damage, level-damage, Super Fang and Psywave moves skip the type
+  chart, so they get no type bonus or penalty. pokered's AI does type-score those moves, so it slightly discourages a
+  Seismic Toss that would hit a Ghost; ours deliberately doesn't, because the move works (ruling 2026-12-15).
+  The penalty applies whatever else the foe knows; pokered's AI discourages a blocked or resisted move only when it
+  finds a better one (`AIMoveChoiceModification3`, `engine/battle/trainer_ai.asm:191-254`).
+- **Left as pokered's AI has it:** no sleep check for Dream Eater, and no Speed check for a one-hit KO.
+- **Why:** beyond those two, the AI must never value what the engine won't do. Every rule it consults comes through
+  the same seams the engine rolls through, so a new generation's rules flow into the AI unchanged. Linear scaling
+  was chosen over a minimum value so a low-chance secondary can't outrank a stronger plain hit.
+- **Where:** `Combat/Ai/MoveEvaluators.cs`, `Combat/Ai/CompositeEvaluator.cs`; pinned by `MoveEvaluatorTests` and
+  `OneHitKoContractTests`.
 
 ---
 

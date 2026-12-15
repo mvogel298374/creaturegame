@@ -55,6 +55,40 @@ public class BattleAiTests
     }
 
     [Fact]
+    public void Ai_PicksItsOtherDamagingMoveOverAOneHitKoTheFoeIsImmuneTo()
+    {
+        var hornDrill = new PokemonAttack(
+            new Attack("HornDrill", "HornDrill")
+            {
+                BaseDamage = 0,
+                DamageCategory = DamageCategory.OHKO,
+                DamageType = DamageType.Normal,
+                Accuracy = 30,
+            }
+        );
+        var peck = new PokemonAttack(
+            new Attack("Peck", "Peck")
+            {
+                BaseDamage = 35,
+                DamageType = DamageType.Flying,
+                Accuracy = 100,
+            }
+        );
+        var context = new TurnContext
+        {
+            Attacker = TestCreatures.Make("A"),
+            Defender = TestCreatures.Make("Ghost", type1: DamageType.Ghost, hp: 300),
+            TypeChart = Gen1TypeChart.Instance,
+            Rules = Gen1BattleRules.Instance,
+            TurnNumber = 1,
+        };
+        var ai = new Gen1TrainerAi(rng: new SeededRandomSource(1), intelligence: 1.0);
+
+        for (int i = 0; i < 100; i++)
+            Assert.Same(peck, ai.ChooseMove(new[] { hornDrill, peck }, context));
+    }
+
+    [Fact]
     public void Ai_LowIntelligenceSometimesPicksAWorseMove()
     {
         var candidates = new[] { Move("Good"), Move("Bad") };

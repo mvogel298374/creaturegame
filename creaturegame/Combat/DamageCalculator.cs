@@ -36,6 +36,12 @@ public static class DamageCalculator
         BattleSide side
     )
     {
+        if (
+            move.DamageCategory != DamageCategory.Standard
+            && ImmunityBlocks(move, defender, typeChart, rules)
+        )
+            return DamageRange.Exact(0);
+
         switch (move.DamageCategory)
         {
             case DamageCategory.Fixed:
@@ -281,6 +287,16 @@ public static class DamageCalculator
         );
         return r.ConfusionSelfHitRollsVariance ? RollDamage(damage, r) : damage;
     }
+
+    /// <summary>Whether the target's type stops this damaging move under the rules.</summary>
+    public static bool ImmunityBlocks(
+        Attack move,
+        Creature defender,
+        ITypeChart typeChart,
+        IBattleRules rules
+    ) =>
+        rules.DamagingMoveChecksTypeImmunity(move)
+        && GetTypeEffectiveness(move.DamageType, defender.Type1, defender.Type2, typeChart) <= 0;
 
     public static double GetTypeEffectiveness(
         DamageType moveType,

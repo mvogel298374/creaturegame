@@ -24,3 +24,6 @@ Lessons Claude derived from its own failures. They serve `MoDirectives/testing.m
    receives the move a type that isn't immune (`engine.md` rule 9).
 9. **Don't let the hit end the test early.** A high-power move can knock out the foe before the mechanic under
    test fires; set HP or Defense so the battle survives to the turn being asserted.
+10. **Give a hand-made move its real power.** A new `Attack` in a test defaults to `BaseDamage = 10`. A test of a move
+    `moves.db` stores at 0 power (one-hit KO, fixed and level damage, status) sets `BaseDamage = 0` or loads the real
+    row through `MovesFixture`. Learned 2026-12-15: the first one-hit KO AI tests passed with the original bug put back.

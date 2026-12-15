@@ -159,6 +159,54 @@ public class MoveEvaluatorTests
         Assert.Equal(0, new TypeEffectivenessEvaluator().Score(Move("Growl"), ctx));
     }
 
+    private static PokemonAttack DirectMove(
+        string name,
+        DamageCategory category,
+        DamageType type,
+        int accuracy
+    ) =>
+        new(
+            new Attack(name, name)
+            {
+                BaseDamage = 0,
+                DamageCategory = category,
+                DamageType = type,
+                Accuracy = accuracy,
+            }
+        );
+
+    [Theory]
+    [InlineData(DamageType.Fire, 0.4)]
+    [InlineData(DamageType.Grass, -0.4)]
+    [InlineData(DamageType.Normal, 0.0)]
+    public void Type_AOneHitKoTakesTheMatchupNudge(DamageType foeType, double expected)
+    {
+        var ctx = Context(TestCreatures.Make("A"), TestCreatures.Make("D", type1: foeType));
+        var fissure = DirectMove("Fissure", DamageCategory.OHKO, DamageType.Ground, accuracy: 30);
+
+        Assert.Equal(expected, new TypeEffectivenessEvaluator().Score(fissure, ctx), precision: 6);
+    }
+
+    [Fact]
+    public void DamageAndType_SeismicTossIntoAGhostFollowTheImmunityRule()
+    {
+        var attacker = TestCreatures.Make("A", level: 50);
+        var ghost = TestCreatures.Make("Ghost", type1: DamageType.Ghost, hp: 200);
+        var toss = DirectMove(
+            "SeismicToss",
+            DamageCategory.LevelBased,
+            DamageType.Fighting,
+            accuracy: 100
+        );
+        var gen1 = Context(attacker, ghost);
+        var alt = Context(attacker, ghost, TestAltProfile.Instance.BattleRules);
+
+        Assert.Equal(0.25, new DamageEvaluator().Score(toss, gen1));
+        Assert.Equal(0, new TypeEffectivenessEvaluator().Score(toss, gen1));
+        Assert.Equal(0, new DamageEvaluator().Score(toss, alt));
+        Assert.Equal(-2.0, new TypeEffectivenessEvaluator().Score(toss, alt));
+    }
+
     // ── StatStageMoveEvaluator ───────────────────────────────────────────────
 
     private static PokemonAttack StatMove(StageStat stat, int delta, StageTarget target) =>

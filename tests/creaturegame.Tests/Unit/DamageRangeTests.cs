@@ -264,6 +264,33 @@ public class DamageRangeTests
         ); // the foe's loop doesn't reject 0
     }
 
+    [Theory]
+    [InlineData(DamageCategory.OHKO, DamageType.Normal, 0, 0)]
+    [InlineData(DamageCategory.LevelBased, DamageType.Fighting, 50, 0)]
+    public void DirectDamageIntoAnImmuneType_FollowsTheImmunityRule(
+        DamageCategory category,
+        DamageType moveType,
+        int gen1,
+        int alt
+    )
+    {
+        var a = TestCreatures.Make("A", level: 50);
+        var ghost = TestCreatures.Make("Ghost", type1: DamageType.Ghost, hp: 150);
+        var move = new Attack
+        {
+            Name = "Direct",
+            BaseDamage = 0,
+            DamageCategory = category,
+            DamageType = moveType,
+        };
+
+        DamageRange? Range(IBattleRules rules) =>
+            DamageCalculator.EstimateRange(a, ghost, move, Chart, rules, BattleSide.Player);
+
+        Assert.Equal(DamageRange.Exact(gen1), Range(Gen1BattleRules.Instance));
+        Assert.Equal(DamageRange.Exact(alt), Range(TestAltProfile.Instance.BattleRules));
+    }
+
     [Fact]
     public void StatusMoves_HaveNoRange()
     {

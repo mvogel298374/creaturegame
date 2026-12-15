@@ -61,7 +61,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **The foe's AI ignores immunity for one-hit KO moves** (§3.1) | S | ⚠️ 1, 2, 6 drafted | Confirm the drafted lines. |
 | **A fainted creature keeps its major status** (§3.1) | S | ⚠️ 1, 2, 3, 6 drafted | Confirm the drafted lines. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
@@ -140,26 +139,6 @@ data/engine item usually also means updating the test that pins the wrong value.
   found seven gaps, filed as five entries (ruling 2026-12-03: ahead of the seam work); the Bide, Substitute-confusion,
   silent-failure, Rage, two-turn PP and binding and miss lines entries all shipped (2026-12-04 to 2026-12-08) and are
   archived.
-
-- **The foe's AI ignores immunity for one-hit KO moves (S; from `pr-review` 2026-12-13, entry approved by Mo).** A foe's
-  Horn Drill into a Ghost-type scores as a possible knockout, though it can't work. `TypeEffectivenessEvaluator` skips
-  every move with 0 power, and `moves.db` gives Guillotine, Horn Drill and Fissure 0, while `DamageEvaluator` still
-  scores the knockout. It predates the damage seam work (archived: inline rules E).
-  **DoR:** ⚠️ 1, 2 and 6 drafted, awaiting confirmation.
-  - **1 Acceptance (drafted):** the type check covers the one-hit KO category, so an immune target scores the no-effect
-    penalty and the foe picks another damaging move when it has one.
-  - **2 Design (drafted):** one condition in `TypeEffectivenessEvaluator.Score`: skip 0-power moves unless the category
-    is `OHKO`. A super-effective or resisted one-hit KO then gets the usual bonus or penalty too, as in Gen 1.
-  - **3 Gen-variable surface:** none new; the matchup comes from `ITypeChart`, and the weights are AI heuristics behind
-    `IBattleAi`.
-  - **4 Gen 1 source:** `AIMoveChoiceModification3` (pokered `engine/battle/trainer_ai.asm:191`) checks every move's type
-    through `AIGetTypeEffectiveness` (`core.asm:5192-5223`), and these moves have power 1 (`data/moves/moves.asm:25`,
-    `:45`, `:103`).
-  - **5 Data vs runtime:** runtime only.
-  - **6 Quirk to test (drafted):** one row per move in `MoveEvaluatorTests`, each into an immune type (Guillotine and Horn
-    Drill into Ghost, Fissure into Flying), and a row showing the foe's AI picks its other damaging move.
-  - **7 Dependencies:** none.
-  - *Not in this entry:* the AI's use of Dream Eater on an awake target; pokered's AI makes no sleep check.
 
 - **A fainted creature keeps its major status (S; from `requirements-review` 2026-12-14, entry approved by Mo;
   read-confirmed).** pokered zeroes the player's status on a faint (`engine/battle/core.asm:1022-1024`); ours keeps it

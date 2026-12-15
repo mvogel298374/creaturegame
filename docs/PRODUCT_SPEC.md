@@ -349,6 +349,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 ### Foe move scoring and chosen-move validation
 - The foe scores a status move by its status chance: a 10% burn side effect is worth a tenth of a pure burn move.
 - The foe never favours a pure status move the engine would fail by type (Thunder Wave against a Ground-type).
+- The foe avoids a one-hit KO move against a type it can't affect (Horn Drill against a Ghost) as it avoids any other
+  blocked move; it can still pick one now and then, since its choice is random and weighted by score.
 - A chosen move that is out of PP, Disabled or not in the moveset is replaced by the first selectable move, for the
   player and the foe alike; PP never goes negative.
 - Design detail → `ARCHITECTURE.md` §2.4, §2.13.  History → `TODO_ARCHIVE.md` → *§7.6 V11 — seam leak, AI weights, move
@@ -553,8 +555,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
   prints one number), each fight-menu move button has a DMG line, and every CHECK POKEMON move row (player and
   dev enemy sheets) has a DMG entry. Ranges are non-crit (a crit's actual damage can exceed the printed range)
   and measured against the current foe; fixed/level-based moves show one number, OHKO = foe's HP, Super Fang =
-  half the foe's HP; status moves show none. Menu ranges come from `GET /api/dev/{gameId}/damage-ranges`;
-  with dev off the server never sends them.
+  half the foe's HP; a move the foe's type stops shows 0 (Horn Drill into a Ghost); status moves show none.
+  Menu ranges come from `GET /api/dev/{gameId}/damage-ranges`; with dev off the server never sends them.
 - Test support: with dev mode enabled server-side, a seeded start with `?forceDraft=1` makes every win offer a
   themed draft (cadence and roll skipped; the fought-pool limit still applies). Ignored when dev mode is off.
 - Test support: with dev mode enabled server-side, the hub method `DropConnection` cuts the caller's transport so

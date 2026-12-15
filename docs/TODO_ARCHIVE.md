@@ -103,6 +103,55 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 The foe's AI ignores immunity for one-hit KO moves ✅ DONE (2026-12-15)
+
+*(S; from `pr-review` 2026-12-13 on inline rules E, entry approved by Mo; Ready and greenlit 2026-12-15.)*
+
+**Was.** A foe's Horn Drill into a Ghost-type scored as a possible knockout, though it can't work.
+`TypeEffectivenessEvaluator` skipped every move with 0 power, and `moves.db` gives Guillotine, Horn Drill and Fissure 0,
+while `DamageEvaluator` still scored the knockout. It predated the damage seam work (inline rules E).
+
+**Shipped.** A damaging move the target's type stops scores no damage and takes the no-effect penalty (-2.0), one-hit KO
+moves included. New `DamageCalculator.ImmunityBlocks(move, defender, typeChart, rules)` asks the existing
+`IBattleRules.DamagingMoveChecksTypeImmunity` plus a 0x chart result; `DamageEvaluator`, `TypeEffectivenessEvaluator`
+(which now treats a non-Standard damage category as damaging) and `DamageCalculator.EstimateRange` share it. A one-hit KO
+also gets the usual type bonus or penalty, as in pokered. In Gen 1 Seismic Toss and the other direct-damage moves that skip
+the type chart score as before. Dev Mode's range shows 0 for a blocked one-hit KO. No new seam member. Design:
+`ARCHITECTURE.md` §2.13; seam row: `GENERATION_SEAMS.md` (Damage vs immunity).
+
+**DoR (V16): Ready.** Rulings 2026-12-15: the four redrafted lines confirmed, Dev Mode's range included, the AI's Speed
+check left out.
+- 1 Acceptance: a damaging move the engine would stop by immunity scores no damage and takes the no-effect penalty, so
+  Horn Drill scores the same as Tackle against a Ghost. Dev Mode shows 0 damage for it.
+- 2 Design: the three call sites ask the existing immunity rule; direct-damage moves that skip the type chart score as
+  before.
+- 3 Gen-variable surface: the existing `IBattleRules.DamagingMoveChecksTypeImmunity`; the matchup comes from `ITypeChart`,
+  the weights are AI heuristics behind `IBattleAi`.
+- 4 Gen 1 source: `AIMoveChoiceModification3` (pokered `engine/battle/trainer_ai.asm:191`) checks every move's type through
+  `AIGetTypeEffectiveness` (`core.asm:5192-5223`); these moves have power 1 (`data/moves/moves.asm:25`, `:45`, `:103`).
+- 5 Data vs runtime: runtime only.
+- 6 Quirk to test: Guillotine and Horn Drill into a Ghost and Fissure into a Flying-type score as blocked; Seismic Toss
+  into a Ghost is still valued in Gen 1 and penalised under the alternate rules; the AI at top intelligence picks its other
+  damaging move; Dev Mode's range is 0 for a blocked one-hit KO.
+- 7 Dependencies: none.
+
+**Tests.** `MoveEvaluatorTests`, `BattleAiTests`, `DamageRangeTests` and `OneHitKoContractTests` (the one-hit KO scoring
+test loads the real `moves.db` rows).
+
+**Rulings.**
+- After `requirements-review` (2026-12-15): the direct-damage moves stay unscored by type, though pokered's AI scores them;
+  the one-hit KO scoring test loads the real `moves.db` rows; the 0-power lesson joins `ClaudeDirectives/testing.md`
+  (rule 10).
+- After `pr-review` (2026-12-15): the Seismic Toss test renamed; `DamageEvaluator` checks immunity after the estimate; the
+  type nudge for direct damage under Gen 2 rules left for the Gen 2 work; no second review.
+- Not in this entry: the AI's use of Dream Eater on an awake target, or of a one-hit KO from a slower user; pokered's AI
+  checks neither.
+
+**Gate record.** Format, Rider lint and `.\test.ps1 -Dotnet -Web` green on the final code (E2E not run);
+`requirements-review` and `pr-review` ran and Mo ruled on every finding (above).
+
+---
+
 ## §5 The bag's party picker can show no members: a failed hydrate retries ✅ DONE (2026-12-09)
 
 **Was** `TODO.md` §5 and the §1 tier B row. Reported by Mo 2026-12-08 with a screenshot: in a run with only the starter,
@@ -406,7 +455,7 @@ and the AI (`StatStageMoveContractTests`, `ItemEffectTests`, `RageContractTests`
   modelled" note in `GEN_DIFFERENCES.md`.
 - Rulings by Mo after pr-review: the alt profile's `TypeReducedZeroDamageMisses` override deleted (it could no longer do
   anything); the unreachable Attack minimum in `BaseDamage` deleted; the new entry "The foe's AI ignores immunity for one-hit
-  KO moves" filed (still open in `TODO.md`). No second pr-review ran after the rulings.
+  KO moves" filed (shipped 2026-12-15, archived above). No second pr-review ran after the rulings.
 - Fixed without a ruling: stale ±6 "gen-agnostic" wording in `IBattleRules` and `GENERATION_SEAMS.md`, a stale AI
   evaluator comment, the Dream Eater test summary, stale references to `FixedDamageChecksTypeImmunity`.
 

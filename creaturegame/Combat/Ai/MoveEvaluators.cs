@@ -20,7 +20,15 @@ public sealed class DamageEvaluator : IMoveEvaluator
         var attacker = context.Attacker;
         var defender = context.Defender;
         int estimate = EstimateDamage(move.Base, attacker, defender, context);
-        if (estimate <= 0)
+        if (
+            estimate <= 0
+            || DamageCalculator.ImmunityBlocks(
+                move.Base,
+                defender,
+                context.TypeChart,
+                context.Rules
+            )
+        )
             return 0;
 
         double accuracy = move.Base.NeverMisses
@@ -56,13 +64,7 @@ public sealed class DamageEvaluator : IMoveEvaluator
         };
 }
 
-/// <summary>
-/// An extra nudge toward super-effective moves and away from resisted/no-effect ones, on top of the damage
-/// the matchup already produces. This reproduces the authentic Gen 1 trainer-AI bias (the "encourage
-/// super-effective / discourage not-very-effective" layer), so the brain leans on type advantage the way the
-/// 1996 game did rather than purely maximising a damage number. Non-damaging moves score 0; a no-effect (0×)
-/// matchup is strongly penalised so the AI won't waste a turn on an immune target.
-/// </summary>
+/// <summary>Nudges toward super-effective moves and away from resisted or blocked ones; ARCHITECTURE.md §2.13.</summary>
 public sealed class TypeEffectivenessEvaluator : IMoveEvaluator
 {
     private const double NoEffectPenalty = -2.0;
@@ -70,7 +72,9 @@ public sealed class TypeEffectivenessEvaluator : IMoveEvaluator
 
     public double Score(PokemonAttack move, TurnContext context)
     {
-        if (move.Base.BaseDamage == 0)
+        bool dealsDamage =
+            move.Base.BaseDamage > 0 || move.Base.DamageCategory != DamageCategory.Standard;
+        if (!dealsDamage || !context.Rules.DamagingMoveChecksTypeImmunity(move.Base))
             return 0;
 
         double multiplier = DamageCalculator.GetTypeEffectiveness(

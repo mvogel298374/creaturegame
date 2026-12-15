@@ -159,4 +159,32 @@ public class OneHitKoContractTests(MovesFixture moves) : Gen1MoveContract(moves)
 
         Assert.Equal(expected, result.TotalDamage);
     }
+
+    [Theory]
+    [InlineData("guillotine", DamageType.Ghost)]
+    [InlineData("horn-drill", DamageType.Ghost)]
+    [InlineData("fissure", DamageType.Flying)]
+    public void TheFoesAiScoresItLikeAnyBlockedMoveAgainstAnImmuneType(
+        string moveName,
+        DamageType foeType
+    )
+    {
+        var ohko = new PokemonAttack(Move(moveName));
+        var plain = new PokemonAttack(
+            new Attack("Plain", "Plain") { BaseDamage = 40, DamageType = ohko.Base.DamageType }
+        );
+        var context = new TurnContext
+        {
+            Attacker = TestCreatures.Make("A"),
+            Defender = TestCreatures.Make("D", type1: foeType),
+            TypeChart = Gen1TypeChart.Instance,
+            Rules = Gen1BattleRules.Instance,
+            TurnNumber = 1,
+        };
+        var brain = CompositeEvaluator.CreateDefault();
+
+        Assert.Equal(0, new DamageEvaluator().Score(ohko, context));
+        Assert.Equal(-2.0, new TypeEffectivenessEvaluator().Score(ohko, context));
+        Assert.Equal(brain.Score(plain, context), brain.Score(ohko, context));
+    }
 }
