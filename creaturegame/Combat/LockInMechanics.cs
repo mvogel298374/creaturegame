@@ -123,7 +123,7 @@ public sealed class TwoTurnMechanic : ILockInMechanic
             var away = ctx.Rules.ChargeGrantsSemiInvulnerability(ctx.Move.Base);
             if (away != SemiInvulnerability.None)
                 ctx.Source.Battle.SemiInvulnerability = away;
-            ctx.Emitter?.Emit(new ChargingUp(ctx.Source.Name, ctx.Source.Id, ctx.MoveName));
+            ctx.Emitter?.Emit(new ChargingUp(ctx.Source.Name, ctx.Source.Id, ctx.MoveName, away));
             return LockInResult.Halt;
         }
 

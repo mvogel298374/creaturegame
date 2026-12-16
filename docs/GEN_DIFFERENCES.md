@@ -365,6 +365,14 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   misses a Pokémon that is out of reach, so the "is disabled!" route needs the Disable to land first: a Fly or Dig
   slot is disabled, then Metronome or Mirror Move calls that move, and its release turn stops at "is disabled!"
   (the check matches move numbers, `core.asm:3437-3446`; `DisableContractTests`).
+- **The sprite leaves and returns, not always with the bit.** The charge turn plays Teleport's squash for Fly and a slide
+  down for Dig, then the line (`effects.asm:1010-1031`). The release brings the sprite back, after the strike on a hit
+  (`FlyAnim`, `DigAnim`, `data/moves/animations.asm`) and before the miss line on a miss (`core.asm:3184-3197`). Full
+  paralysis and a confusion self-hit bring it back too (`:3459-3476`), so a paralysed flyer is in view but still can't
+  be hit. "is disabled!" plays nothing (`:3437-3446`), so that user stays hidden until a later animation redraws it.
+  Ours returns the sprite just before the strike, because our lunge needs a visible attacker, and Dig's user reappears
+  without sliding up (waived 2026-12-16; planned with the move animations, `TODO.md` §4.5). Gen 2 also brings the
+  sprite back on "is disabled!" (pokecrystal `effect_commands.asm:313-314`, `CantMove` `:333-357`).
 - **Gen 2** splits the bit into flying and underground: Gust, Whirlwind, Thunder and Twister hit a flying Pokémon, and
   Earthquake, Fissure and Magnitude one underground (pokecrystal `engine/battle/effect_commands.asm` `.FlyDigMoves`).
   Seam: `GENERATION_SEAMS.md` §2, Fly and Dig out of reach.

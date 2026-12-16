@@ -49,7 +49,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
+| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
@@ -81,7 +81,6 @@ The inline-rules groups (B through H) are all archived.
 | **Generation Profile 4d+ surface catalog** (§4.3) | L | ✗ 1, 2 per surface | Each surface its own mini-plan with you. |
 | **Move-specific attack animations** (§4.5) | M | ✗ 1, 2, 6, 7 | Folds in Sprite FX §3.4. |
 | **Text feel — typewriter + menu blips** (§4.5) | M | ✗ 1, 2, 4, 6, 7 | |
-| **A Fly or Dig user's sprite stays on screen** (§4.5) | S–M | ✗ 1, 2, 4, 6 | Filed 2026-11-09. Needs a wire signal and a `BattleScene` handler. |
 | **Sprite presentation FX** (§4.5) | S–M | ✗ 1, 2, 6 | A joint sketch session; the §3.1 `pixelArt` check could go first as its own S item. |
 | **Pre-commit hook: staged snapshot; dotnet path** (§7.1) | M + S | ✗ 1, 2, 6 each | |
 | **User documentation** — `/help`, README, Gen 1 explainer (§4.7) | M | ✗ 1, 2 | |
@@ -277,6 +276,9 @@ each). Their seam and data-vs-runtime lines are already written in the text.
   `SPRITE_PRESENTATION.md` §3.3–3.5. **Gen 1 quirk to carry (ruled 2026-11-07):** a Petal Dance repeat turn plays
   Thrash's animation, since pokered sets `wPlayerMoveNum = THRASH` (`core.asm:3534`) and the hit animation reads it
   (`:3174-3175`); `RampageContinues` (and its `MoveName`) will need the animation move projected.
+  **Dig's rise to carry (ruled 2026-12-16):** when Dig hits, Gen 1 slides the user back up after the strike (`DigAnim`,
+  pokered `data/moves/animations.asm`, `SE_SLIDE_MON_UP`); ours reappears at once (`returnToField`). A miss, full
+  paralysis and a confusion self-hit reappear at once in Gen 1 too, so only the hit needs the slide.
   **DoR (V16):** ✗ not Ready — gaps **1, 2, 6, 7**; a volatile frontend design, so it needs a `/plan`. *Drafted:*
   - **Seam:** the family keys off per-generation move data (`DamageType`/`AttackType`), and the colours are theme.
   - **Data vs runtime:** wire (C# and TS) plus client.
@@ -291,15 +293,6 @@ each). Their seam and data-vs-runtime lines are already written in the text.
   - **Gen 1 source:** the games' text speed setting and sound IDs (pokered `audio/`) for fidelity.
   - **Data vs runtime:** client only, plus blip assets.
   - **Dependencies:** none, though skipping the typewriter must not stall the timeline.
-- [ ] **A Fly or Dig user's sprite stays on screen (found 2026-11-09 by `pr-review`, Fly and Dig item) — S–M, ✗ not
-  Ready.** The engine puts a Fly or Dig user out of reach on its charge turn, but the client keeps drawing it. In
-  Gen 1 the sprite leaves the screen (Fly plays Teleport's animation, Dig a slide down; pokered `effects.asm`
-  `ChargeEffect`, `:1014-1022`) and returns on the release turn. `ChargingUp` carries no out-of-reach field, and the
-  glitch (a stranded user) has no event at all.
-  **DoR:** ✗ gaps **1, 2, 4, 6**. *Drafted:* acceptance, the sprite hides when its owner goes out of reach and shows
-  again when it comes back, including after a reconnect replay. Design open: which event carries the state (a field
-  on `ChargingUp` plus a cleared signal, wired by hand per `ClaudeDirectives/engine.md` rule 8) and whether a stranded
-  user stays hidden as in Gen 1. 3: the animation is theme. 5: wire (C# and TS) plus client. 7: none.
 - [ ] **Sprite presentation FX — joint mini-plan not yet scheduled.** `SPRITE_PRESENTATION.md` §3 sketches eight
   unratified ideas. Recommendation: §3.1 (confirm `pixelArt: true`) is a one-line check, do it standalone; §3.4
   (type-coloured particles) folds into the animations item above (same wire dependency); §3.2 (a grounding shadow)
@@ -586,9 +579,9 @@ recommendation, and what it unblocks.
   the four move slots, the XP growth curves and the level cap of 100, the HP gained on a level-up, the Poké Center heal,
   evolution and move learning (except the moves of skipped levels, behind `SkippedLevelsTeachMoves` since 2026-12-15),
   a level-up's single message and box (display only, waived 2026-12-15), the layout of several level-up boxes (display
-  only, waived 2026-12-16), Dev Mode's damage range, the AI weights (behind
-  `IBattleAi`), and a mutual KO counting as a
-  win (a run rule). Also waived, 2026-12-02: a new Toxic restarting its counter.
+  only, waived 2026-12-16), when a Fly or Dig user's sprite returns (display only, waived 2026-12-16), Dev Mode's
+  damage range, the AI weights (behind `IBattleAi`), and a mutual KO counting as a win (a run rule). Also waived,
+  2026-12-02: a new Toxic restarting its counter.
 - **WAIVED (user 2026-10-18): no test for a generation response with no list at all** (e.g. `{}`; the `?.moves` /
   `?.pokemon_species` null path in the importer). The empty-list and no-usable-URL shapes are pinned; this third one
   is a tiny risk and the test was declined as not worth the cost. Don't re-file it.

@@ -20,6 +20,9 @@ export class BattleScene extends Phaser.Scene {
     this.playMoveAnimation(e.attackerSide, e.targetSide);
   private onFaintAnim  = (e: { side: 'player' | 'enemy' }) => this.playFaintAnimation(e.side);
   private onDamageShake = (e: { side: 'player' | 'enemy' }) => this.shakeSprite(e.side);
+  private onLeaveField  = (e: { side: 'player' | 'enemy'; to: 'Flying' | 'Underground' }) =>
+    this.leaveField(e.side, e.to);
+  private onReturnToField = (e: { side: 'player' | 'enemy' }) => this.show(e.side);
   private onHitSound    = (e: { isCrit: boolean }) => (e.isCrit ? Audio.playHitCrit() : Audio.playHit());
   private onStatusSound = () => Audio.playStatusApplied();
   private onLevelUpSound = () => Audio.playLevelUp();
@@ -38,6 +41,8 @@ export class BattleScene extends Phaser.Scene {
   // Set when a resize skipped a sprite mid-tween; the tween's end re-seats it at the new rest spot.
   private playerStale = false;
   private enemyStale = false;
+  // Cancels the side's exit while its tween still runs, so a late finish can't hide a returned sprite.
+  private cancelExit: Partial<Record<'player' | 'enemy', () => void>> = {};
 
   constructor() {
     super({ key: 'BattleScene' });
@@ -88,6 +93,8 @@ export class BattleScene extends Phaser.Scene {
     bridge.on('playMoveAnimation', this.onMoveAnim);
     bridge.on('playFaintAnimation', this.onFaintAnim);
     bridge.on('playDamageShake', this.onDamageShake);
+    bridge.on('leaveField', this.onLeaveField);
+    bridge.on('returnToField', this.onReturnToField);
     bridge.on('playHitSound', this.onHitSound);
     bridge.on('playStatusSound', this.onStatusSound);
     bridge.on('playLevelUpSound', this.onLevelUpSound);
@@ -154,6 +161,10 @@ export class BattleScene extends Phaser.Scene {
       this.snap('enemy');
       this.enemyIdleTween = this.bob(this.enemySprite);
     }
+  }
+
+  private sprite(side: 'player' | 'enemy') {
+    return side === 'player' ? this.playerSprite : this.enemySprite;
   }
 
   private isRested(side: 'player' | 'enemy') {
@@ -293,6 +304,57 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  // Fly squashes to nothing, Dig sinks into the ground (SPRITE_PRESENTATION.md §1.3).
+  private leaveField(side: 'player' | 'enemy', to: 'Flying' | 'Underground') {
+    const sprite = this.sprite(side);
+    const idle = side === 'player' ? this.playerIdleTween : this.enemyIdleTween;
+    const wasRested = this.isRested(side);
+    const startY = sprite.y;
+    idle?.pause();
+    this.setRested(side, false);
+
+    const restore = () => {
+      delete this.cancelExit[side];
+      sprite.setCrop();
+      sprite.scaleX = sprite.scaleY;
+      sprite.y = startY;
+      if (!wasRested) return;
+      this.setRested(side, true);
+      if (this.isStale(side)) this.reseat(side);
+      else idle?.resume();
+    };
+
+    const exit = this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 350,
+      ease: 'Cubic.easeIn',
+      onUpdate: tween => {
+        const gone = tween.getValue() ?? 1;
+        if (to === 'Flying') {
+          sprite.scaleX = sprite.scaleY * (1 - gone);
+        } else {
+          sprite.y = startY + sprite.displayHeight * gone;
+          sprite.setCrop(0, 0, sprite.width, sprite.height * (1 - gone));
+        }
+      },
+      onComplete: () => {
+        sprite.setVisible(false);
+        restore();
+        bridge.emit('animationComplete', undefined);
+      },
+    });
+    this.cancelExit[side] = () => {
+      exit.stop();
+      restore();
+    };
+  }
+
+  private show(side: 'player' | 'enemy') {
+    this.cancelExit[side]?.();
+    this.sprite(side).setVisible(true);
+  }
+
   // Fire-and-forget hit jolt, directional (away from the attacker); x-only so it doesn't fight the y idle bob.
   private shakeSprite(side: 'player' | 'enemy') {
     const sprite = side === 'player' ? this.playerSprite : this.enemySprite;
@@ -321,6 +383,7 @@ export class BattleScene extends Phaser.Scene {
       const W = this.scale.width;
       const { enemyRestX, enemyRestY, enemyScale } = this.layout();
 
+      this.show('enemy');
       this.enemyIdleTween?.stop();
       this.enemySprite.setScale(enemyScale);
       this.enemySprite.setTexture(spriteKey);
@@ -443,6 +506,7 @@ export class BattleScene extends Phaser.Scene {
     const reveal = () => {
       const { playerRestX, playerRestY, playerScale } = this.layout();
 
+      this.show('player');
       this.playerIdleTween?.stop();
       this.playerSprite.setScale(playerScale);
       this.playerRested = false;
@@ -483,6 +547,7 @@ export class BattleScene extends Phaser.Scene {
         ? 'player'
         : `back-${this.playerTrueSpeciesId}`;
     this.playerSprite.setTexture(key);
+    this.show('player');
   }
 
   private teardown() {
@@ -490,6 +555,8 @@ export class BattleScene extends Phaser.Scene {
     bridge.off('playMoveAnimation', this.onMoveAnim);
     bridge.off('playFaintAnimation', this.onFaintAnim);
     bridge.off('playDamageShake', this.onDamageShake);
+    bridge.off('leaveField', this.onLeaveField);
+    bridge.off('returnToField', this.onReturnToField);
     bridge.off('playHitSound', this.onHitSound);
     bridge.off('playStatusSound', this.onStatusSound);
     bridge.off('playLevelUpSound', this.onLevelUpSound);

@@ -343,6 +343,24 @@ public class TwoTurnMoveContractTests(MovesFixture moves) : Gen1MoveContract(mov
             rules ?? AlwaysHitRules.Instance
         ).ExecuteAsync();
 
+    private static async Task<SemiInvulnerability> AnnouncedReach(
+        Creature user,
+        int slot,
+        IBattleRules rules
+    )
+    {
+        var emitter = new RecordingEmitter();
+        await new AttackAction(
+            user,
+            TestCreatures.Make("Foe"),
+            user.MoveSet[slot],
+            Gen1TypeChart.Instance,
+            rules,
+            emitter
+        ).ExecuteAsync();
+        return Assert.Single(emitter.Events.OfType<ChargingUp>()).OutOfReach;
+    }
+
     private async Task<Creature> Charged(
         string move,
         IBattleRules? rules = null,
@@ -913,6 +931,42 @@ public class TwoTurnMoveContractTests(MovesFixture moves) : Gen1MoveContract(mov
 
         Assert.Equal(SemiInvulnerability.Underground, user.Battle.SemiInvulnerability);
         Assert.True(result.Has<MoveMissed>());
+    }
+
+    [Theory]
+    [InlineData("fly", false, SemiInvulnerability.Flying)]
+    [InlineData("dig", false, SemiInvulnerability.Underground)]
+    [InlineData("solar-beam", false, SemiInvulnerability.None)]
+    [InlineData("solar-beam", true, SemiInvulnerability.Underground)]
+    public async Task AChargeAnnouncesWhereTheSeamPutsItsUser(
+        string move,
+        bool alt,
+        SemiInvulnerability expected
+    )
+    {
+        var user = TestCreatures.Make("Flyer", hp: 500);
+        user.AddAttack(Move(move));
+
+        var announced = await AnnouncedReach(
+            user,
+            slot: 0,
+            alt ? TestAltProfile.Instance.BattleRules : AlwaysHitRules.Instance
+        );
+
+        Assert.Equal(expected, announced);
+    }
+
+    [Fact]
+    public async Task AStrandedFlyersSolarBeamChargeAnnouncesNoDeparture()
+    {
+        var user = await Charged("fly");
+        user.Battle.IsTwoTurnCharging = false;
+        user.Battle.ChargingMove = null;
+
+        var announced = await AnnouncedReach(user, slot: 1, AlwaysHitRules.Instance);
+
+        Assert.Equal(SemiInvulnerability.None, announced);
+        Assert.Equal(SemiInvulnerability.Flying, user.Battle.SemiInvulnerability);
     }
 
     [Theory]

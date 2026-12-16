@@ -843,6 +843,7 @@ public sealed class SignalRBattleEventEmitter(
                     e.CreatureName,
                     e.CreatureId,
                     e.MoveName,
+                    OutOfReach = e.OutOfReach.ToString(),
                 }
             ),
             RampageContinues e => (

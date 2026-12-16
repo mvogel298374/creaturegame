@@ -538,7 +538,13 @@ public record BindingContinues(string CreatureName, int CreatureId, string MoveN
 public record FlinchBlocked(string CreatureName, int CreatureId) : BattleEvent;
 
 // --- Two-turn moves (Fly, Dig, SolarBeam…) ---
-public record ChargingUp(string CreatureName, int CreatureId, string MoveName) : BattleEvent;
+/// <summary>A charge turn's line; <paramref name="OutOfReach"/> is where this charge puts the user. See SPRITE_PRESENTATION.md §1.3.</summary>
+public record ChargingUp(
+    string CreatureName,
+    int CreatureId,
+    string MoveName,
+    SemiInvulnerability OutOfReach
+) : BattleEvent;
 
 // --- Rampage (Thrash, Petal Dance) ---
 /// <summary>A locked rampage turn announced as "is thrashing about!" in place of <see cref="MoveUsed"/>; the move still animates.</summary>

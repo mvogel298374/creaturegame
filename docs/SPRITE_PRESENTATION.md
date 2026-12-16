@@ -100,6 +100,8 @@ anywhere in the client, confirmed by a repo-wide grep for `Pipeline|shader|Rende
 | Attack lunge | ±50px x | move animation |
 | Damage shake | ±8px x, ×3 | on-hit |
 | Faint | +80px y + fade to alpha 0 | faint animation |
+| Fly exit | squash to zero width, then hidden | `leaveField` |
+| Dig exit | sink behind a crop at the sprite's foot, then hidden | `leaveField` |
 
 **Resize (`Scale.RESIZE`) — re-seat at rest, never mid-tween.** `relayout()` rescales both sprites and re-seats
 only a sprite that is idle at its rest spot (`*Rested`); moving one mid-tween would fight the tween, which
@@ -124,6 +126,18 @@ incoming creature, loads `back-{id}` on demand if uncached, resets the player sp
 left, tweens it in (400ms, `Cubic.easeOut`), plays its cry, restarts the idle bob. It's written to mirror
 `spawnEnemy` but for a *permanent* creature change (like an evolution) — a later win's `resetPlayerSprite`
 reverts to *this* creature, not the one that fainted.
+
+**`leaveField` / `returnToField`** (Fly and Dig): `ChargingUp.OutOfReach`, the state the charge grants
+(`IBattleRules.ChargeGrantsSemiInvulnerability`), takes the user off the field before its charge line. The exit is
+awaited and ends with the sprite hidden (`setVisible(false)`) and its scale, crop and position restored.
+`returnToField` makes it visible again at once, with no animation, and does nothing to a sprite already showing. Every
+return also cancels an exit still in progress: a hidden browser tab stops the tweens but not the timeline, so the exit
+would otherwise finish last and hide a returned sprite. The timeline sends it before every lunge, on full paralysis
+and on a confusion self-hit; `spawnEnemy`, `swapPlayerCreature` and `resetPlayerSprite` also show their sprite. "is
+disabled!", sleep and freeze send nothing, so the user stays hidden. pokered's version and where ours differs:
+`GEN_DIFFERENCES.md` → *Fly / Dig*. The return rule is display only and has no seam (waived 2026-12-16, `TODO.md` §9).
+A page refresh rebuilds the scene with both sprites showing, so a foe that is away shows until its next charge
+(accepted 2026-12-16, like a Transform sprite); a connection drop keeps the scene.
 
 **`resetPlayerSprite`**: at battle end, reverts to the true (pre-Transform) species — a plain texture swap,
 no tween.

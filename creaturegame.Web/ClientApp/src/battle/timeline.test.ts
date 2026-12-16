@@ -73,22 +73,28 @@ describe('expandEvent — move-name formatting', () => {
 
   it('announces the move first, then beats, then plays the lunge (Gen 1 order)', () => {
     const { steps } = expandEvent('MoveUsed', { attackerName: 'MEWTWO', attackerId: 1, moveName: 'tackle' }, CTX);
-    // dispatch(LOG "used") → wait → emit(lunge) → awaitAnim — text must precede animation.
-    expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'awaitAnim']);
+    // dispatch(LOG "used") → wait → emit(return) → emit(lunge) → awaitAnim — text must precede animation.
+    expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'emit', 'awaitAnim']);
   });
 
   it('a rampage repeat turn says "is thrashing about!" in place of "used", then plays the lunge', () => {
     const { steps } = expandEvent('RampageContinues', { creatureName: 'NIDOKING', creatureId: 2, moveName: 'petal-dance' }, CTX);
     expect(logLines(steps)).toEqual(['NIDOKING is thrashing about!']);
-    expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'awaitAnim']);
-    expect(emits(steps)).toEqual([{ type: 'playMoveAnimation', attackerSide: 'enemy', targetSide: 'player' }]);
+    expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'emit', 'awaitAnim']);
+    expect(emits(steps)).toEqual([
+      { type: 'returnToField', side: 'enemy' },
+      { type: 'playMoveAnimation', attackerSide: 'enemy', targetSide: 'player' },
+    ]);
   });
 
   it('a binder\'s later turn says "attack continues!" in place of "used", then plays the lunge', () => {
     const { steps } = expandEvent('BindingContinues', { creatureName: 'ARBOK', creatureId: 2, moveName: 'wrap' }, CTX);
     expect(logLines(steps)).toEqual(["ARBOK's attack continues!"]);
-    expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'awaitAnim']);
-    expect(emits(steps)).toEqual([{ type: 'playMoveAnimation', attackerSide: 'enemy', targetSide: 'player' }]);
+    expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'emit', 'awaitAnim']);
+    expect(emits(steps)).toEqual([
+      { type: 'returnToField', side: 'enemy' },
+      { type: 'playMoveAnimation', attackerSide: 'enemy', targetSide: 'player' },
+    ]);
   });
 
   it('formats the slug in a move-named "missed" line', () => {
@@ -284,10 +290,52 @@ describe('expandEvent — DamageDealt', () => {
 
 describe('expandEvent — two-turn charge lines', () => {
   it('uses move-specific Gen 1 charge text', () => {
-    expect(logLines(expandEvent('ChargingUp', { creatureName: 'MEWTWO', moveName: 'dig' }, CTX).steps))
+    expect(logLines(expandEvent('ChargingUp', { creatureName: 'MEWTWO', creatureId: 1, moveName: 'dig', outOfReach: 'Underground' }, CTX).steps))
       .toEqual(['MEWTWO dug a hole!']);
-    expect(logLines(expandEvent('ChargingUp', { creatureName: 'MEWTWO', moveName: 'solar-beam' }, CTX).steps))
+    expect(logLines(expandEvent('ChargingUp', { creatureName: 'MEWTWO', creatureId: 1, moveName: 'solar-beam', outOfReach: 'None' }, CTX).steps))
       .toEqual(['MEWTWO took in sunlight!']);
+  });
+});
+
+describe('expandEvent — a Fly or Dig user leaves the field and returns', () => {
+  const returns = (steps: Step[] = []) => emits(steps).filter(c => c.type === 'returnToField');
+
+  it.each([
+    ['fly', 'Flying', 1, 'player'],
+    ['dig', 'Underground', 2, 'enemy'],
+  ])('%s takes its user off the field before the charge line', (moveName, outOfReach, creatureId, side) => {
+    const { steps } = expandEvent('ChargingUp', { creatureName: 'MEW', creatureId, moveName, outOfReach }, CTX);
+    expect(emits(steps)).toEqual([{ type: 'leaveField', side, to: outOfReach }]);
+    expect(kinds(steps)).toEqual(['wait', 'emit', 'awaitAnim', 'dispatch']);
+  });
+
+  it('a charge that stays within reach leaves its user on the field', () => {
+    const { steps } = expandEvent('ChargingUp', { creatureName: 'MEW', creatureId: 1, moveName: 'fly', outOfReach: 'None' }, CTX);
+    expect(emits(steps)).toEqual([]);
+    expect(kinds(steps)).not.toContain('awaitAnim');
+  });
+
+  it('a used move brings its user back before the lunge', () => {
+    const { steps } = expandEvent('MoveUsed', { attackerName: 'MEW', attackerId: 2, moveName: 'fly' }, CTX);
+    expect(emits(steps).map(c => c.type)).toEqual(['returnToField', 'playMoveAnimation']);
+    expect(returns(steps)).toEqual([{ type: 'returnToField', side: 'enemy' }]);
+  });
+
+  it.each([
+    ['full paralysis', 'ActionBlocked', { reason: 'Paralysis' }],
+    ['a confusion self-hit', 'ConfusionDamage', { damage: 5, hpAfter: 20 }],
+  ])('a turn lost to %s brings the user back', (_, eventType, extra) => {
+    const { steps } = expandEvent(eventType, { creatureName: 'MEW', creatureId: 2, ...extra }, CTX);
+    expect(returns(steps)).toEqual([{ type: 'returnToField', side: 'enemy' }]);
+  });
+
+  it.each([
+    ['"is disabled!"', 'MoveIsDisabled', { moveName: 'fly' }],
+    ['sleep', 'ActionBlocked', { reason: 'Sleep' }],
+    ['freeze', 'ActionBlocked', { reason: 'Freeze' }],
+  ])('a turn lost to %s leaves the user off the field', (_, eventType, extra) => {
+    const { steps } = expandEvent(eventType, { creatureName: 'MEW', creatureId: 2, ...extra }, CTX);
+    expect(returns(steps)).toEqual([]);
   });
 });
 
@@ -986,8 +1034,11 @@ describe('expandEvent — Screens, Focus Energy & Bide', () => {
   it('BideUnleashed logs the release line, then plays the lunge', () => {
     const { steps } = expandEvent('BideUnleashed', { creatureName: 'MEW', creatureId: 2 }, CTX);
     expect(logLines(steps)).toEqual(['MEW unleashed energy!']);
-    expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'awaitAnim']);
-    expect(emits(steps)).toEqual([{ type: 'playMoveAnimation', attackerSide: 'enemy', targetSide: 'player' }]);
+    expect(kinds(steps)).toEqual(['dispatch', 'wait', 'emit', 'emit', 'awaitAnim']);
+    expect(emits(steps)).toEqual([
+      { type: 'returnToField', side: 'enemy' },
+      { type: 'playMoveAnimation', attackerSide: 'enemy', targetSide: 'player' },
+    ]);
   });
 });
 

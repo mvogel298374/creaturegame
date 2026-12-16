@@ -103,6 +103,53 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 A Fly or Dig user's sprite stays on screen ✅ DONE (2026-12-16)
+
+*(S–M; found 2026-11-09 by `pr-review` on the Fly and Dig item, greenlit 2026-12-16.)*
+
+**Was.** The engine put a Fly or Dig user out of reach on its charge turn, but the client kept drawing it.
+
+**Shipped.**
+- *Engine and wire:* `ChargingUp.OutOfReach` carries the state the charge grants, from
+  `IBattleRules.ChargeGrantsSemiInvulnerability`; a stranded flyer's Solar Beam charge says None. `SignalRBattleEventEmitter`
+  projects it.
+- *Timeline (`timeline.ts`):* `leaveField` (awaited) before the charge line; `returnToField` before every lunge, on full
+  paralysis and on a confusion self-hit.
+- *Scene (`BattleScene`):* Fly squashes, Dig sinks behind a crop, then the sprite is hidden. One `show` helper serves every
+  return path (`returnToField`, `spawnEnemy`, `swapPlayerCreature`, `resetPlayerSprite`) and cancels an unfinished exit first.
+
+**DoR: Ready.**
+- 1 Acceptance: on either side, a Fly or Dig user leaves the screen on its charge turn, before the "flew up high!" or
+  "dug a hole!" line, and returns on its next "used" line, full paralysis, confusion self-hit, switch or battle end. Solar
+  Beam's user never leaves. No sprite stays hidden into the next battle or after a switch.
+- 2 Design: as Shipped; no new event. The sprite returns just before our lunge, where Gen 1 shows it just after the strike.
+- 3 Seam: who hides comes from `IBattleRules.ChargeGrantsSemiInvulnerability`; the return rule stays in the client, waived
+  2026-12-16 as display only (Gen 2 also brings the sprite back on "is disabled!").
+- 4 Gen 1 source: hide `effects.asm:1010-1031`; return on release `FlyAnim`/`DigAnim` and, on a miss, `core.asm:3184-3197`;
+  full paralysis or self-hit `core.asm:3459-3476`; "is disabled!" plays nothing (`:3437-3446`).
+- 5 Data vs runtime: runtime only. 7 Dependencies: none.
+- 6 Quirk: a fully paralysed flyer is visible but still dodges; one stopped by "is disabled!" stays hidden.
+
+**Premise corrected.** The old entry assumed a user stranded by full paralysis stays hidden; in Gen 1 it is shown
+(`core.asm:3459-3476`). `GEN_DIFFERENCES.md` → *Fly / Dig* records it.
+
+**Rulings (Mo, 2026-12-16).** Follow Gen 1 for a stranded user; after a page refresh an away foe shows until its next charge
+(a Transform sprite is lost the same way); the return rule's seam waived as display only (`TODO.md` §9); Dig's slide up on a
+hit waived for this item and moved to the *Move-specific attack animations* entry (kept there); the `pr-review` finding
+fixed, no second review.
+
+**Reviews.** `requirements-review`: one discrepancy, the Dig slide, waived as above. `pr-review`: one finding, fixed: an exit
+interrupted by a hidden browser tab finished after the return and hid the sprite. Reproduced in a browser by halting
+animation frames, then confirmed fixed after a winning strike and mid-battle. Two wording notes fixed.
+
+**Tests.** `timeline.test.ts` ("a Fly or Dig user leaves the field and returns"), `TwoTurnMoveContractTests`
+(`AChargeAnnouncesWhereTheSeamPutsItsUser`, `AStrandedFlyersSolarBeamChargeAnnouncesNoDeparture`), `WebEventContractTests`
+(`ChargingUp_Projection_NamesWhereTheUserWent`). Five deliberate breaks each failed a test. The scene has no automated test
+(accepted, `ARCHITECTURE.md` §2.8); it was checked by hand in a browser. A real Fly, and the paralysis and "is disabled!"
+cases, were not played in a browser. E2E was not run.
+
+---
+
 ## §4.3 Level-up boxes replace each other ✅ DONE (2026-12-16)
 
 *(S–M; read-confirmed 2026-12-15, designed and ruled by Mo 2026-12-16. Filed from *The level-up box lists Gen 1's four stats*.)*

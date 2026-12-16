@@ -292,6 +292,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Any charge move's release and a confusion self-hit end the out-of-reach state; Haze does not. Full paralysis on the
   Fly or Dig release turn does not: the Pokémon stays out of reach until it next completes a charge move or leaves the
   field.
+- On that charge turn the user's sprite leaves the screen before the line: Fly squashes away, Dig sinks into the ground.
+  It returns just before its next strike, or when full paralysis or a confusion self-hit costs it the turn. After full
+  paralysis it is in view but still out of reach. After "is disabled!" it stays hidden until its next "used" line.
 - A charge move pays its PP on the release turn, so a charge lost to full paralysis, a confusion self-hit or "is
   disabled!" costs nothing. A charge move called by Metronome or Mirror Move pays from that slot, on the release.
 - A missed Disable or Mimic prints "But it failed!", and so does a Disable on a target that already has a disabled move

@@ -252,6 +252,8 @@ export type BridgeCommand =
   | { type: 'playMoveAnimation'; attackerSide: Side; targetSide: Side }
   | { type: 'playFaintAnimation'; side: Side }
   | { type: 'playDamageShake'; side: Side }
+  | { type: 'leaveField'; side: Side; to: 'Flying' | 'Underground' }
+  | { type: 'returnToField'; side: Side }
   | { type: 'playHitSound'; isCrit: boolean }
   | { type: 'playStatusSound' }
   | { type: 'playLevelUpSound' }
@@ -427,6 +429,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     return { steps: [
       d(log(line)),
       w(400),
+      emit({ type: 'returnToField', side: attackerSide }),
       emit({ type: 'playMoveAnimation', attackerSide, targetSide }),
       anim(),
     ] };
@@ -1202,7 +1205,10 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     case 'ActionBlocked': {
       const cName  = payload.creatureName as string;
       const reason = payload.reason as string;
-      return { steps: [w(300), d(log(actionBlockedMsg(cName, reason))), w(800)] };
+      const steps = [w(300), d(log(actionBlockedMsg(cName, reason)))];
+      // SPRITE_PRESENTATION.md §1.3: full paralysis brings a Fly or Dig user back into view.
+      if (reason === 'Paralysis') steps.push(emit({ type: 'returnToField', side: side(payload.creatureId as number) }));
+      return { steps: [...steps, w(800)] };
     }
 
     case 'ConfusionStarted': {
@@ -1231,7 +1237,13 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     case 'ConfusionDamage': {
       const cName  = payload.creatureName as string;
       const hpAftr = payload.hpAfter as number;
-      return { steps: [d({ type: 'UPDATE_HP', id: payload.creatureId as number, hp: hpAftr }), w(400), d(log(`${cName} hurt itself in confusion!`))] };
+      const id = payload.creatureId as number;
+      return { steps: [
+        d({ type: 'UPDATE_HP', id, hp: hpAftr }),
+        w(400),
+        d(log(`${cName} hurt itself in confusion!`)),
+        emit({ type: 'returnToField', side: side(id) }),
+      ] };
     }
 
     case 'ConfusionCleared': {
@@ -1407,7 +1419,10 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     case 'ChargingUp': {
       const cName = payload.creatureName as string;
       const mName = payload.moveName as string;
-      return { steps: [w(120), d(log(chargingMsg(cName, mName)))] };
+      const to = payload.outOfReach as 'None' | 'Flying' | 'Underground';
+      const line = d(log(chargingMsg(cName, mName)));
+      if (to === 'None') return { steps: [w(120), line] };
+      return { steps: [w(120), emit({ type: 'leaveField', side: side(payload.creatureId as number), to }), anim(), line] };
     }
 
     case 'MoveDisabled': {
@@ -1478,6 +1493,8 @@ function emitCommand(c: BridgeCommand): void {
     case 'playMoveAnimation':  bridge.emit('playMoveAnimation', { attackerSide: c.attackerSide, targetSide: c.targetSide }); break;
     case 'playFaintAnimation': bridge.emit('playFaintAnimation', { side: c.side }); break;
     case 'playDamageShake':    bridge.emit('playDamageShake', { side: c.side }); break;
+    case 'leaveField':         bridge.emit('leaveField', { side: c.side, to: c.to }); break;
+    case 'returnToField':      bridge.emit('returnToField', { side: c.side }); break;
     case 'playHitSound':       bridge.emit('playHitSound', { isCrit: c.isCrit }); break;
     case 'playStatusSound':    bridge.emit('playStatusSound', undefined); break;
     case 'playLevelUpSound':   bridge.emit('playLevelUpSound', undefined); break;

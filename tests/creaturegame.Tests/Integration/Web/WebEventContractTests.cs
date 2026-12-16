@@ -1493,6 +1493,17 @@ public class WebEventContractTests
         Assert.Equal(122, root.GetProperty("Balance").GetInt32());
     }
 
+    [Fact]
+    public void ChargingUp_Projection_NamesWhereTheUserWent()
+    {
+        var (_, payload) = SignalRBattleEventEmitter.MapEvent(
+            new ChargingUp("PIDGEOT", 2, "fly", SemiInvulnerability.Flying)
+        );
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal("Flying", doc.RootElement.GetProperty("OutOfReach").GetString());
+    }
+
     /// <summary>Value-level guard for the <see cref="AcquisitionOffered"/> projection: the offer modal reads the
     /// offered creature's flat card fields (source / species id / name / level / types / max HP / party-full) and
     /// the nested current-party snapshot. <see cref="EveryBattleEventProjectsAllOfItsFields"/> proves those
