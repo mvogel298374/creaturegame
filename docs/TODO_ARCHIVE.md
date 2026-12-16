@@ -103,6 +103,57 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 Level-up boxes replace each other ✅ DONE (2026-12-16)
+
+*(S–M; read-confirmed 2026-12-15, designed and ruled by Mo 2026-12-16. Filed from *The level-up box lists Gen 1's four stats*.)*
+
+**Was.** The client held one box (`battleReducer.ts`, `SHOW_LEVEL_UP`), so when several creatures levelled in one win the
+next box replaced the last after about a second and the player could miss one.
+
+**Shipped (client only, no wire or C# change).**
+- *State:* `levelUp` became the list `levelUps`; `SHOW_LEVEL_UP` appends, `HIDE_LEVEL_UP` empties it, and
+  `SHOW_MOVE_REPLACEMENT` no longer clears it, so the boxes stay up behind the "forget a move?" prompt.
+- *Layout:* new `components/LevelUpPanels.tsx`. One to three creatures get a box each, side by side; four or more share one
+  table with a line per creature (name, level, then gain and total per stat). The count alone picks the layout. Columns and
+  rows come from the generation's `levelUpRows`; the layout rule stays inline, waived by Mo as display only.
+- *Slimmer box:* about 190 px instead of up to 275 (single level-up too); the shared box is about 430 px. Measured on the live
+  screen with 10-letter names and 3-digit totals: three boxes span about 575 px and clear the foe's nameplate at 800×600,
+  four cover it, six are cut off at 1024 wide; the shared box fits at every size tried. They may cover part of the next foe
+  until the first click (accepted).
+- *Closing:* handlers on the `.battle-screen` root (pointer down, click, and Enter/Escape through `isAnswerPress` in
+  `hooks/useEscapeKey.ts`) close all the boxes. Any click on the battle screen counts, a pop-up's answer and a greyed-out
+  button included (a disabled button sends no click, hence the pointer-down listener); Enter and Escape count while a
+  pop-up is open. The per-button `onAnyInput` calls are gone.
+
+**DoR: Ready.**
+- 1 Acceptance: after a win that levels several creatures, every creature's name, level, gains and totals are on screen
+  together until the player's next click; nothing cut off at 800×600 or larger (with five or six creatures the MAP button
+  may cover part of the box at 800×600).
+- 2 Design: as Shipped. 3 Gen surface: `levelUpRows`; the layout rule inline, waived 2026-12-16.
+- 4 Gen 1 source: pokered `experience.asm:242-251` shows one box per creature and waits for a button after each;
+  pokecrystal `core.asm` also waits per creature. Showing them together is our deliberate difference
+  (`GEN_DIFFERENCES.md` → *Level-up box*).
+- 5 Data vs runtime: runtime, client only. 7 Dependencies: none.
+- 6 Quirk: a second level-up adds a box and keeps the first; the move prompt keeps the boxes; one `HIDE_LEVEL_UP` clears
+  them all; three creatures render three boxes and four render the shared box.
+
+**Rulings (Mo, 2026-12-16).** 1-3 separate, 4+ shared, seam waived as display only; the slimmer box for a single level-up
+too; the boxes stay up when the move prompt opens; they may cover part of the next foe until the first click; the four
+Gen 1 rows stay, no HP row; any click on the battle screen closes them, a pop-up's answer included. After
+`requirements-review`: the close rule was settled by that last ruling; the Gen 1 move-prompt difference and the three-box
+measurement went into the docs. After `pr-review`: Mo approved fixing all three findings (greyed-out buttons, an E2E race,
+the key handling with a test); neither review was rerun.
+
+**Tests.** `LevelUpPanels.test.ts`, reducer cases, `useEscapeKey.test.ts`; six deliberate breaks of the reducer and the
+component each failed a test. `e2e/level-up.spec.ts` updated and passed. Checked by hand in the running app with up to six
+boxes at 800×600 and 1280×720, including a real click on a greyed-out SWITCH.
+
+**Also closed here.** The §5 *Phaser boot banner* note was deleted from `TODO.md` on purpose, with Mo's approval; don't
+re-file it. Its likely cause is the Puppeteer tool: after a script fails, its console wrapper can call itself and flood the
+log. A clean load showed one canvas and no errors.
+
+---
+
 ## §4.2 Jumping several levels at once ✅ DONE (2026-12-16)
 
 *(M; source-confirmed 2026-12-15; ruled and greenlit 2026-12-15: Gen 1's behaviour.)*
@@ -199,7 +250,7 @@ deliberate breaks (row order, an HP row, gains and totals swapped each way) each
 
 **Gate record.** `.\test.ps1 -Web` green (tsc, Vitest); no .NET file changed, so the .NET suite and Rider lint did not run.
 `requirements-review` and `pr-review` not required (display wiring, not logic-heavy, G3). **Filed from it:** *Jumping several levels at once* (§4.2,
-archived above, done 2026-12-16) and *Level-up boxes replace each other* (§4.3, still open in `TODO.md`).
+archived above, done 2026-12-16) and *Level-up boxes replace each other* (§4.3, archived above, done 2026-12-16).
 
 ---
 

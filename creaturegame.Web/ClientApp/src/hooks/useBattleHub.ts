@@ -172,8 +172,6 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
     [],
   );
 
-  // The level-up stat panel stays up until the player does anything; BattleScreen calls this on any
-  // action (open FIGHT / CHECK, pick a move, QUIT) to dismiss it.
   const dismissLevelUp = useCallback(() => dispatch({ type: 'HIDE_LEVEL_UP' }), []);
 
   // Every blocking-prompt answer below goes through this: hide the modal at once, send, and RESTORE the modal if

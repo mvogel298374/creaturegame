@@ -6,6 +6,10 @@ export function isEscapePress(e: Pick<KeyboardEvent, 'key' | 'repeat'>): boolean
   return e.key === 'Escape' && !e.repeat;
 }
 
+export function isAnswerPress(e: Pick<KeyboardEvent, 'key' | 'repeat'>): boolean {
+  return isEscapePress(e) || (e.key === 'Enter' && !e.repeat);
+}
+
 // Null opts out (a blocking prompt); otherwise fires only while `owner` is the active modal.
 export function useEscapeKey(onEscape: (() => void) | null, owner: RefObject<Element>) {
   useEffect(() => {

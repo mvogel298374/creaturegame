@@ -135,7 +135,7 @@ export interface BattleState {
   // action button's enabled state. False between turns / when no party.
   canSwitch: boolean;
   battlesWon: number;
-  levelUp: LevelUpPanel | null;
+  levelUps: LevelUpPanel[];
   moveReplacement: MoveReplacementPrompt | null;
   recovery: RecoveryPrompt | null;
   evolution: EvolutionPrompt | null;
@@ -205,7 +205,7 @@ export const initialState: BattleState = {
   fightContinuesLock: false,
   canSwitch: false,
   battlesWon: 0,
-  levelUp: null,
+  levelUps: [],
   moveReplacement: null,
   recovery: null,
   evolution: null,
@@ -321,14 +321,18 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
       // Tick the level and reset the bar onto the new level's scale (refilled by a following XP_SET).
       return { ...state, playerLevel: action.newLevel, playerXpToNext: action.xpToNextLevel, playerXp: 0 };
     case 'SHOW_LEVEL_UP':
-      return { ...state, levelUp: { creatureName: action.creatureName, level: action.level, gains: action.gains, totals: action.totals } };
-    case 'HIDE_LEVEL_UP':
-      return { ...state, levelUp: null };
-    case 'SHOW_MOVE_REPLACEMENT':
-      // The replace prompt supersedes the level-up panel (Gen 1 shows the stat panel, then the prompt).
       return {
         ...state,
-        levelUp: null,
+        levelUps: [
+          ...state.levelUps,
+          { creatureName: action.creatureName, level: action.level, gains: action.gains, totals: action.totals },
+        ],
+      };
+    case 'HIDE_LEVEL_UP':
+      return { ...state, levelUps: [] };
+    case 'SHOW_MOVE_REPLACEMENT':
+      return {
+        ...state,
         moveReplacement: { creatureName: action.creatureName, newMoveName: action.newMoveName, currentMoves: action.currentMoves },
       };
     case 'HIDE_MOVE_REPLACEMENT':

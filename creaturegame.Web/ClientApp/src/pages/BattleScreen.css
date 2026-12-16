@@ -690,7 +690,7 @@
 .status-badge--freeze    { background: #74cec0; color: #fff; }
 /* ── Level-up stat panel (Gen 1 box) ─────────────── */
 /* First child of .player-corner's flex column, so it stacks above the party strip and nameplate instead of
-   covering them; stays until the player's next input (see BattleScreen onAnyInput). */
+   covering them; stays until the player's next click (BattleScreen closeLevelUps). */
 .levelup-panel {
   background: var(--clr-bg-deep);
   border: 2px solid var(--clr-text);
@@ -698,6 +698,13 @@
   padding: var(--sp-sm) var(--sp-md);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
   animation: levelup-pop 160ms ease-out; /* keyframes in components/modals/Modal.css */
+  white-space: nowrap;
+}
+
+.levelup-boxes {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-xs);
 }
 
 .levelup-title {
@@ -710,6 +717,7 @@
 }
 
 .levelup-table {
+  width: 100%;
   border-collapse: collapse;
   font-size: var(--fs-sm);
   color: var(--clr-text);
@@ -724,20 +732,29 @@
   padding-bottom: 2px;
 }
 
-.levelup-stat  { text-align: left;  padding-right: var(--sp-lg); letter-spacing: 1px; }
-.levelup-gain  { text-align: right; padding-right: var(--sp-lg); color: #44cc44; font-weight: 700; }
+.levelup-stat  { text-align: left;  padding-right: 0.75rem; letter-spacing: 1px; }
+.levelup-gain  { text-align: right; padding-right: 0.75rem; color: #44cc44; font-weight: 700; }
 .levelup-total { text-align: right; color: var(--clr-text); opacity: 0.85; }
 
+.levelup-table--shared th {
+  padding-left: var(--sp-md);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  text-align: right;
+}
+.levelup-table--shared .levelup-lv   { padding-left: var(--sp-sm); }
+.levelup-table--shared .levelup-gain { padding-left: var(--sp-md); padding-right: 0.4rem; }
+
 /* The Kanto Sage frame for .levelup-panel (shared with the small modals) lives in components/modals/ModalFrame.css. */
-/* LEVEL UP! on its own line, the "NAME · Lv N" sub-line dim beneath it. Flex re-flow of the same spans. */
+/* LEVEL UP! on its own line, the "NAME · Lv N" sub-line dim beneath it. Grid re-flow of the same spans. */
 [data-generation="gen1"] .levelup-title {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
   justify-content: center;
   gap: 0 0.5ch;
   color: var(--ks-ink);
 }
-[data-generation="gen1"] .levelup-head { order: -1; flex-basis: 100%; text-align: center; }
+[data-generation="gen1"] .levelup-head { order: -1; grid-column: 1 / -1; text-align: center; }
 [data-generation="gen1"] .levelup-name,
 [data-generation="gen1"] .levelup-sep,
 [data-generation="gen1"] .levelup-lv { color: var(--ks-dim); font-weight: 400; letter-spacing: 0; }

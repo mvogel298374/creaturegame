@@ -687,6 +687,9 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   (pokered `engine/pokemon/status_screen.asm:250-287`, `engine/battle/experience.asm:248-251`). HP is not in it. Gen 2
   lists five: ATTACK, DEFENSE, SPCL.ATK, SPCL.DEF, SPEED (pokecrystal `mon_stats.asm:116-122`). Ours shows the Gen 1 rows
   from the client's `levelUpRows`; the gain beside each total is a deliberate addition, not Gen 1 behaviour.
+- **One box at a time:** pokered shows a box per creature and waits for a button after each, then removes it before that
+  creature learns a move (`experience.asm:242-256`). Ours shows every creature's stats together and keeps them up behind
+  the "forget a move?" prompt, a deliberate difference.
 
 #### No Systems (not yet introduced)
 - No held items

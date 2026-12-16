@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { startBattle, fightButton, bridgeEvents, playToLevelUp, dismissRewardChoiceIfPresent } from './helpers';
+import { startBattle, bridgeEvents, playToLevelUp } from './helpers';
 
 // XP & Level-Up, end-to-end. Starting at the minimum level (5) makes a win or two level the player quickly. A
 // fixed seed pins the whole run so the win-into-level-up is deterministic (no coin-flip restarts): on seed 1 a
 // L5 Charizard reaches "grew to level N!". We then assert the XP award, the level-up fanfare, and the stat-gain
-// panel — including that it stays up until the player's next input (no auto-hide).
+// panel — including that it stays up until the player's next click (no auto-hide).
 const LEVELUP_SEED = 1;
 
 test.describe('Level-up', () => {
-  test('a low-level win fills XP, levels up with the fanfare + stat panel, and the panel waits for input', async ({ page }) => {
+  test('a low-level win fills XP, levels up with the fanfare + stat panel, and the panel waits for a click', async ({ page }) => {
     test.setTimeout(120_000);
     await startBattle(page, 'CHARIZARD', 5, LEVELUP_SEED);
     const log = await playToLevelUp(page);
@@ -23,15 +23,13 @@ test.describe('Level-up', () => {
     await expect(panel).toBeVisible();
     await expect(panel).toContainText('LEVEL UP!');
 
-    // Persist-until-input: it does NOT auto-hide — still visible after a wait (the win's reward-choice modal
+    // Persist-until-click: it does NOT auto-hide — still visible after a wait (the win's reward-choice modal
     // may pop over it in the meantime; that doesn't dismiss the panel).
     await page.waitForTimeout(1200);
     await expect(panel).toBeVisible();
 
-    // A win now also offers a reward choice that covers the field — take the gold bag so the FIGHT menu
-    // underneath is reachable (the stat panel persists behind the modal), then confirm an input dismisses it.
-    await dismissRewardChoiceIfPresent(page);
-    await fightButton(page).click();
+    // Any click on the battle screen closes it; forced, because the reward choice may or may not cover the field yet.
+    await page.locator('.battle-field').click({ force: true });
     await expect(panel).toHaveCount(0);
   });
 

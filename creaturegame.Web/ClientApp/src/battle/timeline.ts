@@ -143,7 +143,7 @@ export type Action =
   | { type: 'UPDATE_STATUS'; id: number; status: string }
   | { type: 'CLEAR_STATUS'; id: number }
   | { type: 'LEVELED_UP'; newLevel: number; xpToNextLevel: number }
-  // The Gen 1 level-up stat panel: per-stat gains + the new totals. Shown then hidden by the timeline.
+  // The Gen 1 level-up stat panel: per-stat gains + the new totals. Shown by the timeline, closed by the player's next click.
   | { type: 'SHOW_LEVEL_UP'; creatureName: string; level: number; gains: StatBlock; totals: StatBlock }
   | { type: 'HIDE_LEVEL_UP' }
   | { type: 'ANIMATING_START' }
@@ -1053,7 +1053,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       // The active creature. The bar is full from the preceding gain. Reset it onto the new
       // level's scale and tick the level, announce the level, play the level-up fanfare, then show the Gen 1
       // stat-gain panel (gains + new totals) and refill the bar to the leftover XP. The panel is NOT
-      // auto-hidden here: it stays up until the player's next input (BattleScreen dispatches HIDE_LEVEL_UP).
+      // auto-hidden here: it stays up until the player's next click (BattleScreen dispatches HIDE_LEVEL_UP).
       return { steps: [
         w(300),
         d({ type: 'LEVELED_UP', newLevel, xpToNextLevel }),

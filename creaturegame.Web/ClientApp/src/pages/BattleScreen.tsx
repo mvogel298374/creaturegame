@@ -5,7 +5,7 @@ import { MapGlyphSprite, TypeChip, nodeIconId } from './mapGlyphs';
 import { applyGenerationTheme, presentationFor, warnOnMissingTypeAssets } from '../generations/presentation';
 import { BattleCanvas } from '../battle/BattleCanvas';
 import { useBattleHub, type DropToast, type PartyMember } from '../hooks/useBattleHub';
-import { useEscapeKey } from '../hooks/useEscapeKey';
+import { isAnswerPress, useEscapeKey } from '../hooks/useEscapeKey';
 import { type RegionBiome, type RegionRoute, type BiomeOption } from '../battle/timeline';
 import { regionEdgeKey, travelledEdgeKeys } from '../battle/regionMap';
 import {
@@ -29,7 +29,7 @@ import { friendlyFetchError } from '../utils/fetchError';
 import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarget, moveSourceForPartyPick, formatItemName } from '../battle/bag';
 import type { PlayerOverview } from '../types/PlayerOverview';
 import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
-import { LevelUpStatPanel } from '../components/LevelUpStatPanel';
+import { LevelUpPanels } from '../components/LevelUpPanels';
 import { PartyStrip } from '../components/PartyStrip';
 import { Modal } from '../components/modals/Modal';
 import { BattleEndedOverlay } from '../components/modals/BattleEndedOverlay';
@@ -153,11 +153,9 @@ export function BattleScreen() {
     if (state.phase === 'choosing' && state.reopenBag) setControlView('bag');
   }, [state.phase, state.reopenBag]);
 
-  // The level-up panel stays up until the player does anything — clear it on the first interaction.
-  const onAnyInput = () => { if (state.levelUp) dismissLevelUp(); };
+  const closeLevelUps = () => { if (state.levelUps.length > 0) dismissLevelUp(); };
 
   const handleChooseMove = (index: number) => {
-    onAnyInput();
     chooseMove(index);
     setControlView('menu');
   };
@@ -167,13 +165,11 @@ export function BattleScreen() {
     targetMoveSlot: number | null,
     targetPartySlot: number | null = null,
   ) => {
-    onAnyInput();
     useItem(itemId, targetMoveSlot, targetPartySlot);
     setControlView('menu');
   };
 
   const handleChooseSwitch = (index: number) => {
-    onAnyInput();
     chooseSwitch(index);
     setControlView('menu');
   };
@@ -184,7 +180,6 @@ export function BattleScreen() {
       handleChooseMove(0);
       return;
     }
-    onAnyInput();
     setControlView('fight');
   };
 
@@ -203,7 +198,12 @@ export function BattleScreen() {
   if (state.sessionTakenOver) return <SessionTakenOverPanel />;
 
   return (
-    <div className="battle-screen">
+    <div
+      className="battle-screen"
+      onPointerDownCapture={closeLevelUps} // a disabled button sends no click
+      onClickCapture={closeLevelUps}
+      onKeyDownCapture={e => { if (isAnswerPress(e)) closeLevelUps(); }}
+    >
       <MapGlyphSprite />
       <div className="battle-field">
         {/* Top-right corner controls: MAP (when a run map exists), then the Settings gear furthest into the
@@ -259,13 +259,11 @@ export function BattleScreen() {
         {/* Bottom-right corner stack: the party roster sits directly ABOVE the player's nameplate/HP bar, so the
             two never overlap at any window scale (a flex column auto-adjusts to the nameplate's height). */}
         <div className="player-corner">
-          {/* Level-up box: in-flow at the top of the stack so it grows upward and never covers the nameplate. */}
-          {state.levelUp && (
-            <LevelUpStatPanel
-              panel={state.levelUp}
-              rows={presentationFor(state.generation || routeGeneration).levelUpRows}
-            />
-          )}
+          {/* In-flow at the top of the stack, so the boxes grow upward and never cover the player's nameplate. */}
+          <LevelUpPanels
+            panels={state.levelUps}
+            rows={presentationFor(state.generation || routeGeneration).levelUpRows}
+          />
           {/* Party roster strip — the run's owned creatures (shown once the party grows past the lone starter via a
               themed draft). The lead is flagged; benched members show a compact HP read. Single non-wrapping row so
               its footprint stays constant at a max of 6 chips. */}
@@ -320,10 +318,10 @@ export function BattleScreen() {
               canAct={state.phase === 'choosing' && !state.animating}
               canSwitch={state.canSwitch}
               onFight={handleFight}
-              onBag={() => { onAnyInput(); setControlView('bag'); }}
-              onSwitch={() => { onAnyInput(); setControlView('switch'); }}
-              onCheck={() => { onAnyInput(); setControlView('check'); }}
-              onBack={() => { onAnyInput(); clearActiveGame(); nav('/'); }}
+              onBag={() => setControlView('bag')}
+              onSwitch={() => setControlView('switch')}
+              onCheck={() => setControlView('check')}
+              onBack={() => { clearActiveGame(); nav('/'); }}
             />
           )}
           {controlView === 'fight' && (

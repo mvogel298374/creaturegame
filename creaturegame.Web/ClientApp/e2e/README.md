@@ -70,7 +70,7 @@ Revisit only if a backend test hook makes the state forceable.
 - `endless-chain` — win → intermission + a fresh enemy + carried XP; QUIT → title; play-to-faint → run-over
   summary + game-over screen.
 - `level-up` — a low-level win fills XP, levels up with the fanfare (`playLevelUpSound`) + stat panel, and the
-  panel stays up until the next input.
+  panel stays up until the next click on the battle screen.
 - `status` — Sleep Powder sleeps the enemy (badge on its nameplate + log line).
 - `stat-stage` — Growth raises Bulbasaur's Special. `learnset` — the starter's moves come from its learnset.
 - `forced-switch` — a lead faint with a live bench raises the **blocking** send-in modal; the battle continues.

@@ -144,19 +144,45 @@ describe('battleReducer — XP bar math', () => {
   });
 });
 
-describe('battleReducer — modal gating', () => {
-  it('SHOW_MOVE_REPLACEMENT supersedes the level-up panel (Gen 1 order)', () => {
-    const s = ready({ levelUp: { creatureName: 'PIKACHU', level: 13, gains: {} as never, totals: {} as never } });
-    const next = battleReducer(s, {
+describe('battleReducer — level-up boxes', () => {
+  const pikachu = {
+    creatureName: 'PIKACHU',
+    level: 13,
+    gains: { maxHp: 3, attack: 2, defense: 1, special: 2, speed: 4 },
+    totals: { maxHp: 38, attack: 22, defense: 17, special: 21, speed: 32 },
+  };
+  const mew = {
+    creatureName: 'MEW',
+    level: 9,
+    gains: { maxHp: 4, attack: 3, defense: 3, special: 3, speed: 3 },
+    totals: { maxHp: 40, attack: 28, defense: 29, special: 30, speed: 31 },
+  };
+  const bothUp = () => battleReducer(
+    battleReducer(ready(), { type: 'SHOW_LEVEL_UP', ...pikachu }),
+    { type: 'SHOW_LEVEL_UP', ...mew },
+  );
+
+  it('a second level-up joins the first instead of replacing it', () => {
+    expect(bothUp().levelUps).toEqual([pikachu, mew]);
+  });
+
+  it('one HIDE_LEVEL_UP clears them all', () => {
+    expect(battleReducer(bothUp(), { type: 'HIDE_LEVEL_UP' }).levelUps).toEqual([]);
+  });
+
+  it('raising the move-replacement prompt keeps the boxes', () => {
+    const prompted = battleReducer(battleReducer(ready(), { type: 'SHOW_LEVEL_UP', ...pikachu }), {
       type: 'SHOW_MOVE_REPLACEMENT',
       creatureName: 'PIKACHU',
       newMoveName: 'thunderbolt',
       currentMoves: ['a', 'b', 'c', 'd'],
     });
-    expect(next.levelUp).toBeNull();
-    expect(next.moveReplacement?.newMoveName).toBe('thunderbolt');
+    expect(prompted.levelUps).toEqual([pikachu]);
+    expect(prompted.moveReplacement?.newMoveName).toBe('thunderbolt');
   });
+});
 
+describe('battleReducer — modal gating', () => {
   it('each show/hide pair sets then clears exactly its own slice', () => {
     // The generic loot hover — the single reward popup for every source (battle drop + Treasure/Mystery).
     const drop = battleReducer(ready(), { type: 'SHOW_DROP', gold: 8, itemNames: ['Potion'] });

@@ -52,7 +52,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Fly/Dig sprite stays on screen · Text feel |
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · Level-up boxes replace each other · 4d+ surface catalog |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | CI E2E + fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
@@ -63,9 +63,7 @@ Nothing open.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
-| Item | Cost | Ready? | Next step / what it unblocks |
-|:-----|:----:|:-------|:-----------------------------|
-| **Level-up boxes replace each other** (§4.3) | S–M | ✗ 1, 2, 6 | A design pass: how a box waits while the run goes on. |
+Nothing open.
 
 The inline-rules groups (B through H) are all archived.
 
@@ -216,16 +214,6 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
   added, the wild pool filters by `PokemonGameAvailability`). The battle command menu is
   settled (2×2 grid, verbs fixed). Already skinned: the encounter overlay, every run-prompt modal, the SWITCH menu
   cards, CHECK POKEMON's party picker, and the level-up panel.
-  - **Level-up boxes replace each other (S–M; read-confirmed 2026-12-15, not watched in play).** pokered waits for a
-    button after each creature's box. Our client holds one box (`battleReducer.ts`, `SHOW_LEVEL_UP`), so when several
-    creatures level in one win, the next box replaces the last after about a second and the player can miss one.
-    **DoR:** ✗ not Ready: gaps **1, 2, 6**.
-    - **2:** the run doesn't wait for this box, and any input closes it, so the design must say how queued boxes advance
-      and what happens to the rest when the player opens a menu or the next battle starts.
-    - **3:** none beyond the generation's row list. **4:** pokered `experience.asm:242-251`, in the per-creature loop;
-      pokecrystal `core.asm` also waits per creature. **5:** runtime only, client only as far as read.
-    - **7:** none; one creature raises one box per win (*Jumping several levels at once*, archived in
-      `TODO_ARCHIVE.md` §4.2).
   **DoR (V16), 4d+ catalog:** ✗ not Ready by design — gaps **1, 2** per surface. Each surface gets its own
   mini-plan with you.
 
@@ -356,10 +344,7 @@ surface: `/help` and the explainer describe the active generation, so they are p
 
 ## 5. UX, accessibility and robustness (all unverified unless noted)
 
-- **Unverified note, not an item (2026-12-08, headless Chrome only):** the battle canvas logged Phaser's boot banner about
-  5,200 times in 6 s, as if the Phaser game is re-created in a loop. Seen while chasing the bag's party-picker bug
-  (`TODO_ARCHIVE.md` → *§5 The bag's party picker*); unconfirmed in a real browser and not filed. If it reproduces
-  there, give it a real entry and a §1 row.
+Nothing open.
 
 ---
 
@@ -600,7 +585,8 @@ recommendation, and what it unblocks.
 - **WAIVED (user 2026-12-03): these may stay inline** under `generation-seams.md` rule 4, as out-of-battle or ancillary:
   the four move slots, the XP growth curves and the level cap of 100, the HP gained on a level-up, the Poké Center heal,
   evolution and move learning (except the moves of skipped levels, behind `SkippedLevelsTeachMoves` since 2026-12-15),
-  a level-up's single message and box (display only, waived 2026-12-15), Dev Mode's damage range, the AI weights (behind
+  a level-up's single message and box (display only, waived 2026-12-15), the layout of several level-up boxes (display
+  only, waived 2026-12-16), Dev Mode's damage range, the AI weights (behind
   `IBattleAi`), and a mutual KO counting as a
   win (a run rule). Also waived, 2026-12-02: a new Toxic restarting its counter.
 - **WAIVED (user 2026-10-18): no test for a generation response with no list at all** (e.g. `{}`; the `?.moves` /

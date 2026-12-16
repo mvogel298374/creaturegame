@@ -798,7 +798,7 @@ describe('expandEvent — control plane vs timeline', () => {
       .filter((s): s is Extract<Step, { kind: 'dispatch' }> => s.kind === 'dispatch')
       .map(s => s.action.type);
     expect(dispatched).toContain('SHOW_LEVEL_UP');
-    // The panel now persists until the player's next input — the timeline must NOT auto-hide it.
+    // The panel now persists until the player's next click — the timeline must NOT auto-hide it.
     expect(dispatched).not.toContain('HIDE_LEVEL_UP');
 
     // The quick level-up fanfare fires.
