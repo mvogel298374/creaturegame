@@ -94,7 +94,8 @@ are layer 4. A new doc goes in this tree and in `ARCHITECTURE.md` §5 in the sam
 - **tests/creaturegame.Tests**: xUnit, under `Unit/` and `Integration/`; namespaces match folders.
 
 Single branch `master`, remote `origin` (GitHub). Fly.io deploys only on tags matching `v*-rc*`
-(`.github/workflows/fly-deploy.yml`); pushing to `master` never deploys.
+(`.github/workflows/fly-deploy.yml`); pushing to `master` never deploys. Each push to `master` runs the E2E smoke set
+(`.github/workflows/e2e-smoke.yml`, `e2e/README.md` → CI smoke set).
 
 ## Models
 

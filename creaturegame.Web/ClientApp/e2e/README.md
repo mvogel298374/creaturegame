@@ -127,6 +127,7 @@ its message and trace/video/screenshot paths.
 ./e2e.ps1 -ListOnly                   # what matches, without running (needs no stack)
 ./e2e.ps1 -Html                       # also write + open the HTML report
 ./e2e.ps1 -StartStack                 # start/stop the .NET backend for the run
+./e2e.ps1 -Ci                         # the CI smoke set (below); starts its own backend + Vite
 ```
 
 Without `-StartStack` the script refuses to run (exit 2) rather than letting 22 specs fail one by one
@@ -154,6 +155,23 @@ npx playwright show-report                    # last HTML report (only if it was
   `@playwright/test` so the gutter detection works reliably.
 - **VS Code** — install the *Playwright Test for VSCode* extension; it picks up
   `playwright.config.ts` automatically.
+
+## CI smoke set
+
+`.github/workflows/e2e-smoke.yml` runs a small, fast subset after every push to `master` (and to `ci/**`
+branches) on a GitHub-hosted Ubuntu runner. It never deploys and never blocks a deploy.
+
+- **Its own definition.** `playwright.ci.config.ts` extends the local config, so the local suite is unchanged:
+  `smoke`, `starter-select`, `cadence`, `battle-ui-cues`, and `battle`'s *entry* and *a chosen move resolves*
+  tests (the move-menu and won-battle tests are dropped by title). It retries a failing test once and starts
+  the backend (Dev Mode on) and Vite itself; locally it reuses a running stack.
+- **Choosing specs.** Only specs with no seed walk and no raised timeout belong here; the set ran in about 40 s on
+  the runner. A slow or walk-based spec stays local.
+- **The runner's setup.** The SDK comes from `global.json` and Node 22 matches the Dockerfile. Sprites and cries
+  are git-ignored, so the workflow fetches them with the importer's `assets` command, as the Dockerfile does,
+  and caches them with the Playwright browser.
+- **On a failure** the run is red and its `e2e-smoke-report` artifact holds the HTML report and a trace, video
+  and screenshot for each attempt.
 
 ## How it works
 

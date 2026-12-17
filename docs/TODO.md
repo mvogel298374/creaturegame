@@ -53,7 +53,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
-| 12 | E2E and CI | `e2e/`, workflows, scripts | Local E2E finish step · CI E2E smoke set · fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
+| 12 | E2E and CI | `e2e/`, workflows, scripts | Local E2E finish step · fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
 
@@ -62,7 +62,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
 | **Local E2E finish step: wire the convention** (§6) | S | ✅ | Every later client item then names its specs. |
-| **CI E2E smoke set after every push** (§6) | S–M | ✅ | Greenlit 2026-12-17; built on `ci/e2e-smoke`. |
 | **Run the fast suites before deploying** (§7.1) | S–M | ⚠️ all lines | Confirm the design and the throwaway-branch proof runs; closes the red-RC deploy gap. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
@@ -381,39 +380,6 @@ Nothing open.
   - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** process docs only.
   - **Quirk to test:** none; no code changes. The first item that carries an "E2E:" line exercises the step.
   - **Dependencies:** none. The G2 edit is layer 2, in the wording above, which the user confirmed.
-- [ ] **CI E2E smoke set after every push** (S–M). User ruling 2026-12-17: a minimal set of the fast specs runs on
-  GitHub after each push, defined separately from the local suite because the setups differ (Linux runner, no
-  `dev.ps1`). It complements the local finish step; it does not replace it, and it never blocks a deploy (deploys
-  run only on RC tags, in `fly-deploy.yml`).
-  **DoR:** ✅ Ready (user rulings 2026-12-17: the spec list below with some battle coverage; the iteration branch;
-  G2 waived for commits on that throwaway branch only, which are approved as a batch; `docs-cleanup` runs once on
-  the final `master` commit).
-  - **Acceptance:** a push to `master` runs `.github/workflows/e2e-smoke.yml` on `ubuntu-latest`. It boots the
-    backend and Vite, runs the CI spec set headless through `.\e2e.ps1 -Ci`, uploads the Playwright report plus any
-    traces and videos, and finishes inside a 15-minute job limit. Done when one green run on `master` is recorded,
-    and one run with a deliberately failing spec goes red and uploads its trace.
-  - **Design (drafted):**
-    - *Separate definition:* `ClientApp/playwright.ci.config.ts` extends the base config. It sets `testMatch` to the
-      CI list, `retries: 1`, list + JSON + HTML reporters, and a `webServer` array that starts the backend itself
-      (`dotnet run --project ../` with Dev Mode on, port 5100) as well as Vite. The local config is not changed.
-    - *CI list (fast specs only: no seed walks, no raised timeouts, judged from the spec code):* `smoke`,
-      `starter-select`, `cadence`, `battle-ui-cues`, and two of `battle`'s four tests: *entry* and *a chosen move
-      resolves*. The config drops `battle`'s move-menu test (`battle-ui-cues` covers the menu) and its won-battle
-      test (a 120 s timeout) by title. About 9 tests; the first run's timings confirm or trim the list.
-    - *Harness:* `e2e.ps1` gains `-Ci` (passes `--config playwright.ci.config.ts`; the config starts the stack, so
-      no `-StartStack`). Its paths are joined with backslashes (`e2e.ps1:85,110`) and get the same Linux fix as
-      `test.ps1`.
-    - *Workflow:* triggers on a push to `master` or `ci/**`, plus `workflow_dispatch`. Steps: `actions/setup-dotnet`
-      reading `global.json`, Node 22 with the npm cache, `npm ci`, the Playwright Chromium install cached by
-      Playwright version (1.48.0), `pwsh ./e2e.ps1 -Ci`, then upload the report.
-    - *Iteration:* a first CI run on a new runner usually needs a few fixes. They are made on a throwaway
-      `ci/e2e-smoke` branch and squashed into one commit on `master`; the branch is deleted afterwards.
-  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** CI only; the backend reads the committed
-    `.db` files.
-  - **Quirk to test:** a deliberately failing spec turns the run red and uploads its trace; a passing run stays
-    green; nothing in this workflow deploys.
-  - **Dependencies:** none blocking. It shares setup steps with §7.1 "Run the fast suites before deploying"; that
-    item can reuse them later.
 - [ ] *(small)* **`voluntary-switch.spec.ts` is still slow (~3 min standalone).** Its seed walk forces a themed draft
   via `forceDraft` yet still burns several seeds before reaching a switchable turn; investigate why seeds 1–3 fail
   even with the draft forced (e.g. battle-one losses) or give the walk a faster-fail path.
@@ -465,10 +431,10 @@ Nothing open.
 ### 7.1 Infra, CI/deploy and scripts (unverified)
 
 - **Run the fast suites before deploying (S–M, low priority — user ruling 2026-10-11).** *Verified (§7.6 V2):*
-  `fly-deploy.yml` goes checkout → setup-flyctl → `flyctl deploy`, and it is the repo's only workflow, so no suite
-  ever runs on GitHub; an RC tag on a red commit deploys anyway, and the local pre-commit hook is the only net.
-  GitHub-only since 2026-12-17 (user ruling): E2E stays local (§6 "Local E2E finish step"), so this item no longer
-  shares setup with a CI E2E job. Standard GitHub-hosted runners are free for a public repo.
+  `fly-deploy.yml` goes checkout → setup-flyctl → `flyctl deploy` and runs no suite, so an RC tag on a red commit
+  deploys anyway; the local pre-commit hook is the only net (the E2E smoke set runs on pushes, not on tags).
+  GitHub-only since 2026-12-17 (user ruling). The CI E2E smoke set (`.github/workflows/e2e-smoke.yml`) already has
+  the .NET and Node setup steps this job needs; reuse them. Standard GitHub-hosted runners are free for a public repo.
   **DoR:** ⚠️ every line drafted, awaiting your confirmation.
   - **Acceptance:** `fly-deploy.yml` gains a `test` job that runs `.\test.ps1 -Dotnet -Web` on `ubuntu-latest`, and
     the deploy job `needs:` it. The workflow also gets a `workflow_dispatch` trigger whose runs stop after `test`

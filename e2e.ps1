@@ -64,6 +64,10 @@
 .PARAMETER StartStack
   Start the .NET backend for the run if it isn't already reachable, and stop it after.
 
+.PARAMETER Ci
+  Run the CI smoke set (playwright.ci.config.ts): its own spec list, one retry, and its own backend + Vite, so
+  no running stack is needed. Writes the HTML report without opening it. Used by .github/workflows/e2e-smoke.yml.
+
 .PARAMETER Slowest
   How many slowest tests to list in the summary (default 5, 0 disables).
 
@@ -82,7 +86,7 @@
 param(
   [ArgumentCompleter({
     param($cmd, $param, $wordToComplete)
-    $dir = Join-Path $PSScriptRoot 'creaturegame.Web\ClientApp\e2e'
+    $dir = Join-Path $PSScriptRoot 'creaturegame.Web' 'ClientApp' 'e2e'
     Get-ChildItem -Path $dir -Filter '*.spec.ts' -ErrorAction SilentlyContinue |
       ForEach-Object { $_.Name -replace '\.spec\.ts$', '' } |
       Where-Object { $_ -like "$wordToComplete*" }
@@ -101,13 +105,14 @@ param(
   [switch]$Html,
   [switch]$LastFailed,
   [switch]$StartStack,
+  [switch]$Ci,
   [int]$Slowest = 5
 )
 
 $ErrorActionPreference = 'Stop'
 
 $root      = $PSScriptRoot
-$clientApp = Join-Path $root 'creaturegame.Web\ClientApp'
+$clientApp = Join-Path $root 'creaturegame.Web' 'ClientApp'
 $dotnetExe = if ($env:DOTNET_EXE) { $env:DOTNET_EXE }
              elseif (Test-Path "$env:USERPROFILE\.dotnet\dotnet.exe") { "$env:USERPROFILE\.dotnet\dotnet.exe" }
              else { 'dotnet' }
@@ -141,6 +146,7 @@ function Write-Rule([string]$text, [string]$colour = 'Cyan') {
 
 # ── build the playwright argument list ───────────────────────────────────────
 $pwArgs = @('playwright', 'test')
+if ($Ci)          { $pwArgs += '--config=playwright.ci.config.ts' }
 if ($Ui)          { $pwArgs += '--ui' }
 if ($Inspect)     { $pwArgs += '--debug' }
 if ($ListOnly)    { $pwArgs += '--list' }
@@ -158,9 +164,9 @@ $interactive = $Ui -or $Inspect -or $ListOnly
 
 $jsonPath = $null
 if (-not $interactive) {
-  $reporters = if ($Html) { 'list,json,html' } else { 'list,json' }
+  $reporters = if ($Html -or $Ci) { 'list,json,html' } else { 'list,json' }
   $pwArgs += "--reporter=$reporters"
-  $scratch = if ($env:TEMP) { $env:TEMP } else { $root }
+  $scratch = [System.IO.Path]::GetTempPath()
   $jsonPath = Join-Path $scratch ("cg-e2e-{0}.json" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
   $env:PLAYWRIGHT_JSON_OUTPUT_NAME = $jsonPath
   # The html reporter otherwise blocks at the end serving the report; we open it ourselves.
@@ -174,7 +180,7 @@ $exitCode = 1
 
 try {
   # -ListOnly never launches a browser or the webServer, so it needs no stack.
-  if (-not $ListOnly -and -not (Test-Backend)) {
+  if (-not $ListOnly -and -not $Ci -and -not (Test-Backend)) {
     if ($StartStack) {
       Write-Host "Starting backend on :5100 for the E2E run..." -ForegroundColor DarkCyan
       # E2E specs rely on Dev Mode (e.g. ?forceDraft=1, honoured only server-side under it) — set it explicitly
@@ -348,7 +354,7 @@ try {
     -ForegroundColor ($(if ($failed.Count) { 'Red' } elseif ($flaky.Count) { 'DarkYellow' } else { 'Green' }))
   Write-Host ('─' * 78) -ForegroundColor Cyan
 
-  if ($Html) {
+  if ($Html -and -not $Ci) {
     Write-Host "  Opening the HTML report..." -ForegroundColor DarkGray
     Push-Location $clientApp
     try { Start-Process npx -ArgumentList 'playwright', 'show-report' } finally { Pop-Location }

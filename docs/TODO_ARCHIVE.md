@@ -103,6 +103,32 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §6 CI E2E smoke set after every push ✅ DONE (2026-12-17)
+
+A minimal set of the fast E2E specs runs on GitHub after each push to `master`, defined separately from the local suite because the setups differ (Linux runner, no `dev.ps1`). It complements the local E2E finish step and never blocks a deploy (deploys run only on RC tags, in `fly-deploy.yml`). S-M.
+
+**Rulings by Mo 2026-12-17:** a minimal fast set on GitHub after every push, defined separately from the local suite; some battle coverage, chosen sparingly (battle's *entry* and *a chosen move resolves* tests; the move-menu and won-battle tests dropped by title); iterate on a throwaway branch `ci/e2e-smoke`, squashed into one commit on `master`, branch deleted; G2 waived for that branch's commits (which led to the amendment of G2 and the "Never forge a stamp" bullet in `GUARDRAILS.md`).
+
+**Acceptance (met):** a push to `master` runs `.github/workflows/e2e-smoke.yml` on `ubuntu-latest`. It boots the backend and Vite, runs the CI spec set headless through `.\e2e.ps1 -Ci`, uploads the Playwright report plus traces, and finishes inside a 15-minute job limit. One green run is recorded, and one run with a deliberately failing spec went red and uploaded its trace.
+
+**Design as built:**
+- *Separate definition:* `creaturegame.Web/ClientApp/playwright.ci.config.ts` extends the base config. It sets `testMatch` to the CI list, `retries: 1`, list + JSON + HTML reporters, and a `webServer` array that starts the backend itself (`dotnet run`, Dev Mode on, port 5100) as well as Vite. The local config is unchanged.
+- *CI list (fast specs only: no seed walks, no raised timeouts):* `smoke`, `starter-select`, `cadence`, `battle-ui-cues`, and two of `battle`'s four tests (entry; a chosen move resolves). 9 tests.
+- *Harness:* `e2e.ps1` gained `-Ci` (passes `--config playwright.ci.config.ts`; the config starts the stack); its paths are joined for Linux, the temp path comes from `GetTempPath`, and the HTML report is not opened under `-Ci`.
+- *Workflow:* triggers on a push to `master` or `ci/**`, plus `workflow_dispatch`. `actions/setup-dotnet` from `global.json`, Node 22 with the npm cache, `npm ci`, Playwright Chromium cached by version, the importer's `assets` command (cached), `pwsh ./e2e.ps1 -Ci`, then the report upload. `actions/cache` is v6 and `actions/upload-artifact` is v7 (Node 24).
+- Docs: `e2e/README.md` has a "CI smoke set" section; `CLAUDE.md` Projects says each push to `master` runs it.
+
+**Evidence (Actions runs on `ci/e2e-smoke`):**
+- Run 50154334494: red, 8 of 9 passed. `starter-select` found no sprites because `wwwroot/sprites` and audio are git-ignored; fixed by fetching them with the importer's `assets` command, as the Dockerfile does, cached.
+- Run 50155138491: green, 9 passed in 39 s (job 3 min including the first asset download).
+- Run 50155882074: a deliberate failing assertion in `smoke.spec.ts` went red, and the artifact held the HTML report and a trace per attempt (first try + retry); job 1 min 57 s with the asset cache hit. The deliberate failure was reverted and does not land.
+- The first run on `master` follows the push of the finishing commit.
+- Not E2E-run locally. No product code changed.
+
+**Gen surface:** none. **Data vs runtime:** CI only; the backend reads the committed `.db` files. **Dependencies:** none blocking; `Run the fast suites before deploying` (§7.1) reuses its setup steps.
+
+---
+
 ## §4.5 A Fly or Dig user's sprite stays on screen ✅ DONE (2026-12-16)
 
 *(S–M; found 2026-11-09 by `pr-review` on the Fly and Dig item, greenlit 2026-12-16.)*
