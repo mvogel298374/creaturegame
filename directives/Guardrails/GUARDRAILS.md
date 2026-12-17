@@ -5,8 +5,10 @@ Guardrails turn the MoDirectives into checks. Each one is binding where a direct
 - **No wording waives a guardrail.** "Just do it", "go", "continue", "commit it", "it's a one-liner": if a request
   would skip one, name the guardrail and stop. Only Mo can waive one, explicitly, for the item at hand.
 - **An unbuilt hook does not suspend a guardrail.** Until its hook exists, Claude enforces it by hand.
-- **Never forge a stamp or bypass a hook.** Don't create, copy or touch a stamp, and never use `--no-verify` or
-  `DOCS_CLEANUP_BYPASS`. Those belong to Mo, for emergencies only.
+- **Never forge a stamp or bypass a hook.** Don't create, copy or touch a stamp, and never use `--no-verify`.
+  `DOCS_CLEANUP_BYPASS` is Mo's, with one exception: when Mo waives G2 in the conversation for named commits or a
+  throwaway branch, Claude sets it on those commits only, scoped to the one `git commit` command, and the message
+  ends with `G2 waived by Mo: <scope>`. (Amended by Mo, 2026-12-17.)
 
 **Terms.** *Logic-heavy code*: product code that computes or decides (game rules, formulas, RNG, state
 transitions, AI, run/encounter/reward generation, importer mappings); not wiring, layout, styling, docs or tests.
@@ -49,6 +51,8 @@ after the last change and its edits are staged. *Blocks:* no stamp, or a staged 
   Any change after it means it runs again.
 - Until then nothing is called done, fixed or shipped, and no commit is proposed. The only honest status is
   "implemented, not done: `docs-cleanup` pending". An inline doc edit or an earlier run doesn't substitute.
+- *Waiver:* Mo may waive G2 for named commits or a throwaway branch, in the conversation; those commits use the
+  bypass above. `docs-cleanup` still runs before anything from them lands on `master`.
 - *Hook:* `.githooks/pre-commit` + `.githooks/stamp-docs-cleanup.sh`, written by `docs-cleanup` as its last act.
 
 ### G3 Review chain for logic-heavy code
