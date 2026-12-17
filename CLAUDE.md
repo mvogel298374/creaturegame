@@ -138,7 +138,7 @@ port (it never kills those); logs are in `.dev/backend.log` and `.dev/frontend.l
 .\test.ps1 -Filter <Name> -WaitForDebugger   # the test host prints its PID and waits (trace-turn skill)
 .\test.ps1 -Dotnet -HangTimeout 20           # a test running past 20 s is killed and named, not waited on
 ```
-E2E (Playwright, ~4 min, serial, needs the stack, the only suite with real flakes) runs only on Mo's request (G6):
+E2E (Playwright, ~4 min, serial, needs the stack, the only suite with real flakes) runs on Mo's request, or as the finish step for the specs an item's "E2E:" line names (G6):
 `.\e2e.ps1 -Spec <file>` for the narrowest run, `-Grep`, `-LastFailed`, `-Headed`, `-StartStack`, `-Bail`. Bare
 `.\test.ps1` includes E2E whenever the stack is up, so it is off-limits without a request.
 

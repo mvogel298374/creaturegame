@@ -68,11 +68,13 @@ fixed order, `docs-cleanup` always last** — the three mechanical steps inline,
    line, so existing warnings don't block unrelated work; a `WEAK WARNING` is ignored because it is style noise that
    partly contradicts CSharpier. It runs before the test step because it finds compile errors in seconds.
 3. **Test step** (inline, no agent; G3) — `.\test.ps1 -Dotnet -Web` once against the final code (`-Dotnet` or `-Web`
-   when only one side moved), TEST SUMMARY relayed verbatim, failing tests named, and a line saying E2E did not run.
+   when only one side moved), TEST SUMMARY relayed verbatim, failing tests named, and a line saying whether E2E ran:
+   only the specs on the item's "E2E:" line, as its finish step (G6), or none.
    Retired the Haiku `format-gate` / `test-runner` agents on 2026-11-06: each cold start cost ~50k tokens for one
    deterministic command the pre-commit hook re-runs anyway.
-   - **Never bare `.\test.ps1`** — it includes E2E whenever the stack is up (G6). E2E is the user's call; if a change
-     looks like it needs it, recommend the narrowest `.\e2e.ps1 -Spec <file>` and stop.
+   - **Never bare `.\test.ps1`** — it includes E2E whenever the stack is up (G6). Beyond the item's
+     "E2E:" specs, E2E is the user's call; if a change looks like it needs more, recommend the narrowest
+     `.\e2e.ps1 -Spec <file>` and stop.
    - **One green run is enough**, but any code change after it voids it. A run that dies without a summary gets
      one re-run.
    - **On an E2E failure, open `test-failed-1.png` first** — the screenshot often shows the app behaving correctly

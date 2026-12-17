@@ -79,7 +79,14 @@ block or multi-paragraph doc comment. `pr-review` judges the content (`docs/DEFI
 - *Hook to build:* `pre-push` and CI scan the pushed diff for added comment blocks.
 
 ### G6 E2E is opt-in
-*Enforces* `testing.md` 3. *Passes:* the command runs no E2E, or Mo asked for this run. *Blocks:* `e2e.ps1`, a
-direct Playwright run, or bare `.\test.ps1` (it includes E2E whenever the dev stack is up), unless Mo asked.
+*Enforces* `testing.md` 3. *Passes:* the command runs no E2E; Mo asked for this run; or it is the **E2E finish
+step** of the item in flight: `.\e2e.ps1 -Spec <file> -StartStack` for the specs that item's `docs/TODO.md` entry
+names on its "E2E:" line, run after the test step. *Blocks:* any other `e2e.ps1` run, a direct Playwright run, or
+bare `.\test.ps1` (it includes E2E whenever the dev stack is up), unless Mo asked. (Amended by Mo, 2026-12-17.)
+- A failing finish-step spec blocks the commit like any failing test. It may be re-run once; a second failure goes
+  to Mo, never a third run.
+- The "E2E:" line is drafted with the entry and fixed when Mo approves it. Claude never adds a spec to it mid-item
+  without Mo.
 - *Hook to build:* on Mo's request Claude writes `.claude/e2e-approved`; a `PreToolUse` hook on shell commands
-  allows one E2E command and deletes the marker.
+  allows one E2E command and deletes the marker, and allows `e2e.ps1 -Spec` for the specs on the active item's
+  "E2E:" line.

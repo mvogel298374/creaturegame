@@ -53,13 +53,17 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
-| 12 | E2E and CI | `e2e/`, workflows, scripts | CI E2E + fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
+| 12 | E2E and CI | `e2e/`, workflows, scripts | Local E2E finish step · CI E2E smoke set · fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
 
 **A. Confirm the drafted lines, then Ready**
 
-Nothing open.
+| Item | Cost | Ready? | Next step / what it unblocks |
+|:-----|:----:|:-------|:-----------------------------|
+| **Local E2E finish step: wire the convention** (§6) | S | ✅ | Every later client item then names its specs. |
+| **CI E2E smoke set after every push** (§6) | S–M | ✅ | Greenlit 2026-12-17; built on `ci/e2e-smoke`. |
+| **Run the fast suites before deploying** (§7.1) | S–M | ⚠️ all lines | Confirm the design and the throwaway-branch proof runs; closes the red-RC deploy gap. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -71,7 +75,6 @@ The inline-rules groups (B through H) are all archived.
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **CI E2E step** (§6) + **Run the fast suites before deploying** (§7.1) | M + M | ✗ 1, 2, 6, 7 | Design together; the only automatic E2E coverage. |
 | **Catch / Poké Ball effect** (§4.1) | L | ✗ 1, 2, 3, 4, 6 | Pair with the unsold-item rule (§3.2), which the first 0-priced Ball triggers. |
 | **Stone evolutions** (§4.1) | M | ✗ 1, 2, 4, 5, 6, 7 | Waits on the acquisition design (how stones enter a run). |
 | **Progressive difficulty** (§4.2) | L | ✗ 1, 2, 4, 6, 7 | |
@@ -350,9 +353,10 @@ Nothing open.
   written not to care, or it bypasses a gated offer under Dev Mode (`forceDraft`). See `e2e/README.md`.
 - *Vitest owns pure decision logic; Playwright owns anything needing the full stack or the DOM.* Do not add a second
   DOM harness (`jsdom`/RTL) to re-assert what E2E already renders.
-- *E2E is user-only for the agent* (2026-07-26): the suite is ~4 min for 38 tests and the only one with real flakes,
-  so the G3 test step runs `.\test.ps1 -Dotnet -Web`, reports that E2E did not run, and may only *recommend*
-  the narrowest `.\e2e.ps1 -Spec <file>`.
+- *E2E is user-only for the agent, except an item's finish step* (2026-07-26; amended 2026-12-17): the suite is ~4
+  min for 38 tests and the only one with real flakes, so the G3 test step runs `.\test.ps1 -Dotnet -Web`. An item whose
+  entry names specs on an "E2E:" line then runs those specs (G6); any other E2E run is the user's, and the agent may
+  only *recommend* the narrowest `.\e2e.ps1 -Spec <file>`.
 
 **Open:**
 - [ ] *(small)* **The client `RunFaulted` handler is unpinned.** The server half is covered (`GameSessionLifecycleTests`);
@@ -361,17 +365,55 @@ Nothing open.
   **DoR (V16):** ✗ not Ready — gaps **1, 2, 7**. *Drafted:* acceptance, a Vitest test pins that `RunFaulted` clears the
   saved game and returns to Title with a notice; the design (extract the handler logic or test it in place) is open.
   Gen surface none; runtime client.
-- [ ] **CI E2E step** (M) that boots backend + frontend, runs headless, tears down. Now the only automatic E2E
-  coverage there is, and so more load-bearing than when it was written: the local gate never runs E2E and
-  `test.ps1` skips it when the stack is down, so nothing catches a red suite until someone asks for a run.
-  **DoR (V16):** ✗ not Ready — gaps **1, 2, 6, 7**. *Drafted:*
-  - **Acceptance:** a workflow on a non-deploying trigger boots the stack, runs `.\e2e.ps1` headless, uploads the
-    report, and tears down; one green run is recorded.
-  - **Design:** runner OS, how the stack boots (`dev.ps1` or published binaries), Playwright browser caching, and
-    whether it blocks the deploy.
-  - **Dependencies:** share setup with §7.1 "Run the fast suites before deploying"; design both together.
-  - **Gen surface:** none.
-  - **Data vs runtime:** CI only.
+- [ ] *(small)* **Local E2E finish step: wire the convention into the process docs.** Replaces the CI E2E step
+  (user ruling 2026-12-17): the suite is tuned to the Windows dev stack and `dev.ps1` is Windows-only, so E2E runs
+  locally as an item's finish step instead of on a GitHub runner. G6 and `MoDirectives/testing.md` rule 3 were
+  amended the same day: an item whose entry names specs on an "E2E:" line has them run with
+  `.\e2e.ps1 -Spec <file> -StartStack` after the test step; one re-run on a failure, a second failure goes to the
+  user. What is left is making the rest of the process docs ask for that line and show the step.
+  **DoR:** ✅ Ready (G2 wording confirmed by the user 2026-12-17).
+  - **Acceptance:** `DEFINITION_OF_READY.md` item 6 asks for an "E2E:" line (the specs, or "none"); the G2 finish
+    sequence in `GUARDRAILS.md` reads *format step → lint step → test step → E2E finish step (when the entry names
+    specs) → `requirements-review` → `pr-review` → `docs-cleanup`*; `AI_CONTEXT.md`'s step list shows the step. Done
+    when those agree and `docs-cleanup` reports clean. Open entries get their line when they are next greenlit, not
+    backfilled.
+  - **Design:** done (user ruling 2026-12-17): narrowest specs, `-StartStack` (reuses a running stack), one re-run.
+  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** process docs only.
+  - **Quirk to test:** none; no code changes. The first item that carries an "E2E:" line exercises the step.
+  - **Dependencies:** none. The G2 edit is layer 2, in the wording above, which the user confirmed.
+- [ ] **CI E2E smoke set after every push** (S–M). User ruling 2026-12-17: a minimal set of the fast specs runs on
+  GitHub after each push, defined separately from the local suite because the setups differ (Linux runner, no
+  `dev.ps1`). It complements the local finish step; it does not replace it, and it never blocks a deploy (deploys
+  run only on RC tags, in `fly-deploy.yml`).
+  **DoR:** ✅ Ready (user rulings 2026-12-17: the spec list below with some battle coverage; the iteration branch;
+  G2 waived for commits on that throwaway branch only, which are approved as a batch; `docs-cleanup` runs once on
+  the final `master` commit).
+  - **Acceptance:** a push to `master` runs `.github/workflows/e2e-smoke.yml` on `ubuntu-latest`. It boots the
+    backend and Vite, runs the CI spec set headless through `.\e2e.ps1 -Ci`, uploads the Playwright report plus any
+    traces and videos, and finishes inside a 15-minute job limit. Done when one green run on `master` is recorded,
+    and one run with a deliberately failing spec goes red and uploads its trace.
+  - **Design (drafted):**
+    - *Separate definition:* `ClientApp/playwright.ci.config.ts` extends the base config. It sets `testMatch` to the
+      CI list, `retries: 1`, list + JSON + HTML reporters, and a `webServer` array that starts the backend itself
+      (`dotnet run --project ../` with Dev Mode on, port 5100) as well as Vite. The local config is not changed.
+    - *CI list (fast specs only: no seed walks, no raised timeouts, judged from the spec code):* `smoke`,
+      `starter-select`, `cadence`, `battle-ui-cues`, and two of `battle`'s four tests: *entry* and *a chosen move
+      resolves*. The config drops `battle`'s move-menu test (`battle-ui-cues` covers the menu) and its won-battle
+      test (a 120 s timeout) by title. About 9 tests; the first run's timings confirm or trim the list.
+    - *Harness:* `e2e.ps1` gains `-Ci` (passes `--config playwright.ci.config.ts`; the config starts the stack, so
+      no `-StartStack`). Its paths are joined with backslashes (`e2e.ps1:85,110`) and get the same Linux fix as
+      `test.ps1`.
+    - *Workflow:* triggers on a push to `master` or `ci/**`, plus `workflow_dispatch`. Steps: `actions/setup-dotnet`
+      reading `global.json`, Node 22 with the npm cache, `npm ci`, the Playwright Chromium install cached by
+      Playwright version (1.48.0), `pwsh ./e2e.ps1 -Ci`, then upload the report.
+    - *Iteration:* a first CI run on a new runner usually needs a few fixes. They are made on a throwaway
+      `ci/e2e-smoke` branch and squashed into one commit on `master`; the branch is deleted afterwards.
+  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** CI only; the backend reads the committed
+    `.db` files.
+  - **Quirk to test:** a deliberately failing spec turns the run red and uploads its trace; a passing run stays
+    green; nothing in this workflow deploys.
+  - **Dependencies:** none blocking. It shares setup steps with §7.1 "Run the fast suites before deploying"; that
+    item can reuse them later.
 - [ ] *(small)* **`voluntary-switch.spec.ts` is still slow (~3 min standalone).** Its seed walk forces a themed draft
   via `forceDraft` yet still burns several seeds before reaching a switchable turn; investigate why seeds 1–3 fail
   even with the draft forced (e.g. battle-one losses) or give the walk a faster-fail path.
@@ -422,16 +464,26 @@ Nothing open.
 
 ### 7.1 Infra, CI/deploy and scripts (unverified)
 
-- **Run the fast suites before deploying (M, low priority — user ruling 2026-10-11).** *Verified (§7.6 V2):*
+- **Run the fast suites before deploying (S–M, low priority — user ruling 2026-10-11).** *Verified (§7.6 V2):*
   `fly-deploy.yml` goes checkout → setup-flyctl → `flyctl deploy`, and it is the repo's only workflow, so no suite
   ever runs on GitHub; an RC tag on a red commit deploys anyway, and the local pre-commit hook is the only net.
-  **Not Ready:** needs a design pass for which suites (the G3 test step's set: .NET + `tsc` + Vitest), the CI
-  .NET (SDK 9.0.200 pin) and Node setup, `needs:` ordering ahead of the deploy job, and how it shares setup with
-  §6 "CI E2E step". Acceptance and test approach to be written then; the result is only observable on an RC
-  deploy or a non-deploying trigger added for the purpose.
-  **DoR (V16):** ✗ not Ready — gaps **1, 2, 6, 7**, as the entry says. *Drafted:* acceptance, a red commit's RC tag
-  fails before `flyctl deploy` runs (proven on a throwaway tag or a `workflow_dispatch` dry run). Design this
-  together with §6 "CI E2E step". Gen surface none; CI only.
+  GitHub-only since 2026-12-17 (user ruling): E2E stays local (§6 "Local E2E finish step"), so this item no longer
+  shares setup with a CI E2E job. Standard GitHub-hosted runners are free for a public repo.
+  **DoR:** ⚠️ every line drafted, awaiting your confirmation.
+  - **Acceptance:** `fly-deploy.yml` gains a `test` job that runs `.\test.ps1 -Dotnet -Web` on `ubuntu-latest`, and
+    the deploy job `needs:` it. The workflow also gets a `workflow_dispatch` trigger whose runs stop after `test`
+    (the deploy job runs only on a tag push). Done when a manual run on a deliberately red throwaway branch fails at
+    `test` and never reaches `flyctl deploy`, and a manual run on `master` passes it. Both runs need your approval
+    to push the branch; it is deleted afterwards.
+  - **Design (drafted):** `actions/setup-dotnet` reading `global.json`, `actions/setup-node` at Node 22 (the
+    Dockerfile's version) with the npm cache, `npm ci` in `ClientApp`; `pwsh` is preinstalled on the runner; a
+    15-minute job timeout. `test.ps1` needs a small fix to run on Linux: it joins paths with backslashes
+    (`'creaturegame.Web\ClientApp'`, `'tests\creaturegame.Tests'`, `test.ps1:61,104`) and hands them to `dotnet` and
+    `npm` (read-confirmed; the first run confirms nothing else in the `-Dotnet -Web` path is Windows-only).
+  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** CI only; the integration tests read the
+    committed `.db` files, so no import runs.
+  - **Quirk to test:** a tag on a red commit never deploys, and a manual run never deploys.
+  - **Dependencies:** none.
 - **Pre-commit hook gaps (split out of the dev-script item, user ruling 2026-10-10; Parts B and C and the `-StartStack` leak are closed or archived; each needs its own entry before work). Tooling only, verified by manual reproduction (no Pester/shell harness, user ruling 2026-10-10):**
   the hook checks the working tree, not the staged snapshot (`:14,22`; fix needs `git stash --keep-index` or a temp
   worktree, **M**, riskier; until then `directives/ClaudeDirectives/environment.md` rule 4 keeps the tree clean by
