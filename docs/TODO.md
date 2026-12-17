@@ -33,7 +33,8 @@
   If you say "go" on a ⚠️ or ✗ row, the assistant will answer with the gap list instead of code, and ask you to
   decide or confirm the drafted text.
 - **An entry must answer** (one line each for an S-size item): *intent + acceptance condition · design status ·
-  gen-variable surface · Gen 1 source of truth · data vs runtime · the quirk the tests assert · dependencies*.
+  gen-variable surface · Gen 1 source of truth · data vs runtime · the quirk the tests assert, with an "E2E:" line
+  (specs or "none") · dependencies*.
 - **Gate 2 — nothing is done until `docs-cleanup` has run last.** A finished item is removed from this file (its
   record moves to the archive) by that agent, not by hand; the pre-commit hook blocks a commit without its stamp.
 
@@ -53,7 +54,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
-| 12 | E2E and CI | `e2e/`, workflows, scripts | Local E2E finish step · fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
+| 12 | E2E and CI | `e2e/`, workflows, scripts | fast suites before deploying · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
 
@@ -61,7 +62,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Local E2E finish step: wire the convention** (§6) | S | ✅ | Every later client item then names its specs. |
 | **Run the fast suites before deploying** (§7.1) | S–M | ⚠️ all lines | Confirm the design and the throwaway-branch proof runs; closes the red-RC deploy gap. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
@@ -364,22 +364,6 @@ Nothing open.
   **DoR (V16):** ✗ not Ready — gaps **1, 2, 7**. *Drafted:* acceptance, a Vitest test pins that `RunFaulted` clears the
   saved game and returns to Title with a notice; the design (extract the handler logic or test it in place) is open.
   Gen surface none; runtime client.
-- [ ] *(small)* **Local E2E finish step: wire the convention into the process docs.** Replaces the CI E2E step
-  (user ruling 2026-12-17): the suite is tuned to the Windows dev stack and `dev.ps1` is Windows-only, so E2E runs
-  locally as an item's finish step instead of on a GitHub runner. G6 and `MoDirectives/testing.md` rule 3 were
-  amended the same day: an item whose entry names specs on an "E2E:" line has them run with
-  `.\e2e.ps1 -Spec <file> -StartStack` after the test step; one re-run on a failure, a second failure goes to the
-  user. What is left is making the rest of the process docs ask for that line and show the step.
-  **DoR:** ✅ Ready (G2 wording confirmed by the user 2026-12-17).
-  - **Acceptance:** `DEFINITION_OF_READY.md` item 6 asks for an "E2E:" line (the specs, or "none"); the G2 finish
-    sequence in `GUARDRAILS.md` reads *format step → lint step → test step → E2E finish step (when the entry names
-    specs) → `requirements-review` → `pr-review` → `docs-cleanup`*; `AI_CONTEXT.md`'s step list shows the step. Done
-    when those agree and `docs-cleanup` reports clean. Open entries get their line when they are next greenlit, not
-    backfilled.
-  - **Design:** done (user ruling 2026-12-17): narrowest specs, `-StartStack` (reuses a running stack), one re-run.
-  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** process docs only.
-  - **Quirk to test:** none; no code changes. The first item that carries an "E2E:" line exercises the step.
-  - **Dependencies:** none. The G2 edit is layer 2, in the wording above, which the user confirmed.
 - [ ] *(small)* **`voluntary-switch.spec.ts` is still slow (~3 min standalone).** Its seed walk forces a themed draft
   via `forceDraft` yet still burns several seeds before reaching a switchable turn; investigate why seeds 1–3 fail
   even with the draft forced (e.g. battle-one losses) or give the walk a faster-fail path.

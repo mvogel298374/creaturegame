@@ -103,6 +103,24 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §6 Local E2E finish step: the convention in the process docs ✅ DONE (2026-12-17)
+
+An item whose entry names specs on an "E2E:" line has them run locally as its finish step, instead of a CI E2E step (the suite is tuned to the Windows dev stack and `dev.ps1` is Windows-only). S.
+
+**Ruling by Mo 2026-12-17:** G6 and `MoDirectives/testing.md` rule 3 were amended: the specs run with `.\e2e.ps1 -Spec <file> -StartStack` after the test step; one re-run on a failure, a second failure goes to Mo. Narrowest specs; `-StartStack` reuses a running stack. The G2 wording was confirmed by Mo the same day. Open entries get their "E2E:" line when next greenlit, not backfilled.
+
+**Acceptance (met):** `DEFINITION_OF_READY.md` item 6 asks for an "E2E:" line (the specs, or "none"); the G2 finish sequence in `GUARDRAILS.md` reads *format step → lint step → test step → E2E finish step (when the entry names specs) → `requirements-review` → `pr-review` → `docs-cleanup`*; `AI_CONTEXT.md`'s step list shows the step.
+
+**Done:**
+- `GUARDRAILS.md` G2 (layer 2): the sequence above.
+- `DEFINITION_OF_READY.md`: item 6 and the minimal-entry list ask for the "E2E:" line.
+- `.claude/AI_CONTEXT.md`: new step 4 "E2E finish step"; later steps renumbered 5-7.
+- Beyond the acceptance line: `.claude/agents/pr-review.md` and `DEFINITION_OF_DONE.md` list the step as a precondition; `TODO.md` "How to read" mentions the "E2E:" line.
+
+**Gen surface:** none. **Data vs runtime:** process docs only. No code changed; the first item carrying an "E2E:" line exercises the step.
+
+---
+
 ## §6 CI E2E smoke set after every push ✅ DONE (2026-12-17)
 
 A minimal set of the fast E2E specs runs on GitHub after each push to `master`, defined separately from the local suite because the setups differ (Linux runner, no `dev.ps1`). It complements the local E2E finish step and never blocks a deploy (deploys run only on RC tags, in `fly-deploy.yml`). S-M.

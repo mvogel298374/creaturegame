@@ -15,3 +15,6 @@ Lessons Claude derived from working in this environment.
    the pre-commit hook builds and tests the working tree, not the staged snapshot. Learned 2026-11-21: a line-ending
    commit was staged from `HEAD`'s `Creature.cs` beside the called-Mimic item's unstaged edits, the tree didn't
    compile, and the hook blocked the commit.
+5. **One `docs-cleanup` stamp covers one commit.** The `post-commit` hook deletes the stamp, so a landing split into
+   several commits needs a `docs-cleanup` run before each. Learned 2026-12-17: the CI smoke set landed as two
+   commits on one stamp, and the second commit was blocked.

@@ -15,6 +15,7 @@ hard gate to the pipeline but soft to the user: only the user waives a requireme
 - Format step — CSharpier `PASS` or `REFORMATTED`.
 - Lint step — `LINT: PASS` or `N/A`, or every finding fixed or decided by the user.
 - Test step — the fast suites green.
+- E2E finish step — the specs on the item's "E2E:" line passed, or the line says "none" (`GUARDRAILS.md` → G6).
 - `requirements-review` — `REQUIREMENTS: MET`, or every discrepancy user-adjudicated (fixed or explicitly
   waived by the user).
 

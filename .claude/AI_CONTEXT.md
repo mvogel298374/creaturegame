@@ -23,7 +23,7 @@ Clean, testable, EF-optimized C# 13 / .NET 9; PokeAPI integration. Knowledge bas
 follow-up cleanup. (That file is the source of truth for the rule; don't restate it, run it.) **Comment budget:**
 default no comment, at most one short line; logic documentation goes in markdown in the same commit (`DEV_STANDARDS.md` →
 *Design Rationale Placement*) — never copy a neighbouring file's comment density. **When the
-feature is close to done, run the pre-finish gate sequence** (format step, lint step, test step, `requirements-review`,
+feature is close to done, run the pre-finish gate sequence** (format step, lint step, test step, the E2E finish step when the entry names specs, `requirements-review`,
 `pr-review`, and **`docs-cleanup` always last**) before proposing a commit — nothing is "done" until `docs-cleanup`
 has run against the final state (`GUARDRAILS.md` → G2).
 
@@ -59,7 +59,7 @@ deterministic shell hook (format + tests) and LLM reasoning a shell can't do.
 
 ### Pre-finish gate sequence
 When a feature is close to done, the main session runs these **separable** gates before proposing a commit, **in this
-fixed order, `docs-cleanup` always last** — the three mechanical steps inline, each review its own subagent:
+fixed order, `docs-cleanup` always last** — the mechanical steps inline, each review its own subagent:
 
 1. **Format step** (inline, no agent; `GUARDRAILS.md` → G3) — `dotnet csharpier format .`, then
    `dotnet csharpier check .` → PASS, or REFORMATTED with the changed files.
@@ -79,13 +79,17 @@ fixed order, `docs-cleanup` always last** — the three mechanical steps inline,
      one re-run.
    - **On an E2E failure, open `test-failed-1.png` first** — the screenshot often shows the app behaving correctly
      and the *spec* being wrong (both `reward-drop.spec.ts` and `voluntary-switch.spec.ts` were exactly this).
-4. **`requirements-review`** (Subagent, `.claude/agents/requirements-review.md`, Sonnet) — the domain gate,
+4. **E2E finish step** (inline, no agent; `GUARDRAILS.md` → G6) — only when the item's entry names specs on its
+   "E2E:" line: `.\e2e.ps1 -Spec <file> -StartStack` for exactly those specs, relaying the E2E SUMMARY. A failure
+   blocks like any failing test; one re-run is allowed, and a second failure goes to the user. Any code change
+   after it voids it. With "E2E: none" the step is skipped and the report says so.
+5. **`requirements-review`** (Subagent, `.claude/agents/requirements-review.md`, Sonnet) — the domain gate,
    for battle/stat/move work. A Pokémon-Gen-1 + roguelite expert that challenges the implementation against
    the DoR-finalized plan, the internal docs, and its own knowledge, and flags undocumented behavior →
    `REQUIREMENTS: MET | DISCREPANCIES`. **Hard gate to the pipeline, soft gate to the user:** a discrepancy
    blocks progress to done/commit and no subagent may clear it; only the **user** adjudicates (fix or waive).
-5. **`pr-review`** (Subagent, `.claude/agents/pr-review.md`, **Opus**) — the technical capstone, run **after**
-   1–4 are green. Reviews the diff against the technical Definition of Done (`docs/DEFINITION_OF_DONE.md`) —
+6. **`pr-review`** (Subagent, `.claude/agents/pr-review.md`, **Opus**) — the technical capstone, run **after**
+   1–5 are green. Reviews the diff against the technical Definition of Done (`docs/DEFINITION_OF_DONE.md`) —
    generation-seam architecture, code quality, integration completeness, test adequacy, the comment budget,
    and design-rationale placement (§G — no comment is the *only* place a design decision lives) → `PR-READY
    | CHANGES-REQUESTED`. Technical quality only; domain fidelity is `requirements-review`'s. It treats
@@ -106,7 +110,7 @@ fixed order, `docs-cleanup` always last** — the three mechanical steps inline,
    This mirrors `requirements-review`: **hard gate to the pipeline, soft gate to the user.** The user
    adjudicates both lanes; the difference is only which kind of finding each raises.
 
-6. **`docs-cleanup`** (Subagent, `.claude/agents/docs-cleanup.md`, Sonnet) — **the mandatory, unskippable docs-hygiene
+7. **`docs-cleanup`** (Subagent, `.claude/agents/docs-cleanup.md`, Sonnet) — **the mandatory, unskippable docs-hygiene
    gate, and always the LAST gate.** For *every* change — docs-only, test-only and one-line fixes included — it
    runs after the review gates, against the final state. It reconciles `docs/TODO.md` against reality: archives the
    finished write-up to `TODO_ARCHIVE.md` (TODO.md is active work only), clears its stale framing (its §1 ranking

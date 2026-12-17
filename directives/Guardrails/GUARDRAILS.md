@@ -46,8 +46,8 @@ answers all seven `docs/DEFINITION_OF_READY.md` items (an S-size item gets one l
 ### G2 Docs cleanup last
 *Enforces* "done means the docs reflect the final state". *Passes:* `docs-cleanup` reported `DOCS: CLEAN | UPDATED`
 after the last change and its edits are staged. *Blocks:* no stamp, or a staged file changed after it.
-- The finish sequence is fixed: format step → lint step → test step → `requirements-review` → `pr-review` (each
-  where G3 applies) → **`docs-cleanup`, always last**, for every change: docs-only, test-only and one-line changes included.
+- The finish sequence is fixed: format step → lint step → test step → E2E finish step (when the entry names specs,
+  G6) → `requirements-review` → `pr-review` (each where G3 applies) → **`docs-cleanup`, always last**, for every change: docs-only, test-only and one-line changes included.
   Any change after it means it runs again.
 - Until then nothing is called done, fixed or shipped, and no commit is proposed. The only honest status is
   "implemented, not done: `docs-cleanup` pending". An inline doc edit or an earlier run doesn't substitute.

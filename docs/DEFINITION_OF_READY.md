@@ -14,7 +14,7 @@ DoR is not only `/plan`'s exit criteria; it is a **hard gate in front of every i
 included. Every planned item lives in `docs/TODO.md` (a row in §1 plus a detail entry) and answers all seven
 items below **before** any code, data change or importer run starts. Minimal entry for an S-size fix — one line
 each, all seven present: *intent + acceptance · design status · gen-variable surface · Gen 1 source · data vs
-runtime · quirk to test · dependencies*.
+runtime · quirk to test, with its "E2E:" line · dependencies*.
 
 **The assistant holds the user to this.** When asked to start, continue or greenlight an item (in any wording,
 including "just do it"), the assistant's first act is to audit the entry against this checklist in its reply, item
@@ -42,7 +42,9 @@ reports any finished item whose entry lacked a DoR field as a Gate-1 breach.
    change, or both — and any Gen 1 data value that differs from modern is flagged as needing a pin.
 6. **The quirk to test is stated.** The plan names the gen-variable behavior the tests must assert (the
    *quirk*, e.g. "damage doubled because Defense was halved" / "fails on Speed, not level"), not just the
-   outcome.
+   outcome. It also carries an **"E2E:" line**: the specs that run as the item's E2E finish step
+   (`GUARDRAILS.md` → G6), or "none". A change to `ClientApp/src`, the event wire or the SignalR hub usually
+   names one; Mo fixes the line when he approves the entry.
 7. **Dependencies unblocked.** Anything this feature depends on (another mechanic, a data import, a seam)
    is either already in place or explicitly sequenced ahead of it.
 
