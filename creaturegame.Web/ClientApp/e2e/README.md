@@ -159,7 +159,7 @@ npx playwright show-report                    # last HTML report (only if it was
 ## CI smoke set
 
 `.github/workflows/e2e-smoke.yml` runs a small, fast subset after every push to `master` (and to `ci/**`
-branches) on a GitHub-hosted Ubuntu runner. It never deploys and never blocks a deploy.
+branches) on a GitHub-hosted Ubuntu runner. It never deploys, but a deploy needs its green run (below).
 
 - **Its own definition.** `playwright.ci.config.ts` extends the local config, so the local suite is unchanged:
   `smoke`, `starter-select`, `cadence`, `battle-ui-cues`, and `battle`'s *entry* and *a chosen move resolves*
@@ -172,6 +172,12 @@ branches) on a GitHub-hosted Ubuntu runner. It never deploys and never blocks a 
   and caches them with the Playwright browser.
 - **On a failure** the run is red and its `e2e-smoke-report` artifact holds the HTML report and a trace, video
   and screenshot for each attempt.
+- **The deploy gate.** `fly-deploy.yml`'s `check` job looks up the newest smoke run for the tagged commit
+  (Actions API, by `head_sha`). Green: the deploy goes ahead. Red: the check fails and names the run. Still
+  running: it waits up to 10 minutes. None, as for a tag on a commit that never reached `master`: the check fails
+  and says to run "E2E smoke" on the tag from the Actions tab, then re-run the failed deploy. A manual run of
+  `fly-deploy.yml` runs only the check, never the deploy. Rejected: re-running the set at deploy time (2–3 minutes
+  a deploy, repeating the push run) and starting a run automatically when none exists.
 
 ## How it works
 

@@ -9,11 +9,46 @@ on:
     # Plain pushes to master no longer deploy.
     tags:
       - 'v*-rc*'
+  # A manual run only runs the check; it never deploys.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  check:
+    name: Green E2E smoke run on this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Find the E2E smoke run for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/e2e-smoke.yml/runs?head_sha=$sha&per_page=1"
+          fail() { echo "::error::$1"; echo "$1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          deadline=$((SECONDS + 600))
+          while :; do
+            json=$(gh api "$runs")
+            [ "$(jq '.workflow_runs | length' <<< "$json")" -gt 0 ] || fail "No E2E smoke run exists for $sha. Run \"E2E smoke\" on $REF_NAME from the Actions tab (E2E smoke → Run workflow → $REF_NAME), then re-run this failed deploy."
+            status=$(jq -r '.workflow_runs[0].status' <<< "$json")
+            conclusion=$(jq -r '.workflow_runs[0].conclusion // ""' <<< "$json")
+            url=$(jq -r '.workflow_runs[0].html_url' <<< "$json")
+            [ "$status" = completed ] && break
+            [ $SECONDS -lt $deadline ] || fail "The E2E smoke run for $sha is still $status after 10 minutes: $url. Re-run this deploy once it is green."
+            echo "The E2E smoke run $url is $status; waiting."
+            sleep 20
+          done
+          [ "$conclusion" = success ] || fail "The E2E smoke run for $sha ended $conclusion: $url. Fix it, or re-run it if it flaked, then re-run this failed deploy."
+          echo "The E2E smoke run for $sha passed: $url" | tee -a "$GITHUB_STEP_SUMMARY"
   deploy:
     name: Deploy app
+    needs: check
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     concurrency: deploy-group    # optional: ensure only one action runs at a time
     steps:

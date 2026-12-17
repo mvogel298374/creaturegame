@@ -54,15 +54,13 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
-| 12 | E2E and CI | `e2e/`, workflows, scripts | Deploy needs a green smoke run · `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
+| 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
 
 **A. Confirm the drafted lines, then Ready**
 
-| Item | Cost | Ready? | Next step / what it unblocks |
-|:-----|:----:|:-------|:-----------------------------|
-| **A deploy needs a green E2E smoke run on its commit** (§7.1) | S | ✅ | Greenlit 2026-12-17; proven on throwaway branches. |
+Nothing open.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -414,28 +412,6 @@ Nothing open.
 
 ### 7.1 Infra, CI/deploy and scripts (unverified)
 
-- [ ] *(small)* **A deploy needs a green E2E smoke run on its commit.** Split from the dropped fast-suites item
-  (user ruling 2026-12-17): the smoke set runs on every push, but a red run doesn't stop an RC tag from deploying,
-  and an RC tag may point at a commit the smoke set never ran on (accepted policy, §9). Design by the user
-  2026-12-17: check for an existing run rather than run the set again.
-  **DoR:** ✅ Ready (design confirmed and greenlit by the user 2026-12-17; G2 waived on its throwaway branches).
-  - **Acceptance:** a `check` job in `fly-deploy.yml` finds the latest `e2e-smoke.yml` run for the tagged commit,
-    and the deploy job `needs:` it. A green run lets the deploy go ahead. A red run fails the check and names the
-    run. No run fails it with the fix: run "E2E smoke" on the tag from the Actions tab, then re-run the failed
-    deploy. A run still in progress is waited on for up to 10 minutes. Done when three manual runs, which never
-    deploy, show the check passing on `master` (green run), failing on a throwaway branch with a deliberately
-    failing spec (red run), and failing with the instructions on a branch the smoke set doesn't run on (no run). No
-    tag is pushed to prove it.
-  - **Design (drafted):** the check calls the Actions API with the built-in `GITHUB_TOKEN` (`permissions: actions:
-    read`), filtered by `head_sha` and the workflow file, and takes the newest run. `fly-deploy.yml` gains a
-    `workflow_dispatch` trigger; its deploy job runs only on a tag push. A deploy whose commit already has a green
-    run costs seconds, not another smoke run. Rejected: re-running the set at deploy time (2–3 minutes per deploy,
-    duplicating the push run), and starting it automatically when no run exists (more workflow logic for a rare
-    case).
-  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** CI only.
-  - **Quirk to test:** a red or missing run stops the deploy; a manual run never deploys. **E2E:** none locally;
-    the proof is the three CI runs.
-  - **Dependencies:** none. The throwaway branches' commits need your G2 waiver, as with `ci/e2e-smoke`.
 - **Pre-commit hook gaps (split out of the dev-script item, user ruling 2026-10-10; Parts B and C and the `-StartStack` leak are closed or archived; each needs its own entry before work). Tooling only, verified by manual reproduction (no Pester/shell harness, user ruling 2026-10-10):**
   the hook checks the working tree, not the staged snapshot (`:14,22`; fix needs `git stash --keep-index` or a temp
   worktree, **M**, riskier; until then `directives/ClaudeDirectives/environment.md` rule 4 keeps the tree clean by
@@ -535,6 +511,8 @@ recommendation, and what it unblocks.
 - **No visual-regression canvas snapshots** — skipped for maintenance cost.
 - **RC tags may point at any commit** — accepted policy (user ruling 2026-10-11, §7.6 V2): the deploy trigger
   matches the tag name only; no on-`master` check (`MoDirectives/authority.md` rule 3).
+  Since 2026-12-18 the deploy's `check` job also needs a green E2E smoke run on the tagged commit
+  (`TODO_ARCHIVE.md` §7.1).
 - **The production container runs as root** — accepted (user ruling 2026-10-11, §7.6 V2): the runtime stage keeps
   the `aspnet` image's default user; don't re-file `USER $APP_UID`.
 - **The Docker build re-downloads sprites on any source change, and base images are tag-pinned** — accepted (user

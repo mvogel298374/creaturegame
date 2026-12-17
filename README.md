@@ -70,7 +70,7 @@ To rebuild the databases from PokéAPI, run the importer with no arguments: `dot
 
 > If `dotnet` on your PATH is a runtime only, call the SDK directly, e.g. `& "$HOME\.dotnet\dotnet.exe"`.
 
-**Deploying.** Fly.io deploys from the [`Dockerfile`](Dockerfile) only when a tag matching `v*-rc*` is pushed; pushing to `master` never deploys. `.\build-release.ps1` produces a local single-process release build.
+**Deploying.** Fly.io deploys from the [`Dockerfile`](Dockerfile) only when a tag matching `v*-rc*` is pushed; pushing to `master` never deploys. A deploy also needs a green E2E smoke run on the tagged commit. `.\build-release.ps1` produces a local single-process release build.
 
 ---
 

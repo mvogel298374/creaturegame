@@ -103,6 +103,30 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §7.1 A deploy needs a green E2E smoke run on its commit ✅ DONE (2026-12-18)
+
+The smoke set ran on every push, but a red run didn't stop an RC tag from deploying, and an RC tag could point at a commit the set never ran on. Split from the dropped fast-suites item. S.
+
+**Rulings by Mo 2026-12-17:** design as below (check for an existing run rather than run the set again); greenlit; G2 waived on the throwaway branches.
+
+**Acceptance (met, except the literal `master` run):** a `check` job in `fly-deploy.yml` finds the newest `e2e-smoke.yml` run for the tagged commit, and the deploy job `needs:` it. Green lets the deploy go ahead; red fails the check and names the run; no run fails it with the fix (run "E2E smoke" on the tag from the Actions tab, then re-run the failed deploy); a run in progress is waited on for up to 10 minutes. Proven by three manual runs, none deployed, no tag pushed.
+
+**Done:**
+- `fly-deploy.yml`: a `workflow_dispatch` trigger; a `check` job (`actions: read`, `contents: read`, 15-minute timeout) that resolves the commit with `git rev-parse HEAD`, queries the Actions API with the built-in `GITHUB_TOKEN` by `head_sha` and workflow file, waits while the newest run isn't completed, and passes only on success. The deploy job has `needs: check` and `if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')`, so a manual run never deploys.
+- Docs: `e2e/README.md` CI smoke set gains "The deploy gate" bullet (design and rejected alternatives); `CLAUDE.md` Projects, `README.md` Deploying and the `TODO.md` §9 RC-tag policy line mention the gate.
+- Rejected: re-running the set at deploy time (2-3 minutes a deploy, repeating the push run) and starting a run automatically when none exists.
+
+**Proof (manual runs of `fly-deploy.yml`, all via `workflow_dispatch`):**
+1. `ci/deploy-check` (master plus the workflow change), run 50179913194: the check waited about 2 minutes on the in-progress smoke run 50179898414, saw it green and passed; deploy skipped.
+2. `ci/deploy-check-red` (a deliberately failing assertion in `smoke.spec.ts`), run 50180392903: the check waited, then failed naming run 50180375054 and its conclusion; deploy skipped.
+3. `proof/deploy-check-norun` (an empty commit on a branch the smoke set doesn't run on), run 50180879025: failed in 5 s with the "run E2E smoke on this branch, then re-run" instructions; deploy skipped.
+
+**Not yet done:** one manual run of `fly-deploy.yml` on `master`, to meet the acceptance's "passing on `master`" literally. The proof ran on `ci/deploy-check` because `master`'s workflow had no `workflow_dispatch` before landing. The throwaway branches are deleted after landing. E2E was not run locally.
+
+**Gen surface:** none. **Data vs runtime:** CI only. **Dependencies:** none.
+
+---
+
 ## §7.1 The pre-commit hook runs Vitest ✅ DONE (2026-12-17)
 
 `.githooks/pre-commit` typechecked a staged frontend change but never ran Vitest, so a commit made outside the G3 test step could land with a red Vitest. Split from the dropped fast-suites item below. S.
@@ -124,7 +148,7 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ## §7.1 Run the fast suites before deploying: DROPPED (user ruling 2026-12-17)
 
-*(S-M, low priority; user ruling 2026-10-11 to keep it.)* **Reason.** The pre-commit hook, the G3 test step and the CI E2E smoke set cover it. Its two remaining gaps became "The pre-commit hook runs Vitest" (done, above) and "A deploy needs a green E2E smoke run on its commit" (open in `TODO.md` §7.1). The record as it stood:
+*(S-M, low priority; user ruling 2026-10-11 to keep it.)* **Reason.** The pre-commit hook, the G3 test step and the CI E2E smoke set cover it. Its two remaining gaps became "The pre-commit hook runs Vitest" (done, above) and "A deploy needs a green E2E smoke run on its commit" (done, above). The record as it stood:
 
 *Verified (§7.6 V2):* `fly-deploy.yml` goes checkout, setup-flyctl, `flyctl deploy` and runs no suite, so an RC tag on a red commit deploys anyway; the local pre-commit hook was the only net (the E2E smoke set runs on pushes, not on tags). GitHub-only since 2026-12-17 (user ruling). The CI E2E smoke set's `e2e-smoke.yml` already has the .NET and Node setup steps this job needs. **DoR:** every line drafted, never confirmed.
 - **Acceptance:** `fly-deploy.yml` gains a `test` job that runs `.\test.ps1 -Dotnet -Web` on `ubuntu-latest`, and the deploy job `needs:` it; a `workflow_dispatch` trigger whose runs stop after `test`. Done when a manual run on a deliberately red throwaway branch fails at `test` and never reaches `flyctl deploy`, and a manual run on `master` passes it.
