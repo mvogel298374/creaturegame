@@ -27,8 +27,9 @@ from `.githooks/` or `.claude/settings.json`; agents live in `.claude/agents/`.
 | G6 | E2E is opt-in | any shell command Claude runs | to build (build hook) | — |
 
 **The built hook today.** `.githooks/pre-commit` runs `csharpier check` on every commit, the full .NET suite when a
-.NET path is staged (`.cs`, `.csproj`, `.props`, `.db`, `global.json`), `tsc --noEmit` when a frontend path is
-staged (`.ts`, `.tsx`, `package*.json`, `tsconfig*.json`), and the G2 stamp check. It blocks on any failure.
+.NET path is staged (`.cs`, `.csproj`, `.props`, `.db`, `global.json`), `tsc --noEmit` and Vitest (through
+`test.ps1 -Web`) when a frontend path is staged (`.ts`, `.tsx`, `package*.json`, `tsconfig*.json`), and the G2 stamp
+check. It blocks on any failure.
 
 ---
 

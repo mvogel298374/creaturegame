@@ -103,6 +103,36 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §7.1 The pre-commit hook runs Vitest ✅ DONE (2026-12-17)
+
+`.githooks/pre-commit` typechecked a staged frontend change but never ran Vitest, so a commit made outside the G3 test step could land with a red Vitest. Split from the dropped fast-suites item below. S.
+
+**Rulings by Mo 2026-12-17:** fill the gap; design as drafted; G2 waived on the proof branch.
+
+**Acceptance (met):** when a frontend path is staged (the hook's `TS_TRIGGER`), the hook runs `tsc` and then Vitest, and a Vitest failure blocks the commit; proven by hand (no shell harness, ruling 2026-10-10).
+
+**Done:**
+- The frontend block calls `pwsh -NoProfile -File test.ps1 -Web` (tsc + Vitest) in place of the bare `npm run typecheck`, so the hook goes through the harness (`testing.md` rule 1) and prints the usual TEST SUMMARY. The comment shrank to one line pointing at `AI_CONTEXT.md`.
+- Descriptions updated: `.claude/AI_CONTEXT.md` (Pre-commit hook), `docs/DEV_STANDARDS.md` (frontend typecheck paragraph), `GUARDRAILS.md` "The built hook today".
+- Cost: Vitest adds about 2 s (about 8 s with startup).
+
+**Proof:** on the local throwaway branch `proof/hook-vitest` (never pushed, deleted), a commit with a deliberately failing Vitest test was blocked (Vitest 488/489, "BLOCKED: the typecheck or Vitest failed"), and the same commit with the test fixed passed (489/489, "[pre-commit] OK").
+
+**Gen surface:** none. **Data vs runtime:** tooling only. **Dependencies:** none; it touches the same file as "Pre-commit hook gaps", which stays open.
+
+---
+
+## §7.1 Run the fast suites before deploying: DROPPED (user ruling 2026-12-17)
+
+*(S-M, low priority; user ruling 2026-10-11 to keep it.)* **Reason.** The pre-commit hook, the G3 test step and the CI E2E smoke set cover it. Its two remaining gaps became "The pre-commit hook runs Vitest" (done, above) and "A deploy needs a green E2E smoke run on its commit" (open in `TODO.md` §7.1). The record as it stood:
+
+*Verified (§7.6 V2):* `fly-deploy.yml` goes checkout, setup-flyctl, `flyctl deploy` and runs no suite, so an RC tag on a red commit deploys anyway; the local pre-commit hook was the only net (the E2E smoke set runs on pushes, not on tags). GitHub-only since 2026-12-17 (user ruling). The CI E2E smoke set's `e2e-smoke.yml` already has the .NET and Node setup steps this job needs. **DoR:** every line drafted, never confirmed.
+- **Acceptance:** `fly-deploy.yml` gains a `test` job that runs `.\test.ps1 -Dotnet -Web` on `ubuntu-latest`, and the deploy job `needs:` it; a `workflow_dispatch` trigger whose runs stop after `test`. Done when a manual run on a deliberately red throwaway branch fails at `test` and never reaches `flyctl deploy`, and a manual run on `master` passes it.
+- **Design (drafted):** `actions/setup-dotnet` reading `global.json`, `actions/setup-node` at Node 22 with the npm cache, `npm ci` in `ClientApp`; `pwsh` preinstalled; 15-minute timeout. `test.ps1` needed a Linux fix: it joins paths with backslashes (`test.ps1:61,104`).
+- **Gen surface:** none. **Data vs runtime:** CI only. **Quirk to test:** a tag on a red commit never deploys; a manual run never deploys. **Dependencies:** none.
+
+---
+
 ## §6 Local E2E finish step: the convention in the process docs ✅ DONE (2026-12-17)
 
 An item whose entry names specs on an "E2E:" line has them run locally as its finish step, instead of a CI E2E step (the suite is tuned to the Windows dev stack and `dev.ps1` is Windows-only). S.

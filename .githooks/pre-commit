@@ -54,22 +54,20 @@ else
   echo "[pre-commit] No .NET-affecting changes staged — skipping the test suite."
 fi
 
-# The TypeScript mirror of the .cs rule above. Vitest transpiles via esbuild, which strips types WITHOUT
-# checking them, so without this a type error passes every gate and lands — `tsc` otherwise runs only in
-# `npm run build`. tsconfig covers src/ + e2e/ and takes ~6s.
+# The TypeScript mirror of the .cs rule above: tsc + Vitest through the harness (.claude/AI_CONTEXT.md, hooks).
 if git diff --cached --name-only | grep -qE "$TS_TRIGGER"; then
-  echo "[pre-commit] Frontend-affecting changes staged — typechecking the frontend..."
+  echo "[pre-commit] Frontend-affecting changes staged — typecheck + Vitest..."
   if [ ! -d creaturegame.Web/ClientApp/node_modules ]; then
     echo "[pre-commit] BLOCKED: creaturegame.Web/ClientApp/node_modules is missing, so the staged" >&2
     echo "            TypeScript cannot be checked. Run: cd creaturegame.Web/ClientApp && npm install" >&2
     exit 1
   fi
-  if ! ( cd creaturegame.Web/ClientApp && npm run --silent typecheck ) ; then
-    echo "[pre-commit] BLOCKED: TypeScript type errors. Fix them before committing." >&2
+  if ! pwsh -NoProfile -File test.ps1 -Web ; then
+    echo "[pre-commit] BLOCKED: the typecheck or Vitest failed. Fix them before committing." >&2
     exit 1
   fi
 else
-  echo "[pre-commit] No frontend-affecting changes staged — skipping the frontend typecheck."
+  echo "[pre-commit] No frontend-affecting changes staged — skipping the typecheck and Vitest."
 fi
 
 echo "[pre-commit] OK."
