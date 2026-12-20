@@ -433,9 +433,9 @@ quietly reintroduce the bug it fixes:**
 
 ---
 
-## 4. Acquisition — two gated channels, fought-only
+## 4. Acquisition — three gated channels, fought-only
 
-Acquisition is **not** a free in-battle catch. Two channels, each gated on a condition, both bounded by the
+Acquisition is **not** a free in-battle catch. Three channels, each gated on a condition, all bounded by the
 **offer-from-fought-only** guardrail (you can only acquire from species you actually faced in the current
 biome — already on-theme, and impossible to roll something far outside the band you fought):
 
@@ -443,12 +443,13 @@ biome — already on-theme, and impossible to roll something far outside the ban
 |:--|:--|:--|
 | **Boss catch** | after a biome **boss** battle (post-win) | *n%* chance to add **that boss** to the party — a post-win pick-one offer (the boss you just beat), **not** an in-battle ball throw |
 | **Themed draft** | every **3rd** encounter | *n%* chance to pick a creature themed to the current biome, bounded by its fought pool |
+| **Master Ball** | throwing one, a rare Boss drop (§5.1), in a plain wild fight | **that foe**, always: the fight ends at once |
 
 - ***n%* values are tunable placeholders.** Concrete rates are an implementation/tuning concern, not this
   design pass — they get set against the real curve. (Shipped values: boss catch 20%, themed draft cadence-3 × 55%.)
   A Dev-Mode-only `forceDraft` start flag skips the draft's cadence + roll for E2E (fought-pool guardrail kept) —
   see `ARCHITECTURE.md` §2.7.
-- **Both channels are post-battle offers**, not in-battle catches — they reuse the reward-modal wire end-to-end
+- **Boss catch and themed draft are post-battle offers**, not in-battle catches — they reuse the reward-modal wire end-to-end
   (the `AcquisitionOffered` event with `source` `"BossCatch"` / `"ThemedDraft"`, resolved by
   `AcquisitionResolution`). Boss catch is the biome-apex pickup; the themed draft is the recurring biome-themed
   pick. **At most one acquisition offer per win, routed by tier** — a Boss win boss-catches, every other win
@@ -458,15 +459,23 @@ biome — already on-theme, and impossible to roll something far outside the ban
   canonical moveset. It's a strong, earned pickup — notably above an ordinary catch — but deliberately **not** the
   boss's own `Perfect`-DV / `Optimal`-moveset build, so the player doesn't get a min-maxed clone of the
   encounter they beat.
-- The in-battle Poké Ball throw (the Gen 1 catch-rate-vs-HP formula) is deliberately **out of scope** and stays
-  deferred in `TODO.md` §4.1 (*Catch / Poké Ball effect*). Note authentic Gen 1 forbids catching a **Trainer's**
-  Pokémon at all, and Boss/Elite are modelled as trainer-analog tiers (they carry the trainer XP bonus) — so this
-  post-win boss-catch offer is an **intentional roguelite liberty**, not the Gen 1 catch rule.
-- This is the design that **unblocks** the deferred *Item Acquisition · Bag Persistence · Catch* cluster in
-  `TODO.md`, and the dormant **stone evolutions** (a bag-gated acquisition consumer).
+- **The Master Ball is the only ball in the game** (user rulings 2026-12-20). It trades the fight's loot for the foe:
+  - The ball is spent, the foe doesn't act, and the add / replace / decline offer opens (`source` `"MasterBall"`).
+    Declining keeps the fight ended and the ball spent.
+  - The catch pays XP exactly as a defeat does (`RunRules.CatchPaysXp`, on in all three difficulty presets, off in the
+    Gen 1 default), evolutions included. It pays no gold, item reward or themed draft and doesn't count as a win; the
+    run advances one node, as after a flee.
+  - The offered creature is built like the caught boss above: a fresh full-HP copy at the foe's level.
+  - Against an Elite or Boss the throw is refused and costs neither the ball nor the turn
+    (`IBattleRules.BallRefusalVsTrainer`, `GENERATION_SEAMS.md` §2).
+- **Rejected: the Gen 1 catch formula** (catch rate against HP and status) and the four balls that use it. They stay
+  imported and unobtainable. Authentic Gen 1 forbids catching a **Trainer's** Pokémon at all, and Boss/Elite are
+  modelled as trainer-analog tiers (they carry the trainer XP bonus) — so the post-win boss-catch offer is an
+  **intentional roguelite liberty**, not the Gen 1 catch rule.
+- The dormant **stone evolutions** are the remaining bag-gated consumer (`TODO.md` §4.1).
 
-> **Status (2026-07-14):** both channels are **shipped** — themed draft (Phase 4 Stage 1c) and boss catch
-> (Phase 4 Stage 2). Full per-stage record in `TODO_ARCHIVE.md` → *Encounter Logic — Phase 4 — Acquisition &
+> **Status:** all three channels are **shipped** — themed draft (Phase 4 Stage 1c), boss catch (Phase 4 Stage 2) and
+> the Master Ball (2026-12-20). Full per-stage record in `TODO_ARCHIVE.md` → *Encounter Logic — Phase 4 — Acquisition &
 > the Roster*.
 
 ---
@@ -503,9 +512,8 @@ provisional playtest knob):
   else Epic. That puts cheap sustain like Potion at Common, Hyper Potion and Revive at Rare, and Full Restore and
   Max Revive at Epic. Two floors sit on top (user ruling 2026-10-25):
   - **Unsold items** (Gen 1 price 0) are **loot only**, never shop stock, and take a fixed rarity: Rare for a
-    partial one-move PP restore (Ether), Epic otherwise (Max Ether, Elixir, Max Elixir). The rule keys on the
-    price, not the category; today only the four PP items reach it (Master Ball is 0 too, but Balls aren't in the
-    usable pool). Whether it should key on `PpRestore` instead is open (`TODO.md` §3.2).
+    partial one-move PP restore (Ether), Epic otherwise (Max Ether, Elixir, Max Elixir, Master Ball). Price decides
+    whether an item is sold, item type its rarity (user ruling 2026-12-20).
   - **Every `BattleStatBoost` is at least Uncommon**, which lifts X Speed and X Special (¥350) off Common.
 
   Two consequences, both playtest knobs:
@@ -532,6 +540,17 @@ provisional playtest knob):
   amount rare") and `rarityFactor` runs 1.0 (Common) → 1.75 (Epic). Tier bases: Wild 4, Elite 8, Boss 16,
   Treasure 30, Mystery 15 — Gen 1 trainer prize money is roughly
   `base × level`, scaled up here.
+- **The Master Ball has a roll of its own, on a Boss only** (`MasterBallChance`). A weight inside the Epic band couldn't
+  double, because the band caps it. Base 7%, × (1 + the depth lift of the rarity table), × 2 for each beaten boss that
+  didn't offer to join, with no cap below 100%. With no boss joining and five nodes a biome that is about 8, 18, 40,
+  88, then 100%.
+  - **The catch-up counts from the next boss**, because the reward rolls before the join offer. It resets when a boss
+    offers to join or a Master Ball is offered, whether or not either is taken (`RunState.BossesWithoutJoinOffer`).
+  - **A hit takes the second item slot**, ahead of move-teach, so the first slot, the one that can carry Revive, keeps
+    its odds. It counts as Epic for the gold bag.
+  - It never enters the ordinary loot pool, and its price of 0 keeps it out of shops.
+  - The roll is drawn first on every Boss reward, so a seed from before the ball plays out differently from its first
+    Boss reward on.
 - **Quick Heal** can replace the second item slot: gated on the creature having *some* need (missing HP,
   status, or a move under 50% PP — never offered as a dead option), its chance is a base 10% floor lifted by up
   to 70% as HP approaches empty, +35% if statused, +15% if any move is low on PP (capped at 90% — never a
@@ -560,7 +579,7 @@ provisional playtest knob):
   offer within the same win — see `BattleRunEvent.GrantBattleRewardAsync`). A future reorder of that sequence
   would need to re-examine this assumption.
 - **The obtainable item subset** is simply the run's item catalog filtered to five eligible categories
-  (Healing, StatusCure, PpRestore, BattleStatBoost, Revive) — Ball has no in-battle effect so it's dead loot.
+  (Healing, StatusCure, PpRestore, BattleStatBoost, Revive), plus the Master Ball through its own roll above.
   No generation hold-out on top of that filter: which content belongs to the generation is `IContentScope`'s
   question, answered at the catalog and not re-filtered here (`DATA_IMPORT.md` §4.5).
 
@@ -590,7 +609,7 @@ so nodes drop in without the loop body changing. `BattleRunner` has graduated in
 | Event model + `chooseNextEvent` | `BattleRunner.RunAsync` (hardcoded `while`) → `RunDirector` + `RunLoop.cs` | ✅ **done (Phase 3a)** — `IRunEvent`/`Outcome`/`RunContext`, single sequencer; battle + recovery first-class |
 | Biome graph map traversal | `RunDirector` walks a seeded route (`BiomeChoiceEvent` + `ChooseBiomeAsync` seam); threads the biome into `CreateEnemyAsync` | ✅ **done (Phase 3b)** — 3b-1 backend + 3b-2 map screen; biome mode live (`RunSetup.PlayableBiomes` → session → director). The route pick is now the **Encounter Map** overlay — `RouteChoiceMap` on the region graph (replaced the earlier `BiomeChoiceModal` cards) |
 | Node bones | new `IRunEvent` stubs (shop/treasure/mystery/elite/boss) + node-derived tier *selection* | ✅ **done (Phase 3c)** — 3c-1 seeded `BiomeNodePlan` dispatched by `EventForNode`, `EncounterTier` intent (core) → `EnemyArchetypes.For` (web), Boss apex per biome; 3c-2 tuned the interior distribution + biome-position depth (`RunState.RunDepth`) |
-| Acquisition channels | `RunDirector` (`OfferDraftAsync` / `OfferBossCatchAsync`) + web `DraftCalculator` / `BossCatchCalculator` policies + `EncounterFactory` suppliers, reusing `AcquisitionResolution` + the `AcquisitionOffered` wire into `Party` | ✅ **done (Phase 4 Stage 1c themed draft / Stage 2 boss catch)** — post-win pick-one offers; the in-battle ball throw stays deferred in the `TODO.md` Catch cluster |
+| Acquisition channels | `BattleRunEvent` (`OfferDraftAsync` / `OfferBossCatchAsync` / `OfferCaughtFoeAsync`) + web `DraftCalculator` / `BossCatchCalculator` policies + `EncounterFactory` suppliers, reusing `AcquisitionResolution` + the `AcquisitionOffered` wire into `Party` | ✅ **done (Phase 4 Stage 1c themed draft / Stage 2 boss catch)** — post-win pick-one offers; the Master Ball (§4) is the third |
 
 Every touch reuses an existing seam or adds one in the established style; the core engine stays
 generation-agnostic and data-agnostic.

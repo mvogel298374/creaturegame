@@ -103,6 +103,41 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.1 Catch / Poké Ball effect: the Master Ball ✅ DONE (2026-12-20)
+
+*(M; user rulings 2026-12-20; includes the unsold-item rule, formerly §3.2.)* The Gen 1 catch formula is not built: the only ball in the game is the Master Ball, a rare boss drop that skips a non-trainer fight and offers the foe for the party. The other four balls stay imported and unobtainable.
+
+- **Acceptance:**
+  - Thrown in a plain wild fight, the ball always works: it is spent, the foe doesn't act, the fight ends, and the add / replace / decline offer opens. Declining keeps the fight ended and the ball spent.
+  - The catch pays XP exactly as a defeat does (participant split, bench bonus, Stat-Exp, level-ups, and the evolutions they trigger). It pays no gold, item reward or themed draft, and `BattlesWon` doesn't move. The run advances one node, as after a flee.
+  - Against an Elite or Boss the throw is refused, costing neither the ball nor the turn.
+  - The offered creature is built like the boss offer: a fresh full-HP copy at the foe's level, `DvQuality.Superb`, canonical moveset.
+  - The ball is offered only on a Boss win, shown as Epic, and never sold.
+- **Drop rate and catch-up:** a roll of its own, since a weight inside the Epic band can't double (the band caps it). Base 7%, x (1 + the reward table's depth lift), so about 8% at the first boss and 11% late; x 2 for each beaten boss that didn't offer to join. With no boss joining and five nodes a biome: about 8, 18, 40, 88, then 100%. Confirmed readings: (a) a miss counts from the **next** boss, because the reward rolls before the join offer; (b) the stack resets when a boss offers to join or a Master Ball is offered, whether or not it is taken; (c) no cap below 100%. A hit takes the second item slot, ahead of move-teach, so the slot that can carry Revive keeps its odds.
+- **Design:**
+  - *Engine:* a `BallItemEffect` for `ItemCategory.Ball` that acts on the foe (a new `ItemTarget.Foe`) and marks it caught. `Battle` ends on the mark before the foe's action; the XP award moves out of the faint branch into a method both endings call. A new `CreatureCaught` event (carries the creature id) comes before the XP and a `BattleEnded` the player wins, and a new `CaughtOutcome` settles like `FledOutcome`. `RunRules.CatchPaysXp` (on in every difficulty, off by default) switches the XP.
+  - *Offer:* `AcquisitionResolution` with source `"MasterBall"`, after XP and evolutions. The copy comes from the boss-catch builder, split from its 20% gate.
+  - *Rewards:* the miss count lives on `RunState` and reaches `RewardCalculator` through `RewardContext`.
+  - *Refusal:* `ItemUseFailed` gains a cause, so the lines read "The trainer blocked the BALL!" and "Don't be a thief!" instead of "It won't have any effect!".
+  - *Client:* a BALLS group in the bag, the caught line with the foe leaving the field, and the offer's title. No throw animation; that belongs to *Move-specific attack animations* (§4.5).
+- **Gen surface:** `IBattleRules` members for "a ball is blocked by a trainer's Pokémon" and the ball's target. Drop rate, catch-up and the offered copy are gen-invariant run tuning.
+- **Gen 1 source:** pokered `engine/items/item_effects.asm`, `ItemUseBall`: a Master Ball skips the catch roll (`:194-195`) and a trainer battle blocks every ball (`:113`). Three deliberate departures, recorded in `GEN_DIFFERENCES.md`: a blocked ball is kept (`ThrowBallAtTrainerMon` spends it, `:2303`), a catch pays XP, and the creature joins as a fresh copy instead of with its current HP and status.
+- **Data vs runtime:** both. An "always catches" flag on `Item` (migration plus a full importer run), so no code checks the item's name or price; the rest is runtime.
+- **Quirk asserted:** the foe never acts on the turn it is caught; XP equals the same foe's defeat; a trainer-tier throw costs nothing; the odds double per miss and reset; no shop stocks the ball.
+- **E2E:** `acquisition`, with a case that throws the ball, using a Dev Mode start flag (like `forceDraft`) that puts a Master Ball in the bag.
+- **Unsold-item rule (was §3.2):** the rule keys on price, not category. Price 0 keeps meaning "never sold"; rarity is set by item type (partial one-move PP restore Rare, other PP items Epic, Master Ball Epic).
+
+**As built.** Order of events: `CreatureCaught`, then XP, then `BattleEnded` with the player as winner. `RunRules.CatchPaysXp` is on in all three difficulty presets. pr-review found that no test covered the reward supplier receiving the ball; fixed with a test.
+
+**Rulings after the build (user, 2026-12-20):**
+- The seam for "a catch ends the fight at once" is waived and stays inline in `Battle`, like a faint.
+- The blocked-ball message prints both Gen 1 lines.
+- A rules profile that lets a Boss be caught must define the settlement first (doc note only, `GENERATION_SEAMS.md` §2).
+- Tests added for a transformed foe and for a move-forget prompt on a catch; the reconnect-during-offer test is waived.
+- A refresh during a catch's move-forget prompt shows the caught foe at its old HP; accepted as cosmetic (`RECONNECT_RESILIENCE.md`).
+
+---
+
 ## §7.1 A deploy needs a green E2E smoke run on its commit ✅ DONE (2026-12-18)
 
 The smoke set ran on every push, but a red run didn't stop an RC tag from deploying, and an RC tag could point at a commit the set never ran on. Split from the dropped fast-suites item. S.

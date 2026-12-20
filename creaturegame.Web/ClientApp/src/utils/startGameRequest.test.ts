@@ -49,6 +49,14 @@ describe('buildStartGameRequest', () => {
     },
   );
 
+  it('asks for a starting Master Ball only on the exact URL flag "1"', () => {
+    const ask = (masterBallParam: string | null) =>
+      buildStartGameRequest({ ...base, nickname: null, seedParam: null, masterBallParam });
+    expect(ask('1').masterBall).toBe(true);
+    expect(ask('true')).not.toHaveProperty('masterBall');
+    expect(ask(null)).not.toHaveProperty('masterBall');
+  });
+
   it('always carries speciesId/level/difficulty/generation', () => {
     const body = buildStartGameRequest({ ...base, nickname: null, seedParam: null });
     expect(body).toMatchObject(base);

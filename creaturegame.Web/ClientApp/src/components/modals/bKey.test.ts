@@ -5,7 +5,7 @@ import { isEscapePress } from '../../hooks/useEscapeKey';
 import { EvolutionPromptModal } from './EvolutionPromptModal';
 import { ShopModal } from './ShopModal';
 import { MoveReplacementModal, moveReplacementOnB } from './MoveReplacementModal';
-import { AcquisitionModal, acquisitionOnB } from './AcquisitionModal';
+import { AcquisitionModal, acquisitionOnB, acquisitionTitle } from './AcquisitionModal';
 import { NicknameModal } from './NicknameModal';
 import { RewardChoiceModal } from './RewardChoiceModal';
 import { LeadChoiceModal } from './LeadChoiceModal';
@@ -25,6 +25,14 @@ const pressB = (el: unknown) => dismissHandlers(dismissOf(el)).key!();
 beforeEach(() => {
   stubState.mockReset();
   stubState.mockImplementation(init => [init, vi.fn()]);
+});
+
+describe('acquisitionTitle', () => {
+  it('names a catch for a boss or a Master Ball, and a joiner for a draft', () => {
+    expect(acquisitionTitle('BossCatch')).toBe('Catch!');
+    expect(acquisitionTitle('MasterBall')).toBe('Catch!');
+    expect(acquisitionTitle('ThemedDraft')).toBe('A creature wants to join!');
+  });
 });
 
 describe('Escape plays Gen 1 B on the prompts that have a negative answer', () => {

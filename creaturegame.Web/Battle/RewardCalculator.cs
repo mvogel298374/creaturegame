@@ -33,8 +33,10 @@ internal static class RewardCalculator
     private const double LowPpThreshold = 0.5;
     private const string QuickHealLabel = "Quick Heal";
 
-    // The eligible loot categories (mirrors ItemEffects — Ball has no in-battle effect, so it's excluded).
-    // Revive is eligible here but restricted to Boss nodes by RollItemOption — see §5.1.
+    // Master Ball tuning (§5.1) — provisional balance knob.
+    private const double MasterBallBaseChance = 0.07;
+
+    // The ordinary loot pool; Revive's Boss-only limit and the Master Ball's own roll are in §5.1.
     private static readonly ItemCategory[] EligibleCategories =
     [
         ItemCategory.Healing,
@@ -50,6 +52,17 @@ internal static class RewardCalculator
     public static IReadOnlyList<Item> UsableItems(IReadOnlyList<Item> allItems) =>
         allItems.Where(i => EligibleCategories.Contains(i.Category)).ToList();
 
+    /// <summary>The ball a Boss can drop, or null when the catalog has none.</summary>
+    public static Item? MasterBall(IReadOnlyList<Item> allItems) =>
+        allItems.FirstOrDefault(i => i.CatchesAlways);
+
+    /// <summary>The chance a Boss offers the Master Ball (<c>ENCOUNTER_DESIGN.md §5.1</c>).</summary>
+    internal static double MasterBallChance(int depth, int bossesWithoutJoinOffer) =>
+        Math.Min(
+            1.0,
+            MasterBallBaseChance * (1 + DepthLift(depth)) * Math.Pow(2, bossesWithoutJoinOffer)
+        );
+
     /// <summary>
     /// The single entry point for the run's reward supplier: rolls the reward for the earning node and returns
     /// the pick-one-of-N <see cref="RewardChoice"/> (or <see cref="RewardChoice.None"/> when nothing rolled).
@@ -64,7 +77,8 @@ internal static class RewardCalculator
         IReadOnlyList<Item> usableItems,
         IRandomSource rng,
         IReadOnlyList<Attack>? allMoves = null,
-        IReadOnlyDictionary<int, IReadOnlyList<int>>? machineMovesBySpecies = null
+        IReadOnlyDictionary<int, IReadOnlyList<int>>? machineMovesBySpecies = null,
+        Item? masterBall = null
     )
     {
         var moves = allMoves ?? [];
@@ -83,7 +97,11 @@ internal static class RewardCalculator
                     ctx.Party,
                     moves,
                     machineMoves,
-                    rng
+                    rng,
+                    masterBall is not null
+                    && rng.NextDouble() < MasterBallChance(ctx.Depth, ctx.BossesWithoutJoinOffer)
+                        ? masterBall
+                        : null
                 );
 
             case RunNodeKind.Treasure:
@@ -143,7 +161,8 @@ internal static class RewardCalculator
         Party? party,
         IReadOnlyList<Attack> allMoves,
         IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
-        IRandomSource rng
+        IRandomSource rng,
+        Item? masterBall = null
     )
     {
         var options = new List<RewardOption>();
@@ -153,7 +172,7 @@ internal static class RewardCalculator
         // eligible candidate, so an empty pool (no party, or nothing left to teach) always falls back to the
         // ordinary item roll.
         var moveTeach =
-            party is not null && rng.NextDouble() < MoveTeachChanceFor(tier)
+            masterBall is null && party is not null && rng.NextDouble() < MoveTeachChanceFor(tier)
                 ? RollMoveTeachOption(party, allMoves, machineMovesBySpecies, rng)
                 : null;
 
@@ -180,7 +199,13 @@ internal static class RewardCalculator
         // Quick Heal can take the second item slot instead (§5.1); exempt on Boss (redundant next to the
         // post-Boss Poké Center) — which is also exactly where a Boss-rolled move-teach lands instead, below.
         var heal = tier == RunNodeKind.BossBattle ? null : TryRollHeal(condition, rng);
-        if (heal is not null)
+        if (masterBall is not null)
+        {
+            options.Add(
+                new ItemRewardOption(masterBall.Id, masterBall.Name ?? "", RarityOf(masterBall))
+            );
+        }
+        else if (heal is not null)
         {
             options.Add(heal);
         }
@@ -198,7 +223,7 @@ internal static class RewardCalculator
         var bestRarity = ResolveBestRarity(options);
         options.Add(new GoldRewardOption(RollGoldBag(GoldBaseFor(tier), level, bestRarity, rng)));
 
-        return new RewardChoice(options);
+        return new RewardChoice(options) { OffersMasterBall = masterBall is not null };
     }
 
     /// <summary>The rarity that scales the gold bag: an <see cref="ItemRewardOption"/> by its own rolled
@@ -371,9 +396,11 @@ internal static class RewardCalculator
     {
         var rarity = item.Cost switch
         {
-            0 => item.RestoresAllPp || item.RestoresPpAllMoves
-                ? RewardRarity.Epic
-                : RewardRarity.Rare,
+            0 => item.Category == ItemCategory.PpRestore
+            && !item.RestoresAllPp
+            && !item.RestoresPpAllMoves
+                ? RewardRarity.Rare
+                : RewardRarity.Epic,
             <= 400 => RewardRarity.Common,
             <= 1200 => RewardRarity.Uncommon,
             <= 2500 => RewardRarity.Rare,
@@ -404,6 +431,8 @@ internal static class RewardCalculator
         return RewardRarity.Epic;
     }
 
+    private static double DepthLift(int depth) => Math.Min(Math.Max(0, depth) * 0.03, 0.6);
+
     private static double[] RarityWeights(RunNodeKind tier, int depth)
     {
         // Base [Common, Uncommon, Rare, Epic] per tier. Boss is the premium node — Rare/Epic dominant.
@@ -417,7 +446,7 @@ internal static class RewardCalculator
         };
 
         // Depth lift, capped — monotone, so P(Rare or Epic) never decreases with depth (§5.1).
-        double lift = Math.Min(Math.Max(0, depth) * 0.03, 0.6);
+        double lift = DepthLift(depth);
         w[3] *= 1 + lift * 3.0; // Epic
         w[2] *= 1 + lift * 2.0; // Rare
         w[0] *= 1 - lift * 0.7; // Common

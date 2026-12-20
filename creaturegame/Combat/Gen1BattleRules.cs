@@ -482,6 +482,9 @@ public sealed class Gen1BattleRules : IBattleRules
     // MainInBattleLoop returns as soon as wEscapedFromBattle is set.
     public bool FleeEndsTurnImmediately => true;
 
+    // pokered item_effects.asm:113, ThrowBallAtTrainerMon.
+    public ItemUseFailure? BallRefusalVsTrainer => ItemUseFailure.BlockedByTrainer;
+
     // Sleep/Poison/Paralyze effects jump to PrintDidntAffectText on an existing status or a Poison type.
     public MoveFailureAnnouncement StatusMoveNoOpAnnouncement =>
         MoveFailureAnnouncement.DidntAffect;
@@ -628,6 +631,7 @@ public sealed class Gen1BattleRules : IBattleRules
             ItemCategory.BattleStatBoost => ItemTarget.ActiveCreature,
             ItemCategory.Revive => ItemTarget.FaintedMember,
             ItemCategory.PpRestore => ItemTarget.AnyMember,
+            ItemCategory.Ball => ItemTarget.Foe,
             _ => ItemTarget.LivingMember,
         };
 

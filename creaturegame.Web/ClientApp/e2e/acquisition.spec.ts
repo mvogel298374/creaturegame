@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { answerNicknameIfPresent, fightButton, isShowing, logLines, walkSeedsUntil } from './helpers';
+import { answerNicknameIfPresent, fightButton, isShowing, logLines, startBattle, walkSeedsUntil } from './helpers';
 
 /**
  * The acquisition offer (themed draft), end-to-end. Both switching specs *click through* this modal to grow the
@@ -98,5 +98,33 @@ test.describe('Acquisition offer (themed draft)', () => {
     await expect(fightButton(page)).toBeEnabled({ timeout: 30_000 });
     await expect(page.locator('.party-strip')).toBeHidden();
     expect((await logLines(page)).some(l => /Run over/.test(l))).toBe(false);
+  });
+});
+
+test.describe('Acquisition offer (Master Ball)', () => {
+  test('a thrown ball ends the wild fight and offers the foe, who joins on ADD', async ({ page }) => {
+    test.setTimeout(2 * 60_000);
+    const dev = await page.request.get('/api/dev/status');
+    expect((await dev.json()).enabled, 'masterBall needs the backend in Dev Mode (dev.ps1 / Development)').toBe(true);
+    await startBattle(page, 'CHARIZARD', 30, 1, { masterBall: true });
+
+    await page.getByRole('button', { name: /^BAG$/i }).click();
+    await page.locator('.bag-item', { hasText: 'MASTER BALL' }).click();
+
+    const modal = acquireModal(page);
+    await expect(modal).toBeVisible({ timeout: 30_000 });
+    await expect(modal.locator('.acquire-title')).toHaveText('Catch!');
+    const foe = ((await modal.locator('.acquire-sub').textContent()) ?? '').trim().split(' (Lv')[0];
+    const log = await logLines(page);
+    expect(log.some(l => l.includes(`${foe} was caught!`))).toBe(true);
+    expect(log.some(l => /gained \d+ EXP/.test(l))).toBe(true);
+    expect(log.some(l => l.includes(`${foe} fainted!`))).toBe(false);
+
+    await modal.getByRole('button', { name: 'ADD', exact: true }).click();
+    await expect(page.locator('.nickname-modal')).toBeVisible();
+    await answerNicknameIfPresent(page);
+
+    await expect(partyChips(page)).toHaveCount(2, { timeout: 15_000 });
+    await expect(page.locator(`.party-strip .party-chip img[alt="${foe}"]`)).toHaveCount(1);
   });
 });

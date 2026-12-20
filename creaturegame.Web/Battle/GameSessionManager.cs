@@ -40,18 +40,21 @@ public sealed class GameSessionManager(
                 XpMultiplierEarly = 2.0,
                 XpMultiplierLate = 6.0,
                 BenchXpShare = 0.75,
+                CatchPaysXp = true,
             },
             [Difficulty.Normal] = new RunRules
             {
                 XpMultiplierEarly = 1.5,
                 XpMultiplierLate = 4.5,
                 BenchXpShare = 0.5,
+                CatchPaysXp = true,
             },
             [Difficulty.Hard] = new RunRules
             {
                 XpMultiplierEarly = 1.0,
                 XpMultiplierLate = 3.0,
                 BenchXpShare = 0.25,
+                CatchPaysXp = true,
             },
         };
 
@@ -143,6 +146,7 @@ public sealed class GameSessionManager(
                 forceOffer: session.ForceDraft
             ),
             BossCatchSupplier = encounters.BuildBossCatchSupplier(session.AllMoves, profile),
+            CaughtFoeSupplier = encounters.BuildCaughtFoeSupplier(session.AllMoves, profile),
         };
 
     public string RegisterSession(
@@ -162,9 +166,18 @@ public sealed class GameSessionManager(
         IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
         // A request to skip the themed-draft cadence + roll so a run reaches a party of two deterministically.
         // Honoured ONLY when the server's Dev Mode is on — the client can ask, never grant (ARCHITECTURE.md §2.7).
-        bool forceDraft = false
+        bool forceDraft = false,
+        // Same Dev Mode rule: starts the run with a Master Ball in the bag.
+        bool startWithMasterBall = false
     )
     {
+        if (
+            startWithMasterBall
+            && devMode?.Enabled == true
+            && RewardCalculator.MasterBall(allItems) is { } masterBall
+        )
+            bag.Add(masterBall.Id);
+
         var gameId = Guid.NewGuid().ToString("N");
         _pending[gameId] = new PendingSession(
             player,
@@ -522,6 +535,7 @@ public sealed class GameSessionManager(
     /// <summary>Whether the bag menu offers the item.</summary>
     internal static bool UsableInBattle(Item item, Party? party, IBattleRules rules) =>
         ItemEffects.For(item.Category) is not null
+        && (item.Category != ItemCategory.Ball || item.CatchesAlways)
         && (
             rules.ItemTargetFor(item.Category) != ItemTarget.FaintedMember
             || (party?.Members.Any(m => !m.IsAlive()) ?? false)

@@ -85,8 +85,8 @@ Fire = 1×). Accuracy uses the Gen 1 0–255 internal scale; a roll of 255 alway
   defaults to delegating to `ChooseMoveAsync`, so only the interactive player input offers the bag.
   `AutoSelectInput` is the current default.
 - **`IItemEffect` / `ItemEffects`** — the item-effect registry, keyed by `ItemCategory` (the item-side analogue of
-  `IMoveEffect` / `MoveEffects`): Heal, StatusCure, PpRestore, X-item, Revive. Item *amounts* are data (read off the
-  `Item` row), and `IBattleRules.ItemTargetFor` says whom each category may target (§2.11). Only Ball stays deferred (`ItemEffects.For` returns null). A transient **`Bag`**
+  `IMoveEffect` / `MoveEffects`): Heal, StatusCure, PpRestore, X-item, Revive, Ball. Item *amounts* are data (read off the
+  `Item` row), and `IBattleRules.ItemTargetFor` says whom each category may target (§2.11). A ball acts on the foe, and only one with `Item.CatchesAlways` works (`ENCOUNTER_DESIGN.md` §4). A transient **`Bag`**
   (item-id → qty, not yet persisted) gates and is consumed by `ItemAction`.
 - **`StatStages`** — class on `Creature`; holds per-battle Attack/Defense/Special/Speed/Accuracy/Evasion stages
   up to `IBattleRules.MaxStatStage` either way; cleared between battles. `Raise(stat, delta, limit)` / `Of(stat)` are the accessors.
@@ -154,7 +154,7 @@ Each entry: **Decision · Why · Where it lives.**
 ### 2.4 Turn-action & input seams (`IBattleAction` + `IBattleInput`)
 - **Decision:** a turn is an `IBattleAction` (`ExecuteAsync`) — `AttackAction` (a move/Struggle),
   `ItemAction` (use a bag item), and `SwitchAction` (voluntary in-battle switch). An item or switch runs before any
-  move; `IBattleRules.PlayerActsFirst` orders the two sides' slots. Catch is the remaining future plug-in. *What a combatant
+  move; `IBattleRules.PlayerActsFirst` orders the two sides' slots. A ball is an `ItemAction` that marks the foe caught (`BattleState.IsCaught`), and `Battle` ends the fight on the mark. *What a combatant
   decides* is an `IBattleInput`: `ChooseMoveAsync` picks a move, and the additive `ChooseTurnActionAsync`
   returns a `TurnChoice` (FIGHT `MoveTurnChoice` / ITEM `ItemTurnChoice` / SWITCH `SwitchTurnChoice`). Its
   default just delegates to `ChooseMoveAsync`, so `AutoSelectInput` / `RandomMoveInput` / the AI never need to
@@ -172,7 +172,7 @@ Each entry: **Decision · Why · Where it lives.**
   sides' turns (`IBattleRules.MenuActionTiming`). Lock-in/Struggle take precedence over
   the bag (a locked-in creature can't open the menu), and the per-action `CanAct`/dead-target guards apply
   only to `AttackAction`, so an item can be used while asleep/paralyzed (using it *is* the turn). The bag
-  itself is a **transient `Bag`** (item-id → qty) — not persisted yet (save layer deferred with Catch).
+  itself is a **transient `Bag`** (item-id → qty) — not persisted (per-run, §2.12).
 - **Where:** `Combat/IBattleAction.cs` + `Combat/AttackAction.cs` + `Combat/ItemAction.cs`,
   `Combat/IBattleInput.cs` (the `TurnChoice` seam, + `AutoSelectInput` / `RandomMoveInput`), `Items/Bag.cs`,
   `creaturegame.Web/Battle/SignalRInput.cs`. **Item effects → §2.11.**
@@ -365,6 +365,8 @@ Each entry: **Decision · Why · Where it lives.**
     clear message instead of an unexplained seed-walk exhaustion. The fought-species pool guardrail still applies
     (an empty pool never yields a dead offer). Rejected alternative: a dev endpoint that adds a party member to a
     live run — the run loop mints creature ids (`CreatureIdSource`), so an out-of-band add would bypass id minting.
+    `StartGameRequest.MasterBall` (`?masterBall=1`) follows the same gate and puts a Master Ball in the starting bag,
+    so the acquisition spec can throw one on turn 1 instead of walking to a rare Boss drop.
   - **Where:** `ClientApp/src/utils/activeGame.ts`, `pages/StarterSelection.tsx`, `pages/BattleScreen.tsx`,
     `pages/TitleScreen.tsx`, `hooks/useBattleHub.ts`; `creaturegame.Web/Battle/GameSessionManager.cs`
     (`AttachConnection`, `ReEstablishClient`), `SignalRBattleEventEmitter.cs`, `Hubs/BattleHub.cs`. Full
@@ -432,9 +434,8 @@ Each entry: **Decision · Why · Where it lives.**
   the `Item` row (never inlined). Every category resolves its target via
   `ItemEffectContext.ResolvedTarget` (the context's `Party`/`TargetPartySlot`, falling back to the active
   creature), and `IBattleRules.ItemTargetFor` says whom a category may target: in Gen 1 a living member, a fainted
-  one for Revive, any member for PP items, and only the active creature for X-items, Guard Spec and Dire Hit. See
-  `GENERATION_SEAMS.md` §2 (Item targets). The still-deferred Ball category
-  (needs Catch) is simply absent from the registry so `For` returns null.
+  one for Revive, any member for PP items, and only the active creature for X-items, Guard Spec and Dire Hit, and the foe for a ball. See
+  `GENERATION_SEAMS.md` §2 (Item targets).
 - **Where:** `Combat/LockInMechanics.cs`, `Combat/MoveEffects.cs`, `Combat/ItemEffects.cs`.
 
 ### 2.12 Run-state scope (per-run now, a meta layer later) and no server-restart saves

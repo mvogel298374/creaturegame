@@ -662,6 +662,12 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   then revived. Every other medicine but a Revive needs a living one. Seam: `IBattleRules.ItemTargetFor`.
 - **No item cures confusion**; Gen 2's Full Heal and Full Restore do, on the active creature (pokecrystal
   `engine/items/item_effects.asm:1395-1467`). Seam: `IBattleRules.CureAllItemCuresConfusion`.
+- **A Master Ball always catches, and no ball works on a trainer's Pokémon**: `ItemUseBall` skips the catch roll for it
+  (pokered `engine/items/item_effects.asm:194-195`) and a trainer battle blocks every ball (`:113`). Seam:
+  `IBattleRules.BallRefusalVsTrainer`. Ours departs from Gen 1 in four ways, by design (`ENCOUNTER_DESIGN.md` §4): a
+  blocked ball is kept (`ThrowBallAtTrainerMon` spends it, `:2303`), a catch pays XP (Gen 1 pays none), the
+  creature joins as a fresh full-HP copy instead of with its current HP and status, and a full party is offered a swap
+  or a decline (Gen 1 sends the catch to the PC box, and refuses the throw when the box is full too).
 - **Max Ether and Max Elixir ignore PP Ups when checking for "nothing to restore"**: `.fullyRestorePP` compares the
   PP byte without masking the PP Up bits (pokered `engine/items/item_effects.asm`), so on a full-PP move that has had
   PP Ups the item is used up and takes the turn. Not modelled: the game has no PP Up yet, so `PpRestoreItemEffect`

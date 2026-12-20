@@ -67,6 +67,7 @@ describe('needsPartyTarget', () => {
     expect(needsPartyTarget({ target: 'FaintedMember' })).toBe(true);
     expect(needsPartyTarget({ target: 'AnyMember' })).toBe(true);
     expect(needsPartyTarget({ target: 'ActiveCreature' })).toBe(false);
+    expect(needsPartyTarget({ target: 'Foe' })).toBe(false);
   });
 });
 
@@ -138,6 +139,14 @@ describe('groupBagItems', () => {
     const groups = groupBagItems(items);
     expect(groups.map(g => g.label)).toEqual(['HEALING', 'REVIVE', 'PP RESTORE']);
     expect(groups.find(g => g.label === 'REVIVE')?.items.map(i => i.name)).toEqual(['revive']);
+  });
+
+  it('puts a usable ball in its own BALLS pocket, last', () => {
+    const groups = groupBagItems([
+      item({ id: 1, name: 'master-ball', category: 'Ball' }),
+      item({ id: 17, name: 'potion' }),
+    ]);
+    expect(groups.map(g => g.label)).toEqual(['HEALING', 'BALLS']);
   });
 
   it('omits empty pockets and zero-quantity items', () => {

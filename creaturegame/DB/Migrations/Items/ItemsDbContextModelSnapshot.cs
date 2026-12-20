@@ -25,6 +25,9 @@ namespace creaturegame.DB.Migrations.Items
                     b.Property<bool>("BoostsCrit")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("CatchesAlways")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Category")
                         .HasColumnType("INTEGER");
 

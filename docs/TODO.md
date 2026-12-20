@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Catch · Unsold-item rule · Stone evolutions |
+| 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Stone evolutions |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
@@ -72,10 +72,8 @@ The inline-rules groups (B through H) are all archived.
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Catch / Poké Ball effect** (§4.1) | L | ✗ 1, 2, 3, 4, 6 | Pair with the unsold-item rule (§3.2), which the first 0-priced Ball triggers. |
 | **Stone evolutions** (§4.1) | M | ✗ 1, 2, 4, 5, 6, 7 | Waits on the acquisition design (how stones enter a run). |
 | **Progressive difficulty** (§4.2) | L | ✗ 1, 2, 4, 6, 7 | |
-| **The unsold-item rule keys on price, not category** (§3.2) | S | ✗ 1, 2 | A design pass picks the rule; pair with Catch, which first puts a 0-priced Ball in the pool. |
 | **Dev Mode — next features** (§4.6) | M | ✗ 1–7 | "Force the first enemy" would speed the two slowest specs. |
 | **Agent profiles → project skills** (§4.6) | M | ✗ 2 | |
 | **Generation Profile 4d+ surface catalog** (§4.3) | L | ✗ 1, 2 per surface | Each surface its own mini-plan with you. |
@@ -139,13 +137,7 @@ data/engine item usually also means updating the test that pins the wrong value.
 
 ### 3.2 Data and importer
 
-- **The unsold-item rule keys on price, not category (S; from `requirements-review` 2026-10-25, finding 2).**
-  `RarityOf`/`IsLootOnly` treat any `Cost == 0` item as loot only with a PP-shaped fixed rarity. Today only the
-  four PP items reach it. A future 0-priced item in another category (Master Ball, once Catch adds Balls to the
-  pool) would silently become loot only. **User ruling 2026-10-25:** accepted as shipped; revisit in a design pass.
-  **DoR:** ✗ not Ready — gaps **1, 2** (the design pass decides between "unsold ⇒ loot only, rarity by category"
-  and keying the rule on `PpRestore`). Gen surface none (run tuning); runtime only; best paired with the Catch
-  `/plan` (§4.1), which first puts a 0-priced Ball in the pool.
+Nothing open.
 
 ---
 
@@ -157,30 +149,8 @@ Everything kept; nothing waived.
 
 Item acquisition itself is done (the Run Economy). **Bag scope is decided: per-run** (`ARCHITECTURE.md` §2.12) — the
 bag, wallet and party reset when a run ends; a roguelite meta-unlock layer is the eventual direction but unplanned.
-Open: the two pieces below.
-Poké Balls are imported data only (`ItemEffects.For(Ball)` returns null ⇒ `ItemUseFailed`; the frontend hides them
-via `bag.ts`), and `CatchRate` is imported and now Gen 1-correct. "Catch" is likely a misnomer: treat it as one
-channel of a broader acquisition layer.
+Open: stone evolutions, below.
 
-- [ ] **Catch / Poké Ball effect** *(needs-plan; not gated on persistence — a caught creature joins the in-memory
-  `Party` and is lost with the run).* `BallItemEffect : IItemEffect` for `ItemCategory.Ball`, registered in
-  `ItemEffects.All`, with a "catching" state/outcome in `Battle`. Gen 1 formula:
-  `floor((MaxHP × 3 − HP × 2) × CatchRate / (MaxHP × 3))` vs. a 0–255 roll (per-ball modifier lives in the formula,
-  not the `Item` row). Event `CaptureAttempted(string TargetName, int TargetId, bool Caught)` (carries the creature
-  id — `WebEventContractTests` requires it); a `BattleEnded` variant `reason: "Caught"`. A caught creature goes into
-  the existing `Party`. Phaser throw/shake/catch animation.
-  **DoR (V16):** ✗ not Ready — gaps **1, 2, 3, 4, 6**.
-  - **4:** the one-line formula above looks like a simplification. pokered's `ItemUseBall`
-    (`engine/items/item_effects.asm`) rolls against the ball's range, subtracts a status bonus, compares the catch
-    rate, then the HP factor. Verify and cite it before the `/plan`.
-  - **3:** the capture formula is gen-variable (Gen 2 changed it), so it needs a seam, a rules member or an
-    `ICatchRules`.
-  - **2:** `ItemAction.CanUse()` treats an item with no registered effect as a failed use, which costs no turn
-    under Gen 1 rules. The design must split "not usable here" (`ItemUseNotTime`, no turn) from a thrown ball
-    (turn spent, ball consumed) (`requirements-review` 2026-11-15, failed-item-use item).
-  - **Answered:** 5 (both: imported `CatchRate` plus runtime) and 7 (bag scope decided).
-  - **Drafted acceptance:** in a seeded wild battle a ball at 1 HP with the matching roll catches, the creature
-    joins `Party`, and the battle ends `"Caught"`; trainer-tier foes refuse the ball.
 - [ ] **Stone evolutions** — the `Stone` trigger and `IEvolutionRules.StoneUsed` are built and dormant, waiting only
   on stones becoming obtainable as items (per-run bag; no persistence needed). (A flat `StoneEvolutionLevel` of 30 floors stone-evolved species in wild/draft selection.)
   **DoR (V16):** ✗ not Ready — gaps **1, 2, 4, 5, 6, 7**. 3 is answered: `EvolutionContext.StoneUsed` and

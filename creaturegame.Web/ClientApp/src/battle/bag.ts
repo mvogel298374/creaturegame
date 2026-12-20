@@ -6,7 +6,7 @@ import type { PartyMember } from './timeline';
 import { overviewSlotUrl } from './overviewPicker';
 
 // The engine's ItemTarget: whom the item may be used on.
-export type ItemTarget = 'ActiveCreature' | 'LivingMember' | 'FaintedMember' | 'AnyMember';
+export type ItemTarget = 'ActiveCreature' | 'LivingMember' | 'FaintedMember' | 'AnyMember' | 'Foe';
 
 export interface BagItem {
   id: number;
@@ -34,7 +34,7 @@ export function needsMoveTarget(item: Pick<BagItem, 'category' | 'restoresPpAllM
 }
 
 export function needsPartyTarget(item: Pick<BagItem, 'target'>): boolean {
-  return item.target !== 'ActiveCreature';
+  return item.target !== 'ActiveCreature' && item.target !== 'Foe';
 }
 
 export function canTarget(item: Pick<BagItem, 'target'>, member: Pick<PartyMember, 'hp'>): boolean {
@@ -74,6 +74,7 @@ export const CATEGORY_LABELS: ReadonlyArray<{ category: string; label: string }>
   { category: 'Revive', label: 'REVIVE' },
   { category: 'PpRestore', label: 'PP RESTORE' },
   { category: 'BattleStatBoost', label: 'BATTLE' },
+  { category: 'Ball', label: 'BALLS' },
 ];
 
 // Drop the items the in-battle menu can't act on, then split the rest into the labelled groups above

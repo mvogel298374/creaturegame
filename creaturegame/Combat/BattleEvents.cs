@@ -188,16 +188,16 @@ public record ShopOffered(IReadOnlyList<ShopOfferItem> Items, int Balance) : Pro
 /// the bag.</summary>
 public record ShopItemPurchased(string ItemName, int Price, int Balance) : BattleEvent;
 
-// --- Acquisition (party roster — themed draft / boss catch, ENCOUNTER_DESIGN.md §4) ---
-/// <summary>A creature is offered to add to the party — the reusable acquisition offer both channels raise (the
-/// themed draft after a win, and later the boss catch). A blocking event: the run loop awaits the player's
+// --- Acquisition (party roster, ENCOUNTER_DESIGN.md §4) ---
+/// <summary>A creature is offered to add to the party — the reusable offer every acquisition channel raises.
+/// A blocking event: the run loop awaits the player's
 /// accept/decline (and, when the party is full, which member to swap out) via
 /// <see cref="IBattleInput.ChooseAcquisitionAsync"/> before continuing, so the client raises the offer modal here.
 /// The offered creature's display fields ride flat (<paramref name="SpeciesId"/> for the sprite,
 /// <paramref name="Name"/>/<paramref name="Level"/>/<paramref name="Types"/>/<paramref name="MaxHp"/> for the
 /// card); <paramref name="PartyFull"/> + the current <paramref name="Party"/> snapshot let the modal show the
 /// swap-out choice when the roster is at its cap. <paramref name="Source"/> is the channel
-/// (<c>"ThemedDraft"</c> / <c>"BossCatch"</c>).</summary>
+/// (<c>"ThemedDraft"</c> / <c>"BossCatch"</c> / <c>"MasterBall"</c>).</summary>
 public record AcquisitionOffered(
     string Source,
     int SpeciesId,
@@ -403,9 +403,22 @@ public record ItemUsed(string ItemName, string TargetName, int TargetId) : Battl
 public record PpRestored(string CreatureName, int CreatureId, string MoveName, int PpAfter)
     : BattleEvent;
 
-/// <summary>An item selection had no effect (e.g. a Potion at full HP, an Antidote with no poison, or a Revive
-/// aimed at a member that isn't fainted). Nothing is consumed. The Gen 1 "It won't have any effect!" line.</summary>
-public record ItemUseFailed(string ItemName) : BattleEvent;
+/// <summary>Why an item use was refused; picks the line the client prints.</summary>
+public enum ItemUseFailure
+{
+    /// <summary>"It won't have any effect!"</summary>
+    NoEffect,
+
+    /// <summary>"The trainer blocked the BALL!"</summary>
+    BlockedByTrainer,
+}
+
+/// <summary>An item selection was refused; nothing is consumed.</summary>
+public record ItemUseFailed(string ItemName, ItemUseFailure Cause = ItemUseFailure.NoEffect)
+    : BattleEvent;
+
+/// <summary>A ball caught the foe; the fight ends without it acting. See GAME_LOOP.md §2 (Outcome).</summary>
+public record CreatureCaught(string Name, int Id) : BattleEvent;
 
 /// <summary>A Revive / Max Revive restored a fainted party member from 0 to <paramref name="HpAfter"/> HP
 /// (<paramref name="HpRestored"/> gained). The member stays benched, so its bar isn't a nameplate — a

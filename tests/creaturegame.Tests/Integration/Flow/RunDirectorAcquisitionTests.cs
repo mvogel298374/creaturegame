@@ -1,6 +1,8 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
+using creaturegame.Evolution;
+using creaturegame.Items;
 using creaturegame.Tests.TestSupport;
 using static creaturegame.Tests.TestSupport.TestFighters;
 
@@ -322,6 +324,259 @@ public class RunDirectorAcquisitionTests
 
         var sources = recorder.Of<AcquisitionOffered>().Select(o => o.Source).ToList();
         Assert.Equal(new[] { "ThemedDraft", "BossCatch" }, sources); // wild → draft, boss → catch, in node order
+    }
+
+    // --- Master Ball ---------------------------------------------------------------------------------------
+
+    private static readonly Item MasterBall = new()
+    {
+        Id = 1,
+        Name = "master-ball",
+        Category = ItemCategory.Ball,
+        CatchesAlways = true,
+    };
+
+    private sealed class CatchRun
+    {
+        public RecordingEmitter Recorder { get; } = new();
+        public Bag Bag { get; } = new();
+        public int RewardRolls { get; private set; }
+        public int DraftRolls { get; private set; }
+        public List<string> EvolutionChecks { get; } = [];
+        public RunDirector Runner { get; }
+
+        // The input throws the ball in the first fight; the second foe is unbeatable and ends the run.
+        public CatchRun(ScriptedInput input, Creature? player = null, Attack? firstFoeMove = null)
+        {
+            int built = 0;
+            Bag.Add(MasterBall.Id);
+            Runner = new RunDirector(
+                player ?? Fighter("Player", hp: 300, attack: 999, speed: 1, level: 5),
+                (_, _, _, _) =>
+                {
+                    built++;
+                    var foe = Fighter($"Foe{built}", hp: 999, attack: 999, speed: 999, level: 40);
+                    foe.SpeciesId = 100 + built;
+                    foe.SpeciesBaseExperience = 200;
+                    if (built == 1 && firstFoeMove is not null)
+                        foe.MoveSet[0] = new PokemonAttack(firstFoeMove);
+                    return Task.FromResult(foe);
+                },
+                Gen1TypeChart.Instance,
+                input,
+                AutoSelectInput.Instance,
+                movePool: Array.Empty<Attack>(),
+                new RunDirectorOptions
+                {
+                    Emitter = Recorder,
+                    Rules = new ScriptableRules().Deterministic(),
+                    Rng = new SeededRandomSource(0),
+                    HealEveryNBattles = 0,
+                    PlayerBag = Bag,
+                    RunRules = new RunRules { CatchPaysXp = true },
+                    RewardSupplier = (_, _) =>
+                    {
+                        RewardRolls++;
+                        return RewardChoice.None;
+                    },
+                    DraftSupplier = (_, _) =>
+                    {
+                        DraftRolls++;
+                        return Task.FromResult<Creature?>(null);
+                    },
+                    CheckEvolution = c =>
+                    {
+                        EvolutionChecks.Add(c.Name);
+                        return Task.FromResult<EvolutionOutcome?>(null);
+                    },
+                    CaughtFoeSupplier = (foe, _) =>
+                    {
+                        var copy = Fighter("Copy", hp: 80, attack: 50, speed: 50, level: foe.Level);
+                        copy.SpeciesId = foe.SpeciesId;
+                        return Task.FromResult<Creature?>(copy);
+                    },
+                }
+            );
+        }
+    }
+
+    [Fact]
+    public async Task ACaughtFoe_IsOfferedAsAFreshCopy_AndJoinsWhenAccepted()
+    {
+        var run = new CatchRun(
+            new ScriptedInput("tackle").UsesItemNext(MasterBall).AcceptsAcquisition()
+        );
+
+        await run.Runner.RunAsync();
+
+        var offer = Assert.Single(run.Recorder.Of<AcquisitionOffered>());
+        Assert.Equal("MasterBall", offer.Source);
+        Assert.Equal((101, 40), (offer.SpeciesId, offer.Level));
+        var party = run.Runner.State.Party.Members;
+        var joined = party.Single(m => m.Name == "Copy");
+        Assert.Equal(offer.Id, joined.Id);
+        Assert.NotEqual(0, joined.Id);
+        Assert.NotEqual(party[0].Id, joined.Id);
+    }
+
+    [Fact]
+    public async Task ACatch_PaysXpAndChecksEvolution_ButGivesNoRewardDraftOrWin()
+    {
+        var run = new CatchRun(new ScriptedInput("tackle").UsesItemNext(MasterBall));
+
+        await run.Runner.RunAsync();
+
+        Assert.NotEmpty(run.Recorder.Of<LeveledUp>());
+        Assert.Equal(["Player"], run.EvolutionChecks);
+        Assert.Equal(0, run.RewardRolls);
+        Assert.Equal(0, run.DraftRolls);
+        Assert.Equal(0, run.Runner.State.BattlesWon);
+        Assert.Equal(1, run.Runner.State.RunDepth);
+    }
+
+    [Fact]
+    public async Task DecliningACaughtFoe_StillEndsTheFightAndSpendsTheBall()
+    {
+        var run = new CatchRun(new ScriptedInput("tackle").UsesItemNext(MasterBall));
+
+        await run.Runner.RunAsync();
+
+        Assert.Single(run.Recorder.Of<AcquisitionDeclined>());
+        Assert.Equal(1, run.Runner.State.Party.Count);
+        Assert.Equal(0, run.Bag.Count(MasterBall.Id));
+        Assert.Equal(
+            ["Foe1", "Foe2"],
+            run.Recorder.Of<BattleStarted>().Select(b => b.EnemyName).ToArray()
+        );
+    }
+
+    [Fact]
+    public async Task ATransformedFoe_IsOfferedAsItsOwnSpecies()
+    {
+        var player = Fighter("Player", hp: 300, attack: 1, speed: 1, level: 5);
+        player.SpeciesId = 7;
+        var transform = new Attack
+        {
+            Name = "transform",
+            BaseDamage = 0,
+            Accuracy = 100,
+            AttackType = AttackType.Undefined,
+            Effect = MoveEffect.Transform,
+            PowerPointsMax = 10,
+        };
+        var run = new CatchRun(
+            new ScriptedInput("tackle").UsesItemOnTurn(2, MasterBall),
+            player,
+            transform
+        );
+
+        await run.Runner.RunAsync();
+
+        Assert.Equal(7, Assert.Single(run.Recorder.Of<TransformedInto>()).IntoSpeciesId);
+        Assert.Equal(101, Assert.Single(run.Recorder.Of<AcquisitionOffered>()).SpeciesId);
+    }
+
+    [Fact]
+    public async Task ACatchLevelUp_AsksWhichMoveToForget_BeforeTheFoeIsOffered()
+    {
+        var player = Fighter("Player", hp: 300, attack: 999, speed: 1, level: 5);
+        foreach (var (id, name) in new[] { (45, "growl"), (43, "leer"), (10, "scratch") })
+            player.AddAttack(
+                new Attack
+                {
+                    Id = id,
+                    Name = name,
+                    PowerPointsMax = 10,
+                }
+            );
+        player.Learnset = Enumerable
+            .Range(6, 95)
+            .Select(level => new LearnsetMove(
+                level,
+                new Attack
+                {
+                    Id = 52,
+                    Name = "ember",
+                    PowerPointsMax = 25,
+                }
+            ))
+            .ToList();
+        var run = new CatchRun(
+            new ScriptedInput("tackle").UsesItemNext(MasterBall).ForgetsSlot(1),
+            player
+        );
+
+        await run.Runner.RunAsync();
+
+        var events = run.Recorder.Events.ToList();
+        Assert.Single(run.Recorder.Of<MoveReplacementRequired>());
+        Assert.Equal("growl", Assert.Single(run.Recorder.Of<MoveForgotten>()).MoveName);
+        Assert.Equal("ember", player.MoveSet[1].Base.Name);
+        Assert.InRange(
+            events.FindIndex(e => e is MoveReplacementRequired),
+            events.FindIndex(e => e is CreatureCaught),
+            events.FindIndex(e => e is AcquisitionOffered)
+        );
+    }
+
+    [Theory]
+    [InlineData(0, 0, new[] { 0, 1, 2, 3 })] // nothing offered: one more miss per boss
+    [InlineData(2, 0, new[] { 0, 1, 0, 1 })] // the second boss offers to join
+    [InlineData(0, 2, new[] { 0, 1, 0, 1 })] // the second boss offers a Master Ball
+    public async Task TheMasterBallCatchUp_CountsBossesThatDidNotOfferToJoin(
+        int joinOfferedAt,
+        int ballOfferedAt,
+        int[] expectedMisses
+    )
+    {
+        var seen = new List<int>();
+        int built = 0,
+            catches = 0;
+        var solo = new BiomeDefinition("solo", "Solo", Region.Kanto, [DamageType.Normal], []);
+        var input = new ScriptedInput("tackle");
+        var runner = new RunDirector(
+            Fighter("Player", hp: 300, attack: 999, speed: 100, level: 50),
+            (_, _, _, _) =>
+            {
+                built++;
+                return Task.FromResult(
+                    built <= expectedMisses.Length
+                        ? Fighter($"Push{built}", hp: 1, attack: 1, speed: 1, level: 5)
+                        : Fighter("Bruiser", hp: 999, attack: 999, speed: 999)
+                );
+            },
+            Gen1TypeChart.Instance,
+            input,
+            input,
+            movePool: Array.Empty<Attack>(),
+            new RunDirectorOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Rng = new SeededRandomSource(0),
+                PlayableBiomes = [solo],
+                MinEventsPerBiome = 1,
+                MaxEventsPerBiome = 1,
+                NodePlanFactory = (_, _) => [RunNodeKind.BossBattle],
+                RewardSupplier = (ctx, _) =>
+                {
+                    seen.Add(ctx.BossesWithoutJoinOffer);
+                    return new RewardChoice([new GoldRewardOption(1)])
+                    {
+                        OffersMasterBall = seen.Count == ballOfferedAt,
+                    };
+                },
+                BossCatchSupplier = (_, _) =>
+                    Task.FromResult(
+                        ++catches == joinOfferedAt
+                            ? Fighter("Boss", hp: 50, attack: 10, speed: 10)
+                            : null
+                    ),
+            }
+        );
+
+        await runner.RunAsync();
+
+        Assert.Equal(expectedMisses, seen);
     }
 
     // Builds a solo-biome run whose route is a single Boss node (or a WildBattle→Boss pair when

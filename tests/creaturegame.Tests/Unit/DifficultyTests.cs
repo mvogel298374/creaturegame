@@ -38,6 +38,13 @@ public class DifficultyTests
     }
 
     [Fact]
+    public void EveryDifficultyTier_PaysXpForACatch() =>
+        Assert.All(
+            Enum.GetValues<Difficulty>(),
+            tier => Assert.True(GameSessionManager.RunRulesFor(tier).CatchPaysXp)
+        );
+
+    [Fact]
     public void Normal_ReproducesTheOriginalHardcodedRunTuning_SoPickingItIsATrueNoOp()
     {
         var rules = GameSessionManager.RunRulesFor(Difficulty.Normal);

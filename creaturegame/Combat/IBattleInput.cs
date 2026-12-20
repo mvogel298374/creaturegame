@@ -136,7 +136,7 @@ public interface IBattleInput
     }
 
     /// <summary>
-    /// Asked whenever an acquisition is offered (the themed draft after a win; later the boss catch): return an
+    /// Asked whenever an acquisition is offered (<c>ENCOUNTER_DESIGN.md §4</c>): return an
     /// <see cref="AcquisitionDecision"/> — decline, add to the party, or (when the party is full) add by
     /// replacing a chosen member. Blocks the run until the player answers. Only the interactive player input is
     /// ever consulted; the default <em>declines</em>, so automated / AI inputs never stall on the offer and a
@@ -226,7 +226,7 @@ public sealed record ShopContext(IReadOnlyList<ShopOfferItem> Items, int Balance
 
 /// <summary>Context for an acquisition offer: the <see cref="Offered"/> creature and the current
 /// <see cref="Party"/> (so an interactive input can present the swap-out choice when the roster is full). The
-/// <see cref="Source"/> is the channel label (<c>"ThemedDraft"</c> / <c>"BossCatch"</c>).</summary>
+/// <see cref="Source"/> is the channel label (<c>"ThemedDraft"</c> / <c>"BossCatch"</c> / <c>"MasterBall"</c>).</summary>
 public sealed record AcquisitionContext(Creature Offered, Party Party, string Source);
 
 /// <summary>Context for a between-biome lead choice: the current <see cref="Party"/> (the members to pick from,

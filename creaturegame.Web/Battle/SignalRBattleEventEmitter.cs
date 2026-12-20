@@ -438,7 +438,7 @@ public sealed class SignalRBattleEventEmitter(
                     e.PpAfter,
                 }
             ),
-            ItemUseFailed e => ("ItemUseFailed", new { e.ItemName }),
+            ItemUseFailed e => ("ItemUseFailed", new { e.ItemName, Cause = e.Cause.ToString() }),
             Revived e => (
                 "Revived",
                 new
@@ -856,6 +856,7 @@ public sealed class SignalRBattleEventEmitter(
                 }
             ),
             CreatureFainted e => ("CreatureFainted", new { e.Name, e.Id }),
+            CreatureCaught e => ("CreatureCaught", new { e.Name, e.Id }),
             CreatureFled e => (
                 "CreatureFled",
                 new

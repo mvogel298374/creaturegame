@@ -94,6 +94,32 @@ public class EncounterFactoryBossCatchTests
 
         Assert.Null(offered); // the n% roll missed → no catch, and no DB build attempted
     }
+
+    [Fact]
+    public async Task BuildCaughtFoeSupplier_HasNoGate_AndBuildsAFullHpCopyAtTheFoesLevel()
+    {
+        var factory = BuildFactory();
+        var setup = await factory.CreatePlayerSetupAsync(
+            Bulbasaur,
+            50,
+            Gen1Profile.Instance,
+            new SeededRandomSource(1)
+        );
+        var foe = new Creature("GYARADOS") { Level = 42, SpeciesId = Gyarados };
+        var supplier = factory.BuildCaughtFoeSupplier(setup!.AllMoves, Gen1Profile.Instance);
+
+        for (int seed = 0; seed < 10; seed++)
+        {
+            var offered = await supplier(foe, new SeededRandomSource(seed));
+
+            Assert.NotNull(offered);
+            Assert.NotSame(foe, offered);
+            Assert.Equal((Gyarados, 42), (offered.SpeciesId, offered.Level));
+            Assert.Equal(offered.Attributes.MaxHP, offered.Attributes.HP);
+            Assert.NotEmpty(offered.MoveSet);
+            Assert.NotNull(offered.Learnset);
+        }
+    }
 }
 
 /// <summary>Test factory over the live SQLite DBs (mirrors the production composition). File-scoped so it lives

@@ -5,7 +5,7 @@ namespace creaturegame.Combat;
 
 /// <summary>
 /// A turn spent using a bag item on a member of the user's own party — the active creature by default, or
-/// another party member via <c>targetPartySlot</c>. The item analogue of
+/// another party member via <c>targetPartySlot</c> — or, for a ball, on the foe. The item analogue of
 /// <see cref="AttackAction"/>: it resolves the effect via <see cref="ItemEffects"/>, and on a successful
 /// use announces it (<see cref="ItemUsed"/>), runs the effect, and consumes one from the <see cref="Bag"/>.
 /// <para>Using an item takes the whole turn; status does not gate it, so <see cref="Battle"/> skips <c>CanAct</c>.</para>
@@ -21,6 +21,7 @@ public sealed class ItemAction : IBattleAction
     private readonly Bag _bag;
     private readonly IBattleEventEmitter? _emitter;
     private readonly IBattleRules _rules;
+    private readonly bool _trainerBattle;
 
     public ItemAction(
         Creature source,
@@ -31,7 +32,8 @@ public sealed class ItemAction : IBattleAction
         Creature foe,
         IBattleEventEmitter? emitter = null,
         Party? party = null,
-        int? targetPartySlot = null
+        int? targetPartySlot = null,
+        bool trainerBattle = false
     )
     {
         _source = source;
@@ -43,6 +45,7 @@ public sealed class ItemAction : IBattleAction
         _party = party;
         _bag = bag;
         _emitter = emitter;
+        _trainerBattle = trainerBattle;
     }
 
     public string ItemName => _item.Name ?? "";
@@ -55,6 +58,13 @@ public sealed class ItemAction : IBattleAction
         return effect is not null && _bag.Has(_item.Id) && effect.CanApply(NewContext());
     }
 
+    /// <summary>The refusal to announce when <see cref="CanUse"/> is false.</summary>
+    public ItemUseFailed Refusal() =>
+        new(
+            ItemName,
+            ItemEffects.For(_item.Category)?.FailureCause(NewContext()) ?? ItemUseFailure.NoEffect
+        );
+
     private ItemEffectContext NewContext() =>
         new()
         {
@@ -66,6 +76,7 @@ public sealed class ItemAction : IBattleAction
             Emitter = _emitter,
             Rules = _rules,
             Foe = _foe,
+            TrainerBattle = _trainerBattle,
         };
 
     public Task ExecuteAsync()
@@ -73,7 +84,7 @@ public sealed class ItemAction : IBattleAction
         // A refused use announces nothing and consumes nothing.
         if (!CanUse())
         {
-            _emitter?.Emit(new ItemUseFailed(ItemName));
+            _emitter?.Emit(Refusal());
             return Task.CompletedTask;
         }
 
@@ -84,7 +95,11 @@ public sealed class ItemAction : IBattleAction
         _bag.Consume(_item.Id);
 
         // A benched member has no nameplate, so only a party snapshot updates its row.
-        if (_party is { } party && !ReferenceEquals(ctx.ResolvedTarget, _source))
+        if (
+            _party is { } party
+            && !ReferenceEquals(ctx.ResolvedTarget, _source)
+            && !ReferenceEquals(ctx.ResolvedTarget, _foe)
+        )
             _emitter?.Emit(new PartyUpdated(PartyProjection.Snapshot(party)));
 
         return Task.CompletedTask;

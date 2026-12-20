@@ -480,8 +480,11 @@ internal static class TestAltProfile
             category switch
             {
                 ItemCategory.PpRestore or ItemCategory.BattleStatBoost => ItemTarget.LivingMember,
+                ItemCategory.Ball => ItemTarget.Foe,
                 _ => ItemTarget.AnyMember,
             };
+
+        public override ItemUseFailure? BallRefusalVsTrainer => null;
 
         public override bool NoEffectMedicineRefused => false;
 

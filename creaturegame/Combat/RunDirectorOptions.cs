@@ -93,4 +93,7 @@ public sealed record RunDirectorOptions
     /// n% chance to add the defeated boss to the party (pure upside; the win XP/reward already applied). Null =
     /// no boss catch, so tests / the legacy chain never offer one and draw no extra RNG.</summary>
     public Func<BossCatchContext, IRandomSource, Task<Creature?>>? BossCatchSupplier { get; init; }
+
+    /// <summary>Builds the copy of a ball-caught foe that is offered to the party. Null = a catch offers nothing.</summary>
+    public Func<Creature, IRandomSource, Task<Creature?>>? CaughtFoeSupplier { get; init; }
 }

@@ -145,8 +145,16 @@ public sealed class EncounterFactory(
     )
     {
         var usable = RewardCalculator.UsableItems(allItems);
+        var masterBall = RewardCalculator.MasterBall(allItems);
         return (ctx, rng) =>
-            RewardCalculator.RollRewardChoice(ctx, usable, rng, allMoves, machineMovesBySpecies);
+            RewardCalculator.RollRewardChoice(
+                ctx,
+                usable,
+                rng,
+                allMoves,
+                machineMovesBySpecies,
+                masterBall
+            );
     }
 
     /// <summary>The run's shop supplier for <see cref="RunDirector"/> (Shop node stock/prices) — mirrors
@@ -255,13 +263,27 @@ public sealed class EncounterFactory(
         // Gate first — a non-catch never touches the DB.
         if (!BossCatchCalculator.ShouldOffer(rng))
             return null;
+        return await BuildJoiningCopyAsync(ctx.Boss, allMoves, rng, profile);
+    }
 
+    /// <summary>Copies a foe caught with a Master Ball (<c>ENCOUNTER_DESIGN.md §4</c>).</summary>
+    public Func<Creature, IRandomSource, Task<Creature?>> BuildCaughtFoeSupplier(
+        IReadOnlyList<Attack> allMoves,
+        GenerationProfile profile
+    ) => (foe, rng) => BuildJoiningCopyAsync(foe, allMoves, rng, profile);
+
+    private async Task<Creature?> BuildJoiningCopyAsync(
+        Creature foe,
+        IReadOnlyList<Attack> allMoves,
+        IRandomSource rng,
+        GenerationProfile profile
+    )
+    {
         await using var pokemonCtx = await pokemonFactory.CreateDbContextAsync();
-        // The only candidate is the boss just beaten — a fresh full-HP copy of its species, not the fainted
-        // battle instance.
+        // A fresh full-HP copy of the species, not the battle instance.
         var species = await profile
             .ContentScope.Species(pokemonCtx.Species.AsNoTracking())
-            .FirstOrDefaultAsync(s => s.Id == ctx.Boss.SpeciesId);
+            .FirstOrDefaultAsync(s => s.Id == foe.SpeciesId);
         if (species is null)
             return null;
 
@@ -272,13 +294,12 @@ public sealed class EncounterFactory(
             LearnMethod.LevelUp
         );
 
-        // Matches the boss's own species/level at Superb DV quality — a strong pickup, but deliberately not the
-        // boss's own Perfect-DV/Optimal-move build (ENCOUNTER_DESIGN.md §4).
+        // Superb DVs, not the foe's own build (ENCOUNTER_DESIGN.md §4).
         var creature = BuildCreature(
             species,
             learnsets,
             allMoves,
-            ctx.Boss.Level,
+            foe.Level,
             MoveSelectionStrategy.CanonicalLatest,
             rng,
             profile,

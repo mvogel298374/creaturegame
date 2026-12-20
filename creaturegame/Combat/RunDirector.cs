@@ -72,7 +72,7 @@ public sealed class RunDirector
         // maps to an IEnemyArchetype): WildBattle ≈ today's Medium, Elite/Boss climb. Same collaborators
         // otherwise. Elite/Boss also emit a node banner before the fight.
         // Every creature that enters the run — foe, drafted, boss-caught — is identified here, at the one point
-        // all three suppliers pass through, so the DB-backed factory stays run-agnostic (Creature Identity,
+        // all the suppliers pass through, so the DB-backed factory stays run-agnostic (Creature Identity,
         // ARCHITECTURE.md §2.2). The starter/party were identified when RunState was built above.
         var ids = _state.Ids;
         Func<
@@ -90,6 +90,9 @@ public sealed class RunDirector
             ? async (BossCatchContext ctx, IRandomSource rng) =>
                 Identified(ids, await bossCatch(ctx, rng))
             : (Func<BossCatchContext, IRandomSource, Task<Creature?>>?)null;
+        var caughtFoeSupplier = o.CaughtFoeSupplier is { } caughtFoe
+            ? async (Creature foe, IRandomSource rng) => Identified(ids, await caughtFoe(foe, rng))
+            : (Func<Creature, IRandomSource, Task<Creature?>>?)null;
 
         BattleRunEvent Battle(EncounterTier tier) =>
             new(
@@ -105,7 +108,8 @@ public sealed class RunDirector
                 rewardSupplier,
                 o.RunRules,
                 draftSupplier,
-                bossCatchSupplier
+                bossCatchSupplier,
+                caughtFoeSupplier
             );
         _battleEvent = Battle(EncounterTier.Normal);
         _eliteEvent = Battle(EncounterTier.Elite);
@@ -266,9 +270,8 @@ public sealed class RunDirector
                     s.EventsInCurrentBiome++;
                 }
                 break;
-            case FledOutcome:
-                // A flee consumes the encounter node (so it doesn't repeat) and advances the depth axis, but
-                // is not a win (BattlesWon unchanged) and awards no XP. The player survived → the run continues.
+            case FledOutcome or CaughtOutcome:
+                // The node is consumed but it is not a win (GAME_LOOP.md §2, Outcome).
                 s.RunDepth++;
                 if (_biomeModeActive)
                     s.EventsInCurrentBiome++;

@@ -315,4 +315,15 @@ public class ItemImportTests
         Assert.False(item.BoostsCrit);
         Assert.Null(item.StatBoostStat);
     }
+
+    [Fact]
+    public void MapToItem_OnlyTheMasterBallCatchesAlways() =>
+        Assert.All(
+            ItemMapper.Gen1BattleItemNames,
+            slug =>
+                Assert.Equal(
+                    slug == "master-ball",
+                    ItemMapper.MapToItem(PokeItem(slug)).CatchesAlways
+                )
+        );
 }

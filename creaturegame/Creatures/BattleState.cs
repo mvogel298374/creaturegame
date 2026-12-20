@@ -62,6 +62,9 @@ public sealed class BattleState
 
     public bool HasFled => FledFromMove is not null;
 
+    // Set by a ball; the Battle loop ends the fight on it.
+    public bool IsCaught { get; set; }
+
     // The victim holds BindingTurnsRemaining, the binder the other three; STATE_MODEL.md §2, GENERATION_SEAMS.md §2 (Binding).
     public int BindingTurnsRemaining { get; set; }
     public PokemonAttack? BindingMove { get; set; }

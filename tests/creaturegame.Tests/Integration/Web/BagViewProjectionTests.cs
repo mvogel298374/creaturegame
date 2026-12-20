@@ -51,15 +51,32 @@ public class BagViewProjectionTests
     [Fact]
     public void ProjectBagView_MarksItemsWithoutAnEngineEffectNotUsableInBattle()
     {
-        // Ball (catch — deferred) has no in-battle effect yet ⇒ UsableInBattle == false ⇒ the bag menu hides
-        // it rather than letting the player waste a turn.
-        var catalog = Catalog(MakeItem(1, ItemCategory.Ball));
+        // The menu hides these; a ball that can fail has no catch formula behind it.
+        var catalog = Catalog(MakeItem(1, ItemCategory.Ball), MakeItem(2, ItemCategory.Other));
         var bag = new Bag();
-        bag.Add(1, 1);
+        bag.Add(1);
+        bag.Add(2);
 
         var view = GameSessionManager.ProjectBagView(bag, catalog, Gen1BattleRules.Instance);
 
+        Assert.Equal(2, view.Count);
         Assert.All(view, v => Assert.False(v.UsableInBattle, $"item {v.Id} ({v.Category})"));
+    }
+
+    [Fact]
+    public void ProjectBagView_OffersTheBallThatAlwaysCatches_AimedAtTheFoe()
+    {
+        var ball = MakeItem(1, ItemCategory.Ball);
+        ball.CatchesAlways = true;
+        var bag = new Bag();
+        bag.Add(1);
+
+        var view = GameSessionManager
+            .ProjectBagView(bag, Catalog(ball), Gen1BattleRules.Instance)
+            .Single();
+
+        Assert.True(view.UsableInBattle);
+        Assert.Equal("Foe", view.Target);
     }
 
     [Fact]

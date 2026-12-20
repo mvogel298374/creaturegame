@@ -3,13 +3,13 @@ using creaturegame.Creatures;
 namespace creaturegame.Combat;
 
 /// <summary>
-/// Shared acquisition-offer resolution used by every acquisition channel (themed draft and boss catch):
+/// Shared acquisition-offer resolution used by every acquisition channel (themed draft, boss catch and Master Ball):
 /// raise the blocking offer — the client shows the modal, so the player accepts / declines / (on a full party)
 /// picks a member to swap out — then deposit the result into the <see cref="Party"/> and announce it. A
 /// <em>decline</em> (the automated / AI default) is a pure sequencing no-op: the roster is unchanged and only an
 /// <see cref="AcquisitionDeclined"/> line is emitted. An accept a full party can't honour (no valid replace slot)
 /// falls back to a decline, so a stale pick never strands the run. On a deposit a <see cref="CreatureAcquired"/>
-/// plus a fresh <see cref="PartyUpdated"/> snapshot follow. Both channels reuse this — only the offered creature
+/// plus a fresh <see cref="PartyUpdated"/> snapshot follow. Every channel reuses this — only the offered creature
 /// and the <paramref name="source"/> label differ.
 /// </summary>
 internal static class AcquisitionResolution

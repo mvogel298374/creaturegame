@@ -72,6 +72,7 @@ public class ItemsDbServiceTests : IDisposable
                 "StatBoostStages",
                 "BoostsCrit",
                 "SetsMist",
+                "CatchesAlways",
             }
         )
             Assert.Contains(col, columns);

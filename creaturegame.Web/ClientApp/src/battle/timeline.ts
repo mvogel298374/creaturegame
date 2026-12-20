@@ -713,7 +713,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'AcquisitionOffered': {
-      // A themed draft (or boss catch) offers a creature to add to the party. Queued (not immediate) so it
+      // A themed draft, boss catch or Master Ball offers a creature to add to the party. Queued (not immediate) so it
       // follows any in-flight win animation.
       const party = parsePartyMembers(payload.party);
       const offer: AcquisitionOffer = {
@@ -1008,6 +1008,17 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       ] };
     }
 
+    case 'CreatureCaught': {
+      const name = payload.name as string;
+      return { steps: [
+        emit({ type: 'leaveField', side: 'enemy', to: 'Flying' }),
+        anim(),
+        d({ type: 'CLEAR_STATUS', id: payload.id as number }),
+        d(log(`${name} was caught!`, 'loot')),
+        w(500),
+      ] };
+    }
+
     case 'CreatureFled': {
       // Reset the player sprite in case it Transformed: a flee skips BattleEnded, where that revert fires.
       const name = payload.name as string;
@@ -1293,7 +1304,13 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'ItemUseFailed':
-      return { steps: [w(120), d(log(`It won't have any effect!`)), d({ type: 'ITEM_USE_FAILED' })] };
+      return { steps: [
+        w(120),
+        ...(payload.cause === 'BlockedByTrainer'
+          ? [d(log('The trainer blocked the BALL!')), w(650), d(log(`Don't be a thief!`))]
+          : [d(log(`It won't have any effect!`))]),
+        d({ type: 'ITEM_USE_FAILED' }),
+      ] };
 
     case 'Revived': {
       // A Revive/Max Revive brought a fainted BENCH member back — narrate it. The member isn't a nameplate, so

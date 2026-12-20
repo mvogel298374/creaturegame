@@ -66,8 +66,7 @@ public sealed class SignalRInput : IBattleInput
         // (out of PP the client's FIGHT button sends a MoveRequest without opening the move list). Struggle is
         // therefore a consequence of *choosing FIGHT* with nothing usable — never auto-resolved before the
         // player chooses. The out-of-PP guard is scoped to MoveRequest for exactly that reason: a catch-all
-        // `_ when !CanSelectAnyMove` above these arms would swallow every FUTURE request type into Struggle
-        // (the deferred Catch cluster's ball throw being the next one), which is the bug this just fixed for BAG.
+        // `_ when !CanSelectAnyMove` above these arms would swallow every future request type into Struggle.
         return request switch
         {
             ItemRequest item => new ItemTurnChoice(

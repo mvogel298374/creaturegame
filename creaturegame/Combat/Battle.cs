@@ -38,6 +38,9 @@ public class Battle
     /// encounter without a win/loss or XP.</summary>
     public bool EndedInFlee { get; private set; }
 
+    /// <summary>True when a ball caught the foe: neither a win nor a loss. See GAME_LOOP.md §2 (Outcome).</summary>
+    public bool EndedInCatch { get; private set; }
+
     /// <summary>True on the player's win, independent of whether the finisher itself survived it (a mutual
     /// KO) — the enemy-faint check runs first. STATE_MODEL.md §2 / TODO_ARCHIVE.md → "Mutual KO ends the run
     /// even with a live bench".</summary>
@@ -166,7 +169,7 @@ public class Battle
                     && !item.CanUse()
                 )
                 {
-                    _emitter?.Emit(new ItemUseFailed(item.ItemName));
+                    _emitter?.Emit(item.Refusal());
                     continue;
                 }
                 break;
@@ -176,6 +179,8 @@ public class Battle
             bool spentInMenu = playerAction is SwitchAction or ItemAction;
             if (spentInMenu && _rules.MenuActionTiming == MenuActionTiming.BeforeFoeChoice)
                 await playerAction.ExecuteAsync();
+            if (EnemyCreature.Battle.IsCaught)
+                break;
             PokemonAttack? enemyMove = await SelectMoveAsync(
                 EnemyCreature,
                 PlayerCreature,
@@ -187,6 +192,8 @@ public class Battle
                     : enemyMove?.Base ?? EnemyCreature.Struggle;
             if (spentInMenu && _rules.MenuActionTiming == MenuActionTiming.AfterFoeChoice)
                 await playerAction.ExecuteAsync();
+            if (EnemyCreature.Battle.IsCaught)
+                break;
             // Read after the menu action, as in pokered (core.asm:305-322).
             if (SelectsMove(PlayerCreature) && HeldWithoutMenu(PlayerCreature))
                 _playerMoves.Selected = null;
@@ -303,51 +310,7 @@ public class Battle
                 // A mutual KO: the break below skips the player's own faint branch.
                 if (!PlayerCreature.IsAlive())
                     FaintPlayerCreature();
-                // Gen-exact award per participant, then the roguelite XP curve (GENERATION_SEAMS.md → XP on faint).
-                var participants = LiveParticipants();
-                double xpMult = _runRules.XpMultiplierForLevel(PlayerCreature.Level);
-                int participantShare = ScaleXp(GenAward(participants.Count), xpMult);
-                int fullAward = ScaleXp(GenAward(1), xpMult);
-                int statExpDivisor = ExperienceFormula.YieldDivisor(
-                    _rules.Experience,
-                    participants.Count
-                );
-                // The bench bonus reaches every living member, fighters on top of their split (STATE_MODEL.md §2).
-                bool benchBonusOn = _playerParty is not null && _runRules.BenchXpShare > 0;
-                int benchBonus = benchBonusOn
-                    ? (int)Math.Floor(fullAward * _runRules.BenchXpShare)
-                    : 0;
-                int fighterPay = participantShare + benchBonus;
-
-                bool anyLevelled = false; // gates the one PartyUpdated snapshot below
-
-                if (PlayerCreature.IsAlive())
-                {
-                    PlayerCreature.AddExperience(fighterPay);
-                    _emitter?.Emit(
-                        new ExperienceGained(PlayerCreature.Name, PlayerCreature.Id, fighterPay)
-                    );
-                    // Award Stat-Exp before the level-up so a level gained this battle already reflects it.
-                    GainFighterStatExp(PlayerCreature, statExpDivisor, benchBonusOn);
-                    // Revert a Transform/Mimic copy before learning mutates the PERMANENT MoveSet.
-                    PlayerCreature.RestoreMimickedMoves();
-                    PlayerCreature.RestoreOriginalIdentity();
-                    anyLevelled = await RunLevelUpAsync(PlayerCreature, onBench: false);
-                }
-
-                anyLevelled |= await PayOtherParticipantsAsync(
-                    participants,
-                    fighterPay,
-                    statExpDivisor,
-                    benchBonusOn
-                );
-                if (benchBonusOn)
-                    anyLevelled |= await ShareExperienceWithBenchAsync(benchBonus);
-
-                // Covers all three award loops above, including the on-field creature's own level-up: its
-                // nameplate is driven by LeveledUp directly, but its party-strip row is not.
-                if (anyLevelled && _playerParty is not null)
-                    _emitter?.Emit(new PartyUpdated(PartyProjection.Snapshot(_playerParty)));
+                await AwardExperienceAsync();
                 break;
             }
             if (!PlayerCreature.IsAlive())
@@ -379,6 +342,14 @@ public class Battle
             _emitter?.Emit(new TurnEnded());
         }
 
+        if (EnemyCreature.Battle.IsCaught)
+        {
+            EndedInCatch = true;
+            _emitter?.Emit(new CreatureCaught(EnemyCreature.Name, EnemyCreature.Id));
+            if (_runRules.CatchPaysXp)
+                await AwardExperienceAsync();
+        }
+
         // Mimic and Transform/Conversion all revert when the battle ends (Gen 1 also reverts on
         // switch-out) — undo the transient move-swap and any copied identity so neither leaks into the
         // permanent half (MoveSet, types, stats) of a reused Creature.
@@ -394,7 +365,7 @@ public class Battle
             // Keyed on PlayerWon, NOT on who is still standing: a mutual KO leaves the finisher fainted but is
             // still the player's win, and naming the (also fainted) enemy would tell the client it lost — which
             // is how it decides between the intermission beat and waiting for a game-over.
-            var winner = PlayerWon ? PlayerCreature : EnemyCreature;
+            var winner = PlayerWon || EndedInCatch ? PlayerCreature : EnemyCreature;
             _emitter?.Emit(new BattleEnded(winner.Name, winner.Id));
         }
     }
@@ -418,6 +389,50 @@ public class Battle
             live.Insert(0, PlayerCreature);
 
         return live;
+    }
+
+    /// <summary>Pays the XP for beating or catching the foe, with its level-ups.</summary>
+    private async Task AwardExperienceAsync()
+    {
+        // Gen-exact award per participant, then the roguelite XP curve (GENERATION_SEAMS.md → XP on faint).
+        var participants = LiveParticipants();
+        double xpMult = _runRules.XpMultiplierForLevel(PlayerCreature.Level);
+        int participantShare = ScaleXp(GenAward(participants.Count), xpMult);
+        int fullAward = ScaleXp(GenAward(1), xpMult);
+        int statExpDivisor = ExperienceFormula.YieldDivisor(_rules.Experience, participants.Count);
+        // The bench bonus reaches every living member, fighters on top of their split (STATE_MODEL.md §2).
+        bool benchBonusOn = _playerParty is not null && _runRules.BenchXpShare > 0;
+        int benchBonus = benchBonusOn ? (int)Math.Floor(fullAward * _runRules.BenchXpShare) : 0;
+        int fighterPay = participantShare + benchBonus;
+
+        bool anyLevelled = false; // gates the one PartyUpdated snapshot below
+
+        if (PlayerCreature.IsAlive())
+        {
+            PlayerCreature.AddExperience(fighterPay);
+            _emitter?.Emit(
+                new ExperienceGained(PlayerCreature.Name, PlayerCreature.Id, fighterPay)
+            );
+            // Award Stat-Exp before the level-up so a level gained this battle already reflects it.
+            GainFighterStatExp(PlayerCreature, statExpDivisor, benchBonusOn);
+            // Revert a Transform/Mimic copy before learning mutates the PERMANENT MoveSet.
+            PlayerCreature.RestoreMimickedMoves();
+            PlayerCreature.RestoreOriginalIdentity();
+            anyLevelled = await RunLevelUpAsync(PlayerCreature, onBench: false);
+        }
+
+        anyLevelled |= await PayOtherParticipantsAsync(
+            participants,
+            fighterPay,
+            statExpDivisor,
+            benchBonusOn
+        );
+        if (benchBonusOn)
+            anyLevelled |= await ShareExperienceWithBenchAsync(benchBonus);
+
+        // LeveledUp repaints only the nameplate, so any level-up also needs a party snapshot.
+        if (anyLevelled && _playerParty is not null)
+            _emitter?.Emit(new PartyUpdated(PartyProjection.Snapshot(_playerParty)));
     }
 
     /// <summary>Pays each live participant but the active creature (paid at the award site); STATE_MODEL.md §2.</summary>
@@ -587,7 +602,8 @@ public class Battle
                     EnemyCreature,
                     _emitter,
                     _playerParty,
-                    item.TargetPartySlot
+                    item.TargetPartySlot,
+                    _trainerBattle
                 );
 
             case SwitchTurnChoice sw when CanSwitchTo(sw.PartyIndex):

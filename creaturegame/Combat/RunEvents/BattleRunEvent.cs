@@ -25,7 +25,8 @@ internal sealed class BattleRunEvent(
     Func<RewardContext, IRandomSource, RewardChoice> rewardSupplier,
     RunRules? runRules,
     Func<DraftContext, IRandomSource, Task<Creature?>>? draftSupplier,
-    Func<BossCatchContext, IRandomSource, Task<Creature?>>? bossCatchSupplier
+    Func<BossCatchContext, IRandomSource, Task<Creature?>>? bossCatchSupplier,
+    Func<Creature, IRandomSource, Task<Creature?>>? caughtFoeSupplier
 ) : IRunEvent
 {
     public async Task<Outcome> RunAsync(RunContext ctx)
@@ -92,6 +93,14 @@ internal sealed class BattleRunEvent(
             return new FledOutcome(PlayerFled: active.Battle.HasFled);
         }
 
+        if (battle.EndedInCatch)
+        {
+            await EvolveLevelledAsync(s, active, preLevel, ctx);
+            active.CarriedStatus = CaptureCarriedStatus(active);
+            await OfferCaughtFoeAsync(enemy, s, ctx);
+            return new CaughtOutcome();
+        }
+
         // A fainted active creature normally means the whole party is down. The exception is a mutual KO
         // (battle.PlayerWon true despite the finisher fainting) — TODO_ARCHIVE.md → "Mutual KO ends the run
         // even with a live bench". Counted here, above the guard, so a trade-kill still shows in the run summary.
@@ -100,25 +109,9 @@ internal sealed class BattleRunEvent(
 
         if (!active.IsAlive() && !(battle.PlayerWon && await PromoteSurvivorAsync(s, ctx, active)))
             return new BattleOutcome(false);
-        await GrantBattleRewardAsync(enemy, s, ctx);
+        bool ballOffered = await GrantBattleRewardAsync(enemy, s, ctx);
 
-        // Every creature that levelled this battle evolves on the same terms (STATE_MODEL.md §2) — active
-        // first, then the bench in roster order. A creature added mid-battle (a draft) isn't in the snapshot.
-        bool anyEvolved = false;
-        foreach (var member in EvolutionOrder(s.Party, active))
-        {
-            if (member.IsAlive() && preLevel.TryGetValue(member, out int lvl) && member.Level > lvl)
-                anyEvolved |= await TryEvolveAsync(member, ctx);
-        }
-
-        // The party strip is fed only by PartyUpdated snapshots (+ the connect-time /party hydrate), and an
-        // evolution renames the creature. The nameplate/HUD retarget on CreatureEvolved directly, the strip row
-        // does not — so without this the roster keeps the PRE-evolution name until some unrelated later event
-        // happens to resync it, disagreeing with the nameplate right beside it. The win's own level-up snapshot
-        // (Battle) can't cover this: it is emitted before the evolution runs, so it carries the old name.
-        // Pushed once after the loop, coalescing a multi-creature batch into a single repaint.
-        if (anyEvolved)
-            ctx.Emitter?.Emit(new PartyUpdated(PartyProjection.Snapshot(s.Party)));
+        await EvolveLevelledAsync(s, active, preLevel, ctx);
 
         // Skipped when the finisher fainted (the mutual-KO path) — a corpse has no ailment worth carrying, and
         // every revive path clears CarriedStatus anyway. Guarded explicitly rather than relying on that.
@@ -128,11 +121,43 @@ internal sealed class BattleRunEvent(
         // At most one acquisition offer per win, routed by tier (ENCOUNTER_DESIGN.md §4) — Boss catches, every
         // other win themed-drafts. XP/reward is already applied, so the catch is pure upside.
         if (tier == EncounterTier.Boss)
-            await OfferBossCatchAsync(enemy, s, ctx);
+        {
+            bool joinOffered = await OfferBossCatchAsync(enemy, s, ctx);
+            s.BossesWithoutJoinOffer =
+                joinOffered || ballOffered ? 0 : s.BossesWithoutJoinOffer + 1;
+        }
         else
             await OfferDraftAsync(s, ctx);
 
         return new BattleOutcome(true);
+    }
+
+    // Active first, then the bench in roster order (STATE_MODEL.md §2).
+    private async Task EvolveLevelledAsync(
+        RunState s,
+        Creature active,
+        IReadOnlyDictionary<Creature, int> preLevel,
+        RunContext ctx
+    )
+    {
+        bool anyEvolved = false;
+        foreach (var member in EvolutionOrder(s.Party, active))
+        {
+            if (member.IsAlive() && preLevel.TryGetValue(member, out int lvl) && member.Level > lvl)
+                anyEvolved |= await TryEvolveAsync(member, ctx);
+        }
+
+        // Only a PartyUpdated repaints the strip, and an evolution renames the creature.
+        if (anyEvolved)
+            ctx.Emitter?.Emit(new PartyUpdated(PartyProjection.Snapshot(s.Party)));
+    }
+
+    private async Task OfferCaughtFoeAsync(Creature foe, RunState s, RunContext ctx)
+    {
+        if (caughtFoeSupplier is null)
+            return;
+        if (await caughtFoeSupplier(foe, ctx.Rng ?? SystemRandomSource.Instance) is { } offered)
+            await AcquisitionResolution.OfferAndDepositAsync(offered, "MasterBall", s.Party, ctx);
     }
 
     /// <summary>A mutual KO left the finisher fainted but the party still standing: the player picks who leads
@@ -191,24 +216,25 @@ internal sealed class BattleRunEvent(
     // plumbing the draft uses, only the source ("BossCatch") + the single offered option differ. Silent when no
     // supplier is configured (tests / the legacy chain) or the small catch roll declined (null). Only reached on a
     // Boss win, so a plain wild/elite win never draws the catch roll and can't perturb the seeded stream.
-    private async Task OfferBossCatchAsync(Creature boss, RunState s, RunContext ctx)
+    private async Task<bool> OfferBossCatchAsync(Creature boss, RunState s, RunContext ctx)
     {
         if (bossCatchSupplier is null)
-            return;
+            return false;
         var offered = await bossCatchSupplier(
             new BossCatchContext(boss),
             ctx.Rng ?? SystemRandomSource.Instance
         );
         if (offered is null)
-            return;
+            return false;
         await AcquisitionResolution.OfferAndDepositAsync(offered, "BossCatch", s.Party, ctx);
+        return true;
     }
 
     // Rolls this win's reward and — if anything rolled — offers it as a pick-one-of-N choice (blocking; the
     // client raises the modal), then applies the chosen option. Silent when nothing was rolled
     // (RewardChoice.None is the common case for a wild win — a chance at a drop, not a guarantee; a Boss always
     // rolls). Headless/AI inputs auto-pick option 0, so the chain never stalls.
-    private Task GrantBattleRewardAsync(Creature enemy, RunState s, RunContext ctx)
+    private async Task<bool> GrantBattleRewardAsync(Creature enemy, RunState s, RunContext ctx)
     {
         var choice = rewardSupplier(
             new RewardContext(
@@ -216,11 +242,13 @@ internal sealed class BattleRunEvent(
                 enemy.Level,
                 s.RunDepth,
                 PlayerCondition.From(s.Player),
-                s.Party
+                s.Party,
+                s.BossesWithoutJoinOffer
             ),
             ctx.Rng ?? SystemRandomSource.Instance
         );
-        return RewardResolution.OfferAndApplyAsync(choice, "Battle", wallet, playerBag, ctx);
+        await RewardResolution.OfferAndApplyAsync(choice, "Battle", wallet, playerBag, ctx);
+        return choice.OffersMasterBall;
     }
 
     private static RunNodeKind NodeKindForTier(EncounterTier tier) =>

@@ -59,7 +59,9 @@ public class ItemActionBattleTests
         CarriedStatus? entryStatus = null,
         Party? party = null,
         IBattleRules? rules = null,
-        IBattleInput? enemyInput = null
+        IBattleInput? enemyInput = null,
+        bool trainerBattle = false,
+        RunRules? runRules = null
     )
     {
         var emitter = new RecordingEmitter();
@@ -74,6 +76,8 @@ public class ItemActionBattleTests
             rng: new SeededRandomSource(1),
             playerEntryStatus: entryStatus,
             playerBag: bag,
+            trainerBattle: trainerBattle,
+            runRules: runRules,
             playerParty: party
         );
         await battle.StartFightAsync();
@@ -1142,5 +1146,202 @@ public class ItemActionBattleTests
         var turnOneMoves = events.Skip(failed).Take(turnTwo - failed).OfType<MoveUsed>().ToList();
         Assert.Equal("Enemy", Assert.Single(turnOneMoves).AttackerName);
         Assert.Equal(1, bag.Count(17));
+    }
+
+    private static Item MasterBall() =>
+        new()
+        {
+            Id = 1,
+            Name = "master-ball",
+            Category = ItemCategory.Ball,
+            CatchesAlways = true,
+        };
+
+    private static Creature ToughFoe()
+    {
+        var foe = TestCreatures.Make("Enemy", hp: 500, speed: 200, attack: 200);
+        foe.AddAttack(Tackle());
+        foe.Level = 40;
+        foe.SpeciesBaseExperience = 100;
+        return foe;
+    }
+
+    private static (Creature Player, Bag Bag) BallThrower(int speed = 1)
+    {
+        var player = TestCreatures.Make("Player", hp: 200, speed: speed, attack: 999);
+        player.AddAttack(Tackle());
+        var bag = new Bag();
+        bag.Add(1);
+        return (player, bag);
+    }
+
+    private static Creature WeakFoe()
+    {
+        var foe = TestCreatures.Make("Enemy", hp: 30, speed: 1, defense: 1);
+        foe.AddAttack(Tackle());
+        return foe;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AMasterBall_EndsTheFightBeforeTheFoeActs_WheneverTheFoeChooses(
+        bool foeChoosesFirst
+    )
+    {
+        var (player, bag) = BallThrower();
+        var rules = new ScriptableRules(new SeededRandomSource(1)).Deterministic();
+
+        var em = await RunAsync(
+            new TurnChoiceInput(new ItemTurnChoice(MasterBall())),
+            bag,
+            player,
+            ToughFoe(),
+            rules: foeChoosesFirst ? rules.FoeChoosesBeforeTheMenuAction() : rules
+        );
+
+        Assert.Equal("Enemy", Assert.Single(em.Of<ItemUsed>()).TargetName);
+        Assert.Equal("Enemy", Assert.Single(em.Of<CreatureCaught>()).Name);
+        Assert.Empty(em.Of<MoveUsed>());
+        Assert.Empty(em.Of<CreatureFainted>());
+        Assert.Equal(200, player.Attributes.HP);
+        Assert.Equal("Player", Assert.Single(em.Of<BattleEnded>()).WinnerName);
+        Assert.Equal(0, bag.Count(1));
+    }
+
+    [Fact]
+    public async Task AMasterBall_ThrownWithAParty_EmitsNoPartySnapshot()
+    {
+        var (player, bag) = BallThrower();
+
+        var em = await RunAsync(
+            new TurnChoiceInput(new ItemTurnChoice(MasterBall())),
+            bag,
+            player,
+            ToughFoe(),
+            party: new Party(player)
+        );
+
+        Assert.Single(em.Of<CreatureCaught>());
+        Assert.Empty(em.Of<PartyUpdated>());
+    }
+
+    [Fact]
+    public async Task ACatch_PaysTheXpADefeatWould_ToFighterAndBench()
+    {
+        async Task<(List<(string Name, int Amount, bool OnBench)> Paid, int, int)> PaidBy(
+            params TurnChoice[] choices
+        )
+        {
+            var (player, bag) = BallThrower();
+            var bench = TestCreatures.Make("Bench", hp: 100);
+            bench.AddAttack(Tackle());
+            var party = new Party(player);
+            party.Add(bench);
+            var foe = ToughFoe();
+            foe.Attributes.Attack = 1;
+            foe.Attributes.HP = 1;
+
+            var em = await RunAsync(
+                new TurnChoiceInput(choices),
+                bag,
+                player,
+                foe,
+                party: party,
+                runRules: new RunRules { CatchPaysXp = true, BenchXpShare = 0.5 }
+            );
+            return (
+                em.Of<ExperienceGained>()
+                    .Select(e => (e.CreatureName, e.Amount, e.OnBench))
+                    .ToList(),
+                player.Experience,
+                bench.Experience
+            );
+        }
+
+        var caught = await PaidBy(new ItemTurnChoice(MasterBall()));
+        var defeated = await PaidBy();
+
+        Assert.Equal(2, caught.Paid.Count);
+        Assert.All(caught.Paid, p => Assert.True(p.Amount > 0));
+        Assert.Equal(defeated.Paid, caught.Paid);
+        Assert.Equal((defeated.Item2, defeated.Item3), (caught.Item2, caught.Item3));
+    }
+
+    [Fact]
+    public async Task ACatch_PaysNoXp_UnderTheDefaultRunRules()
+    {
+        var (player, bag) = BallThrower();
+
+        var em = await RunAsync(
+            new TurnChoiceInput(new ItemTurnChoice(MasterBall())),
+            bag,
+            player,
+            ToughFoe()
+        );
+
+        Assert.Single(em.Of<CreatureCaught>());
+        Assert.Empty(em.Of<ExperienceGained>());
+    }
+
+    [Fact]
+    public async Task AMasterBall_AtATrainersCreature_IsRefused_AndCostsNeitherBallNorTurn()
+    {
+        var (player, bag) = BallThrower(speed: 200);
+
+        var em = await RunAsync(
+            new TurnChoiceInput(new ItemTurnChoice(MasterBall())),
+            bag,
+            player,
+            WeakFoe(),
+            trainerBattle: true
+        );
+
+        AssertFailedUseRepromptedTurnOne(em);
+        Assert.Equal(ItemUseFailure.BlockedByTrainer, em.Of<ItemUseFailed>().Single().Cause);
+        Assert.Empty(em.Of<CreatureCaught>());
+        Assert.Equal(1, bag.Count(1));
+    }
+
+    private sealed class RulesLettingBallsCatchTrainersCreatures()
+        : DelegatingBattleRules(new SeededRandomSource(1))
+    {
+        public override ItemUseFailure? BallRefusalVsTrainer => null;
+    }
+
+    [Fact]
+    public async Task UnderRulesThatAllowIt_AMasterBallCatchesATrainersCreature()
+    {
+        var (player, bag) = BallThrower();
+
+        var em = await RunAsync(
+            new TurnChoiceInput(new ItemTurnChoice(MasterBall())),
+            bag,
+            player,
+            ToughFoe(),
+            rules: new RulesLettingBallsCatchTrainersCreatures(),
+            trainerBattle: true
+        );
+
+        Assert.Single(em.Of<CreatureCaught>());
+    }
+
+    [Fact]
+    public async Task ABallThatDoesNotAlwaysCatch_HasNoEffect_AndIsKept()
+    {
+        var (player, bag) = BallThrower(speed: 200);
+        var pokeBall = MasterBall();
+        pokeBall.CatchesAlways = false;
+
+        var em = await RunAsync(
+            new TurnChoiceInput(new ItemTurnChoice(pokeBall)),
+            bag,
+            player,
+            WeakFoe()
+        );
+
+        AssertFailedUseRepromptedTurnOne(em);
+        Assert.Equal(ItemUseFailure.NoEffect, em.Of<ItemUseFailed>().Single().Cause);
+        Assert.Equal(1, bag.Count(1));
     }
 }

@@ -57,9 +57,20 @@ public sealed class ScriptedInput(params string[] moveNames) : IBattleInput
         return this;
     }
 
-    /// <summary>A <see cref="UsesItemOnTurn"/> item first, then the <see cref="TurnPlan"/>, else FIGHT (Struggle when out of PP).</summary>
+    private readonly Queue<Item> _itemsNext = new();
+
+    /// <summary>Uses <paramref name="item"/> at the next turn choice, once; safe across a run's battles.</summary>
+    public ScriptedInput UsesItemNext(Item item)
+    {
+        _itemsNext.Enqueue(item);
+        return this;
+    }
+
+    /// <summary>A <see cref="UsesItemNext"/> or <see cref="UsesItemOnTurn"/> item first, then the <see cref="TurnPlan"/>, else FIGHT (Struggle when out of PP).</summary>
     public async Task<TurnChoice> ChooseTurnActionAsync(TurnContext context)
     {
+        if (_itemsNext.TryDequeue(out var next))
+            return new ItemTurnChoice(next);
         if (_itemTurns.TryGetValue(context.TurnNumber, out var item))
             return new ItemTurnChoice(item);
         if (_turnPlan.Count > 0 && _turnPlan.Dequeue() is int switchIndex)

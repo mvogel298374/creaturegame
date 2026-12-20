@@ -4,9 +4,7 @@ namespace creaturegame.Items;
 
 /// <summary>
 /// A transient item inventory: item-id → quantity. Used to gate and consume items during a battle.
-/// <para><b>Not persisted yet</b> — there is no save layer (deferred with the Catch milestone). For now
-/// the web/session layer seeds a bag per run; later the acquisition layer fills it. The battle engine
-/// consumes from it when an item is successfully used.</para>
+/// <para><b>Not persisted</b>: the web/session layer seeds a bag per run (<c>ARCHITECTURE.md §2.12</c>).</para>
 /// <para>Backed by a <see cref="ConcurrentDictionary{TKey,TValue}"/>: the battle loop is the single writer
 /// (consume on use), but a web request thread may read <see cref="Entries"/> concurrently for the bag UI,
 /// and a concurrent dictionary enumeration is safe (a plain <c>Dictionary</c> can throw on a racing read).</para>

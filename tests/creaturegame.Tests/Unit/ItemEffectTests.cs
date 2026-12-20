@@ -200,11 +200,11 @@ public class ItemEffectTests
     [InlineData(ItemCategory.PpRestore)]
     [InlineData(ItemCategory.BattleStatBoost)]
     [InlineData(ItemCategory.Revive)] // now targets a fainted party member
+    [InlineData(ItemCategory.Ball)]
     public void Registry_HasEffectForInScopeCategories(ItemCategory category) =>
         Assert.NotNull(ItemEffects.For(category));
 
     [Theory]
-    [InlineData(ItemCategory.Ball)] // catch — deferred
     [InlineData(ItemCategory.Other)]
     public void Registry_NoEffectForDeferredCategories(ItemCategory category) =>
         Assert.Null(ItemEffects.For(category));

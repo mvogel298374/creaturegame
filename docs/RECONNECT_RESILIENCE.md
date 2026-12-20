@@ -85,7 +85,8 @@ claim, and the retry also covers a failed pull after a reconnect.
     level-up, `SwitchInOffered` after a faint — is emitted before `BattleEnded`, so a refresh replays the battle's
     last `TurnStarted` behind the modal (pre-faint HP) until the answer moves the battle on. The prompt itself
     works. R1d-d closes the visible half — a fainted creature's cached HP is zeroed (see R1d-d); the rest of that
-    last turn's HP changes stay accepted.
+    last turn's HP changes stay accepted. So does a catch (user ruling 2026-12-20): its level-up can raise the same
+    prompt, and a refresh then shows the caught foe at its old HP until the answer.
   - **Rejected alternatives.** *Re-derive from `SignalRInput`'s open context* (the TCS owner knows which prompt is
     open): the contexts are not the events (`ShopOffered` is built from the stock + a wallet read), so a second
     projection would drift. *Clear from the hub-thread `Set*` methods* (the 2026-10-03 draft): races the run's next

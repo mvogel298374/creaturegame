@@ -65,6 +65,9 @@ public class Item
     /// <summary>Guard Spec.: sets the Mist state on the user.</summary>
     public bool SetsMist { get; set; }
 
+    /// <summary>Catches any creature it may be used on (Master Ball).</summary>
+    public bool CatchesAlways { get; set; }
+
     public Item() { }
 
     public override string ToString() => $"Name: {Name}, Category: {Category}, Cost: {Cost}";

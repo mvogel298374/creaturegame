@@ -698,6 +698,142 @@ public class RewardCalculatorTests
         );
     }
 
+    // --- Master Ball -----------------------------------------------------------------------------------------
+
+    private static Item MasterBall() =>
+        new()
+        {
+            Id = 11,
+            Name = "master-ball",
+            Category = ItemCategory.Ball,
+            CatchesAlways = true,
+        };
+
+    [Fact]
+    public void MasterBall_IsTheBallThatAlwaysCatches_AndNeverInTheOrdinaryPool()
+    {
+        var catalog = FullCatalog().Append(MasterBall()).ToList();
+
+        Assert.Equal(11, RewardCalculator.MasterBall(catalog)?.Id);
+        Assert.Null(RewardCalculator.MasterBall(FullCatalog()));
+        Assert.DoesNotContain(RewardCalculator.UsableItems(catalog), i => i.Id == 11);
+        Assert.Equal(RewardRarity.Epic, RewardCalculator.RarityOf(MasterBall()));
+        Assert.True(RewardCalculator.IsLootOnly(MasterBall()));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(12)]
+    public void MasterBallChance_DoublesPerBossThatDidNotOfferToJoin_UpToCertainty(int depth)
+    {
+        double chance = RewardCalculator.MasterBallChance(depth, 0);
+
+        Assert.InRange(chance, 0.01, 0.2);
+        Assert.Equal(chance * 2, RewardCalculator.MasterBallChance(depth, 1), 10);
+        Assert.Equal(chance * 4, RewardCalculator.MasterBallChance(depth, 2), 10);
+        Assert.Equal(1.0, RewardCalculator.MasterBallChance(depth, 50));
+        Assert.True(RewardCalculator.MasterBallChance(depth + 5, 0) > chance);
+    }
+
+    [Fact]
+    public void BuildRewardSupplier_FindsTheCatalogsMasterBall_AndOffersItOnABoss()
+    {
+        var supplier = EncounterFactory.BuildRewardSupplier(
+            [.. FullCatalog(), MasterBall()],
+            [],
+            new Dictionary<int, IReadOnlyList<int>>()
+        );
+
+        var choice = supplier(
+            new RewardContext(
+                RunNodeKind.BossBattle,
+                EnemyLevel: 40,
+                Depth: 2,
+                BossesWithoutJoinOffer: 50
+            ),
+            new SeededRandomSource(1)
+        );
+
+        Assert.True(choice.OffersMasterBall);
+        Assert.Contains(choice.Options.OfType<ItemRewardOption>(), o => o.ItemId == 11);
+    }
+
+    [Theory]
+    [InlineData(RunNodeKind.WildBattle)]
+    [InlineData(RunNodeKind.EliteBattle)]
+    [InlineData(RunNodeKind.Treasure)]
+    [InlineData(RunNodeKind.Mystery)]
+    public void RollRewardChoice_OffBoss_NeverOffersTheMasterBall(RunNodeKind tier)
+    {
+        var usable = RewardCalculator.UsableItems(FullCatalog());
+        for (int seed = 0; seed < 200; seed++)
+        {
+            var choice = RewardCalculator.RollRewardChoice(
+                new RewardContext(tier, EnemyLevel: 40, Depth: 8, BossesWithoutJoinOffer: 50),
+                usable,
+                new SeededRandomSource(seed),
+                masterBall: MasterBall()
+            );
+            Assert.False(choice.OffersMasterBall);
+            Assert.DoesNotContain(choice.Options.OfType<ItemRewardOption>(), o => o.ItemId == 11);
+        }
+    }
+
+    [Fact]
+    public void RollRewardChoice_OnBoss_TheMasterBallTakesTheSecondSlot_AheadOfMoveTeach()
+    {
+        var party = new Party(MakeMember("CHARMANDER", 4, DamageType.Fire));
+        var moves = new[] { MakeMove(7, "Flamethrower", DamageType.Fire, 95) };
+        var machineMoves = new Dictionary<int, IReadOnlyList<int>> { [4] = [7] };
+        var usable = RewardCalculator.UsableItems(FullCatalog());
+
+        for (int seed = 0; seed < 200; seed++)
+        {
+            var choice = RewardCalculator.RollRewardChoice(
+                new RewardContext(
+                    RunNodeKind.BossBattle,
+                    EnemyLevel: 40,
+                    Depth: 2,
+                    Party: party,
+                    BossesWithoutJoinOffer: 50
+                ),
+                usable,
+                new SeededRandomSource(seed),
+                moves,
+                machineMoves,
+                MasterBall()
+            );
+
+            Assert.True(choice.OffersMasterBall);
+            Assert.Equal(3, choice.Options.Count);
+            Assert.NotEqual(11, Assert.IsType<ItemRewardOption>(choice.Options[0]).ItemId);
+            var ball = Assert.IsType<ItemRewardOption>(choice.Options[1]);
+            Assert.Equal((11, RewardRarity.Epic), (ball.ItemId, ball.Rarity));
+            Assert.IsType<GoldRewardOption>(choice.Options[2]);
+        }
+    }
+
+    [Fact]
+    public void RollRewardChoice_OnBoss_FlagsTheMasterBallExactlyWhenItIsOffered()
+    {
+        var usable = RewardCalculator.UsableItems(FullCatalog());
+        int offered = 0;
+        for (int seed = 0; seed < 1000; seed++)
+        {
+            var choice = RewardCalculator.RollRewardChoice(
+                new RewardContext(RunNodeKind.BossBattle, EnemyLevel: 40, Depth: 4),
+                usable,
+                new SeededRandomSource(seed),
+                masterBall: MasterBall()
+            );
+            bool present = choice.Options.OfType<ItemRewardOption>().Any(o => o.ItemId == 11);
+            Assert.Equal(present, choice.OffersMasterBall);
+            if (present)
+                offered++;
+        }
+        Assert.InRange(offered, 1, 500);
+    }
+
     // --- Boss Revive-slot protection (requirements-review, 2026-09-28) ---------------------------------------
 
     [Fact]

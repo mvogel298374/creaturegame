@@ -13,7 +13,7 @@ namespace creaturegame.Evolution;
 /// evolution at <see cref="TradeEvolutionLevel"/> (a game-mode rule, kept on the seam, not in the data).
 /// A genuine <see cref="EvolutionContext.Traded"/> also fires it, for a future trade-capable mode.</item>
 /// <item><b>Stone</b> — fires only on a <see cref="EvolutionContext.StoneUsed"/> whose item matches the
-/// edge. No caller produces that context yet (the bag/item layer is deferred with the Catch mechanic),
+/// edge. No caller produces that context yet (stones aren't obtainable, <c>TODO.md</c> §4.1),
 /// so stone lines are dormant in practice — but the rule is complete and ready.</item>
 /// </list>
 /// </summary>

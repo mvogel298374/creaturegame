@@ -105,6 +105,49 @@ public class DevModeTests
         Assert.Equal(expectedForced, manager.IsDraftForced(gameId));
     }
 
+    [Theory]
+    [InlineData(true, true, 1)]
+    [InlineData(true, false, 0)] // the client can ask, never grant
+    [InlineData(false, true, 0)]
+    [InlineData(true, null, 0)]
+    public void AStartingMasterBallIsGrantedOnlyWhenAskedAndDevModeIsOn(
+        bool asked,
+        bool? devMode,
+        int expected
+    )
+    {
+        var gate = new ManualResetEventSlim(initialState: false);
+        var manager = new GameSessionManager(
+            new RecordingHubContext(),
+            BlockedEncounterFactory.Create(gate),
+            devMode is { } on ? new DevModeOptions(on) : null
+        );
+        var bag = new Bag();
+
+        manager.RegisterSession(
+            TestCreatures.Make("STARTMON"),
+            [],
+            bag,
+            new Wallet(),
+            [
+                new Item
+                {
+                    Id = 1,
+                    Category = ItemCategory.Ball,
+                    CatchesAlways = true,
+                },
+            ],
+            new SeededRandomSource(1),
+            [],
+            Difficulty.Normal,
+            Generation.One,
+            new Dictionary<int, IReadOnlyList<int>>(),
+            startWithMasterBall: asked
+        );
+
+        Assert.Equal(expected, bag.Count(1));
+    }
+
     [Fact]
     public void ForceDraftIsIgnoredWhenTheManagerHasNoDevModeOptionsAtAll()
     {

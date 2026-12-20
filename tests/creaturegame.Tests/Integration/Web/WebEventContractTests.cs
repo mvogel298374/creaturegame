@@ -1149,6 +1149,22 @@ public class WebEventContractTests
         Assert.Equal("Ghost", root.GetProperty("Types")[0].GetString());
     }
 
+    [Theory]
+    [InlineData(ItemUseFailure.NoEffect, "NoEffect")]
+    [InlineData(ItemUseFailure.BlockedByTrainer, "BlockedByTrainer")]
+    public void ItemUseFailed_Projection_CarriesTheCauseAsAString(
+        ItemUseFailure cause,
+        string expected
+    )
+    {
+        var (_, payload) = SignalRBattleEventEmitter.MapEvent(
+            new ItemUseFailed("master-ball", cause)
+        );
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal(expected, doc.RootElement.GetProperty("Cause").GetString());
+    }
+
     // The client words the flee line by MoveName, so a dropped field would mis-word every flee.
     [Fact]
     public void CreatureFled_Projection_CarriesNameIsPlayerAndMoveName()

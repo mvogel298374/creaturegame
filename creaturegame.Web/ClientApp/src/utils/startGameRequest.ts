@@ -9,6 +9,7 @@ export interface StartGameRequestBody {
   seed?: number;
   nickname?: string;
   forceDraft?: boolean;
+  masterBall?: boolean;
 }
 
 export function buildStartGameRequest(params: {
@@ -22,6 +23,8 @@ export function buildStartGameRequest(params: {
   // reaches a party of two without a seed walk. A request, not a grant — the server honours it only under Dev
   // Mode (ARCHITECTURE.md §2.7), so it is inert against a production backend.
   forceDraftParam?: string | null;
+  // ?masterBall=1, under the same Dev Mode rule: start with a Master Ball.
+  masterBallParam?: string | null;
 }): StartGameRequestBody {
   const body: StartGameRequestBody = {
     speciesId: params.speciesId,
@@ -44,6 +47,7 @@ export function buildStartGameRequest(params: {
 
   // Only the exact value "1" opts in; absent (the normal case) omits the key entirely.
   if (params.forceDraftParam === '1') body.forceDraft = true;
+  if (params.masterBallParam === '1') body.masterBall = true;
 
   return body;
 }

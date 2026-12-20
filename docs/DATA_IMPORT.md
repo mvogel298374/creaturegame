@@ -341,12 +341,13 @@ and `Gen1Roster_ExcludesOutOfScopeItems` pin the roster's edges.
 **Gen 1 gameplay numbers are a layer-2 override**, exactly like the moves importer. PokeAPI gives no
 machine-readable "this heals 20 HP" / "this cures poison," so `ItemMapper.ApplyGen1Gameplay` sets the
 well-defined Gen 1 facts by item name from an authority: `HealAmount`/`HealsAllHp`,
-`CuredStatus`/`CuresAllStatus`, `RevivePercent`, `PpRestoreAmount`/`RestoresAllPp`, and the X-item
-`StatBoostStat`/`Stages`. Dire Hit (crit) and Guard Spec (Mist) are battle-usable but aren't stat-stage
+`CuredStatus`/`CuresAllStatus`, `RevivePercent`, `PpRestoreAmount`/`RestoresAllPp`, the X-item
+`StatBoostStat`/`Stages`, and `CatchesAlways` (Master Ball only, pinned by `ItemBallDataContractTests`). Dire Hit (crit) and Guard Spec (Mist) are battle-usable but aren't stat-stage
 changes, so they're imported as data-only rows; their effect is deferred to the use-in-battle layer.
 
 **Deliberately NOT modelled here:** Poké Ball catch-rate multipliers — Gen 1 capture is a battle
-*formula*, which belongs with the (deferred) Catch mechanic on the seam side, not in the item data row.
+*formula*, which would belong on the seam side, not in the item data row. The game doesn't build it: the Master Ball is
+its only obtainable ball (`ENCOUNTER_DESIGN.md` §4).
 **`Description` is the item's Gen 1 effect, a layer-2 table.** The Gen 1 games show no item descriptions and PokeAPI's
 text describes modern effects (happiness, five-turn Guard Spec, a +1 accuracy X Accuracy, ball multipliers), so
 `ItemMapper.Gen1Descriptions` states what pokered does and PokeAPI's `effect_entries` is not read for items. The
@@ -358,7 +359,7 @@ switch-out, because `SendOutMon` clears `wPlayerBattleStatus1`–`3`; Haze also 
 which the text leaves out by the user's waiver of 2026-11-02. Full Heal and Full Restore never touch `CONFUSED`, and
 their text says so. Gen 1 has no ball multiplier: `ItemUseBall` varies the random ceiling and the ball factor, and a
 Great Ball can beat an Ultra Ball, so the text only ranks each against the Poké Ball. The ball text describes pokered's
-effect even though catching isn't built (`TODO.md` §4.1); the bag hides balls.
+effect even for the four balls the game never hands out; the bag hides those.
 `ItemImportTests.Gen1Descriptions_CoverExactlyTheRoster` keeps the table and the roster in step, and
 `ItemDescriptionDataContractTests` pins the stored text.
 **`Cost` is the Gen 1 shop price, a layer-2 table.** PokeAPI stopped serving item prices in 2026 (`"prices": []`,

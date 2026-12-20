@@ -85,7 +85,7 @@ Revisit only if a backend test hook makes the state forceable.
 - **Between-encounter prompts** — every one is a blocking modal parked on a server-side await, so each spec
   asserts *both* answers and that the run flows on either way: `evolution` (Allow / Cancel), `poke-center`
   (Heal / Skip), `move-replacement` (forget / decline, two-step confirm), `acquisition` (ADD / DECLINE on the
-  themed draft).
+  themed draft, and ADD on a foe caught with a Master Ball, which `?masterBall=1` puts in the bag).
   > Where two answers each need their own reach and can't share one, give the two tests **disjoint seed
   > lists** — the second walk is otherwise re-running the first's runs against a backend that has since
   > accumulated abandoned ones, which is when it exhausts every seed the first just succeeded on.

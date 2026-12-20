@@ -174,6 +174,8 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual ItemTarget ItemTargetFor(ItemCategory category) =>
         _inner.ItemTargetFor(category);
 
+    public virtual ItemUseFailure? BallRefusalVsTrainer => _inner.BallRefusalVsTrainer;
+
     public virtual bool NoEffectMedicineRefused => _inner.NoEffectMedicineRefused;
 
     public virtual bool CureItemClears(Item item, StatusCondition status) =>

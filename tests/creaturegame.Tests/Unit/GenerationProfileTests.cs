@@ -303,6 +303,10 @@ public class GenerationProfileTests
         Assert.Equal(GameSessionManager.RunRulesFor(Difficulty.Hard), underAlt.RunRules);
     }
 
+    [Fact]
+    public void BuildRunOptions_WiresTheCaughtFoeSupplier() =>
+        Assert.NotNull(BuildOptionsWith(Gen1Profile.Instance).CaughtFoeSupplier);
+
     // ── The presentation echo (Stage 4a) ──────────────────────────────────────────────────────────────
 
     [Fact]

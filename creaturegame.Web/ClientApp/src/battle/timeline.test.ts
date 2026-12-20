@@ -422,6 +422,13 @@ describe('expandEvent — control plane vs timeline', () => {
     expect(expandEvent('BattleEnded', { winnerName: 'GENGAR', winnerId: 2 }, CTX)).toEqual({});
   });
 
+  it('CreatureCaught takes the foe off the field and narrates the catch', () => {
+    const { now, steps } = expandEvent('CreatureCaught', { name: 'PIDGEY', id: 2 }, CTX);
+    expect(now).toBeUndefined();
+    expect(emits(steps)).toEqual([{ type: 'leaveField', side: 'enemy', to: 'Flying' }]);
+    expect(logLines(steps)).toEqual(['PIDGEY was caught!']);
+  });
+
   it('CreatureFled resets the player sprite, since a flee skips BattleEnded', () => {
     const { now, steps } = expandEvent('CreatureFled', { name: 'PIDGEY', isPlayer: false, moveName: 'roar' }, CTX);
     expect(now).toBeUndefined();
@@ -1211,6 +1218,12 @@ describe('expandEvent — items', () => {
   it('reads the Gen 1 "won\'t have any effect" line on a failed item use', () => {
     const { steps } = expandEvent('ItemUseFailed', { itemName: 'potion' }, CTX);
     expect(logLines(steps)).toEqual(["It won't have any effect!"]);
+  });
+
+  it('prints both Gen 1 lines when a trainer blocks a ball, then reopens the bag', () => {
+    const { steps } = expandEvent('ItemUseFailed', { itemName: 'master-ball', cause: 'BlockedByTrainer' }, CTX);
+    expect(logLines(steps)).toEqual(['The trainer blocked the BALL!', "Don't be a thief!"]);
+    expect(dispatched(steps).map(a => a.type)).toEqual(['LOG', 'LOG', 'ITEM_USE_FAILED']);
   });
 
   it('a failed item use asks the screen to reopen the bag after its line', () => {

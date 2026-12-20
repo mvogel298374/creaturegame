@@ -64,6 +64,9 @@ public enum ItemTarget
     FaintedMember,
 
     AnyMember,
+
+    /// <summary>The opposing creature, with no party pick.</summary>
+    Foe,
 }
 
 /// <summary>What one side brings to the turn order: its Speed, the priority of its selected move (null when it has none), and whether a switch or item spent its turn.</summary>
@@ -1173,6 +1176,9 @@ public interface IBattleRules
 
     /// <summary>Whether a flee ends the turn at once: no further action, counter tick or residual. See GENERATION_SEAMS.md §2.</summary>
     bool FleeEndsTurnImmediately { get; }
+
+    /// <summary>Why a ball thrown at a trainer's creature is refused, or null when the generation allows it. See GENERATION_SEAMS.md §2.</summary>
+    ItemUseFailure? BallRefusalVsTrainer { get; }
 
     /// <summary>The line a pure status move prints on an already-statused or status-immune foe. See GENERATION_SEAMS.md §2.</summary>
     MoveFailureAnnouncement StatusMoveNoOpAnnouncement { get; }

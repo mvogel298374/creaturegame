@@ -4,9 +4,9 @@ namespace creaturegame.Creatures;
 /// The run's party — the up-to-six creatures the player owns this run, one of which is the active
 /// <see cref="Lead"/> that battles. Run-level state (like <c>Items.Bag</c> / <c>Combat.Wallet</c>): it lives
 /// outside <see cref="Creature"/> and outside the per-battle <c>BattleState</c>, is threaded by the run loop,
-/// and is transient today (no save layer — the Catch/save milestone persists it, see <c>STATE_MODEL.md §7</c>).
+/// and is transient today (no save layer, see <c>STATE_MODEL.md §7</c>).
 /// <para>
-/// The acquisition channels (themed draft, boss catch — <c>ENCOUNTER_DESIGN.md §4</c>) <see cref="Add"/> to it;
+/// The acquisition channels (<c>ENCOUNTER_DESIGN.md §4</c>) <see cref="Add"/> to it;
 /// the between-biome lead choice <see cref="SetLead"/>s which member is active. An acquired creature keeps its
 /// permanent half (level / HP / moves) — the party just owns the collection; a member's transient
 /// <c>BattleState</c> is still reset per battle by the engine.

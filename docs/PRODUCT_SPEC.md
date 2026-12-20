@@ -55,7 +55,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   XP bonus*.
 
 ### Nicknaming on acquisition
-- Every acquisition path — starter selection, themed draft, and boss catch — prompts the player to enter a
+- Every acquisition path — starter selection, themed draft, boss catch, and Master Ball — prompts the player to enter a
   nickname (max 10 characters, silently truncated if longer) for the incoming creature; leaving it blank or
   cancelling declines and keeps the species name, matching Gen 1's Y/N nickname prompt.
 - CHECK POKEMON shows the species name alongside the nickname whenever the two differ; the battle nameplate,
@@ -67,6 +67,21 @@ the linked design doc instead — pull it there and leave only the pointer here.
   creature defaults to its own species name.
 - Design detail / plan → `docs/TODO_ARCHIVE.md` → *Creature Naming — nickname on acquisition (session-scoped)*.
   History → same section.
+
+### Master Ball
+- A Boss win can offer a Master Ball as an Epic reward card. The chance starts at about 8%, rises with run depth, and
+  doubles for each beaten boss that didn't offer to join; it resets once a boss offers to join or a Master Ball is
+  offered. Shops never sell it, and no other ball can be obtained.
+- Used from the bag's BALLS group in a plain wild fight it always works: the foe leaves the field without acting, the
+  log says "<foe> was caught!", and the add / replace / decline offer opens for a fresh full-HP copy at the foe's
+  level. Declining doesn't bring the fight or the ball back.
+- A catch pays the XP a defeat would, with level-ups and evolutions, but no gold, reward card or themed draft, and it
+  doesn't count as a battle won.
+- Against an Elite or Boss the log says "The trainer blocked the BALL!", then "Don't be a thief!", and the bag reopens;
+  the ball and the turn are kept.
+- There is no throw animation.
+- Design detail → `ENCOUNTER_DESIGN.md` §4 and §5.1. History → `TODO_ARCHIVE.md` → *Catch / Poké Ball effect: the
+  Master Ball*.
 
 *(rest of this domain not yet populated)*
 
@@ -492,8 +507,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
   (Potion ≈ 9 ₽, Super Potion 20 ₽, Hyper Potion/Revive ≈ 43 ₽, Full Restore ≈ 86 ₽, Max Revive ≈ 114 ₽ at depth 0).
 - Revive brings a fainted member back with half its max HP, Max Revive with all of it. Both can turn up in a shop; as a
   reward they appear only after a Boss.
-- PP items (Ether, Max Ether, Elixir, Max Elixir) are never sold in shops; they drop as loot only (Ether as Rare, the
-  others as Epic).
+- PP items (Ether, Max Ether, Elixir, Max Elixir) and the Master Ball are never sold in shops; they drop as loot only
+  (Ether as Rare, the others as Epic).
 - Item reward rarity follows the Gen 1 price: Common up to 400, Uncommon up to 1200, Rare up to 2500, Epic above.
   Every X item, Dire Hit and Guard Spec. is at least Uncommon.
 - A biome keeps a Shop node only when the wallet covers the cheapest sellable healing item (Potion ≈ 9 ₽).
@@ -528,7 +543,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   double-line frame under the Gen 1 profile, with ink title, dim sub-line and ink text. GAME OVER is ink-only
   (no red accent; the greyed faint sprite carries the beat). With no profile applied they keep their original
   dark cards, including the red game-over styling.
-- The ACQUISITION offer (themed draft / boss catch), including its "release which member" party-swap picker and
+- The ACQUISITION offer (themed draft / boss catch / Master Ball), including its "release which member" party-swap picker and
   release confirmation, wears the same double-line frame under the Gen 1 profile: ink title, dim sub-line, ink
   question, no violet accent. The swap buttons are ink-bordered and invert on hover/focus; the lead (who can't be
   released) is dimmed. Type badges keep their own colours. With no profile applied it keeps its original violet
@@ -573,7 +588,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
   half the foe's HP; a move the foe's type stops shows 0 (Horn Drill into a Ghost); status moves show none.
   Menu ranges come from `GET /api/dev/{gameId}/damage-ranges`; with dev off the server never sends them.
 - Test support: with dev mode enabled server-side, a seeded start with `?forceDraft=1` makes every win offer a
-  themed draft (cadence and roll skipped; the fought-pool limit still applies). Ignored when dev mode is off.
+  themed draft (cadence and roll skipped; the fought-pool limit still applies), and one with `?masterBall=1` starts with
+  a Master Ball in the bag. Both are ignored when dev mode is off.
 - Test support: with dev mode enabled server-side, the hub method `DropConnection` cuts the caller's transport so
   the client reconnects as after a network blip; with dev mode off it throws a `HubException`. The browser offers it
   only to the E2E suite (`window.__cgHub`).

@@ -104,6 +104,9 @@ public sealed class RunState
     /// </summary>
     public int RecoveriesDone { get; set; }
 
+    /// <summary>The Master Ball catch-up count (<c>ENCOUNTER_DESIGN.md §5.1</c>).</summary>
+    public int BossesWithoutJoinOffer { get; set; }
+
     // --- Biome traversal (only meaningful when the director runs in biome mode; ignored by the legacy chain) ---
 
     /// <summary>
@@ -224,6 +227,9 @@ public sealed record RewardChoice(IReadOnlyList<RewardOption> Options)
 {
     public static readonly RewardChoice None = new([]);
 
+    /// <summary>Whether a Master Ball is among the options.</summary>
+    public bool OffersMasterBall { get; init; }
+
     public bool IsEmpty => Options.Count == 0;
 }
 
@@ -238,7 +244,8 @@ public sealed record RewardContext(
     int EnemyLevel,
     int Depth,
     PlayerCondition? Condition = null,
-    Party? Party = null
+    Party? Party = null,
+    int BossesWithoutJoinOffer = 0
 );
 
 /// <summary>A lightweight, generation-agnostic snapshot of the player creature's current condition, handed to
@@ -348,6 +355,9 @@ public sealed record BattleOutcome(bool Won) : Outcome;
 
 /// <summary>A wild battle that ended because a side fled; see GAME_LOOP.md §2 (Outcome).</summary>
 public sealed record FledOutcome(bool PlayerFled) : Outcome;
+
+/// <summary>A wild battle that ended because a ball caught the foe; see GAME_LOOP.md §2 (Outcome).</summary>
+public sealed record CaughtOutcome : Outcome;
 
 /// <summary>Outcome of a Poké Center recovery event: whether the player accepted the heal.</summary>
 public sealed record RecoveryOutcome(bool Healed) : Outcome;

@@ -160,6 +160,10 @@ public static class ItemMapper
     {
         switch (item.Name)
         {
+            case "master-ball":
+                item.CatchesAlways = true;
+                break;
+
             // Healing — fixed HP
             case "potion":
                 item.HealAmount = 20;

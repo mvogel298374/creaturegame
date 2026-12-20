@@ -37,6 +37,9 @@ public sealed class RunRules
     /// </summary>
     public double BenchXpShare { get; init; } = 0.0;
 
+    /// <summary>Whether a catch pays the XP a defeat would (<c>ENCOUNTER_DESIGN.md</c> §4).</summary>
+    public bool CatchPaysXp { get; init; }
+
     /// <summary>Gen-1-faithful default: no XP scaling at any level (multiplier 1.0 throughout) — so every caller
     /// that doesn't opt in (tests, the legacy chain, direct <see cref="Battle"/> use) runs pure Gen-1 pace.</summary>
     public static readonly RunRules Default = new();

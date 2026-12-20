@@ -7,7 +7,7 @@ namespace creaturegame.Combat;
 /// <summary>
 /// Everything an item effect needs to act on the creature the item is used on, without reaching into
 /// <see cref="ItemAction"/>. Effects read the item's (Gen-1) data, mutate the target's battle/permanent
-/// state, and emit their own events. In-battle items only ever act on the user's own party; the foe is read only.
+/// state, and emit their own events. Only a ball acts on the foe; for every other item it is read only.
 /// </summary>
 public sealed class ItemEffectContext
 {
@@ -30,19 +30,23 @@ public sealed class ItemEffectContext
     /// <summary>The user's foe, whose penalties an X item re-applies (GENERATION_SEAMS.md §2, Stored stats).</summary>
     public Creature? Foe { get; init; }
 
+    /// <summary>Whether a trainer owns <see cref="Foe"/>.</summary>
+    public bool TrainerBattle { get; init; }
+
     public required IBattleRules Rules { get; init; }
 
     private ItemTarget Target => Rules.ItemTargetFor(Item.Category);
 
-    /// <summary>The picked <see cref="Party"/> member, or <see cref="User"/> when none was picked or the rules allow no pick.</summary>
+    /// <summary>The creature the item acts on: the foe, the picked member, or <see cref="User"/>.</summary>
     public Creature ResolvedTarget =>
-        Target != ItemTarget.ActiveCreature
+        Target == ItemTarget.Foe && Foe is { } foe ? foe
+        : Target != ItemTarget.ActiveCreature
         && Party is { } party
         && TargetPartySlot is { } slot
         && slot >= 0
         && slot < party.Count
             ? party.Members[slot]
-            : User;
+        : User;
 
     /// <summary>Whether the rules let this item be used on <see cref="ResolvedTarget"/>.</summary>
     public bool TargetAllowed =>
@@ -71,6 +75,9 @@ public interface IItemEffect
 
     /// <summary>Perform the effect. Only called when <see cref="CanApply"/> is true.</summary>
     void Apply(ItemEffectContext ctx);
+
+    /// <summary>Why <see cref="CanApply"/> said no.</summary>
+    ItemUseFailure FailureCause(ItemEffectContext ctx) => ItemUseFailure.NoEffect;
 }
 
 /// <summary>Potion line / Max Potion / Full Restore — restore HP (Full Restore also cures status).</summary>
@@ -317,14 +324,31 @@ public sealed class ReviveItemEffect : IItemEffect
     }
 }
 
+/// <summary>Master Ball — catches the foe outright; <see cref="Battle"/> ends the fight on the mark.</summary>
+public sealed class BallItemEffect : IItemEffect
+{
+    public ItemCategory Category => ItemCategory.Ball;
+
+    public bool CanApply(ItemEffectContext ctx) =>
+        ctx.Item.CatchesAlways
+        && ctx.Foe is not null
+        && ReferenceEquals(ctx.ResolvedTarget, ctx.Foe)
+        && ctx.TargetAllowed
+        && TrainerRefusal(ctx) is null;
+
+    public void Apply(ItemEffectContext ctx) => ctx.ResolvedTarget.Battle.IsCaught = true;
+
+    public ItemUseFailure FailureCause(ItemEffectContext ctx) =>
+        TrainerRefusal(ctx) ?? ItemUseFailure.NoEffect;
+
+    private static ItemUseFailure? TrainerRefusal(ItemEffectContext ctx) =>
+        ctx.TrainerBattle ? ctx.Rules.BallRefusalVsTrainer : null;
+}
+
 /// <summary>Registry of in-battle item effects, keyed by the item category that drives each.</summary>
 public static class ItemEffects
 {
-    /// <summary>
-    /// Every in-battle item effect. Ball is intentionally absent: it needs the catch mechanic (deferred, gated
-    /// on Encounter Logic) — <see cref="For"/> returns null for it, so <see cref="ItemAction"/> reports no
-    /// effect.
-    /// </summary>
+    /// <summary>Every in-battle item effect.</summary>
     public static readonly IReadOnlyList<IItemEffect> All = new IItemEffect[]
     {
         new HealingItemEffect(),
@@ -332,13 +356,14 @@ public static class ItemEffects
         new PpRestoreItemEffect(),
         new BattleBoostItemEffect(),
         new ReviveItemEffect(),
+        new BallItemEffect(),
     };
 
     private static readonly IReadOnlyDictionary<ItemCategory, IItemEffect> ByCategory =
         All.ToDictionary(e => e.Category);
 
     /// <summary>The effect for <paramref name="category"/>, or null if items of that category have no
-    /// in-battle effect yet (Ball, Other).</summary>
+    /// in-battle effect (Other).</summary>
     public static IItemEffect? For(ItemCategory category) =>
         ByCategory.TryGetValue(category, out var effect) ? effect : null;
 }
