@@ -56,11 +56,13 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
-| 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · `npm audit` · Dev Mode next features · Abuse protection |
+| 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Shipped advisories · Vite and Vitest upgrade · Dev Mode next features · Abuse protection |
 
 **A. Confirm the drafted lines, then Ready**
 
-Nothing open.
+| Item | Cost | Ready? | Next step / what it unblocks |
+|:-----|:----:|:-------|:-----------------------------|
+| **Clear the shipped advisories** (§7.2) | S | ✅ | Your greenlight to start. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -88,7 +90,6 @@ The inline-rules groups (B through H) are all archived.
 
 | Item | Cost | Ready? | Next step |
 |:-----|:----:|:-------|:----------|
-| **Dependencies — `npm audit`** (§7.2) | S | ✗ 1, 7 | Re-run `npm audit`; the bumps need your E2E run. |
 | **The client `RunFaulted` handler is unpinned** (§6) | S | ✗ 1, 2, 7 | Choose: extract the handler logic, or test it in place. |
 | **E2E play helper hangs on an open move grid** (§6) | S | ✗ 2 | Confirm the trigger from the trace. |
 | **`voluntary-switch.spec.ts` is still slow** (§6) | S | ✗ 1, 7 | Investigate; likely waits on Dev Mode "force the first enemy". |
@@ -100,6 +101,7 @@ The inline-rules groups (B through H) are all archived.
 | **`evolution.spec.ts` nameplate assertion** (§6) | S | ✗ 1 drafted | Your E2E go-ahead. |
 | **Tighten `encounter-map` and `cadence` specs** (§6) | S | ✗ | Your E2E go-ahead; a cadence seed. |
 | **E2E half of "Deduplicate the test helpers"** (§6) | M | ✗ | Your E2E go-ahead. |
+| **Upgrade Vite and Vitest** (§7.2) | S–M | ✗ 7 | Your decision on Node 22.12+ on this machine. |
 | **Abuse protection** (§7.1) | M | ✗ shelved | Your numbers and the idle-notice UX call. |
 
 ---
@@ -408,18 +410,28 @@ Nothing open.
 
 ### 7.2 Dependencies
 
-`npm audit` 15 (1 critical `vitest` 2.1.0 — dev-only, not exposed by `vitest run`; 6 high incl. `vite`/`esbuild`/
-`@playwright/test`; the only one shipped to players is `react-router-dom` 6.30.3, moderate) — `npm audit fix` clears
-most. `SQLitePCLRaw.lib.e_sqlite3` 2.1.10 High (GHSA-2m69-gcr7-jv3q) via EF Core Sqlite 9.0.6: low practical risk,
-invisible in builds.
+Audited 2026-12-22: npm reports 19 (3 critical, 8 high), NuGet one high. Split in two (ruling by Mo, 2026-12-22). The
+fixes below were tried on scratch copies only.
 
-**DoR (V16):** ✗ not Ready — gaps **1, 7** (6 is n/a: no quirk); the counts above date from the original sweep, so re-run `npm audit`
-first. *Drafted:*
-- **Acceptance:** `npm audit` shows no critical or high advisory in a shipped dependency, the fast suites are green,
-  and you run E2E (the `vite`/`@playwright/test` bumps can break it).
-- **Gen surface:** none.
-- **Data vs runtime:** dependencies only.
-- **Dependencies:** your E2E go-ahead.
+- [ ] **Clear the shipped advisories** (S, ✅ Ready; approved by Mo 2026-12-22, not started). Three packages:
+  `react-router-dom` 6.30.3 (high; the latest v6 is still flagged), `ws` 7.5.11 through SignalR (high; browsers use
+  their own socket), and `SQLitePCLRaw.lib.e_sqlite3` 2.1.10 through EF Core Sqlite 9.0.6 (high, GHSA-2m69-gcr7-jv3q).
+  - **Acceptance:** `npm audit --omit=dev` and `dotnet list package --vulnerable --include-transitive` report nothing
+    for any project; the fast suites and the specs below pass.
+  - **Design:** `react-router-dom` to 7.x (7.18.8 audited clean; accepts React 18), `npm audit fix` without `--force`,
+    and every EF Core package to 9.0.23, which brings SQLitePCLRaw 2.1.13.
+  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** dependencies only; no re-import or migration.
+  - **Quirk:** none. **E2E:** `smoke`, `starter-select`, `battle-ui-cues`, `reconnect`.
+  - **Dependencies:** none open. The safe fix also moves `@playwright/test` from 1.48.0 to 1.66.1, which needs a new
+    Chromium download on this machine (approved with the entry).
+- [ ] **Upgrade Vite and Vitest** (S–M, ✗ not Ready). The advisories left after the item above, all dev-only: `vitest`,
+  `tinypool`, `vite`, `esbuild`, including the 3 criticals. Vite 8, Vitest 5 and `@vitejs/plugin-react` 6 clear them.
+  **DoR:** ✗ not Ready — gap **7**: Vitest 5 needs Node 22.12+ and this machine has 21.3.0; Mo decides on the upgrade.
+  The smoke workflow and the Dockerfile already use Node 22. *Drafted:*
+  - **Acceptance:** `npm audit` reports nothing; the fast suites, `npm run build` and the specs below pass.
+  - **Design:** the three major bumps, with `vite.config.ts` adjusted if its logger or proxy options changed.
+  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** dev tooling only.
+  - **Quirk:** none. **E2E:** `smoke`, `reconnect` (the Vite proxy carries the hub socket).
 
 ### 7.3 Watch items — do not refactor speculatively
 
