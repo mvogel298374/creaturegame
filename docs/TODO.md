@@ -505,8 +505,8 @@ recommendation, and what it unblocks.
   per-visitor rate limit would need it.
 - **Replay on every reconnect** is the accepted design (the server can't tell a blip from a refresh); the client
   tolerates it (`replayDedupe`).
-- **`pr-review` runs when G3 applies** (user ruling 2026-12-23): on logic-heavy code, not on every product-code
-  diff; don't re-widen it to all product code.
+- **`pr-review` and `requirements-review` run when G3 applies** (user rulings 2026-12-23): on logic-heavy code;
+  don't re-widen `pr-review` to every product-code diff, or narrow `requirements-review` to battle/stat/move work.
 - **RNG seam closed:** don't re-file the `AlwaysHit`/`AlwaysCrit` shim idea, the unseeded web composition root, or
   "Roll\* ignores the battle seed" (production per-run web seed also closed 2026-06-17).
 - **Event wire contract** is guarded field-by-field automatically (`EveryBattleEventProjectsAllOfItsFields`); don't

@@ -84,7 +84,7 @@ fixed order, `docs-cleanup` always last** — the mechanical steps inline, each 
    blocks like any failing test; one re-run is allowed, and a second failure goes to the user. Any code change
    after it voids it. With "E2E: none" the step is skipped and the report says so.
 5. **`requirements-review`** (Subagent, `.claude/agents/requirements-review.md`, Sonnet) — the domain gate,
-   for battle/stat/move work. A Pokémon-Gen-1 + roguelite expert that challenges the implementation against
+   run when G3 applies (logic-heavy code, as `GUARDRAILS.md` defines it). A Pokémon-Gen-1 + roguelite expert that challenges the implementation against
    the DoR-finalized plan, the internal docs, and its own knowledge, and flags undocumented behavior →
    `REQUIREMENTS: MET | DISCREPANCIES`. **Hard gate to the pipeline, soft gate to the user:** a discrepancy
    blocks progress to done/commit and no subagent may clear it; only the **user** adjudicates (fix or waive).

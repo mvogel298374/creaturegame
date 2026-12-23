@@ -103,6 +103,29 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.6 `requirements-review` runs when G3 applies ✅ DONE (2026-12-23)
+
+Approved by Mo 2026-12-23 (S), matching the same day's `pr-review` ruling (`TODO.md` §9).
+
+- **Intent.** `AI_CONTEXT.md` gate 5 limited the review to battle/stat/move work, narrower than G3.
+- **Built.** Gate 5 in `.claude/AI_CONTEXT.md` and the description in `.claude/agents/requirements-review.md` now say it
+  runs on logic-heavy code as `GUARDRAILS.md` defines it.
+- **DoR as built.** Design: none needed. Gen surface: none. Gen 1 source: n/a (tooling). Data vs runtime: neither.
+  Quirk to assert: both files name G3; no test. E2E: none. Dependencies: none.
+
+---
+
+## §4.6 The pre-commit hook no longer suggests `--no-verify` ✅ DONE (2026-12-23)
+
+Approved by Mo 2026-12-23 (S).
+
+- **Intent.** A comment in `.githooks/pre-commit` offered the bypass the guardrails forbid.
+- **Built.** That one comment line is deleted; the hook's behaviour is unchanged.
+- **DoR as built.** Design: none needed. Gen surface: none. Gen 1 source: n/a (tooling). Data vs runtime: neither.
+  Quirk to assert: the hook still parses (`sh -n`) and its diff is that one line; no test. E2E: none. Dependencies: none.
+
+---
+
 ## §4.6 Instruction files match the repo and the directives ✅ DONE (2026-12-23)
 
 *(S, approved by Mo 2026-12-23.)* **Intent:** an audit against Opus 5.6 found no dated prompting, but lines that
