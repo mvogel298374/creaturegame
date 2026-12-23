@@ -56,13 +56,11 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
-| 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Shipped advisories · Vite and Vitest upgrade · Dev Mode next features · Abuse protection |
+| 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Vite and Vitest upgrade · Dev Mode next features · Abuse protection |
 
 **A. Confirm the drafted lines, then Ready**
 
-| Item | Cost | Ready? | Next step / what it unblocks |
-|:-----|:----:|:-------|:-----------------------------|
-| **Clear the shipped advisories** (§7.2) | S | ✅ | Your greenlight to start. |
+Nothing open.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -410,22 +408,11 @@ Nothing open.
 
 ### 7.2 Dependencies
 
-Audited 2026-12-22: npm reports 19 (3 critical, 8 high), NuGet one high. Split in two (ruling by Mo, 2026-12-22). The
-fixes below were tried on scratch copies only.
+The shipped advisories were cleared 2026-12-23 (archived). What is left is dev-only, and its fix was tried on scratch
+copies only.
 
-- [ ] **Clear the shipped advisories** (S, ✅ Ready; approved by Mo 2026-12-22, not started). Three packages:
-  `react-router-dom` 6.30.3 (high; the latest v6 is still flagged), `ws` 7.5.11 through SignalR (high; browsers use
-  their own socket), and `SQLitePCLRaw.lib.e_sqlite3` 2.1.10 through EF Core Sqlite 9.0.6 (high, GHSA-2m69-gcr7-jv3q).
-  - **Acceptance:** `npm audit --omit=dev` and `dotnet list package --vulnerable --include-transitive` report nothing
-    for any project; the fast suites and the specs below pass.
-  - **Design:** `react-router-dom` to 7.x (7.18.8 audited clean; accepts React 18), `npm audit fix` without `--force`,
-    and every EF Core package to 9.0.23, which brings SQLitePCLRaw 2.1.13.
-  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** dependencies only; no re-import or migration.
-  - **Quirk:** none. **E2E:** `smoke`, `starter-select`, `battle-ui-cues`, `reconnect`.
-  - **Dependencies:** none open. The safe fix also moves `@playwright/test` from 1.48.0 to 1.66.1, which needs a new
-    Chromium download on this machine (approved with the entry).
-- [ ] **Upgrade Vite and Vitest** (S–M, ✗ not Ready). The advisories left after the item above, all dev-only: `vitest`,
-  `tinypool`, `vite`, `esbuild`, including the 3 criticals. Vite 8, Vitest 5 and `@vitejs/plugin-react` 6 clear them.
+- [ ] **Upgrade Vite and Vitest** (S–M, ✗ not Ready). All dev-only: `vitest`, `@vitest/mocker`, `tinypool`, `vite`,
+  `esbuild`, including the criticals. Vite 8, Vitest 5 and `@vitejs/plugin-react` 6 clear them.
   **DoR:** ✗ not Ready — gap **7**: Vitest 5 needs Node 22.12+ and this machine has 21.3.0; Mo decides on the upgrade.
   The smoke workflow and the Dockerfile already use Node 22. *Drafted:*
   - **Acceptance:** `npm audit` reports nothing; the fast suites, `npm run build` and the specs below pass.

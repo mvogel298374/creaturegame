@@ -41,7 +41,7 @@ to work offline.
 | App framework | React 18 + TypeScript (Vite) |
 | 2D game canvas | Phaser 3 |
 | Real-time comms | SignalR (`@microsoft/signalr`) |
-| Routing | React Router v6 |
+| Routing | React Router v7 |
 | Web host | ASP.NET Core (new `creaturegame.Web` project) |
 
 ---

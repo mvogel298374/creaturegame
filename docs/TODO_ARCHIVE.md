@@ -103,6 +103,27 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §7.2 Clear the shipped advisories ✅ DONE (2026-12-23)
+
+Approved by Mo 2026-12-22 (S). The npm and NuGet audit of 2026-12-22 was split in two (ruling by Mo): this half is what
+ships; the dev-only half stays in `TODO.md` §7.2 as "Upgrade Vite and Vitest".
+
+- **Intent.** Three shipped packages carried advisories: `react-router-dom` 6.30.3 (high; the latest v6 was still
+  flagged), `ws` 7.5.11 through SignalR (high; browsers use their own socket), and `SQLitePCLRaw.lib.e_sqlite3` 2.1.10
+  through EF Core Sqlite 9.0.6 (high, GHSA-2m69-gcr7-jv3q).
+- **Built.** `react-router-dom` ^6.23.1 to ^7.18.8, with no source change. Then `npm audit fix` without `--force`,
+  which moved `ws` to 7.5.16 and `@playwright/test` to 1.66.1 in the lockfile (the matching Chromium was downloaded on
+  the dev machine). Every EF Core package 9.0.6 to 9.0.23, which brings SQLitePCLRaw 2.1.13.
+- **Deviation from the design.** `PokeApiConnector`'s `System.Text.Json` also went 9.0.6 to 9.0.23: EF Core 9.0.23
+  requires it, and restore failed with NU1605.
+- **Verified.** `npm audit --omit=dev` and `dotnet list package --vulnerable --include-transitive` (all four projects)
+  report nothing; the fast suites, `npm run build` and the E2E specs pass.
+- **DoR as built.** Gen surface: none. Gen 1 source: n/a. Data vs runtime: dependencies only; no re-import, no
+  migration, `.db` files unchanged. Quirk: none. E2E: `smoke`, `starter-select`, `battle-ui-cues`, `reconnect`.
+  Dependencies: none.
+
+---
+
 ## §4.6 `requirements-review` runs when G3 applies ✅ DONE (2026-12-23)
 
 Approved by Mo 2026-12-23 (S), matching the same day's `pr-review` ruling (`TODO.md` §9).
