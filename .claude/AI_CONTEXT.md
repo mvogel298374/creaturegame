@@ -145,7 +145,7 @@ staged (`.ts`/`.tsx`/`package*.json`/`tsconfig*.json`). Vitest joined on 2026-12
 G3 test step can't land with a red Vitest. A docs-only commit skips both slow legs. Blocks on failure. Enable once per clone: `git config
 core.hooksPath .githooks`. Bypass rules: `GUARDRAILS.md`.
 
-> **Why the typecheck leg exists** (2026-07-16): Vitest transpiles via esbuild, which **strips types without
+> **Why the typecheck leg exists** (2026-07-16): Vitest **strips types without
 > checking them**, and `tsc` otherwise ran only in `npm run build` — which no gate invokes. So `tsconfig`'s
 > `strict` was configured but unenforced, and a TypeScript type error passed every gate and landed. This is
 > the TS mirror of the `.cs` → tests rule. `tsconfig` covers `e2e/` as well as `src/`; keep it that way — the

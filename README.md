@@ -50,7 +50,7 @@ The ranked, active list is [`docs/TODO.md`](docs/TODO.md). In short:
 
 ## Quick start
 
-**Prerequisites:** the .NET SDK 9.0.200 (pinned in [`global.json`](global.json)) and Node.js.
+**Prerequisites:** the .NET SDK 9.0.200 (pinned in [`global.json`](global.json)) and Node.js 22.12 or later.
 
 ```powershell
 # 1. Download sprites and cries (once per clone; the databases are already committed)

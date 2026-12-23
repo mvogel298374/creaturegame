@@ -117,7 +117,7 @@ if ($Dotnet -or $runAll) {
 }
 
 # ── Frontend typecheck (tsc) ─────────────────────────────────────────────────
-# Vitest transpiles via esbuild, which strips types WITHOUT checking them, so nothing below catches a type
+# Vitest strips types WITHOUT checking them, so nothing below catches a type
 # error — `tsc` otherwise runs only in `npm run build`. Runs before Vitest so a type break is reported as
 # itself rather than as a confusing test failure. Covers src/ + e2e/ per tsconfig.
 if ($Web -or $runAll) {

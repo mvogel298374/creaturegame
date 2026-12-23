@@ -103,6 +103,31 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §7.2 Upgrade Vite and Vitest ✅ DONE (2026-12-23)
+
+The dev-only half of the 2026-12-22 audit (S-M). Drafted DoR lines confirmed by Mo 2026-12-23, who also closed gap 7
+(Node).
+
+- **Intent.** Dev-only advisories, criticals included, in `vitest`, `@vitest/mocker`, `tinypool`, `vite` and `esbuild`.
+- **Acceptance (met).** `npm audit` reports nothing; the fast suites, `npm run build` and the specs below pass.
+- **Built.** `vite` ^5.4.0 to ^8.4.5, `vitest` ^2.1.0 to ^5.1.2, `@vitejs/plugin-react` ^4.3.1 to ^6.4.0.
+  `vite.config.ts` needed no change. The lockfile keeps the Linux gnu and musl binaries that CI and the Alpine Docker
+  image need. The README prerequisite now says Node.js 22.12 or later, and the `test.ps1` comment and
+  `.claude/AI_CONTEXT.md` no longer say Vitest goes through esbuild.
+- **Verified.** All on a portable Node 22.24.0 with a verified checksum: `npm audit` reports 0 vulnerabilities, dev
+  packages included; `.\test.ps1 -Web` passes; `npm run build` works; the E2E finish step (`smoke`, `reconnect`) passes
+  on the first run. No .NET file changed, so the .NET suite was not re-run.
+- **Dev machine.** The system-wide Node went from 21.3.0 to 22.24.0 afterwards; `npm audit`, `.\test.ps1 -Web` and the
+  production build pass on it too. The E2E specs ran on the portable copy only. The winget update had first failed (1603)
+  because running MCP servers held `node.exe`; it needs Claude Code closed.
+- **Observed.** Vite 8 can forward browser console messages to the dev server's output, so StrictMode's harmless
+  "connection was stopped during negotiation" SignalR errors can now appear in E2E logs.
+- **DoR as built.** Gen surface: none. Gen 1 source: n/a. Data vs runtime: dev tooling only. Quirk: none. E2E:
+  `smoke`, `reconnect` (the Vite proxy carries the hub socket). Dependencies: Node 22.12+, which the smoke workflow
+  and the Dockerfile already use.
+
+---
+
 ## §7.2 Clear the shipped advisories ✅ DONE (2026-12-23)
 
 Approved by Mo 2026-12-22 (S). The npm and NuGet audit of 2026-12-22 was split in two (ruling by Mo): this half is what

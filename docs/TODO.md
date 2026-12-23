@@ -56,7 +56,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
-| 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Vite and Vitest upgrade · Dev Mode next features · Abuse protection |
+| 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
 
 **A. Confirm the drafted lines, then Ready**
 
@@ -99,7 +99,6 @@ The inline-rules groups (B through H) are all archived.
 | **`evolution.spec.ts` nameplate assertion** (§6) | S | ✗ 1 drafted | Your E2E go-ahead. |
 | **Tighten `encounter-map` and `cadence` specs** (§6) | S | ✗ | Your E2E go-ahead; a cadence seed. |
 | **E2E half of "Deduplicate the test helpers"** (§6) | M | ✗ | Your E2E go-ahead. |
-| **Upgrade Vite and Vitest** (§7.2) | S–M | ✗ 7 | Your decision on Node 22.12+ on this machine. |
 | **Abuse protection** (§7.1) | M | ✗ shelved | Your numbers and the idle-notice UX call. |
 
 ---
@@ -408,17 +407,7 @@ Nothing open.
 
 ### 7.2 Dependencies
 
-The shipped advisories were cleared 2026-12-23 (archived). What is left is dev-only, and its fix was tried on scratch
-copies only.
-
-- [ ] **Upgrade Vite and Vitest** (S–M, ✗ not Ready). All dev-only: `vitest`, `@vitest/mocker`, `tinypool`, `vite`,
-  `esbuild`, including the criticals. Vite 8, Vitest 5 and `@vitejs/plugin-react` 6 clear them.
-  **DoR:** ✗ not Ready — gap **7**: Vitest 5 needs Node 22.12+ and this machine has 21.3.0; Mo decides on the upgrade.
-  The smoke workflow and the Dockerfile already use Node 22. *Drafted:*
-  - **Acceptance:** `npm audit` reports nothing; the fast suites, `npm run build` and the specs below pass.
-  - **Design:** the three major bumps, with `vite.config.ts` adjusted if its logger or proxy options changed.
-  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** dev tooling only.
-  - **Quirk:** none. **E2E:** `smoke`, `reconnect` (the Vite proxy carries the hub socket).
+Nothing open. The shipped and the dev-only advisories were both cleared 2026-12-23 (archived).
 
 ### 7.3 Watch items — do not refactor speculatively
 
