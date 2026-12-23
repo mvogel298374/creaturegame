@@ -95,9 +95,9 @@ fixed order, `docs-cleanup` always last** — the mechanical steps inline, each 
    | CHANGES-REQUESTED`. Technical quality only; domain fidelity is `requirements-review`'s. It treats
    format/tests/requirements as preconditions (docs-cleanup runs after it).
 
-   **Scope — it is Opus and costs real money (~80–100k tokens a run), so it is not automatic.** Run it when the
-   diff touches **product code** (engine, web layer, importer) or a generation seam. A **test-only or docs-only
-   diff skips it** unless the user asks: gates 1–3 plus the pre-commit hook already cover those, and a review
+   **Scope — it is Opus and costs real money (~80–100k tokens a run), so it is not automatic.** Run it when G3
+   applies: the diff touches **logic-heavy code** as `GUARDRAILS.md` defines it. A **wiring, layout, styling,
+   test-only or docs-only diff skips it** unless the user asks: gates 1–3 plus the pre-commit hook already cover those, and a review
    that costs more than the change it reviews is a bad trade. Borderline? Say what it will cost and let the
    user pick — don't decide silently in either direction.
 
@@ -122,10 +122,10 @@ fixed order, `docs-cleanup` always last** — the mechanical steps inline, each 
    **Any change after it — code or docs — means it runs again.** Nothing is called done, and no commit is proposed,
    until it has reported; the pre-commit hook blocks a commit with no stamp or with any staged file newer than it.
 
-The five *review* gates (1–5) run and report; they don't fix or commit — and **neither a `requirements-review`
+Gates 1–6 run and report — and **neither a `requirements-review`
 discrepancy nor a `pr-review` CHANGES-REQUESTED is cleared by a subagent: only the user adjudicates** (bar the wording/comment/doc-only fixes `authority.md` rule 4 lets the main session make and list).
-`docs-cleanup` (6) is the one *action* gate, and the last: it edits the task docs so the finishing commit carries
-them, writes the stamp, then reports. None of the six commits. The `.githooks/pre-commit` hook still runs CSharpier + tests as the
+`docs-cleanup` (7) is the one *action* gate, and the last: it edits the task docs so the finishing commit carries
+them, writes the stamp, then reports. None of the seven commits. The `.githooks/pre-commit` hook still runs CSharpier + tests as the
 deterministic backstop at commit time.
 
 > **Why the escalation rule exists** (2026-07-16): a test-only diff drew two Opus `pr-review` runs (~185k
@@ -135,7 +135,7 @@ deterministic backstop at commit time.
 
 > The old `/audit` skill and `seam-reviewer` subagent are **retired.** Their two jobs were split by lane:
 > Gen-1 / domain fidelity → `requirements-review`; generation-seam *architecture* (the first invariant) →
-> `pr-review`. There is no longer an orchestrator skill — the main session runs the six gates in sequence.
+> `pr-review`. There is no longer an orchestrator skill — the main session runs the seven gates in sequence.
 
 ### Pre-commit hook (`.githooks/pre-commit`)
 Deterministic backstop, per staged file type: `csharpier check .` always; the full `dotnet test` suite when
@@ -143,7 +143,7 @@ a .NET-affecting path is staged (`.cs`/`.csproj`/`.props`/`.db`/`global.json`; d
 `.\test.ps1 -Web` (`tsc --noEmit` covering `src/` + `e2e/`, then Vitest; ~15 s) when a frontend-affecting path is
 staged (`.ts`/`.tsx`/`package*.json`/`tsconfig*.json`). Vitest joined on 2026-12-17, so a commit made outside the
 G3 test step can't land with a red Vitest. A docs-only commit skips both slow legs. Blocks on failure. Enable once per clone: `git config
-core.hooksPath .githooks`. Emergency bypass (avoid): `git commit --no-verify`.
+core.hooksPath .githooks`. Bypass rules: `GUARDRAILS.md`.
 
 > **Why the typecheck leg exists** (2026-07-16): Vitest transpiles via esbuild, which **strips types without
 > checking them**, and `tsc` otherwise ran only in `npm run build` — which no gate invokes. So `tsconfig`'s
@@ -205,7 +205,7 @@ for a debugger. The `trace-turn` skill drives the rest in Rider. Launching the t
 ### MCP servers (data & UI inspection)
 - **`sqlite-moves` / `sqlite-pokemon`** — read/verify `moves.db` / `pokemon.db` rows after a
   `PokeApiConnector` run, without throwaway code. Treat as read-only: fix data by editing the importer +
-  re-running it (the `.db` files are gitignored; the importer mapping is the committed artifact).
+  re-running it (the `.db` files are committed, but only as the importer's output).
 - **`puppeteer`** — drives the running web UI to confirm the full game flow (title → select → battle →
   status → faint → end) for changes tests can't capture. Start the dev stack (`.\dev.ps1`), then follow the
   UI checklist.

@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Opus technical / PR review for this Gen 1 battle engine — the capstone of the pre-finish gate sequence. Invoke AFTER the format step, the lint step, the test step, the E2E finish step (when the item names specs) and requirements-review are all green (docs-cleanup runs after you, always last), and BEFORE proposing a commit — but only for a diff that touches product code (engine, web layer, importer) or a generation seam; a test-only / docs-only diff skips this gate unless the user asks (it is Opus and costs ~80-100k tokens a run). Reviews the uncommitted diff against the technical Definition of Done (docs/DEFINITION_OF_DONE.md): generation-seam architecture, code quality, integration completeness, test adequacy, docs/TODO/PRODUCT_SPEC, and design-rationale placement (no comment may be the only place a design decision lives). Returns PR-READY / CHANGES-REQUESTED — hard gate to the pipeline, soft gate to the user: the user adjudicates every finding (fix / waive / defer), and the main session must escalate rather than run a fix-then-re-review loop on its own. Technical quality only — domain / Gen-1 requirements fidelity belongs to requirements-review. It reviews; it does not implement or commit.
+description: Opus technical / PR review for this Gen 1 battle engine — the capstone of the pre-finish gate sequence. Invoke AFTER the format step, the lint step, the test step, the E2E finish step (when the item names specs) and requirements-review are all green (docs-cleanup runs after you, always last), and BEFORE proposing a commit — but only for a diff that touches logic-heavy code (GUARDRAILS.md → G3: game rules, formulas, RNG, state transitions, AI, run/encounter/reward generation, importer mappings); a wiring, layout, styling, test-only or docs-only diff skips this gate unless the user asks (it is Opus and costs ~80-100k tokens a run). Reviews the uncommitted diff against the technical Definition of Done (docs/DEFINITION_OF_DONE.md): generation-seam architecture, code quality, integration completeness, test adequacy, docs/TODO/PRODUCT_SPEC, and design-rationale placement (no comment may be the only place a design decision lives). Returns PR-READY / CHANGES-REQUESTED — hard gate to the pipeline, soft gate to the user: the user adjudicates every finding (fix / waive / defer) except a cheap in-item wording, comment or doc fix (authority.md rule 4), and the main session must escalate rather than run a fix-then-re-review loop on its own. Technical quality only — domain / Gen-1 requirements fidelity belongs to requirements-review. It reviews; it does not implement or commit.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
@@ -39,9 +39,9 @@ gate runs first):
   deliberately not part of this gate**: do not treat it as a missing precondition, and never run E2E yourself.
 - `requirements-review`: `REQUIREMENTS: MET` (or every discrepancy user-adjudicated).
 
-You may re-run the deterministic checks to confirm (`dotnet csharpier check .`, `dotnet test
-tests/creaturegame.Tests`) — use your SDK 9.0.200 install; see `CLAUDE.md` if the system `dotnet` is
-runtime-only.
+You may re-run the deterministic checks to confirm: `dotnet csharpier check .` (with the SDK `dotnet`, see
+`CLAUDE.md` → *Commands*) and `pwsh -NoProfile -File ./test.ps1 -Dotnet`. Every test run goes through `test.ps1`,
+always with a scope switch, because the bare script can include E2E.
 
 ## How to inspect
 1. `git status --short` and `git diff HEAD` for the change set. Read any new (`??`) files in full.

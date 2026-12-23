@@ -19,7 +19,7 @@ any other means, and do not run it early.
 
 This gate exists because the hygiene it enforces was repeatedly skipped or done half-way. It is **mandatory and
 unskippable** — it runs after every finished feature, with **no scope exception**. (The `pr-review` and
-`requirements-review` gates are scoped to product / domain diffs and may be skipped; this one is not, because
+`requirements-review` gates are scoped to logic-heavy code (G3) and may be skipped; this one is not, because
 *every* finished feature changes what `TODO.md` should say.) You always have work: at minimum, confirm the item
 is marked/moved and its framing is current.
 

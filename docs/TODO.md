@@ -298,7 +298,7 @@ each). Their seam and data-vs-runtime lines are already written in the text.
 ### 4.7 User documentation
 
 - [ ] `/help` route or modal — starter selection, battle controls, status icons, level picker.
-- [ ] Expand `README.md` — architecture decisions (two-DB model, `IBattleRules` pattern, how to add a move effect or a
+- [ ] Expand `README.md` — architecture decisions (three-database model, `IBattleRules` pattern, how to add a move effect or a
   generation).
 - [ ] Adapt `GEN_DIFFERENCES.md` into a player-facing "what makes Gen 1 different" explainer.
 
@@ -505,6 +505,8 @@ recommendation, and what it unblocks.
   per-visitor rate limit would need it.
 - **Replay on every reconnect** is the accepted design (the server can't tell a blip from a refresh); the client
   tolerates it (`replayDedupe`).
+- **`pr-review` runs when G3 applies** (user ruling 2026-12-23): on logic-heavy code, not on every product-code
+  diff; don't re-widen it to all product code.
 - **RNG seam closed:** don't re-file the `AlwaysHit`/`AlwaysCrit` shim idea, the unseeded web composition root, or
   "Roll\* ignores the battle seed" (production per-run web seed also closed 2026-06-17).
 - **Event wire contract** is guarded field-by-field automatically (`EveryBattleEventProjectsAllOfItsFields`); don't

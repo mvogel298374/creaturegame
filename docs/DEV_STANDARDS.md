@@ -6,14 +6,14 @@ Guidelines for all `/dev` actions in this project.
 *   **Runtime**: .NET 9.0 (C# 13.0)
 *   **Backend**: ASP.NET Core (`creaturegame.Web`) — REST API, SignalR hub, static file server
 *   **Frontend**: Vite + React 18 + TypeScript under `creaturegame.Web/ClientApp/`; SignalR JS client
-*   **Database**: SQLite (`pokemon.db`, `moves.db`)
-*   **ORM**: Entity Framework Core (two contexts: `PokemonDbContext`, `MovesDbContext`)
+*   **Database**: SQLite (`pokemon.db`, `moves.db`, `items.db`)
+*   **ORM**: Entity Framework Core (three contexts: `PokemonDbContext`, `MovesDbContext`, `ItemsDbContext`)
 *   **Namespaces**: `creaturegame.*` for core logic, `creaturegame.Web.*` for the web host, `PokeApiConnector.*` for the data importer.
 
 ## Architecture
 *   **Entity Framework Core**:
-    *   Use `PokemonDbContext` for species data, `MovesDbContext` for move data. There is no single `GameDbContext`.
-    *   Models are located in `creaturegame/Attacks`, `creaturegame/Creature`, `creaturegame/DB`, etc.
+    *   Use `PokemonDbContext` for species data, `MovesDbContext` for move data, `ItemsDbContext` for item data. There is no single `GameDbContext`.
+    *   Models are located in `creaturegame/Attacks`, `creaturegame/Creatures`, `creaturegame/Items`, `creaturegame/DB`, etc.
     *   Always use `AsNoTracking()` for read-only lookups before upserts.
     *   All DB operations should handle asynchronous execution.
 *   **Generation seams** — any mechanic that varies between generations goes behind an interface, never
@@ -89,9 +89,9 @@ cleanup for later.
 
 ## Database Management
 *   **Property Tracking**: When adding new properties to models (`PokemonSpecies`, `Attack`, etc.), always add an EF Core migration — see `CLAUDE.md` for the migration command. Never use raw `ALTER TABLE`.
-*   **Data Sourcing**: Clearly document (via comments or DTO naming) where each property is drawn from (e.g., PokeAPI `pokemon-species` endpoint vs. `pokemon` endpoint).
+*   **Data Sourcing**: Document where each property is drawn from (e.g., PokeAPI `pokemon-species` endpoint vs. `pokemon` endpoint) in `DATA_IMPORT.md` §4, or through DTO naming, not in comments.
 *   **Migrations**: All schema changes go through `dotnet ef migrations add <Name>`. `EnsureDatabaseCreated()` calls `Database.Migrate()` which applies all pending migrations automatically.
-*   **File Path**: The connection string is hardcoded. Ensure the SQLite file path is consistently used across all tools.
+*   **File Path**: Resolve every SQLite path through `DbPathHelper.GetDatabasePath`; never hardcode one.
 
 ## Version Control
 *   **File Tracking**: All new or modified files must be tracked by version control. Ensure all relevant files are staged and committed as part of the task.

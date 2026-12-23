@@ -14,8 +14,8 @@ This is diagnosis. It never counts as the G3 test step, and it doesn't authorise
 1. **Choose the test and the lines.** Filter to exactly one test, because a wider filter pauses on every test that
    reaches the line. Pick executable lines, usually the call to or result of an `IBattleRules` member.
 
-2. **Set breakpoints before starting.** Call `xdebug_set_breakpoint` with `filePath`, `line`, and a C# `condition`
-   when the line runs often (for example `check == PreMoveCheck.Recharge`). Confirm the returned `lineText` is the
+2. **Set breakpoints before starting.** Call `xdebug_set_breakpoints` with a `breakpoints` list; each item takes
+   `filePath`, `line`, and a C# `condition` when the line runs often (for example `check == PreMoveCheck.Recharge`). Confirm the returned `lineText` is the
    line you meant. Don't use logpoints: Rider doesn't report their output on .NET.
 
 3. **Start the test.** With the PowerShell tool and `run_in_background`:
@@ -36,7 +36,8 @@ This is diagnosis. It never counts as the G3 test step, and it doesn't authorise
    side-effect-free expressions, since a call that rolls the RNG changes the battle. Never use `xdebug_set_variable`.
    Mo's exception breakpoints can also pause the session on a thrown exception; `RESUME` past those.
 
-8. **Clean up, every time.** `xdebug_remove_breakpoint` with `owner: "agent"` (never `user`, which holds Mo's). Then
+8. **Clean up, every time.** `xdebug_remove_breakpoints` with `breakpoints: [{ "owner": "agent" }]` (never `user`, which
+   holds Mo's). Then
    `RESUME` until the status is `stopped`, and relay the `TEST SUMMARY` verbatim. If the test never gets attached, it
    waits forever: stop the background task, then `Stop-Process -Id <pid>` on that exact PID.
 

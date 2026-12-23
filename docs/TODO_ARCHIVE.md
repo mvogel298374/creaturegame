@@ -103,6 +103,33 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.6 Instruction files match the repo and the directives ✅ DONE (2026-12-23)
+
+*(S, approved by Mo 2026-12-23.)* **Intent:** an audit against Opus 5.6 found no dated prompting, but lines that
+contradict the repo or a directive. **Acceptance:** each line below is corrected and no other rule changes.
+
+1. `pr-review.md` and `opus-engineer.md` run tests through `test.ps1`, not `dotnet test`.
+2. `trace-turn` names Rider's current tools, `xdebug_set_breakpoints` and `xdebug_remove_breakpoints`.
+3. `AI_CONTEXT.md` no longer offers `--no-verify`; it points at `GUARDRAILS.md` for bypass rules.
+4. `AI_CONTEXT.md` and `opus-engineer.md` say the three databases are committed, as the importer's output.
+5. `AI_CONTEXT.md` counts seven gates.
+6. `DEV_STANDARDS.md` names all three databases and contexts, the real folders and `DbPathHelper`, and documents data
+   sources in `DATA_IMPORT.md` §4 or DTO naming, not in comments.
+7. `pr-review.md`'s description carries the `authority.md` rule 4 exception.
+8. `rider.md` rule 1 drops "Preview doesn't check conflicts" (ruling by Mo 2026-12-23: Rider's rename tool now
+   reports conflicts in preview). The edit to `ClaudeDirectives/` was approved by Mo.
+9. `pr-review` runs when G3 applies, on logic-heavy code, not on all product code (ruling by Mo 2026-12-23; also in
+   `TODO.md` §9). `pr-review.md`, `AI_CONTEXT.md` and `docs-cleanup.md` say so.
+
+**Design:** none needed. **Gen surface:** none. **Gen 1 source:** n/a (tooling). **Data vs runtime:** neither.
+**E2E:** none. **Dependencies:** none.
+
+**Verification:** a search found none of the old wording. `pwsh -NoProfile -File ./test.ps1 -Filter
+SqliteCheckpointTests` works from Bash (4/4). The `trace-turn` tool names and parameters were checked against Rider's
+tool schema; the skill was not run end to end. No test added (docs and agent files only), no E2E.
+
+---
+
 ## §4.1 Catch / Poké Ball effect: the Master Ball ✅ DONE (2026-12-20)
 
 *(M; user rulings 2026-12-20; includes the unsold-item rule, formerly §3.2.)* The Gen 1 catch formula is not built: the only ball in the game is the Master Ball, a rare boss drop that skips a non-trainer fight and offers the foe for the party. The other four balls stay imported and unobtainable.
