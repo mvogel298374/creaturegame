@@ -661,6 +661,9 @@ public record EvolutionOffered(
     int ToSpeciesId
 ) : PromptEvent;
 
+/// <summary>An evolution that can't be cancelled is starting; <see cref="CreatureEvolved"/> follows at once.</summary>
+public record EvolutionStarted(string CreatureName, int CreatureId) : BattleEvent;
+
 /// <summary>The player declined an offered evolution (Gen 1 B-cancel). The creature keeps its current form;
 /// it will be offered again at the next level-up while still eligible. Drives the "stopped evolving" line.</summary>
 public record EvolutionCancelled(string CreatureName, int CreatureId) : BattleEvent;
@@ -729,7 +732,13 @@ public record MoveTeachTargetRequired(
     IReadOnlyList<MoveTeachCandidateInfo> Candidates
 ) : PromptEvent;
 
-/// <summary>One party member's legality for a move-teach offer — the client's ABLE/NOT ABLE row. Mirrors
+/// <summary>A picked <see cref="StoneRewardOption"/> needs its target; every member is flagged able or not.</summary>
+public record StoneTargetRequired(
+    string StoneName,
+    IReadOnlyList<MoveTeachCandidateInfo> Candidates
+) : PromptEvent;
+
+/// <summary>One party member's legality for a move-teach or stone offer — the client's ABLE/NOT ABLE row. Mirrors
 /// <see cref="PartyMemberInfo"/> (species/name/level/HP/status for the card) plus <see cref="Able"/>, which
 /// <see cref="MoveTeachRewardOption.AbleBySlot"/> already decided at roll time (species' real Machine learnset
 /// + not already known) — this event just carries that verdict alongside the live roster snapshot so the

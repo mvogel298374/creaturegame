@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { fightButton, isShowing, logLines, playCurrentRunUntil, waitForLog, walkSeedsUntil } from './helpers';
+import { chooseBestMove, fightButton, isShowing, logLines, playCurrentRunUntil, startBattle, waitForLog, walkSeedsUntil } from './helpers';
 
 /**
  * The evolution offer, end-to-end: a blocking between-encounter Allow / Cancel prompt (Gen 1's B-cancel is a
@@ -121,4 +121,39 @@ test.describe('Evolution offer', () => {
       new RegExp(`^${TO}$`, 'i')
     );
   });
+});
+
+test('a Fire Stone reward evolves VULPIX at once, with no Allow/Cancel, and survives a refresh', async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  const dev = await page.request.get('/api/dev/status');
+  expect((await dev.json()).enabled, 'forceStone needs the backend in Dev Mode (dev.ps1 / Development)').toBe(true);
+
+  const card = page.locator('.reward-card--stone');
+  const picker = page.locator('.lead-modal[aria-label="Use a stone"]');
+
+  let offered = false;
+  for (const seed of [1, 2, 3, 4]) {
+    await startBattle(page, 'VULPIX', 35, seed, { forceStone: true });
+    // Not playCurrentRunUntil: it would answer the reward prompt this spec waits for.
+    for (let turn = 0; turn < 60 && !(offered = await isShowing(card)); turn++) {
+      if (await fightButton(page).isEnabled().catch(() => false)) await chooseBestMove(page).catch(() => {});
+      await page.waitForTimeout(100);
+    }
+    if (offered) break;
+  }
+  expect(offered, 'no seeded run won its first battle').toBe(true);
+
+  await expect(card).toContainText('FIRE STONE');
+  await card.click();
+  await expect(picker).toBeVisible();
+
+  await page.reload();
+  await expect(picker).toBeVisible({ timeout: 20_000 });
+  await picker.locator('.lead-card', { hasText: 'VULPIX' }).click();
+
+  await waitForLog(page, /VULPIX evolved into NINETALES!/i);
+  await expect(evolutionModal(page)).toBeHidden();
+  await expect(card).toHaveCount(0);
+  await expectRunFlowsOn(page);
+  await expect(page.locator('.nameplate--player .nameplate-name')).toHaveText(/^NINETALES$/i);
 });

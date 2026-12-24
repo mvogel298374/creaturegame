@@ -1,6 +1,8 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
+using creaturegame.DB;
+using creaturegame.Evolution;
 using creaturegame.Items;
 
 namespace creaturegame.Web.Battle;
@@ -56,6 +58,10 @@ internal static class RewardCalculator
     public static Item? MasterBall(IReadOnlyList<Item> allItems) =>
         allItems.FirstOrDefault(i => i.CatchesAlways);
 
+    /// <summary>The catalog's evolution stones.</summary>
+    public static IReadOnlyList<Item> Stones(IReadOnlyList<Item> allItems) =>
+        allItems.Where(i => i.Category == ItemCategory.EvolutionStone).ToList();
+
     /// <summary>The chance a Boss offers the Master Ball (<c>ENCOUNTER_DESIGN.md §5.1</c>).</summary>
     internal static double MasterBallChance(int depth, int bossesWithoutJoinOffer) =>
         Math.Min(
@@ -78,11 +84,17 @@ internal static class RewardCalculator
         IRandomSource rng,
         IReadOnlyList<Attack>? allMoves = null,
         IReadOnlyDictionary<int, IReadOnlyList<int>>? machineMovesBySpecies = null,
-        Item? masterBall = null
+        Item? masterBall = null,
+        StoneStock? stones = null
     )
     {
         var moves = allMoves ?? [];
         var machineMoves = machineMovesBySpecies ?? new Dictionary<int, IReadOnlyList<int>>();
+
+        bool forceStone =
+            stones is { Force: true }
+            && ctx.Party is { } members
+            && OfferableStones(members, stones).Count > 0;
 
         switch (ctx.Source)
         {
@@ -97,6 +109,7 @@ internal static class RewardCalculator
                     ctx.Party,
                     moves,
                     machineMoves,
+                    stones,
                     rng,
                     masterBall is not null
                     && rng.NextDouble() < MasterBallChance(ctx.Depth, ctx.BossesWithoutJoinOffer)
@@ -115,11 +128,12 @@ internal static class RewardCalculator
                     ctx.Party,
                     moves,
                     machineMoves,
+                    stones,
                     rng
                 );
 
             case RunNodeKind.Mystery:
-                if (rng.NextDouble() >= MysteryRewardChance)
+                if (rng.NextDouble() >= MysteryRewardChance && !forceStone)
                     return RewardChoice.None; // the wildcard downside — sometimes nothing
                 return BuildChoice(
                     ctx.Source,
@@ -130,11 +144,12 @@ internal static class RewardCalculator
                     ctx.Party,
                     moves,
                     machineMoves,
+                    stones,
                     rng
                 );
 
             default: // WildBattle / EliteBattle — a chance at a drop, not a guarantee
-                if (rng.NextDouble() >= BattleDropChance)
+                if (rng.NextDouble() >= BattleDropChance && !forceStone)
                     return RewardChoice.None;
                 return BuildChoice(
                     ctx.Source,
@@ -145,6 +160,7 @@ internal static class RewardCalculator
                     ctx.Party,
                     moves,
                     machineMoves,
+                    stones,
                     rng
                 );
         }
@@ -161,6 +177,7 @@ internal static class RewardCalculator
         Party? party,
         IReadOnlyList<Attack> allMoves,
         IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
+        StoneStock? stones,
         IRandomSource rng,
         Item? masterBall = null
     )
@@ -176,18 +193,23 @@ internal static class RewardCalculator
                 ? RollMoveTeachOption(party, allMoves, machineMovesBySpecies, rng)
                 : null;
 
-        // On Boss, move-teach takes the SECOND slot instead of the first (requirements-review, 2026-09-28): the
-        // first slot's own item roll is the one that can carry the Boss-only Revive, and Boss already has the
-        // highest move-teach chance (35%) — letting move-teach displace slot 1 there would silently roughly
-        // halve Revive's already-scarce odds on the exact node it's gated to. Every other tier is
-        // Revive-ineligible regardless (RollItemOption's own Boss-only gate), so the slot doesn't matter there
-        // — move-teach keeps substituting the first slot as before.
-        bool moveTeachTakesFirstSlot = moveTeach is not null && tier != RunNodeKind.BossBattle;
+        // A stone fills the same slot, and yields it to a move-teach (§5.1).
+        var stone =
+            masterBall is null
+            && (moveTeach is null || stones is { Force: true })
+            && party is not null
+            && stones is not null
+                ? RollStoneOption(party, stones, StoneChanceFor(tier), rng)
+                : null;
+        RewardOption? substitute = stone is not null ? stone : moveTeach;
+
+        // On a Boss the substitute takes the second slot: the first can carry the Boss-only Revive (§5.1).
+        bool substituteTakesFirstSlot = substitute is not null && tier != RunNodeKind.BossBattle;
 
         ItemRewardOption? firstItem = null;
-        if (moveTeachTakesFirstSlot)
+        if (substituteTakesFirstSlot)
         {
-            options.Add(moveTeach!);
+            options.Add(substitute!);
         }
         else
         {
@@ -209,9 +231,9 @@ internal static class RewardCalculator
         {
             options.Add(heal);
         }
-        else if (moveTeach is not null && !moveTeachTakesFirstSlot)
+        else if (substitute is not null && !substituteTakesFirstSlot)
         {
-            options.Add(moveTeach); // Boss: move-teach's own slot (heal is always null on Boss, so this is safe)
+            options.Add(substitute); // Boss: the substitute's own slot (heal is always null on Boss, so this is safe)
         }
         else
         {
@@ -226,20 +248,19 @@ internal static class RewardCalculator
         return new RewardChoice(options) { OffersMasterBall = masterBall is not null };
     }
 
-    /// <summary>The rarity that scales the gold bag: an <see cref="ItemRewardOption"/> by its own rolled
-    /// rarity; a <see cref="MoveTeachRewardOption"/> counts as <see cref="RewardRarity.Rare"/>
-    /// (requirements-review, 2026-09-28) — it has no <c>Item</c>/<c>Cost</c> of its own to classify by
-    /// <see cref="RarityOf"/>, and letting it silently floor the roll to <see cref="RewardRarity.Common"/> would
-    /// tax the accompanying gold bag by up to ~43% purely as an accounting side effect of which reward kind won
-    /// the substitution roll, never an intended balance lever. Nothing rolled → Common (unchanged). <c>internal</c>
-    /// for direct unit testing.</summary>
+    /// <summary>The rarity that scales the gold bag; a move-teach or a stone counts as Rare (<c>ENCOUNTER_DESIGN.md</c> §5.1).</summary>
     internal static RewardRarity ResolveBestRarity(IReadOnlyList<RewardOption> options)
     {
         var itemRarities = options.OfType<ItemRewardOption>().Select(o => o.Rarity);
         var moveTeachRarities = options
             .OfType<MoveTeachRewardOption>()
             .Select(_ => RewardRarity.Rare);
-        return itemRarities.Concat(moveTeachRarities).DefaultIfEmpty(RewardRarity.Common).Max();
+        var stoneRarities = options.OfType<StoneRewardOption>().Select(_ => RewardRarity.Rare);
+        return itemRarities
+            .Concat(moveTeachRarities)
+            .Concat(stoneRarities)
+            .DefaultIfEmpty(RewardRarity.Common)
+            .Max();
     }
 
     // --- Move-teach (TM/HM — Move-Teach Rewards) -------------------------------------------------------------
@@ -327,6 +348,56 @@ internal static class RewardCalculator
         }
         var last = weighted[^1]; // floating-point guard — roll == total
         return new MoveTeachRewardOption(last.Move, last.AbleBySlot);
+    }
+
+    // --- Evolution stones (§5.1) ----------------------------------------------------------------------------
+
+    // Provisional balance knobs.
+    internal static double StoneChanceFor(RunNodeKind tier) =>
+        tier switch
+        {
+            RunNodeKind.BossBattle => 0.15,
+            RunNodeKind.Treasure or RunNodeKind.Mystery => 0.12,
+            _ => 0.03, // WildBattle / EliteBattle
+        };
+
+    /// <summary>One option per stone that can evolve at least one member, fainted members included.</summary>
+    internal static IReadOnlyList<StoneRewardOption> OfferableStones(
+        Party party,
+        StoneStock stock
+    ) =>
+        stock
+            .Stones.Select(stone => new StoneRewardOption(
+                stone.Id,
+                stone.Name ?? "",
+                party
+                    .Members.Select(m =>
+                        stock.Rules.CheckEvolution(
+                            m,
+                            new EvolutionContext.StoneUsed(stone.Id),
+                            stock.Edges
+                        )
+                            is not null
+                    )
+                    .ToList()
+            ))
+            .Where(o => o.AbleBySlot.Contains(true))
+            .ToList();
+
+    /// <summary>Rolls a stone the party can use; draws nothing when no member can use one.</summary>
+    internal static StoneRewardOption? RollStoneOption(
+        Party party,
+        StoneStock stock,
+        double chance,
+        IRandomSource rng
+    )
+    {
+        var offers = OfferableStones(party, stock);
+        if (offers.Count == 0)
+            return null;
+        if (rng.NextDouble() >= chance && !stock.Force)
+            return null;
+        return offers[rng.Next(offers.Count)];
     }
 
     // Rolls one item option (§5.1); falls back to the whole usable pool if the rolled rarity band is empty, so
@@ -521,3 +592,11 @@ internal static class RewardCalculator
         return Math.Max(1, (int)Math.Round(passiveDrop * 2.0 * rarityFactor));
     }
 }
+
+/// <summary>What the stone roll needs; <paramref name="Force"/> is the Dev Mode override.</summary>
+internal sealed record StoneStock(
+    IReadOnlyList<Item> Stones,
+    IReadOnlyList<PokemonEvolution> Edges,
+    IEvolutionRules Rules,
+    bool Force = false
+);

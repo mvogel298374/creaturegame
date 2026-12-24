@@ -1,5 +1,6 @@
 using creaturegame.Attacks;
 using creaturegame.Creatures;
+using creaturegame.Evolution;
 
 namespace creaturegame.Combat;
 
@@ -167,7 +168,8 @@ public sealed record RunContext(
     RunState State,
     IBattleEventEmitter? Emitter,
     IBattleInput PlayerInput,
-    IRandomSource? Rng
+    IRandomSource? Rng,
+    Func<Creature, EvolutionContext, Task<EvolutionOutcome?>>? CheckEvolution = null
 );
 
 /// <summary>How valuable a rolled item reward is — Common is cheap/frequent, Epic is the premium tier
@@ -202,6 +204,10 @@ public sealed record GoldRewardOption(int Gold) : RewardOption;
 /// and doesn't already know it. Full rationale (why roll-time is safe, the Boss slot rule, the gold-rarity
 /// treatment) → <c>ENCOUNTER_DESIGN.md</c> §5.1.</summary>
 public sealed record MoveTeachRewardOption(Attack Move, IReadOnlyList<bool> AbleBySlot)
+    : RewardOption;
+
+/// <summary>An evolution stone, used at once on an able member (<c>ENCOUNTER_DESIGN.md</c> §5.1).</summary>
+public sealed record StoneRewardOption(int ItemId, string ItemName, IReadOnlyList<bool> AbleBySlot)
     : RewardOption;
 
 /// <summary>A "quick heal" option — a potion-style heal applied on the spot to the player's creature, restoring

@@ -1,5 +1,6 @@
 using creaturegame.Attacks;
 using creaturegame.Creatures;
+using creaturegame.Evolution;
 using creaturegame.Items;
 
 namespace creaturegame.Combat;
@@ -15,6 +16,7 @@ public sealed class RunDirector
     private readonly IBattleEventEmitter? _emitter;
     private readonly IBattleInput _playerInput;
     private readonly IRandomSource? _rng;
+    private readonly Func<Creature, EvolutionContext, Task<EvolutionOutcome?>>? _checkEvolution;
     private readonly int _healEveryNBattles;
     private readonly int _minEventsPerBiome;
     private readonly int _maxEventsPerBiome;
@@ -51,6 +53,7 @@ public sealed class RunDirector
         _emitter = o.Emitter;
         _playerInput = playerInput;
         _rng = o.Rng;
+        _checkEvolution = o.CheckEvolution;
         _healEveryNBattles = o.HealEveryNBattles;
         // Each biome's route is a randomised length in [min, max] nodes, rolled per biome when the biome is
         // entered (see Apply) — so biomes vary in size and a longer one has more room for impactful nodes
@@ -103,7 +106,6 @@ public sealed class RunDirector
                 movePool,
                 o.Rules,
                 o.PlayerBag,
-                o.CheckEvolution,
                 o.Wallet,
                 rewardSupplier,
                 o.RunRules,
@@ -153,7 +155,7 @@ public sealed class RunDirector
 
     public async Task RunAsync()
     {
-        var ctx = new RunContext(_state, _emitter, _playerInput, _rng);
+        var ctx = new RunContext(_state, _emitter, _playerInput, _rng, _checkEvolution);
 
         // Reveal the whole playable region graph once up front so the client can draw the encounter map (a
         // presentation signal — the run's route is still charted one BiomeChoice at a time). Neighbours are

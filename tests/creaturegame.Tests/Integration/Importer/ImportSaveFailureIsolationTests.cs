@@ -111,8 +111,8 @@ public class ImportSaveFailureIsolationTests : IDisposable
     [Fact]
     public async Task Items_AFailedSave_DoesNotFailTheItemsAfterIt()
     {
-        string firstName = ItemMapper.Gen1BattleItemNames.ElementAt(0);
-        string secondName = ItemMapper.Gen1BattleItemNames.ElementAt(1);
+        string firstName = ItemMapper.Gen1ItemNames.ElementAt(0);
+        string secondName = ItemMapper.Gen1ItemNames.ElementAt(1);
         string first = $"{Api}/item/{firstName}/";
         var http = new FakePokeApiHandler()
             .Json(first, new PokeApiItem { Id = 901, Name = firstName })
@@ -121,7 +121,7 @@ public class ImportSaveFailureIsolationTests : IDisposable
         using (var context = _db.Items())
             RefuseInsertOfId<Item>(context, 901);
 
-        var failed = await ItemImport.ImportGen1BattleItemsAsync(http, _db.Items);
+        var failed = await ItemImport.ImportGen1ItemsAsync(http, _db.Items);
 
         Assert.Contains(first, failed);
         using var items = _db.Items();

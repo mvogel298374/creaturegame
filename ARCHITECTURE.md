@@ -54,7 +54,7 @@ point), `creaturegame.Web` (ASP.NET host + React/Phaser frontend), `PokeApiConne
 
 ### 1.1 Engine at a glance
 
-**Data flow.** PokeApiConnector fetches Gen 1 Pokémon, moves (IDs 1–165), and the battle-usable items from
+**Data flow.** PokeApiConnector fetches Gen 1 Pokémon, moves (IDs 1–165), and the battle-usable items and evolution stones from
 `pokeapi.co`, persisting them to `pokemon.db`, `moves.db`, and `items.db` (SQLite). The main app loads from those
 databases via **Entity Framework Core** (`PokemonDbContext` / `MovesDbContext` / `ItemsDbContext`) using
 `PokemonService` / `AttackService` / `ItemService`, constructs `Creature` instances with Gen 1 stat formulas, then
@@ -274,7 +274,7 @@ Each entry: **Decision · Why · Where it lives.**
     connection was current at the time. `GameSessionManager.ReEstablishClient` (the reconnect branch's two-call
     sequence, pulled out so it's independently testable) re-echoes the presentation event then calls
     `ReplayLastKnownState()`, re-sending whatever's cached to the connection that's now current.
-  - **The one open blocking prompt is cached too, and replayed last.** The eleven blocking prompts share a
+  - **The one open blocking prompt is cached too, and replayed last.** The twelve blocking prompts share a
     `PromptEvent` base record; the emitter keeps a single slot for the open one (a run has at most one) and
     `ReplayLastKnownState()` re-sends it after the other cached events, so a refresh or blip mid-prompt brings the
     modal back and the parked run can be answered. A shop's cached `ShopOffered` is rewritten on each
@@ -366,7 +366,8 @@ Each entry: **Decision · Why · Where it lives.**
     (an empty pool never yields a dead offer). Rejected alternative: a dev endpoint that adds a party member to a
     live run — the run loop mints creature ids (`CreatureIdSource`), so an out-of-band add would bypass id minting.
     `StartGameRequest.MasterBall` (`?masterBall=1`) follows the same gate and puts a Master Ball in the starting bag,
-    so the acquisition spec can throw one on turn 1 instead of walking to a rare Boss drop.
+    so the acquisition spec can throw one on turn 1 instead of walking to a rare Boss drop. `StartGameRequest.ForceStone`
+    (`?forceStone=1`) follows it too and puts a stone card on every reward while the party can use one.
   - **Where:** `ClientApp/src/utils/activeGame.ts`, `pages/StarterSelection.tsx`, `pages/BattleScreen.tsx`,
     `pages/TitleScreen.tsx`, `hooks/useBattleHub.ts`; `creaturegame.Web/Battle/GameSessionManager.cs`
     (`AttachConnection`, `ReEstablishClient`), `SignalRBattleEventEmitter.cs`, `Hubs/BattleHub.cs`. Full
@@ -449,8 +450,8 @@ Each entry: **Decision · Why · Where it lives.**
   only resilience is the existing client-side session resume (a refresh while the server process lives).
 - **Why:** per-run keeps the roguelite loop honest — each run starts from the deliberately light starting bag the
   economy is tuned against, with no snowballing from hoarded items. It is also the cheapest path: no persistence
-  layer is needed to ship Catch or stone evolutions.
-- **Consequences:** Catch and stone evolutions are not gated on a persistence layer; a caught creature joins the
+  layer is needed.
+- **Consequences:** Catch and stone evolutions work without a persistence layer; a caught creature joins the
   in-memory `Party` and is lost with the run; the single-machine Fly constraint (2.7) stands. When `save.db` is
   eventually built it will be two tiers — a mid-run snapshot and a cross-run profile — and the profile tier is
   where the meta unlocks would live.

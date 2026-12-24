@@ -47,7 +47,7 @@ claim, and the retry also covers a failed pull after a reconnect.
   has nothing to resend. (2) is the likelier one. Either way the server stays parked, reconnect cancels the abandon
   timer, and nothing ever unparks it: the player can only QUIT. Supersedes the former Known Gap *"Session Resume doesn't cover a reconnect during a between-node blocking prompt"*.
   Re-verified against the code 2026-10-26: the prompts (ten then; `MimicChoiceOffered` is the eleventh), the emitter's five-event cache and `SignalRInput`'s
-  handshakes are as described.
+  handshakes are as described. A twelfth, `StoneTargetRequired`, joined on 2026-12-24 under the same `PromptEvent` design.
 - **Acceptance.** Refresh or blip while any of the eleven prompts is open → the modal reappears and is answerable and
   the run continues; an **answered** prompt never reappears; a replayed shop shows the **current** balance.
 - **Design — the emitter caches the open prompt (ratified and built 2026-10-26).** Same reasoning as `TurnStarted`: the

@@ -83,6 +83,13 @@ public class BattleHub(GameSessionManager manager, DevModeOptions devMode) : Hub
         return Task.CompletedTask;
     }
 
+    /// <summary>Answers a stone target picker with the party slot to evolve, or null to decline.</summary>
+    public Task RespondStoneTarget(int? slotIndex)
+    {
+        manager.SetStoneTargetChoice(Context.ConnectionId, slotIndex);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Buys the shop stock item at <paramref name="index"/>. The shop node loops, so the modal stays
     /// open for more buys; an out-of-range/unaffordable index is tolerated (a no-op that re-prompts).</summary>
     public Task BuyShopItem(int index)

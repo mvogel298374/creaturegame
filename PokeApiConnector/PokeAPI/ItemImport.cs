@@ -5,8 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace PokeApiConnector.PokeAPI;
 
-/// <summary>Imports the Gen 1 battle-usable items into items.db (DATA_IMPORT.md §4.5). Network + DB
-/// only — the roster and mapping live in <see cref="ItemMapper"/>.</summary>
+/// <summary>Imports <see cref="ItemMapper.Gen1ItemNames"/> into items.db (DATA_IMPORT.md §4.5).</summary>
 public class ItemImport
 {
     private static readonly JsonSerializerOptions JsonOpts = new()
@@ -14,8 +13,8 @@ public class ItemImport
         PropertyNameCaseInsensitive = true,
     };
 
-    /// <summary>Imports the Gen 1 battle-item roster; returns the urls that failed (empty when clean).</summary>
-    public static async Task<IReadOnlyList<string>> ImportGen1BattleItemsAsync(
+    /// <summary>Imports the Gen 1 item roster; returns the urls that failed (empty when clean).</summary>
+    public static async Task<IReadOnlyList<string>> ImportGen1ItemsAsync(
         HttpClient? http = null,
         Func<ItemsDbContext>? createContext = null
     )
@@ -23,7 +22,7 @@ public class ItemImport
         http ??= PokeApiHttp.Client;
         var failed = new List<string>();
         using var context = (createContext ?? (() => new ItemsDbContext()))();
-        foreach (var name in ItemMapper.Gen1BattleItemNames)
+        foreach (var name in ItemMapper.Gen1ItemNames)
         {
             string url = $"https://pokeapi.co/api/v2/item/{name}/";
             if (!await FetchAndUpsertItem(url, name, context, http))

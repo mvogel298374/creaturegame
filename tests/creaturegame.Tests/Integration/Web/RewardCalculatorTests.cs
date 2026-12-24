@@ -1,6 +1,8 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
+using creaturegame.DB;
+using creaturegame.Evolution;
 using creaturegame.Items;
 using creaturegame.Web.Battle;
 
@@ -741,7 +743,8 @@ public class RewardCalculatorTests
         var supplier = EncounterFactory.BuildRewardSupplier(
             [.. FullCatalog(), MasterBall()],
             [],
-            new Dictionary<int, IReadOnlyList<int>>()
+            new Dictionary<int, IReadOnlyList<int>>(),
+            new StoneStock([], [], Gen1EvolutionRules.Instance)
         );
 
         var choice = supplier(
@@ -923,4 +926,194 @@ public class RewardCalculatorTests
             Assert.Contains(choice.Options, o => o is ItemRewardOption); // the first slot still rolled an item
         }
     }
+
+    // --- Evolution stones ------------------------------------------------------------------------------------
+
+    private static readonly RunNodeKind[] RewardTiers =
+    [
+        RunNodeKind.WildBattle,
+        RunNodeKind.EliteBattle,
+        RunNodeKind.BossBattle,
+        RunNodeKind.Treasure,
+        RunNodeKind.Mystery,
+    ];
+
+    private static StoneStock Stock(bool force = false) =>
+        new(
+            [
+                MakeItem(82, ItemCategory.EvolutionStone, 2100, "fire-stone"),
+                MakeItem(83, ItemCategory.EvolutionStone, 2100, "thunder-stone"),
+            ],
+            [StoneEdge(37, 38, 82), StoneEdge(133, 136, 82), StoneEdge(133, 135, 83)],
+            Gen1EvolutionRules.Instance,
+            force
+        );
+
+    private static PokemonEvolution StoneEdge(int from, int to, int stone) =>
+        new()
+        {
+            FromSpeciesId = from,
+            ToSpeciesId = to,
+            Trigger = EvolutionTrigger.Stone,
+            StoneItemId = stone,
+        };
+
+    [Fact]
+    public void Stones_StayOutOfTheOrdinaryPool_WhichFeedsRewardsAndTheShop() =>
+        Assert.Empty(RewardCalculator.UsableItems(Stock().Stones));
+
+    [Fact]
+    public void OfferableStones_FlagsExactlyTheMembersEachStoneEvolves_FaintedIncluded()
+    {
+        var party = new Party(MakeMember("BULBASAUR", 1, DamageType.Grass));
+        party.Add(MakeMember("VULPIX", 37, DamageType.Fire));
+        party.Add(MakeMember("EEVEE", 133, DamageType.Normal));
+        party.Members[1].Attributes.HP = 0;
+        Assert.False(party.Members[1].IsAlive());
+
+        var offers = RewardCalculator.OfferableStones(party, Stock());
+
+        Assert.Equal([82, 83], offers.Select(o => o.ItemId));
+        Assert.Equal([false, true, true], offers[0].AbleBySlot);
+        Assert.Equal([false, false, true], offers[1].AbleBySlot);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // the Dev Mode flag can't force one either
+    public void RollRewardChoice_WithNoAbleMember_NeverOffersAStone_AndRollsTheSameReward(
+        bool force
+    )
+    {
+        var usable = RewardCalculator.UsableItems(FullCatalog());
+        var party = new Party(MakeMember("BULBASAUR", 1, DamageType.Grass));
+        foreach (var tier in RewardTiers)
+            for (int seed = 0; seed < 300; seed++)
+            {
+                var ctx = new RewardContext(tier, EnemyLevel: 40, Depth: 3, Party: party);
+                var with = RewardCalculator.RollRewardChoice(
+                    ctx,
+                    usable,
+                    new SeededRandomSource(seed),
+                    stones: Stock(force)
+                );
+                var without = RewardCalculator.RollRewardChoice(
+                    ctx,
+                    usable,
+                    new SeededRandomSource(seed)
+                );
+                Assert.Empty(with.Options.OfType<StoneRewardOption>());
+                Assert.Equal(without.Options, with.Options);
+            }
+    }
+
+    [Theory]
+    [InlineData(RunNodeKind.WildBattle)]
+    [InlineData(RunNodeKind.EliteBattle)]
+    [InlineData(RunNodeKind.Treasure)]
+    [InlineData(RunNodeKind.Mystery)]
+    [InlineData(RunNodeKind.BossBattle)]
+    public void RollRewardChoice_OffersOnlyAnAbleStone_InTheMoveTeachSlot(RunNodeKind tier)
+    {
+        double chance = RewardCalculator.StoneChanceFor(tier);
+        var usable = RewardCalculator.UsableItems(FullCatalog());
+        var party = new Party(MakeMember("VULPIX", 37, DamageType.Fire));
+        int offered = 0;
+        for (int seed = 0; seed < 2000; seed++)
+        {
+            var options = RewardCalculator
+                .RollRewardChoice(
+                    new RewardContext(tier, EnemyLevel: 40, Depth: 3, Party: party),
+                    usable,
+                    new SeededRandomSource(seed),
+                    stones: Stock()
+                )
+                .Options.ToList();
+            if (options.OfType<StoneRewardOption>().SingleOrDefault() is not { } stone)
+                continue;
+            offered++;
+            Assert.Equal(82, stone.ItemId);
+            Assert.Equal(tier == RunNodeKind.BossBattle ? 1 : 0, options.IndexOf(stone));
+        }
+        Assert.InRange(offered, 1, (int)(2000 * chance * 1.5));
+    }
+
+    [Fact]
+    public void RollRewardChoice_ForcedStone_AppearsOnEveryRewardWhileAMemberIsAble()
+    {
+        var usable = RewardCalculator.UsableItems(FullCatalog());
+        var party = new Party(MakeMember("VULPIX", 37, DamageType.Fire));
+        foreach (var tier in RewardTiers)
+            for (int seed = 0; seed < 50; seed++)
+            {
+                var choice = RewardCalculator.RollRewardChoice(
+                    new RewardContext(tier, EnemyLevel: 40, Depth: 3, Party: party),
+                    usable,
+                    new SeededRandomSource(seed),
+                    stones: Stock(force: true)
+                );
+                Assert.Single(choice.Options.OfType<StoneRewardOption>());
+            }
+    }
+
+    [Fact]
+    public void RollRewardChoice_TheMoveTeachAndTheMasterBallBothOutrankAStone()
+    {
+        var usable = RewardCalculator.UsableItems(FullCatalog());
+        var party = new Party(MakeMember("VULPIX", 37, DamageType.Fire));
+        var moves = new[] { MakeMove(7, "Flamethrower", DamageType.Fire, 95) };
+        var machineMoves = new Dictionary<int, IReadOnlyList<int>> { [37] = [7] };
+        int stones = 0;
+        int teaches = 0;
+        for (int seed = 0; seed < 500; seed++)
+        {
+            RewardChoice Roll(StoneStock? stock) =>
+                RewardCalculator.RollRewardChoice(
+                    new RewardContext(
+                        RunNodeKind.BossBattle,
+                        EnemyLevel: 40,
+                        Depth: 3,
+                        Party: party
+                    ),
+                    usable,
+                    new SeededRandomSource(seed),
+                    moves,
+                    machineMoves,
+                    stones: stock
+                );
+
+            // The move-teach rolls before the stone, so without stones the same seed shows whether it hit.
+            int teach = Roll(null).Options.OfType<MoveTeachRewardOption>().Count();
+            var both = Roll(Stock()).Options;
+            Assert.Equal(teach, both.OfType<MoveTeachRewardOption>().Count());
+            int stone = both.OfType<StoneRewardOption>().Count();
+            Assert.True(teach + stone <= 1);
+            teaches += teach;
+            stones += stone;
+
+            var withBall = RewardCalculator.RollRewardChoice(
+                new RewardContext(
+                    RunNodeKind.BossBattle,
+                    EnemyLevel: 40,
+                    Depth: 3,
+                    Party: party,
+                    BossesWithoutJoinOffer: 50
+                ),
+                usable,
+                new SeededRandomSource(seed),
+                masterBall: MasterBall(),
+                stones: Stock(force: true)
+            );
+            Assert.True(withBall.OffersMasterBall);
+            Assert.Empty(withBall.Options.OfType<StoneRewardOption>());
+        }
+        Assert.True(stones > 0 && teaches > 0);
+    }
+
+    [Fact]
+    public void ResolveBestRarity_CountsAStoneAsRare() =>
+        Assert.Equal(
+            RewardRarity.Rare,
+            RewardCalculator.ResolveBestRarity([new StoneRewardOption(82, "fire-stone", [true])])
+        );
 }

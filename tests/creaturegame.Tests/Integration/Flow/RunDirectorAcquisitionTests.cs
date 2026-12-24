@@ -384,7 +384,7 @@ public class RunDirectorAcquisitionTests
                         DraftRolls++;
                         return Task.FromResult<Creature?>(null);
                     },
-                    CheckEvolution = c =>
+                    CheckEvolution = (c, _) =>
                     {
                         EvolutionChecks.Add(c.Name);
                         return Task.FromResult<EvolutionOutcome?>(null);

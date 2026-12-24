@@ -785,7 +785,7 @@ describe('expandEvent — control plane vs timeline', () => {
   it('CreatureEvolved plays the morph and waits for it before the confirm line (no duplicate "evolving" line)', () => {
     const { steps } = expandEvent('CreatureEvolved', {
       fromName: 'CHARMANDER', toName: 'CHARMELEON', creatureId: 7, fromSpeciesId: 4, toSpeciesId: 5, toSpeciesName: 'CHARMELEON',
-    }, CTX);
+    }, { ...CTX, playerId: 7 });
 
     // The "is evolving!" line plays in the offer, not here — this arm only confirms.
     expect(logLines(steps)).toEqual(['CHARMANDER evolved into CHARMELEON!']);
@@ -818,7 +818,7 @@ describe('expandEvent — control plane vs timeline', () => {
   it('CreatureEvolved waits long enough for the morph to load its sprite; a move keeps the default wait', () => {
     const evolved = expandEvent('CreatureEvolved', {
       fromName: 'CHARMANDER', toName: 'CHARMELEON', creatureId: 7, fromSpeciesId: 4, toSpeciesId: 5, toSpeciesName: 'CHARMELEON',
-    }, CTX).steps ?? [];
+    }, { ...CTX, playerId: 7 }).steps ?? [];
     expect(evolved.find(s => s.kind === 'awaitAnim')).toEqual({ kind: 'awaitAnim', timeoutMs: 6000 });
 
     const used = expandEvent('MoveUsed', { attackerName: 'MEWTWO', attackerId: 1, moveName: 'tackle' }, CTX).steps ?? [];
@@ -933,6 +933,29 @@ describe('expandEvent — level-up move learning', () => {
       { speciesId: 6, id: 11, name: 'CHARIZARD', level: 36, hp: 90, maxHp: 100, status: 'None', able: true },
       { speciesId: 1, id: 12, name: 'BULBASAUR', level: 20, hp: 60, maxHp: 60, status: 'None', able: false },
     ]);
+  });
+
+  it('StoneTargetRequired raises the stone picker with each member flagged able or not', () => {
+    const candidates = [
+      { speciesId: 37, id: 11, name: 'VULPIX', level: 20, hp: 0, maxHp: 50, status: 'None', able: true },
+      { speciesId: 1, id: 12, name: 'BULBASAUR', level: 20, hp: 60, maxHp: 60, status: 'None', able: false },
+    ];
+    const { steps } = expandEvent('StoneTargetRequired', { stoneName: 'fire-stone', candidates }, CTX);
+    expect(dispatched(steps)).toEqual([{ type: 'SHOW_STONE_TARGET', stoneName: 'fire-stone', candidates }]);
+  });
+
+  it('EvolutionStarted announces the evolution and raises no Allow/Cancel prompt', () => {
+    const { steps } = expandEvent('EvolutionStarted', { creatureName: 'VULPIX', creatureId: 11 }, CTX);
+    expect(logLines(steps)).toEqual(['What? VULPIX is evolving!']);
+    expect(dispatched(steps).map(a => a.type)).toEqual(['LOG']);
+  });
+
+  it('RewardChoiceOffered keeps a stone option\'s kind and name off the wire', () => {
+    const { steps } = expandEvent('RewardChoiceOffered', {
+      source: 'Battle', options: [{ kind: 'stone', itemId: 82, itemName: 'fire-stone' }],
+    }, CTX);
+    const show = dispatched(steps).find(a => a.type === 'SHOW_REWARD_CHOICE') as Extract<Action, { type: 'SHOW_REWARD_CHOICE' }>;
+    expect(show.options[0]).toMatchObject({ kind: 'stone', itemId: 82, itemName: 'fire-stone' });
   });
 
   it('MoveForgotten and MoveLearnDeclined read the canonical Gen 1 lines', () => {
@@ -1438,5 +1461,8 @@ describe('expandEvent — same-named combatants are told apart by id', () => {
       fromName: 'PIDGEY', toName: 'PIDGEOTTO', creatureId: 8, fromSpeciesId: 16, toSpeciesId: 17, toSpeciesName: 'PIDGEOTTO',
     }, PIDGEY_CTX);
     expect(dispatched(steps)).toContainEqual({ type: 'CREATURE_RENAMED', id: 8, toName: 'PIDGEOTTO', toSpeciesId: 17 });
+    expect(emits(steps)).toEqual([]);
+    expect((steps ?? []).some(x => x.kind === 'awaitAnim')).toBe(false);
+    expect(logLines(steps)).toEqual(['PIDGEY evolved into PIDGEOTTO!']);
   });
 });

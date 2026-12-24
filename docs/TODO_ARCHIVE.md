@@ -103,6 +103,68 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.1 Stone evolutions ✅ DONE (2026-12-24)
+
+*Intent:* a run can hand the player a Fire, Water, Thunder, Leaf or Moon Stone, and it evolves the right party member.
+
+**Built.** Five stones (Fire, Water, Thunder, Leaf, Moon) imported into `items.db` as ids 81-85 (only rows added). A
+stone reward card is offered only when a party member can use that stone; fainted members are eligible. The chosen member
+evolves at once, with no cancel. Dev Mode `?forceStone=1` forces the card.
+
+**Rulings by Mo (2026-12-24).**
+- The in-place morph plays only for the creature on the field. This fixes a bug where a benched member's evolution, by
+  level-up or stone, changed the on-field sprite. A screen for benched evolutions is filed as its own entry (`TODO.md` §4.5).
+- Reviving a fainted member is the seam member `IEvolutionRules.EvolvingRevivesFainted`.
+- Two Rider warnings in `EvolutionResolution.cs` waived (namespace vs folder, culture-sensitive `ToUpper`).
+
+**`pr-review` findings, all fixed on Mo's ruling.**
+- The TM and stone pickers share `AbleTargetModal.tsx` (`MoveTeachTargetModal` and `StoneTargetModal` are thin wrappers;
+  both say NOT ABLE).
+- The "move-teach outranks a stone" test compares each seed with and without stones.
+- A new test proves cancel and revive come from the profile's rules.
+- The stone-odds test reads `StoneChanceFor` instead of pinning numbers.
+- `ItemImport.ImportGen1BattleItemsAsync` renamed to `ImportGen1ItemsAsync` (and `Gen1BattleItemNames` to `Gen1ItemNames`).
+
+**Checks.** Format and lint passed; the .NET suite, `tsc` and Vitest passed; E2E `evolution`, `reward-drop` and
+`reconnect` passed. `requirements-review` and `pr-review` were each run once and not repeated after their fixes.
+
+**The entry as it stood.**
+
+  - **1. Acceptance:** a Fire Stone evolves Vulpix into Ninetales; a member the stone doesn't fit shows NOT ABLE and can't
+    be picked; over many seeds no reward source ever offers a stone without an ABLE member for it; the stones never enter
+    the starting bag, shops or ordinary item rolls.
+  - **2. Design** (`/plan` done):
+    - **Ruling by Mo 2026-12-24: a stone is only offered if the party has an ABLE Pokémon for that exact stone.** The
+      roll first lists the stones with an ABLE member and picks from that list only; an empty list skips the stone roll
+      and the slot gives its normal reward. Fainted members count.
+    - **Use:** like a TM reward. The player picks the stone card, then an ABLE member, which evolves on the spot. Nothing
+      goes in the bag; declining forfeits the stone. *Rejected:* use from the bag, because Gen 1 refuses stones in battle
+      and our bag only opens there; a between-battles bag is a new screen (L).
+    - **Source and odds:** reward cards only, no shops. Wild/Elite 3%, Treasure/Mystery 12%, Boss 15%, all playtest knobs.
+      The card counts as Rare for the gold bag and takes the slot a TM card would; if both roll, the TM wins. A Master Ball
+      keeps its slot.
+    - **Level:** no minimum. `StoneEvolutionLevel` (30) stays an encounter-only floor.
+    - **Engine:** a `StoneRewardOption` with its own target prompt. The evolve step moves out of `BattleRunEvent`, so
+      level-ups and stones share it, including the move learned at the current level.
+    - **Client:** a stone reward card; the TM target picker reused; the evolution plays with no Allow/Cancel prompt; the
+      new prompt survives a refresh.
+    - **Dev Mode:** a flag that forces a stone card, ignored when Dev Mode is off, so the browser test needs no seed walk.
+  - **3. Gen surface:** `IEvolutionRules`. ABLE comes from `CheckEvolution` with `EvolutionContext.StoneUsed`; new members
+    say whether an evolution can be cancelled (Gen 1: yes for a level-up, no for a stone) and whether it revives a fainted
+    member (Gen 1: yes; added on Mo's ruling 2026-12-24). Odds and slots are run-layer
+    tuning, not a seam.
+  - **4. Gen 1 source:** pokered `item_effects.asm` (`ItemUseEvoStone`), `evos_moves.asm` (`TryEvolvingMon`),
+    `evolution.asm` (`Evolution_CheckForCancel`), `prices.asm` (Moon Stone 0, the other four 2100).
+  - **5. Data vs runtime:** both. Importer: the five stones join `ItemMapper` (price, description, a new `EvolutionStone`
+    category) and a full importer run; no schema change expected. The 16 stone edges are already in `pokemon.db`.
+  - **6. Quirks to test:** no level needed; can't be cancelled; Eevee's result depends on the stone; a fainted member can
+    evolve and gains the max-HP difference, so it comes back alive. **E2E:** `evolution` (with a new stone case),
+    `reward-drop`, `reconnect`.
+  - **7. Dependencies:** none. *Not modelled:* Red/Blue's bug where a wild encounter can trigger a stone evolution
+    (`GEN_DIFFERENCES.md`). Existing seeds play out differently once the stone roll exists.
+
+---
+
 ## §7.2 Upgrade Vite and Vitest ✅ DONE (2026-12-23)
 
 The dev-only half of the 2026-12-22 audit (S-M). Drafted DoR lines confirmed by Mo 2026-12-23, who also closed gap 7

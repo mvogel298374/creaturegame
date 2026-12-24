@@ -12,6 +12,7 @@ import { LeadChoiceModal } from './LeadChoiceModal';
 import { SwitchInModal } from './SwitchInModal';
 import { MimicChoiceModal } from './MimicChoiceModal';
 import { MoveTeachTargetModal } from './MoveTeachTargetModal';
+import { StoneTargetModal } from './StoneTargetModal';
 import { RecoveryModal } from './RecoveryModal';
 import type { AcquisitionPrompt } from '../../hooks/useBattleHub';
 import type { PartyMember } from '../../battle/timeline';
@@ -20,6 +21,8 @@ vi.mock('react', async orig => ({ ...(await orig<typeof import('react')>()), use
 const stubState = vi.mocked(useState as (init: unknown) => [unknown, (v: unknown) => void]);
 
 const dismissOf = (el: unknown) => (el as ReactElement<{ dismiss: ModalDismiss }>).props.dismiss;
+// The pickers are thin wrappers, so step into the modal they return.
+const inner = (el: ReactElement) => (el.type as (props: unknown) => ReactElement)(el.props);
 const pressB = (el: unknown) => dismissHandlers(dismissOf(el)).key!();
 
 beforeEach(() => {
@@ -176,10 +179,10 @@ describe('Escape plays Gen 1 B on the prompts that have a negative answer', () =
       const setConfirming = vi.fn();
       const chosen: (number | null)[] = [];
       stubState.mockReturnValueOnce([confirming, setConfirming]);
-      const el = MoveTeachTargetModal({
+      const el = inner(MoveTeachTargetModal({
         prompt: { moveName: 'thunderbolt', power: 95, accuracy: 100, damageType: 'Electric', attackType: 'Special', pp: 15, candidates: [] },
         onChoose: i => chosen.push(i),
-      });
+      }));
       return { el, setConfirming, chosen };
     };
 
@@ -188,6 +191,17 @@ describe('Escape plays Gen 1 B on the prompts that have a negative answer', () =
       expect(dismissHandlers(dismissOf(el)).backdrop).toBeNull();
       pressB(el);
       expect(setConfirming).toHaveBeenCalledWith(true);
+      expect(chosen).toEqual([]);
+    });
+
+    it.each([false, true])('B on the stone picker only toggles its "Don\'t use?" confirm (confirming: %s)', confirming => {
+      const setConfirming = vi.fn();
+      const chosen: (number | null)[] = [];
+      stubState.mockReturnValueOnce([confirming, setConfirming]);
+      const el = inner(StoneTargetModal({ prompt: { stoneName: 'fire-stone', candidates: [] }, onChoose: i => chosen.push(i) }));
+      expect(dismissHandlers(dismissOf(el)).backdrop).toBeNull();
+      pressB(el);
+      expect(setConfirming).toHaveBeenCalledWith(!confirming);
       expect(chosen).toEqual([]);
     });
 

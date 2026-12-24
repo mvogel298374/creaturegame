@@ -65,7 +65,8 @@ public class DevModeTests
             [],
             Difficulty.Normal,
             Generation.One,
-            new Dictionary<int, IReadOnlyList<int>>()
+            new Dictionary<int, IReadOnlyList<int>>(),
+            []
         );
         Assert.True(manager.AttachConnection(gameId, "conn-1"));
         return gameId;
@@ -99,6 +100,7 @@ public class DevModeTests
             Difficulty.Normal,
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
+            [],
             forceDraft: asked
         );
 
@@ -142,6 +144,7 @@ public class DevModeTests
             Difficulty.Normal,
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
+            [],
             startWithMasterBall: asked
         );
 
@@ -170,6 +173,7 @@ public class DevModeTests
             Difficulty.Normal,
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
+            [],
             forceDraft: true
         );
 
@@ -422,7 +426,8 @@ public class DevModeTests
                 [],
                 Difficulty.Normal,
                 Generation.One,
-                new Dictionary<int, IReadOnlyList<int>>()
+                new Dictionary<int, IReadOnlyList<int>>(),
+                []
             );
             Assert.True(manager.AttachConnection(gameId, "conn-1"));
             manager.RecordEnemy(gameId, TestCreatures.Make("FOE", hp: 200));
@@ -479,7 +484,8 @@ public class DevModeTests
                 [],
                 Difficulty.Normal,
                 Generation.One,
-                new Dictionary<int, IReadOnlyList<int>>()
+                new Dictionary<int, IReadOnlyList<int>>(),
+                []
             );
             Assert.True(manager.AttachConnection(gameId, "conn-1"));
             var foe = TestCreatures.Make("FOE", level: 50, hp: 200);
@@ -504,5 +510,39 @@ public class DevModeTests
         {
             gate.Set();
         }
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void ForceStoneIsHonouredOnlyWhenAskedAndDevModeIsOn(
+        bool asked,
+        bool devModeOn,
+        bool expectedForced
+    )
+    {
+        var manager = new GameSessionManager(
+            new RecordingHubContext(),
+            BlockedEncounterFactory.Create(new ManualResetEventSlim(initialState: false)),
+            new DevModeOptions(devModeOn)
+        );
+
+        string gameId = manager.RegisterSession(
+            TestCreatures.Make("STARTMON"),
+            [],
+            new Bag(),
+            new Wallet(),
+            [],
+            new SeededRandomSource(1),
+            [],
+            Difficulty.Normal,
+            Generation.One,
+            new Dictionary<int, IReadOnlyList<int>>(),
+            [],
+            forceStone: asked
+        );
+
+        Assert.Equal(expectedForced, manager.IsStoneForced(gameId));
     }
 }

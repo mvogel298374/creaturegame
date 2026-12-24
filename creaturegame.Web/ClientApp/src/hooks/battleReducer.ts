@@ -13,6 +13,7 @@ export type PromptKey =
   | 'biomeChoice'
   | 'rewardChoice'
   | 'moveTeachTarget'
+  | 'stoneTarget'
   | 'shop'
   | 'acquisition'
   | 'leadChoice'
@@ -74,6 +75,12 @@ export interface MoveTeachTargetPrompt {
   damageType: string;
   attackType: string;
   pp: number;
+  candidates: MoveTeachCandidate[];
+}
+
+// The stone target picker: every party member, flagged ABLE/NOT ABLE for this stone.
+export interface StoneTargetPrompt {
+  stoneName: string;
   candidates: MoveTeachCandidate[];
 }
 
@@ -142,6 +149,7 @@ export interface BattleState {
   biomeChoice: BiomeChoicePrompt | null;
   rewardChoice: RewardChoicePrompt | null;
   moveTeachTarget: MoveTeachTargetPrompt | null;
+  stoneTarget: StoneTargetPrompt | null;
   shop: ShopPrompt | null;
   acquisition: AcquisitionPrompt | null;
   // Between-biome lead choice (Stage 1d): the roster to pick the next biome's lead from (the active one flagged),
@@ -212,6 +220,7 @@ export const initialState: BattleState = {
   biomeChoice: null,
   rewardChoice: null,
   moveTeachTarget: null,
+  stoneTarget: null,
   shop: null,
   acquisition: null,
   leadChoice: null,
@@ -379,6 +388,10 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
       };
     case 'HIDE_MOVE_TEACH_TARGET':
       return { ...state, moveTeachTarget: null };
+    case 'SHOW_STONE_TARGET':
+      return { ...state, stoneTarget: { stoneName: action.stoneName, candidates: action.candidates } };
+    case 'HIDE_STONE_TARGET':
+      return { ...state, stoneTarget: null };
     case 'SHOW_SHOP':
       return { ...state, shop: { items: action.items, balance: action.balance }, gold: action.balance };
     case 'SHOP_PURCHASED':

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace PokeApiConnector;
 
-/// <summary>Downloads battle-item sprites into <c>wwwroot/sprites/items/{id}.png</c> (DATA_IMPORT.md §4.4).
+/// <summary>Downloads item sprites into <c>wwwroot/sprites/items/{id}.png</c> (DATA_IMPORT.md §4.4).
 /// </summary>
 public static class ItemSpriteDownloader
 {

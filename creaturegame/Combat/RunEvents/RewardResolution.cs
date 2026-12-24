@@ -1,4 +1,5 @@
 using creaturegame.Creatures;
+using creaturegame.Evolution;
 using creaturegame.Items;
 
 namespace creaturegame.Combat;
@@ -53,6 +54,9 @@ internal static class RewardResolution
             case MoveTeachRewardOption teach:
                 itemNames.Add(teach.Move.Name ?? "");
                 break;
+            case StoneRewardOption stone:
+                itemNames.Add(stone.ItemName);
+                break;
         }
 
         ctx.Emitter?.Emit(new RewardGranted(source, gold, wallet?.Balance ?? gold, itemNames));
@@ -61,6 +65,8 @@ internal static class RewardResolution
         // first, then decide who learns it, same beat as finding a TM then opening the party menu.
         if (picked is MoveTeachRewardOption teachOption)
             await ApplyMoveTeachAsync(teachOption, ctx);
+        else if (picked is StoneRewardOption stoneOption)
+            await ApplyStoneAsync(stoneOption, ctx);
     }
 
     // Raises the "teach to a Pokémon?" screen (every current member, ABLE/NOT ABLE per
@@ -70,22 +76,7 @@ internal static class RewardResolution
     private static async Task ApplyMoveTeachAsync(MoveTeachRewardOption teach, RunContext ctx)
     {
         var party = ctx.State.Party;
-        var snapshot = PartyProjection.Snapshot(party);
-        var candidates = snapshot
-            .Select(
-                (m, i) =>
-                    new MoveTeachCandidateInfo(
-                        m.SpeciesId,
-                        m.Name,
-                        m.Id,
-                        m.Level,
-                        m.Hp,
-                        m.MaxHp,
-                        m.Status,
-                        i < teach.AbleBySlot.Count && teach.AbleBySlot[i]
-                    )
-            )
-            .ToList();
+        var candidates = Candidates(party, teach.AbleBySlot);
 
         ctx.Emitter?.Emit(
             new MoveTeachTargetRequired(
@@ -106,20 +97,56 @@ internal static class RewardResolution
         // An ineligible / stale / out-of-range pick is a no-op — nothing is taught, same as an explicit
         // decline. The reward is still granted (the RewardGranted above already fired); only the teach itself
         // is skipped.
-        if (
-            slot is int s
-            && s >= 0
-            && s < party.Count
-            && s < teach.AbleBySlot.Count
-            && teach.AbleBySlot[s]
-        )
-            await MoveLearning.TeachMoveAsync(
-                party.Members[s],
-                teach.Move,
-                ctx.Emitter,
-                ctx.PlayerInput
-            );
+        if (AbleMember(party, teach.AbleBySlot, slot) is { } learner)
+            await MoveLearning.TeachMoveAsync(learner, teach.Move, ctx.Emitter, ctx.PlayerInput);
     }
+
+    private static async Task ApplyStoneAsync(StoneRewardOption stone, RunContext ctx)
+    {
+        var party = ctx.State.Party;
+        ctx.Emitter?.Emit(
+            new StoneTargetRequired(stone.ItemName, Candidates(party, stone.AbleBySlot))
+        );
+        int? slot = await ctx.PlayerInput.ChooseStoneTargetAsync(
+            new StoneTargetContext(stone.ItemName, party, stone.AbleBySlot)
+        );
+
+        if (
+            AbleMember(party, stone.AbleBySlot, slot) is { } target
+            && await EvolutionResolution.TryEvolveAsync(
+                target,
+                new EvolutionContext.StoneUsed(stone.ItemId),
+                ctx
+            )
+        )
+            ctx.Emitter?.Emit(new PartyUpdated(PartyProjection.Snapshot(party)));
+    }
+
+    private static List<MoveTeachCandidateInfo> Candidates(
+        Party party,
+        IReadOnlyList<bool> ableBySlot
+    ) =>
+        PartyProjection
+            .Snapshot(party)
+            .Select(
+                (m, i) =>
+                    new MoveTeachCandidateInfo(
+                        m.SpeciesId,
+                        m.Name,
+                        m.Id,
+                        m.Level,
+                        m.Hp,
+                        m.MaxHp,
+                        m.Status,
+                        i < ableBySlot.Count && ableBySlot[i]
+                    )
+            )
+            .ToList();
+
+    private static Creature? AbleMember(Party party, IReadOnlyList<bool> ableBySlot, int? slot) =>
+        slot is { } s && s >= 0 && s < party.Count && s < ableBySlot.Count && ableBySlot[s]
+            ? party.Members[s]
+            : null;
 
     // Applies a pre-resolved quick-heal to the player's creature on the spot — but only the components the option
     // carries (the web policy set each flag from what the creature actually needed): restore some HP, cure any

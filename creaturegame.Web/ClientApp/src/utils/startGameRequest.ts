@@ -10,6 +10,7 @@ export interface StartGameRequestBody {
   nickname?: string;
   forceDraft?: boolean;
   masterBall?: boolean;
+  forceStone?: boolean;
 }
 
 export function buildStartGameRequest(params: {
@@ -25,6 +26,8 @@ export function buildStartGameRequest(params: {
   forceDraftParam?: string | null;
   // ?masterBall=1, under the same Dev Mode rule: start with a Master Ball.
   masterBallParam?: string | null;
+  // ?forceStone=1, under the same Dev Mode rule: rewards offer a stone while the party can use one.
+  forceStoneParam?: string | null;
 }): StartGameRequestBody {
   const body: StartGameRequestBody = {
     speciesId: params.speciesId,
@@ -48,6 +51,7 @@ export function buildStartGameRequest(params: {
   // Only the exact value "1" opts in; absent (the normal case) omits the key entirely.
   if (params.forceDraftParam === '1') body.forceDraft = true;
   if (params.masterBallParam === '1') body.masterBall = true;
+  if (params.forceStoneParam === '1') body.forceStone = true;
 
   return body;
 }

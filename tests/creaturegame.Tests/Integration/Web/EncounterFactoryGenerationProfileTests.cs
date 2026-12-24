@@ -3,6 +3,7 @@ using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.DB;
+using creaturegame.Evolution;
 using creaturegame.Generations;
 using creaturegame.Items;
 using creaturegame.Tests.TestSupport;
@@ -217,6 +218,7 @@ public class EncounterFactoryGenerationProfileTests
         Assert.NotNull(
             await factory.ResolvePlayerEvolutionAsync(
                 setup!.Player,
+                new EvolutionContext.LeveledTo(setup.Player.Level),
                 setup.AllMoves,
                 Gen1Profile.Instance
             )
@@ -224,6 +226,7 @@ public class EncounterFactoryGenerationProfileTests
         Assert.Null(
             await factory.ResolvePlayerEvolutionAsync(
                 setup.Player,
+                new EvolutionContext.LeveledTo(setup.Player.Level),
                 setup.AllMoves,
                 UnseededGeneration()
             )
@@ -522,6 +525,7 @@ public class EncounterFactoryGenerationProfileTests
         Assert.NotNull(
             await factory.ResolvePlayerEvolutionAsync(
                 setup!.Player,
+                new EvolutionContext.LeveledTo(setup.Player.Level),
                 setup.AllMoves,
                 Gen1Profile.Instance
             )
@@ -529,6 +533,7 @@ public class EncounterFactoryGenerationProfileTests
         Assert.Null(
             await factory.ResolvePlayerEvolutionAsync(
                 setup.Player,
+                new EvolutionContext.LeveledTo(setup.Player.Level),
                 setup.AllMoves,
                 Gen1Profile.Instance with
                 {
@@ -536,6 +541,56 @@ public class EncounterFactoryGenerationProfileTests
                 }
             )
         );
+    }
+
+    [Fact]
+    public async Task ResolvePlayerEvolution_TakesCancelAndReviveFromTheProfilesRules()
+    {
+        var factory = BuildFactory();
+        var setup = await factory.CreatePlayerSetupAsync(
+            Ivysaur,
+            50,
+            Gen1Profile.Instance,
+            new SeededRandomSource(1)
+        );
+
+        async Task<EvolutionOutcome> Resolve(GenerationProfile profile) =>
+            (
+                await factory.ResolvePlayerEvolutionAsync(
+                    setup!.Player,
+                    new EvolutionContext.LeveledTo(50),
+                    setup.AllMoves,
+                    profile
+                )
+            )!;
+
+        var gen1 = await Resolve(Gen1Profile.Instance);
+        var opposite = await Resolve(
+            Gen1Profile.Instance with
+            {
+                EvolutionRules = new OppositeAnswers(),
+            }
+        );
+
+        Assert.Equal((true, true), (gen1.CanBeCancelled, gen1.RevivesFainted));
+        Assert.Equal((false, false), (opposite.CanBeCancelled, opposite.RevivesFainted));
+    }
+
+    private sealed class OppositeAnswers : IEvolutionRules
+    {
+        private static readonly Gen1EvolutionRules Gen1 = Gen1EvolutionRules.Instance;
+
+        public EvolutionResult? CheckEvolution(
+            Creature creature,
+            EvolutionContext context,
+            IReadOnlyList<PokemonEvolution> edges
+        ) => Gen1.CheckEvolution(creature, context, edges);
+
+        public bool CanBeCancelled(EvolutionContext context) => !Gen1.CanBeCancelled(context);
+
+        public bool EvolvingRevivesFainted => !Gen1.EvolvingRevivesFainted;
+
+        public int MinLevelFor(PokemonEvolution edge) => Gen1.MinLevelFor(edge);
     }
 
     // ── The whole-dex Machine learnset read (TM/HM — Move-Teach Rewards) ───────────────────────────────────

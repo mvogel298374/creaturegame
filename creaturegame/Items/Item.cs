@@ -3,12 +3,7 @@ using creaturegame.Creatures;
 
 namespace creaturegame.Items;
 
-/// <summary>
-/// A Gen 1 battle-usable item (Poké Balls, healing, status cures, revives, PP restore, X-items).
-/// Imported from PokeAPI by <c>ItemImport</c> into <c>items.db</c>; the runtime reads it via
-/// <c>ItemService</c>. This is the data row — the in-battle effect lives on the
-/// <see cref="creaturegame.Combat.IItemEffect"/> registry, keyed by <see cref="Category"/>.
-/// </summary>
+/// <summary>An imported item: battle-usable items and evolution stones (<c>DATA_IMPORT.md</c> §4.5).</summary>
 public class Item
 {
     public int Id { get; set; }

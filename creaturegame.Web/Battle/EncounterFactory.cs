@@ -95,6 +95,8 @@ public sealed class EncounterFactory(
         // front, not just the starter's.
         var machineMovesBySpecies = await LoadMachineLearnsetsAsync(pokemonCtx, profile);
 
+        var evolutions = await LoadEvolutionsAsync(pokemonCtx, profile);
+
         return new RunSetup(
             player,
             allMoves,
@@ -102,7 +104,8 @@ public sealed class EncounterFactory(
             new Wallet(),
             allItems,
             runMap,
-            machineMovesBySpecies
+            machineMovesBySpecies,
+            evolutions
         );
     }
 
@@ -141,7 +144,8 @@ public sealed class EncounterFactory(
     internal static Func<RewardContext, IRandomSource, RewardChoice> BuildRewardSupplier(
         IReadOnlyList<Item> allItems,
         IReadOnlyList<Attack> allMoves,
-        IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies
+        IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
+        StoneStock stones
     )
     {
         var usable = RewardCalculator.UsableItems(allItems);
@@ -153,7 +157,8 @@ public sealed class EncounterFactory(
                 rng,
                 allMoves,
                 machineMovesBySpecies,
-                masterBall
+                masterBall,
+                stones
             );
     }
 
@@ -443,6 +448,24 @@ public sealed class EncounterFactory(
             );
     }
 
+    /// <summary>The generation's evolution edges whose evolved form is in its content.</summary>
+    private static async Task<IReadOnlyList<PokemonEvolution>> LoadEvolutionsAsync(
+        PokemonDbContext pokemonCtx,
+        GenerationProfile profile
+    )
+    {
+        int gen = (int)profile.Generation;
+        var speciesIds = await profile
+            .ContentScope.Species(pokemonCtx.Species.AsNoTracking())
+            .Select(s => s.Id)
+            .ToListAsync();
+        return await pokemonCtx
+            .Evolutions.AsNoTracking()
+            .Where(e => e.Generation == gen && speciesIds.Contains(e.ToSpeciesId))
+            .OrderBy(e => e.Id)
+            .ToListAsync();
+    }
+
     /// <summary>
     /// Builds a fresh wild enemy scaled to the player and the run's <paramref name="depth"/> (nodes traversed —
     /// <c>RunState.RunDepth</c>, threaded by <see cref="creaturegame.Combat.RunDirector"/>), excluding the
@@ -535,14 +558,16 @@ public sealed class EncounterFactory(
 
     /// <summary>
     /// The evolution data/DB seam for the run loop (<see cref="RunDirector"/>): loads the player species'
-    /// evolution edges, runs <see cref="IEvolutionRules"/> against the player's current level, and resolves a
+    /// evolution edges, runs <see cref="IEvolutionRules"/> against the trigger, and resolves a
     /// fired evolution's species + learnset into an <see cref="EvolutionOutcome"/> (null if nothing evolves).
     /// </summary>
+    /// <param name="trigger">The level-up or used stone to check.</param>
     /// <param name="profile">Supplies both halves of the question — the rules seam and the generation whose
     /// edges are read — so they can never disagree. <b>Required, deliberately un-defaulted</b>, same reason as
     /// <see cref="BuildCreature"/>'s note (<c>docs/GENERATION_PROFILE.md</c> §4.2).</param>
     public async Task<EvolutionOutcome?> ResolvePlayerEvolutionAsync(
         Creature player,
+        EvolutionContext trigger,
         IReadOnlyList<Attack> allMoves,
         GenerationProfile profile
     )
@@ -556,11 +581,7 @@ public sealed class EncounterFactory(
         if (edges.Count == 0)
             return null;
 
-        var result = profile.EvolutionRules.CheckEvolution(
-            player,
-            new EvolutionContext.LeveledTo(player.Level),
-            edges
-        );
+        var result = profile.EvolutionRules.CheckEvolution(player, trigger, edges);
         if (result is null)
             return null;
 
@@ -579,7 +600,12 @@ public sealed class EncounterFactory(
             LearnMethod.LevelUp
         );
 
-        return new EvolutionOutcome(newForm, BuildLearnset(learnsets, allMoves));
+        return new EvolutionOutcome(
+            newForm,
+            BuildLearnset(learnsets, allMoves),
+            profile.EvolutionRules.CanBeCancelled(trigger),
+            profile.EvolutionRules.EvolvingRevivesFainted
+        );
     }
 
     // Depth-scaling tuning (run-layer roguelite knobs, not Gen 1 mechanics — formula + worked example →
@@ -690,5 +716,6 @@ public sealed record RunSetup(
     Wallet Wallet,
     IReadOnlyList<Item> AllItems,
     IReadOnlyList<BiomeDefinition> PlayableBiomes,
-    IReadOnlyDictionary<int, IReadOnlyList<int>> MachineMovesBySpecies
+    IReadOnlyDictionary<int, IReadOnlyList<int>> MachineMovesBySpecies,
+    IReadOnlyList<PokemonEvolution> Evolutions
 );

@@ -47,7 +47,7 @@ export type RewardRarity = 'Common' | 'Uncommon' | 'Rare' | 'Epic';
 // an item (kind 'item', with id/name/rarity), a gold bag (kind 'gold', with an amount), or a smart quick heal
 // (kind 'heal', carrying what it will restore). The other fields are zero/null for the branch that doesn't use them.
 export interface RewardOption {
-  kind: 'item' | 'gold' | 'heal' | 'moveTeach';
+  kind: 'item' | 'gold' | 'heal' | 'moveTeach' | 'stone';
   itemId: number;
   itemName: string | null;
   rarity: RewardRarity | null;
@@ -66,7 +66,7 @@ export interface RewardOption {
 }
 
 // One party member's row in the move-teach target picker (Gen 1's real "teach to a Pokémon?" screen) — the
-// same fields as PartyMember plus whether this member can learn the offered move.
+// same fields as PartyMember plus whether this member can learn the offered move, or use the offered stone.
 export interface MoveTeachCandidate {
   speciesId: number;
   id: number;
@@ -183,6 +183,9 @@ export type Action =
       candidates: MoveTeachCandidate[];
     }
   | { type: 'HIDE_MOVE_TEACH_TARGET' }
+  // Stone target picker: blocks the run server-side until RespondStoneTarget(slot | null) answers.
+  | { type: 'SHOW_STONE_TARGET'; stoneName: string; candidates: MoveTeachCandidate[] }
+  | { type: 'HIDE_STONE_TARGET' }
   // Shop node — a spend-gold buy modal that stays open across purchases, then hidden by the player's Leave.
   // Blocks the run server-side until LeaveShop; each buy sends BuyShopItem(index) and echoes SHOP_PURCHASED.
   | { type: 'SHOW_SHOP'; items: ShopOfferItem[]; balance: number }
@@ -297,6 +300,18 @@ export interface ExpandContext {
   // ("<Biome> boss Trainer <Name> looms ahead!"). Set by useBattleHub.
   biomeName?: string;
 }
+
+const parseCandidates = (payload: Payload): MoveTeachCandidate[] =>
+  ((payload.candidates as Array<Record<string, unknown>>) ?? []).map(c => ({
+    speciesId: (c.speciesId as number) ?? 0,
+    id: (c.id as number) ?? 0,
+    name: (c.name as string) ?? '',
+    level: (c.level as number) ?? 0,
+    hp: (c.hp as number) ?? 0,
+    maxHp: (c.maxHp as number) ?? 0,
+    status: (c.status as string) ?? 'None',
+    able: (c.able as boolean) ?? false,
+  }));
 
 // ── Step builders (keep expandEvent readable) ───────────────────────────────
 const d    = (action: Action): Step => ({ kind: 'dispatch', action });
@@ -648,7 +663,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       // option is applied + announced by a following RewardGranted (the drop hover).
       const rcSource = payload.source as string;
       const options: RewardOption[] = ((payload.options as Array<Record<string, unknown>>) ?? []).map(o => ({
-        kind: o.kind as 'item' | 'gold' | 'heal' | 'moveTeach',
+        kind: o.kind as RewardOption['kind'],
         itemId: (o.itemId as number) ?? 0,
         itemName: (o.itemName as string | null) ?? null,
         rarity: (o.rarity as RewardRarity | null) ?? null,
@@ -1111,18 +1126,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
 
     case 'MoveTeachTargetRequired': {
       // A picked moveTeach reward is ready — raise the "teach to a Pokémon?" screen.
-      const candidates: MoveTeachCandidate[] = (
-        (payload.candidates as Array<Record<string, unknown>>) ?? []
-      ).map(c => ({
-        speciesId: (c.speciesId as number) ?? 0,
-        id: (c.id as number) ?? 0,
-        name: (c.name as string) ?? '',
-        level: (c.level as number) ?? 0,
-        hp: (c.hp as number) ?? 0,
-        maxHp: (c.maxHp as number) ?? 0,
-        status: (c.status as string) ?? 'None',
-        able: (c.able as boolean) ?? false,
-      }));
+      const candidates = parseCandidates(payload);
       return { steps: [
         w(200),
         d({
@@ -1137,6 +1141,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         }),
       ] };
     }
+
+    case 'StoneTargetRequired':
+      return { steps: [
+        w(200),
+        d({ type: 'SHOW_STONE_TARGET', stoneName: payload.stoneName as string, candidates: parseCandidates(payload) }),
+      ] };
 
     case 'MoveLearnDeclined': {
       const cName = payload.creatureName as string;
@@ -1159,6 +1169,10 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       ] };
     }
 
+    // A stone's evolution can't be cancelled: the same line, no prompt.
+    case 'EvolutionStarted':
+      return { steps: [w(300), d(log(`What? ${payload.creatureName as string} is evolving!`)), w(300)] };
+
     case 'EvolutionCancelled': {
       const cName = payload.creatureName as string;
       return { steps: [w(150), d(log(`${cName} stopped evolving.`)), w(500)] };
@@ -1167,7 +1181,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     // Announce, play the white-silhouette morph (awaited so the log line lands on the evolved
     // sprite), then confirm. The morph swaps front+back to the evolved species in the scene.
     case 'CreatureEvolved': {
-      // Reached only after the player allowed the offer, so the "is evolving!" line already played there.
+      // The "is evolving!" line already played on EvolutionOffered or EvolutionStarted.
       const fromName      = payload.fromName as string;
       const toName        = payload.toName as string; // the live display name post-evolution — a nickname
                                                         // survives evolution, so this is NOT necessarily the
@@ -1178,8 +1192,10 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
                                                               // nickname — the one-time announcement uses this.
       return { steps: [
         w(200),
-        emit({ type: 'playEvolutionAnimation', toSpeciesId }),
-        anim(EVOLUTION_WAIT_MS),
+        // The scene morphs whoever is on the field, so a benched member gets the text only.
+        ...((payload.creatureId as number) === ctx.playerId
+          ? [emit({ type: 'playEvolutionAnimation', toSpeciesId }), anim(EVOLUTION_WAIT_MS)]
+          : []),
         // Rename the HUD as the morph lands, so the nameplate and the "What will X do?" prompt flip together with
         // the sprite instead of lagging to the next BattleStarted. The reducer decides whether this creature is
         // the player (a bench member's evolution reaches here too).

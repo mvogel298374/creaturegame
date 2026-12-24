@@ -8,8 +8,8 @@ namespace PokeApiConnector.PokeAPI;
 /// roster (DATA_IMPORT.md §4.5).</summary>
 public static class ItemMapper
 {
-    /// <summary>The Gen 1 battle-usable items, as PokeAPI item slugs (DATA_IMPORT.md §4.5).</summary>
-    public static readonly IReadOnlySet<string> Gen1BattleItemNames = new HashSet<string>
+    /// <summary>The Gen 1 battle-usable items and evolution stones, as PokeAPI item slugs (DATA_IMPORT.md §4.5).</summary>
+    public static readonly IReadOnlySet<string> Gen1ItemNames = new HashSet<string>
     {
         // Poké Balls
         "poke-ball",
@@ -46,6 +46,12 @@ public static class ItemMapper
         "x-accuracy",
         "dire-hit",
         "guard-spec",
+        // Evolution stones
+        "fire-stone",
+        "water-stone",
+        "thunder-stone",
+        "leaf-stone",
+        "moon-stone",
     };
 
     /// <summary>Gen 1 prices by slug (DATA_IMPORT.md §4.5).</summary>
@@ -80,6 +86,11 @@ public static class ItemMapper
         ["x-accuracy"] = 950,
         ["dire-hit"] = 650,
         ["guard-spec"] = 700,
+        ["fire-stone"] = 2100,
+        ["water-stone"] = 2100,
+        ["thunder-stone"] = 2100,
+        ["leaf-stone"] = 2100,
+        ["moon-stone"] = 0,
     };
 
     /// <summary>Each item's Gen 1 effect, from pokered (DATA_IMPORT.md §4.5).</summary>
@@ -118,6 +129,11 @@ public static class ItemMapper
         ["dire-hit"] =
             "Pumps up the user, but a bug usually makes its critical hits a quarter as likely until it switches out.",
         ["guard-spec"] = "Stops status moves that lower the user's stats until it switches out.",
+        ["fire-stone"] = "Evolves Vulpix, Growlithe and Eevee.",
+        ["water-stone"] = "Evolves Poliwhirl, Shellder, Staryu and Eevee.",
+        ["thunder-stone"] = "Evolves Pikachu and Eevee.",
+        ["leaf-stone"] = "Evolves Gloom, Weepinbell and Exeggcute.",
+        ["moon-stone"] = "Evolves Nidorina, Nidorino, Clefairy and Jigglypuff.",
     };
 
     public static Item MapToItem(PokeApiItem pokeItem)
@@ -152,6 +168,7 @@ public static class ItemMapper
             "revival" => ItemCategory.Revive,
             "pp-recovery" => ItemCategory.PpRestore,
             "stat-boosts" => ItemCategory.BattleStatBoost,
+            "evolution" => ItemCategory.EvolutionStone,
             _ => ItemCategory.Other,
         };
 

@@ -24,6 +24,12 @@ public interface IEvolutionRules
         IReadOnlyList<PokemonEvolution> edges
     );
 
+    /// <summary>Whether the player may stop an evolution <paramref name="context"/> triggered.</summary>
+    bool CanBeCancelled(EvolutionContext context);
+
+    /// <summary>Whether a fainted creature that evolves comes back alive with the max HP it gained.</summary>
+    bool EvolvingRevivesFainted { get; }
+
     /// <summary>
     /// The floor <paramref name="edge"/> alone imposes on <see cref="PokemonEvolution.ToSpeciesId"/> — this
     /// generation's interpretation of what level that edge's trigger requires, independent of the rest of the

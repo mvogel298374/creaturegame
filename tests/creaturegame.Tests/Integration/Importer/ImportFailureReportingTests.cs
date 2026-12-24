@@ -161,9 +161,9 @@ public class ImportFailureReportingTests : IDisposable
             .Json(potion, new PokeApiItem { Id = 17, Name = "potion" })
             .Client();
 
-        var failed = await ItemImport.ImportGen1BattleItemsAsync(http, _db.Items);
+        var failed = await ItemImport.ImportGen1ItemsAsync(http, _db.Items);
 
-        Assert.Equal(ItemMapper.Gen1BattleItemNames.Count - 1, failed.Count);
+        Assert.Equal(ItemMapper.Gen1ItemNames.Count - 1, failed.Count);
         Assert.DoesNotContain(potion, failed);
         using var items = _db.Items();
         Assert.Single(items.Items, i => i.Id == 17);
@@ -177,7 +177,7 @@ public class ImportFailureReportingTests : IDisposable
             .RawJson(potion, """{"id":17,"name":"potion","prices":[]}""")
             .Client();
 
-        var failed = await ItemImport.ImportGen1BattleItemsAsync(http, _db.Items);
+        var failed = await ItemImport.ImportGen1ItemsAsync(http, _db.Items);
 
         Assert.DoesNotContain(potion, failed);
         using var items = _db.Items();

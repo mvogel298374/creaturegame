@@ -111,6 +111,25 @@ public sealed class ScriptedInput(params string[] moveNames) : IBattleInput
         return this;
     }
 
+    private bool _stoneTargetScripted;
+    private int? _stoneTargetSlot;
+
+    /// <summary>Which slot a picked stone evolves (null = decline); unscripted, the first able slot.</summary>
+    public ScriptedInput UsesStoneOnSlot(int? slot)
+    {
+        _stoneTargetScripted = true;
+        _stoneTargetSlot = slot;
+        return this;
+    }
+
+    public Task<int?> ChooseStoneTargetAsync(StoneTargetContext context)
+    {
+        if (_stoneTargetScripted)
+            return Task.FromResult(_stoneTargetSlot);
+        int able = context.AbleBySlot.ToList().IndexOf(true);
+        return Task.FromResult<int?>(able < 0 ? null : able);
+    }
+
     public Task<int?> ChooseMoveTeachTargetAsync(MoveTeachTargetContext context)
     {
         if (_teachTargetScripted)

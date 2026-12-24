@@ -668,6 +668,13 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   blocked ball is kept (`ThrowBallAtTrainerMon` spends it, `:2303`), a catch pays XP (Gen 1 pays none), the
   creature joins as a fresh full-HP copy instead of with its current HP and status, and a full party is offered a swap
   or a decline (Gen 1 sends the catch to the PC box, and refuses the throw when the box is full too).
+- **An evolution stone can't be cancelled and needs no level**: `ItemUseEvoStone` sets `wForceEvolution`, and
+  `Evolution_CheckForCancel` then ignores B (pokered `engine/items/item_effects.asm`, `engine/movie/evolution.asm:155-160`).
+  Nothing checks for 0 HP, so a fainted Pokémon evolves too, and the max-HP gain added to its current HP brings it
+  back alive (`engine/pokemon/evos_moves.asm:183-204`; Gen 2 the same, pokecrystal `engine/pokemon/evolve.asm`). Stones
+  are refused in battle. Seams: `IEvolutionRules.CanBeCancelled`, `EvolvingRevivesFainted`.
+  - Not modelled: in Red/Blue a level-up can trigger a stone evolution by mistake, because the evolution check reads the
+    last wild species as the stone's item id. Yellow fixes it.
 - **Max Ether and Max Elixir ignore PP Ups when checking for "nothing to restore"**: `.fullyRestorePP` compares the
   PP byte without masking the PP Up bits (pokered `engine/items/item_effects.asm`), so on a full-PP move that has had
   PP Ups the item is used up and takes the turn. Not modelled: the game has no PP Up yet, so `PpRestoreItemEffect`

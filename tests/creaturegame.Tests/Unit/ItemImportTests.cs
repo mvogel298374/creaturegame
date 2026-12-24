@@ -40,21 +40,25 @@ public class ItemImportTests
     [InlineData("ether")]
     [InlineData("x-attack")]
     [InlineData("x-sp-atk")] // modern slug for Gen 1's X Special
-    public void Gen1Roster_IncludesBattleUsableGen1Items(string slug)
+    [InlineData("fire-stone")]
+    [InlineData("water-stone")]
+    [InlineData("thunder-stone")]
+    [InlineData("leaf-stone")]
+    [InlineData("moon-stone")]
+    public void Gen1Roster_IncludesBattleItemsAndEvolutionStones(string slug)
     {
-        Assert.Contains(slug, ItemMapper.Gen1BattleItemNames);
+        Assert.Contains(slug, ItemMapper.Gen1ItemNames);
     }
 
     [Theory]
     [InlineData("net-ball")] // Gen 3 ball
     [InlineData("x-sp-def")] // X Sp. Def didn't exist in Gen 1
-    [InlineData("fire-stone")] // evolution stone — out of scope
     [InlineData("hp-up")] // vitamin — out of scope
     [InlineData("rare-candy")] // out of scope
     [InlineData("bicycle")] // key item — out of scope
     public void Gen1Roster_ExcludesOutOfScopeItems(string slug)
     {
-        Assert.DoesNotContain(slug, ItemMapper.Gen1BattleItemNames);
+        Assert.DoesNotContain(slug, ItemMapper.Gen1ItemNames);
     }
 
     // ── Core field mapping ────────────────────────────────────────────────────────────────────────
@@ -98,8 +102,8 @@ public class ItemImportTests
     public void Gen1Prices_CoverExactlyTheRoster()
     {
         Assert.Equal(
-            ItemMapper.Gen1BattleItemNames.OrderBy(n => n),
-            ItemMapper.Gen1Prices.Keys.OrderBy(n => n)
+            ItemMapper.Gen1ItemNames.Order(StringComparer.Ordinal),
+            ItemMapper.Gen1Prices.Keys.Order(StringComparer.Ordinal)
         );
     }
 
@@ -107,8 +111,8 @@ public class ItemImportTests
     public void Gen1Descriptions_CoverExactlyTheRoster()
     {
         Assert.Equal(
-            ItemMapper.Gen1BattleItemNames.OrderBy(n => n),
-            ItemMapper.Gen1Descriptions.Keys.OrderBy(n => n)
+            ItemMapper.Gen1ItemNames.Order(StringComparer.Ordinal),
+            ItemMapper.Gen1Descriptions.Keys.Order(StringComparer.Ordinal)
         );
     }
 
@@ -177,6 +181,7 @@ public class ItemImportTests
     [InlineData("revival", ItemCategory.Revive)]
     [InlineData("pp-recovery", ItemCategory.PpRestore)]
     [InlineData("stat-boosts", ItemCategory.BattleStatBoost)]
+    [InlineData("evolution", ItemCategory.EvolutionStone)]
     [InlineData("key-items", ItemCategory.Other)]
     [InlineData(null, ItemCategory.Other)]
     public void MapToItem_MapsCategory(string? pokeApiCategory, ItemCategory expected)
@@ -319,7 +324,7 @@ public class ItemImportTests
     [Fact]
     public void MapToItem_OnlyTheMasterBallCatchesAlways() =>
         Assert.All(
-            ItemMapper.Gen1BattleItemNames,
+            ItemMapper.Gen1ItemNames,
             slug =>
                 Assert.Equal(
                     slug == "master-ball",

@@ -1,6 +1,7 @@
 using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.DB;
+using creaturegame.Evolution;
 using creaturegame.Generations;
 using creaturegame.Web.Battle;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace creaturegame.Tests.Integration.Web;
 /// End-to-end of the evolution data path the run loop uses: <see cref="EncounterFactory.ResolvePlayerEvolutionAsync"/>
 /// over the live <c>pokemon.db</c> — DB edges → the Gen 1 <c>IEvolutionRules</c> decision → resolved evolved
 /// species. Proves the three trigger interpretations against real data: level evolutions fire at their
-/// threshold, the trade lines fire at the converted level 37, and stone lines stay dormant on a level-up.
+/// threshold, the trade lines fire at the converted level 37, and stone lines fire on their stone only.
 /// <para>Requires the databases populated — run <c>PokeApiConnector</c> on a fresh checkout.</para>
 /// </summary>
 public class EncounterEvolutionTests
@@ -41,6 +42,7 @@ public class EncounterEvolutionTests
         // states which generation it is asserting instead of inheriting it silently.
         var outcome = await factory.ResolvePlayerEvolutionAsync(
             setup!.Player,
+            new EvolutionContext.LeveledTo(setup.Player.Level),
             setup.AllMoves,
             Gen1Profile.Instance
         );
@@ -79,9 +81,9 @@ public class EncounterEvolutionTests
     }
 
     [Fact]
-    public async Task StoneEvolution_StaysDormantOnLevelUp()
+    public async Task StoneEvolution_NeverFiresOnLevelUp()
     {
-        // Pikachu → Raichu is a Thunder Stone evolution; with no bag, a level-up never triggers it.
+        // Pikachu → Raichu is a Thunder Stone evolution; a level-up never triggers it.
         var high = await ResolveAsync(Pikachu, 100);
         Assert.Null(high.ToSpeciesId);
     }
@@ -91,6 +93,54 @@ public class EncounterEvolutionTests
         string? ToName,
         int? LearnsetCount
     );
+
+    [Theory]
+    [InlineData(133, 82, 136)] // Eevee: Fire → Flareon
+    [InlineData(133, 83, 135)] // Thunder → Jolteon
+    [InlineData(133, 84, 134)] // Water → Vaporeon
+    [InlineData(44, 85, 45)] // Gloom: Leaf → Vileplume
+    [InlineData(35, 81, 36)] // Clefairy: Moon → Clefable
+    [InlineData(Pikachu, 82, null)] // the wrong stone
+    public async Task StoneEvolution_FollowsTheUsedStone_AtLevelFive_AndCannotBeCancelled(
+        int speciesId,
+        int stoneId,
+        int? expected
+    )
+    {
+        var factory = BuildFactory();
+        var setup = await factory.CreatePlayerSetupAsync(
+            speciesId,
+            5,
+            Gen1Profile.Instance,
+            new SeededRandomSource(1)
+        );
+
+        var outcome = await factory.ResolvePlayerEvolutionAsync(
+            setup!.Player,
+            new EvolutionContext.StoneUsed(stoneId),
+            setup.AllMoves,
+            Gen1Profile.Instance
+        );
+
+        Assert.Equal(expected, outcome?.NewForm.Id);
+        Assert.NotEqual(true, outcome?.CanBeCancelled);
+        Assert.NotEqual(false, outcome?.RevivesFainted);
+    }
+
+    [Fact]
+    public async Task RunSetup_CarriesEveryStoneEdge_AndTheCatalogCarriesItsStone()
+    {
+        var setup = await BuildFactory()
+            .CreatePlayerSetupAsync(1, 5, Gen1Profile.Instance, new SeededRandomSource(1));
+
+        var stoneEdges = setup!.Evolutions.Where(e => e.Trigger == EvolutionTrigger.Stone).ToList();
+        var stones = RewardCalculator.Stones(setup.AllItems);
+        Assert.Equal(16, stoneEdges.Count);
+        Assert.Equal(
+            stoneEdges.Select(e => e.StoneItemId!.Value).Distinct().Order(),
+            stones.Select(s => s.Id).Order()
+        );
+    }
 }
 
 /// <summary>Minimal <see cref="IDbContextFactory{TContext}"/> over a context ctor, for building an

@@ -35,7 +35,15 @@ public class RunDirectorEvolutionTests
             BaseExperience = 142,
         };
         var evoMove = new Attack("flamethrower", "") { Id = 53, BaseDamage = 95 };
-        return (form, new EvolutionOutcome(form, [new LearnsetMove(6, evoMove)]));
+        return (
+            form,
+            new EvolutionOutcome(
+                form,
+                [new LearnsetMove(6, evoMove)],
+                CanBeCancelled: true,
+                RevivesFainted: true
+            )
+        );
     }
 
     // A win that levels a level-5 MediumFast player to exactly level 6: floor(199 * 5 / 7) = 142 XP, and
@@ -65,7 +73,7 @@ public class RunDirectorEvolutionTests
         Creature player,
         IBattleInput playerInput,
         RecordingEmitter recorder,
-        Func<Creature, Task<EvolutionOutcome?>> checkEvolution
+        Func<Creature, EvolutionContext, Task<EvolutionOutcome?>> checkEvolution
     ) =>
         new(
             player,
@@ -97,7 +105,7 @@ public class RunDirectorEvolutionTests
             player,
             new ScriptedInput("tackle"),
             recorder,
-            _ => Task.FromResult<EvolutionOutcome?>(checks++ == 0 ? outcome : null)
+            (_, _) => Task.FromResult(checks++ == 0 ? outcome : null)
         );
 
         await runner.RunAsync();
@@ -144,7 +152,7 @@ public class RunDirectorEvolutionTests
             player,
             new ScriptedInput("tackle"),
             recorder,
-            _ => Task.FromResult<EvolutionOutcome?>(checks++ == 0 ? outcome : null)
+            (_, _) => Task.FromResult(checks++ == 0 ? outcome : null)
         );
 
         await runner.RunAsync();
@@ -176,7 +184,7 @@ public class RunDirectorEvolutionTests
             player,
             new ScriptedInput("tackle"),
             recorder,
-            _ => Task.FromResult<EvolutionOutcome?>(checks++ == 0 ? outcome : null)
+            (_, _) => Task.FromResult(checks++ == 0 ? outcome : null)
         );
 
         await runner.RunAsync();
@@ -210,7 +218,7 @@ public class RunDirectorEvolutionTests
             player,
             new CancelEvolutionInput("tackle"),
             recorder,
-            _ => Task.FromResult<EvolutionOutcome?>(outcome)
+            (_, _) => Task.FromResult<EvolutionOutcome?>(outcome)
         );
 
         await runner.RunAsync();
@@ -237,6 +245,64 @@ public class RunDirectorEvolutionTests
     }
 
     [Fact]
+    public async Task Runner_AStoneAndALevelUpInOneWin_EvolveTheirOwnMembers_StoneFirst()
+    {
+        var lead = Fighter("CHARMANDER", hp: 200, attack: 999, speed: 100, level: 5);
+        lead.SpeciesId = 4;
+        var bench = Fighter("VULPIX", hp: 50, attack: 10, speed: 10, level: 5);
+        bench.SpeciesId = 37;
+        var party = new Party(lead);
+        party.Add(bench);
+        var (_, levelOutcome) = Charmeleon();
+        var ninetales = new PokemonSpecies
+        {
+            Id = 38,
+            Name = "ninetales",
+            BaseHP = 73,
+            Type1 = DamageType.Fire,
+        };
+
+        var recorder = new RecordingEmitter();
+        var runner = new RunDirector(
+            lead,
+            WinThenLose(),
+            Gen1TypeChart.Instance,
+            new ScriptedInput("tackle"),
+            new ScriptedInput("tackle"),
+            movePool: [],
+            new RunDirectorOptions
+            {
+                Emitter = recorder,
+                Rules = new ScriptableRules().Deterministic(),
+                Rng = new SeededRandomSource(0),
+                Party = party,
+                RewardSupplier = (_, _) =>
+                    new RewardChoice([new StoneRewardOption(82, "fire-stone", [false, true])]),
+                CheckEvolution = (member, trigger) =>
+                    Task.FromResult(
+                        (member.SpeciesId, trigger) switch
+                        {
+                            (4, EvolutionContext.LeveledTo) => levelOutcome,
+                            (37, EvolutionContext.StoneUsed { StoneItemId: 82 }) =>
+                                new EvolutionOutcome(ninetales, [], false, true),
+                            _ => null,
+                        }
+                    ),
+            }
+        );
+
+        await runner.RunAsync();
+
+        Assert.Equal((5, 38), (lead.SpeciesId, bench.SpeciesId));
+        Assert.Equal([bench.Id, lead.Id], recorder.Of<CreatureEvolved>().Select(e => e.CreatureId));
+        Assert.Equal(lead.Id, Assert.Single(recorder.Of<EvolutionOffered>()).CreatureId);
+        Assert.Equal(
+            ["CHARMELEON", "NINETALES"],
+            recorder.Of<PartyUpdated>().Last().Members.Select(m => m.Name)
+        );
+    }
+
+    [Fact]
     public async Task Runner_NoLevelUp_DoesNotOfferEvolution()
     {
         // A level-50 player winning a tiny-XP pushover gains no level → the evolution check never runs, even
@@ -251,7 +317,7 @@ public class RunDirectorEvolutionTests
             player,
             new ScriptedInput("tackle"),
             recorder,
-            _ =>
+            (_, _) =>
             {
                 calls++;
                 return Task.FromResult<EvolutionOutcome?>(outcome);

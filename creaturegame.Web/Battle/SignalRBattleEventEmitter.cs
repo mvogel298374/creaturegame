@@ -924,6 +924,7 @@ public sealed class SignalRBattleEventEmitter(
                     e.ToSpeciesId,
                 }
             ),
+            EvolutionStarted e => ("EvolutionStarted", new { e.CreatureName, e.CreatureId }),
             EvolutionCancelled e => ("EvolutionCancelled", new { e.CreatureName, e.CreatureId }),
             CreatureEvolved e => (
                 "CreatureEvolved",
@@ -987,6 +988,10 @@ public sealed class SignalRBattleEventEmitter(
                     Candidates = e.Candidates.Select(ProjectMoveTeachCandidate),
                 }
             ),
+            StoneTargetRequired e => (
+                "StoneTargetRequired",
+                new { e.StoneName, Candidates = e.Candidates.Select(ProjectMoveTeachCandidate) }
+            ),
             _ => ("Unknown", new { }),
         };
 
@@ -1048,6 +1053,18 @@ public sealed class SignalRBattleEventEmitter(
                 DamageType = (string?)t.Move.DamageType.ToString(),
                 AttackType = (string?)t.Move.AttackType.ToString(),
                 Pp = t.Move.PowerPointsMax,
+            },
+            StoneRewardOption s => new
+            {
+                Kind = "stone",
+                s.ItemId,
+                ItemName = (string?)s.ItemName,
+                Rarity = (string?)null,
+                Gold = 0,
+                HpRestore = 0,
+                CureStatus = false,
+                RestoreLowPp = false,
+                Label = (string?)null,
             },
             _ => new
             {

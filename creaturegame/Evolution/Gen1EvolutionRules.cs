@@ -13,8 +13,7 @@ namespace creaturegame.Evolution;
 /// evolution at <see cref="TradeEvolutionLevel"/> (a game-mode rule, kept on the seam, not in the data).
 /// A genuine <see cref="EvolutionContext.Traded"/> also fires it, for a future trade-capable mode.</item>
 /// <item><b>Stone</b> — fires only on a <see cref="EvolutionContext.StoneUsed"/> whose item matches the
-/// edge. No caller produces that context yet (stones aren't obtainable, <c>TODO.md</c> §4.1),
-/// so stone lines are dormant in practice — but the rule is complete and ready.</item>
+/// edge, at any level. Stones come from reward cards (<c>ENCOUNTER_DESIGN.md</c> §5.1).</item>
 /// </list>
 /// </summary>
 public sealed class Gen1EvolutionRules : IEvolutionRules
@@ -31,7 +30,7 @@ public sealed class Gen1EvolutionRules : IEvolutionRules
 
     /// <summary>
     /// The lowest level a stone-evolved form may be <em>encountered</em> at: stone lines have no level
-    /// requirement in real Gen 1, but no stone can be used yet and a player must not fight an evolved form before
+    /// requirement in real Gen 1, but a player must not fight an evolved form before
     /// it could plausibly exist. A game-mode tuning constant (like <see cref="TradeEvolutionLevel"/>), not a
     /// canonical value — rationale → <c>ENCOUNTER_DESIGN.md</c> §3.8. Affects encounter floors only, never when
     /// an evolution fires.
@@ -55,6 +54,13 @@ public sealed class Gen1EvolutionRules : IEvolutionRules
 
         return null;
     }
+
+    // pokered evos_moves.asm:183-204 adds the max-HP gain to current HP and never checks for 0.
+    public bool EvolvingRevivesFainted => true;
+
+    // pokered evolution.asm, Evolution_CheckForCancel: wForceEvolution, set only by a stone, ignores B.
+    public bool CanBeCancelled(EvolutionContext context) =>
+        context is not EvolutionContext.StoneUsed;
 
     private static bool Fires(PokemonEvolution edge, EvolutionContext context) =>
         edge.Trigger switch

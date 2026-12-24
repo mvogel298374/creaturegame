@@ -1,4 +1,4 @@
-/* ── Roster picker (.lead-*): LeadChoiceModal, SwitchInModal, MoveTeachTargetModal, PartyCard, and the
+/* ── Roster picker (.lead-*): LeadChoiceModal, SwitchInModal, AbleTargetModal, PartyCard, and the
    CHECK POKEMON / CreatureOverview grids — imported by each of those that is a component ──
    Between-biome lead choice modal (Stage 1d). A roster picker at the biome boundary — sky-accented (a route/planning beat, like the map), distinct from the
    violet acquisition offer and the green heal. */
@@ -109,7 +109,7 @@
 [data-generation="gen1"] .lead-card--current {
   box-shadow: inset 0 0 0 2px var(--ks-fill), inset 0 0 0 4px var(--ks-ink);
 }
-/* Unpickable but not fainted (e.g. TM "· Unable"): dim, and no hover invert (guarded above). Fainted keeps its
+/* Unpickable but not fainted (e.g. TM "· NOT ABLE"): dim, and no hover invert (guarded above). Fainted keeps its
    own greyed look from the base rule; its hover border must stay ink, not the base's translucent white. */
 [data-generation="gen1"] .lead-card:disabled:not(.lead-card--current):not(.lead-card--fainted) {
   opacity: 0.55;

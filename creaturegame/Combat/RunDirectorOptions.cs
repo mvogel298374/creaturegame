@@ -33,9 +33,9 @@ public sealed record RunDirectorOptions
     /// Center caps each biome instead.</summary>
     public int HealEveryNBattles { get; init; } = 3;
 
-    /// <summary>Resolves a pending evolution between encounters (the DB concern lives in the web layer).
-    /// Null = the plain chain, no evolution.</summary>
-    public Func<Creature, Task<EvolutionOutcome?>>? CheckEvolution { get; init; }
+    /// <summary>Resolves the evolution a trigger fires, a level-up or a used stone (the DB concern lives in the
+    /// web layer). Null = the plain chain, no evolution.</summary>
+    public Func<Creature, EvolutionContext, Task<EvolutionOutcome?>>? CheckEvolution { get; init; }
 
     /// <summary>The run's bag, threaded into every encounter's player side; consumed items stay gone.</summary>
     public Bag? PlayerBag { get; init; }

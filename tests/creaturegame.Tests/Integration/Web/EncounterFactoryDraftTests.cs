@@ -115,6 +115,10 @@ public class EncounterFactoryDraftTests
             IReadOnlyList<PokemonEvolution> edges
         ) => null;
 
+        public bool CanBeCancelled(EvolutionContext context) => true;
+
+        public bool EvolvingRevivesFainted => true;
+
         public int MinLevelFor(PokemonEvolution edge) => 99;
     }
 

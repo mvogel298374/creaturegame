@@ -256,6 +256,9 @@ top is the one that takes input.
     - Move-teach picker: B and the "Don't teach X" button open "Don't teach X?", and a confirm is NO, back to the
       picker. pokered's B cancels the teach and keeps the TM (`item_effects.asm:2181-2189, 2204-2218`); ours was spent
       on the reward pick, so a decline is permanent and is never one press (user ruling 2026-11-21).
+    - Stone picker: B and the "Don't use the X" button open "Don't use the X?", and a confirm is NO, back to the picker,
+      so declining is never one press. It and the move-teach picker are one component, `AbleTargetModal` (ABLE / NOT ABLE
+      party cards; a fainted member stays selectable).
     - Poké Center: SKIP, as B on the nurse's HEAL/CANCEL menu declines the healing (`pokecenter.asm:13-16, 41-42`).
   - `{ onEscape }`: both Escape and a backdrop click close the overlay. It's for overlays that only draw client state:
     Settings and the enemy overview.

@@ -33,6 +33,7 @@ public class StartingBagTests
             MakeItem(40, ItemCategory.BattleStatBoost, 500),
             MakeItem(50, ItemCategory.Ball, 200),
             MakeItem(51, ItemCategory.Revive, 1500),
+            MakeItem(60, ItemCategory.EvolutionStone, 0),
         ];
 
     [Fact]
@@ -65,7 +66,7 @@ public class StartingBagTests
     }
 
     [Fact]
-    public void BuildStartingBag_NeverSeedsBallReviveOrStatBoost()
+    public void BuildStartingBag_NeverSeedsBallReviveStatBoostOrStone()
     {
         var bag = EncounterFactory.BuildStartingBag(Catalog());
 

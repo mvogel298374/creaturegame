@@ -501,6 +501,19 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Gen 1's 5 HMs are not offered — only TM-learnable moves.
 - Design detail → `ENCOUNTER_DESIGN.md` §5.1. History → `TODO_ARCHIVE.md` → *TM/HM — Move-Teach Rewards*.
 
+### Evolution stones
+- A reward card can offer a Fire, Water, Thunder, Leaf or Moon Stone, but only a stone that can evolve someone in the
+  party right now. When a reward drops and no TM or Master Ball takes the slot, the roll is 3% on a Wild/Elite win, 12% on
+  a Treasure/Mystery node and 15% on a Boss win.
+- Picking the card opens a "Use the {stone}?" screen with every party member; only those it can evolve are selectable.
+  The chosen one evolves at once, at any level, with no Allow/Cancel prompt, and can learn a move the new form learns at
+  its level. Eevee's form depends on the stone.
+- A fainted member can be picked. It comes back alive with the max HP it gained.
+- Declining the screen loses the stone. Stones never enter the bag, and no shop sells them.
+- A refresh with the screen open brings it back.
+- A benched member's evolution shows as text; the Pokémon on the field keeps its sprite.
+- Design detail → `ENCOUNTER_DESIGN.md` §5.1. History → `TODO_ARCHIVE.md` → *Stone evolutions*.
+
 ### Shop prices and item rarity
 - Shop prices follow Gen 1's item price order: a pricier Gen 1 item never sells cheaper at the same depth. The price is
   the Gen 1 price ÷ 35, rising with run depth (+4% per depth, capped at +80%), with ±10% jitter, at least 1 ₽
@@ -558,7 +571,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   SWITCH menu and CHECK POKEMON's party picker — render party members as cards. Under the Gen 1 profile the modals
   wear the same double-line frame; the cards are ink-bordered with a grain texture and invert on hover/focus. The
   current lead carries an inner ink ring (with its "current"/"OUT" word), fainted members are greyed, and a member
-  who can't be chosen (e.g. TM "Unable") is dimmed and does not invert. The HP bar keeps its green/yellow/red
+  who can't be chosen (e.g. TM "NOT ABLE") is dimmed and does not invert. The HP bar keeps its green/yellow/red
   thresholds. With no profile applied they keep their original dark sky-accented cards.
 - The ENCOUNTER overlay — the compact corner peek, the pinned full-screen Run Map (RUN MAP title, island/biome
   names, close ×, Town Map, "Encounter Path" ladder, legend) and the node ladder — wears the Gen 1 profile as a
@@ -588,8 +601,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
   half the foe's HP; a move the foe's type stops shows 0 (Horn Drill into a Ghost); status moves show none.
   Menu ranges come from `GET /api/dev/{gameId}/damage-ranges`; with dev off the server never sends them.
 - Test support: with dev mode enabled server-side, a seeded start with `?forceDraft=1` makes every win offer a
-  themed draft (cadence and roll skipped; the fought-pool limit still applies), and one with `?masterBall=1` starts with
-  a Master Ball in the bag. Both are ignored when dev mode is off.
+  themed draft (cadence and roll skipped; the fought-pool limit still applies), one with `?masterBall=1` starts with
+  a Master Ball in the bag, and one with `?forceStone=1` puts a stone card on every reward while the party can use one.
+  All are ignored when dev mode is off.
 - Test support: with dev mode enabled server-side, the hub method `DropConnection` cuts the caller's transport so
   the client reconnects as after a network blip; with dev mode off it throws a `HubException`. The browser offers it
   only to the E2E suite (`window.__cgHub`).
@@ -665,7 +679,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   dismissable prompt it closes only Settings.
 - Escape acts as B, once per press (a held key's auto-repeat is ignored), on the step showing: evolution → cancel; shop → leave;
   acquisition offer → decline, swap picker → back, release confirm → no; nickname → no nickname; move replacement → the forget list
-  opens "Stop learning X?" and either confirm → no; move-teach picker → opens "Don't teach X?" and its confirm → no; Poké Center → skip.
+  opens "Stop learning X?" and either confirm → no; move-teach picker → opens "Don't teach X?" and its confirm → no; stone picker → opens "Don't use the X?" and its confirm → no; Poké Center → skip.
 - Escape does nothing on the route, reward, lead, switch-in and Mimic prompts. A backdrop click never answers a prompt.
 - Design detail → `FRONTEND_PLAN.md` → Modal focus.  History → `TODO_ARCHIVE.md` → *§5 Modal accessibility*, *§5 The
   pinned Run Map has no focus trap* and *§5 The pinned map's Escape fires under a prompt*, *§4.5 Escape = B*.

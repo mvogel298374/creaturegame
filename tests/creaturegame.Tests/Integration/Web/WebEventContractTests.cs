@@ -135,6 +135,7 @@ public class WebEventContractTests
         "MoveName",
         "NewMoveName",
         "ItemName",
+        "StoneName",
         "BiomeName",
         "ScreenName",
         "ToSpeciesName",
@@ -522,6 +523,7 @@ public class WebEventContractTests
         // roll used internally; the picker screen gets the richer, already-zipped-with-the-roster equivalent
         // (MoveTeachCandidateInfo.Able) on the separate MoveTeachTargetRequired event instead.
         [(nameof(MoveTeachRewardOption), nameof(MoveTeachRewardOption.AbleBySlot))] = null,
+        [(nameof(StoneRewardOption), nameof(StoneRewardOption.AbleBySlot))] = null,
     };
 
     // A record's own data properties. Records emit their compiler-generated EqualityContract as protected, so
@@ -1988,4 +1990,21 @@ public class WebEventContractTests
     // Events nest payload records at most a couple of levels (event → PartyMemberInfo); the cap only exists so
     // a future self-referencing record can't spin the probe builder forever.
     private const int MaxProbeDepth = 4;
+
+    [Fact]
+    public void RewardChoiceOffered_Projection_CarriesTheStone()
+    {
+        var evt = new RewardChoiceOffered(
+            "Battle",
+            [new StoneRewardOption(82, "fire-stone", [true])]
+        );
+
+        var (_, payload) = SignalRBattleEventEmitter.MapEvent(evt);
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+        var option = doc.RootElement.GetProperty("Options")[0];
+
+        Assert.Equal("stone", option.GetProperty("Kind").GetString());
+        Assert.Equal(82, option.GetProperty("ItemId").GetInt32());
+        Assert.Equal("fire-stone", option.GetProperty("ItemName").GetString());
+    }
 }

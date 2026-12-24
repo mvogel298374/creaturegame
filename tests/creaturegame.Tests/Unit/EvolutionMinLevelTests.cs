@@ -166,6 +166,10 @@ public class EvolutionMinLevelTests
             IReadOnlyList<PokemonEvolution> edges
         ) => null;
 
+        public bool CanBeCancelled(EvolutionContext context) => true;
+
+        public bool EvolvingRevivesFainted => true;
+
         public int MinLevelFor(PokemonEvolution edge) =>
             edge.Trigger == EvolutionTrigger.Trade ? 999 : 0; // deliberately unlike Gen1EvolutionRules
     }

@@ -1,7 +1,7 @@
 namespace creaturegame.Items;
 
 /// <summary>
-/// Our coarse grouping of the Gen 1 battle-usable items, mapped from PokeAPI's finer
+/// Our coarse grouping of the imported Gen 1 items, mapped from PokeAPI's finer
 /// item-category names in <c>ItemImport</c> (e.g. <c>standard-balls</c>/<c>special-balls</c> → Ball).
 /// </summary>
 public enum ItemCategory
@@ -25,4 +25,7 @@ public enum ItemCategory
 
     /// <summary>In-battle stat booster — X Attack/Defense/Speed/Special/Accuracy, Dire Hit, Guard Spec.</summary>
     BattleStatBoost,
+
+    /// <summary>Fire, Water, Thunder, Leaf, Moon Stone. Never held in the bag.</summary>
+    EvolutionStone,
 }

@@ -24,7 +24,7 @@ implementations you swap in.**
 | `ITypeChart` | The type-effectiveness matrix (Fire beats Grass, etc.) | `Gen1TypeChart` | `Gen1TypeChart.Instance` |
 | `IBattleRules` | All other battle math that varies by gen: crit formula & multiplier, damage variance, stat-stage tables, accuracy scale, freeze/thaw, sleep & binding durations, status-damage denominators, stat selection, XP formula | `Gen1BattleRules` | `Gen1BattleRules.Instance` |
 | `IStatCalculator` | Stat formulas: HP & other stats, DV/IV randomisation, Stat-Exp/EV scaling **and award** | `Gen1StatCalculator` | `Gen1StatCalculator.Instance` |
-| `IEvolutionRules` | Evolution triggers: which condition (level / stone / trade) fires, and how a generation/game-mode interprets it (Gen 1 here = level fires at threshold, trade→level 37 for this roguelite, stone on item-use) | `Gen1EvolutionRules` | `Gen1EvolutionRules.Instance` |
+| `IEvolutionRules` | Evolution triggers: which condition (level / stone / trade) fires, and how a generation/game-mode interprets it (Gen 1 here = level fires at threshold, trade→level 37 for this roguelite, stone on item-use); and whether the player may cancel it (`CanBeCancelled`; Gen 1: a level-up yes, a stone no) and whether a fainted one comes back alive (`EvolvingRevivesFainted`; Gen 1: yes) | `Gen1EvolutionRules` | `Gen1EvolutionRules.Instance` |
 
 These are the **battle-and-progression** seams. `IEvolutionRules` is a progression seam (consulted between
 battles by `BattleRunner`, not in the damage path), but it follows the identical pattern — interface +

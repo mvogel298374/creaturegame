@@ -55,9 +55,11 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
                 difficulty,
                 generation,
                 setup.MachineMovesBySpecies,
-                // The manager honours both only under Dev Mode.
+                setup.Evolutions,
+                // The manager honours these only under Dev Mode.
                 forceDraft: req.ForceDraft == true,
-                startWithMasterBall: req.MasterBall == true
+                startWithMasterBall: req.MasterBall == true,
+                forceStone: req.ForceStone == true
             );
             Console.WriteLine(
                 $"[GameController] Started run {gameId} with seed {seed}, difficulty {difficulty}, generation {generation}."
@@ -165,5 +167,6 @@ public record StartGameRequest(
     string? Generation = null,
     string? Nickname = null,
     bool? ForceDraft = null,
-    bool? MasterBall = null
+    bool? MasterBall = null,
+    bool? ForceStone = null
 );

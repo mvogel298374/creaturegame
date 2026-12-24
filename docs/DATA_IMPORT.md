@@ -26,7 +26,7 @@ dotnet run --project PokeApiConnector
 |:-------------|:-----|
 | `moves.db` (`MovesDbContext`) | Gen 1 moves → `Attack` rows |
 | `pokemon.db` (`PokemonDbContext`) | Gen 1 species → `PokemonSpecies` rows + `PokemonGameAvailability` + `PokemonLearnset` + `PokemonEvolution` rows |
-| `items.db` (`ItemsDbContext`) | Gen 1 battle-usable items → `Item` rows |
+| `items.db` (`ItemsDbContext`) | Gen 1 battle-usable items and evolution stones → `Item` rows |
 | `creaturegame.Web/wwwroot/sprites/{front,back}/{id}.png` | Battle sprites |
 | `creaturegame.Web/wwwroot/sprites/items/{id}.png` | Item sprites |
 | `creaturegame.Web/wwwroot/audio/cries/{id}.ogg` | Legacy 8-bit cries |
@@ -69,7 +69,7 @@ Nine sequential steps:
 2. **Import moves** — `MoveImport.FetchMovesByGeneration(1)`.
 3. **Import species** — `PokemonImport.FetchPokemonByGeneration(1)` (learnsets ride along per species — §4.6).
 4. **Import evolutions** — `EvolutionImport.ImportAllAsync()` (§4.7).
-5. **Import items** — `ItemImport.ImportGen1BattleItemsAsync()` (see §4.5).
+5. **Import items** — `ItemImport.ImportGen1ItemsAsync()` (see §4.5).
 6. **Seed game availability** — `GameAvailabilitySeeder.SeedGen1Async()`.
 7. **Download sprites** — `SpriteDownloader.DownloadAllAsync()`.
 8. **Download item sprites** — `ItemSpriteDownloader.DownloadAllAsync()` (§4.4).
@@ -311,11 +311,12 @@ than a fixed ID template — no extra fetch needed.
 ---
 
 ### 4.5 Items (`ItemImport` / `ItemMapper` → `Item`)
-The **Gen 1 battle-usable** items only — Poké Balls, healing, status cures, revives, PP restore, and the
-X-items (X Attack/Defense/Speed/Special/Accuracy, Dire Hit, Guard Spec). Deliberately **excluded**:
-evolution stones, vitamins, Rare Candy, key items, TMs, and berries. Written to `items.db`
-(`ItemsDbContext`); read at runtime via `ItemService`. This is **data only** — there is no bag or
-use-in-battle layer yet.
+The **Gen 1 battle-usable** items — Poké Balls, healing, status cures, revives, PP restore, and the X-items
+(X Attack/Defense/Speed/Special/Accuracy, Dire Hit, Guard Spec) — and the five **evolution stones**. Deliberately
+**excluded**: vitamins, Rare Candy, key items, TMs, and berries. Written to `items.db` (`ItemsDbContext`); read at
+runtime via `ItemService`. The stones are category `EvolutionStone`, which only the stone reward reads
+(`ENCOUNTER_DESIGN.md` §5.1), so no bag, shop or ordinary item roll can hold one. Their ids are the ones
+`PokemonEvolution.StoneItemId` names.
 
 **The Gen 1 filter is hand-curated, because PokeAPI has no Gen 1 item signal.** Moves and species are
 listed by `/generation/1/`, and their Gen 1 *values* come from `past_values` / `past_types` (§4.1/§4.2).
@@ -323,14 +324,14 @@ listed by `/generation/1/`, and their Gen 1 *values* come from `past_values` / `
 `flavor_text_entries` both only reach back to **Gen 3** — e.g. Poké Ball, a Gen 1 staple, has no Gen 1
 entry in either. So there is no data-driven way to ask "did this item exist in Gen 1." Following the same
 practice as `GameAvailabilitySeeder` (§4.3/§5.4), the Gen 1 roster is encoded as **hand-verified domain
-knowledge**: `ItemMapper.Gen1BattleItemNames` is the curated allowlist of PokeAPI item slugs, and it
+knowledge**: `ItemMapper.Gen1ItemNames` is the curated allowlist of PokeAPI item slugs, and it
 **drives the fetch** — `ItemImport` requests exactly those `/item/{slug}` details, maps, and upserts.
 ("x-sp-atk" is the modern slug for Gen 1's single X Special; X Sp. Def didn't exist in Gen 1.)
 
 **No exceptions: every slug here is a genuine Gen 1 item, checked against pokered's `constants/item_constants.asm`.**
 Max Revive shows why the check must be the primary source. It was removed on 2026-07-30 because our own docs called it
 a Gen 2 item, and came back on 2026-12-14: pokered has it as item `$36`, priced 4000 (`data/items/prices.asm:56`) and
-reviving to full HP (`engine/items/item_effects.asm:1126-1127`). `ItemImportTests.Gen1Roster_IncludesBattleUsableGen1Items`
+reviving to full HP (`engine/items/item_effects.asm:1126-1127`). `ItemImportTests.Gen1Roster_IncludesBattleItemsAndEvolutionStones`
 and `Gen1Roster_ExcludesOutOfScopeItems` pin the roster's edges.
 
 > **The rule: never add another generation's row to a catalog "as scaffolding."** `IContentScope`'s Gen 1

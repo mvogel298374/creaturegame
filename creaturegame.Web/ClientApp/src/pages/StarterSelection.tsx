@@ -57,6 +57,7 @@ export function StarterSelection() {
         seedParam: query.get('seed'),
         forceDraftParam: query.get('forceDraft'),
         masterBallParam: query.get('masterBall'),
+        forceStoneParam: query.get('forceStone'),
       });
 
       const res = await fetch('/api/game/start', {

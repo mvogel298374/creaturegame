@@ -389,7 +389,8 @@ before it could plausibly exist**, and a stone line has no level to anchor that 
 `0` until the Level-Gated Strong/Boss Movesets review — stone-evolved forms such as Nidoking/Arcanine/Poliwrath carry
 level-1 power moves in their learnsets, so a floor-0 stone line could be fought at level 5 holding Thrash or
 Earthquake.)* 30 is a flat tuning constant like the trade stand-in, not a canonical value; it shapes encounters
-only, never when an evolution fires (stones are still dormant, §3.8's `CheckEvolution` is unchanged). A future generation with different trigger semantics
+only, never when an evolution fires: a stone reward (§5.1) evolves a member at any level. A future generation with
+different trigger semantics
 (or new triggers — happiness, time-of-day, held-item) supplies its own `IEvolutionRules` implementation; this
 walk needs no edit (originally shipped hardcoding `Gen1EvolutionRules.TradeEvolutionLevel` directly, caught and
 fixed the same day by `pr-review` — the exact leak shape `TestAltProfile` exists to catch).
@@ -472,7 +473,6 @@ biome — already on-theme, and impossible to roll something far outside the ban
   imported and unobtainable. Authentic Gen 1 forbids catching a **Trainer's** Pokémon at all, and Boss/Elite are
   modelled as trainer-analog tiers (they carry the trainer XP bonus) — so the post-win boss-catch offer is an
   **intentional roguelite liberty**, not the Gen 1 catch rule.
-- The dormant **stone evolutions** are the remaining bag-gated consumer (`TODO.md` §4.1).
 
 > **Status:** all three channels are **shipped** — themed draft (Phase 4 Stage 1c), boss catch (Phase 4 Stage 2) and
 > the Master Ball (2026-12-20). Full per-stage record in `TODO_ARCHIVE.md` → *Encounter Logic — Phase 4 — Acquisition &
@@ -578,8 +578,23 @@ provisional playtest knob):
   chosen (the run is blocked on the pick either way, and the reward roll always precedes any evolution/draft
   offer within the same win — see `BattleRunEvent.GrantBattleRewardAsync`). A future reorder of that sequence
   would need to re-examine this assumption.
+- **An evolution stone substitutes the same slot as a move-teach** (first off-Boss, second on Boss), and yields to it
+  when both roll; a Master Ball beats both. It counts as `RewardRarity.Rare` for the gold bag.
+  - **Only a stone the party can use is offered** (ruling by Mo 2026-12-24). `RewardCalculator.OfferableStones` asks
+    `IEvolutionRules.CheckEvolution` for every member and every stone, fainted members included, and the roll picks from
+    the stones with an able member. With none, no stone is rolled and no random number is drawn.
+  - **Chance** (provisional): Wild/Elite 3%, Treasure/Mystery 12%, Boss 15%.
+  - **Use is immediate:** pick the card, pick an ABLE member, and it evolves on the spot. Declining forfeits the stone.
+    *Rejected:* a stone in the bag, because Gen 1 refuses stones in battle and the bag only opens there; stones in shops,
+    because a shop would sell one nobody can use.
+  - **One evolve step** (`EvolutionResolution`) serves level-ups and stones. `IEvolutionRules.CanBeCancelled` decides
+    between the Allow/Cancel offer (`EvolutionOffered`) and going straight ahead (`EvolutionStarted`).
+  - The able flags are fixed at roll time, on the same assumption as move-teach above. A stone therefore evolves its
+    member before the win's level-up evolutions run; in Gen 1 those come first, because a stone is used from the bag.
+  - Dev Mode's `forceStone` start flag puts a stone card on every reward while a member is able, except behind a Master
+    Ball.
 - **The obtainable item subset** is simply the run's item catalog filtered to five eligible categories
-  (Healing, StatusCure, PpRestore, BattleStatBoost, Revive), plus the Master Ball through its own roll above.
+  (Healing, StatusCure, PpRestore, BattleStatBoost, Revive), plus the Master Ball and the stones through their own rolls above.
   No generation hold-out on top of that filter: which content belongs to the generation is `IContentScope`'s
   question, answered at the catalog and not re-filtered here (`DATA_IMPORT.md` §4.5).
 

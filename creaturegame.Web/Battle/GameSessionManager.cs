@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
+using creaturegame.DB;
 using creaturegame.Generations;
 using creaturegame.Items;
 using creaturegame.Web.Hubs;
@@ -121,8 +122,8 @@ public sealed class GameSessionManager(
             Emitter = emitter,
             Rng = session.Rng,
             Rules = profile.BuildBattleRules(session.Rng),
-            CheckEvolution = p =>
-                encounters.ResolvePlayerEvolutionAsync(p, session.AllMoves, profile),
+            CheckEvolution = (p, trigger) =>
+                encounters.ResolvePlayerEvolutionAsync(p, trigger, session.AllMoves, profile),
             PlayerBag = session.Bag,
             // Non-empty ⇒ biome traversal instead of the legacy endless chain — ENCOUNTER_DESIGN.md §7 Phase 3b-2.
             PlayableBiomes = session.PlayableBiomes,
@@ -130,7 +131,13 @@ public sealed class GameSessionManager(
             RewardSupplier = EncounterFactory.BuildRewardSupplier(
                 session.AllItems,
                 session.AllMoves,
-                session.MachineMovesBySpecies
+                session.MachineMovesBySpecies,
+                new StoneStock(
+                    RewardCalculator.Stones(session.AllItems),
+                    session.Evolutions,
+                    profile.EvolutionRules,
+                    session.ForceStone
+                )
             ),
             ShopSupplier = EncounterFactory.BuildShopSupplier(session.AllItems),
             // A Shop node needs the wallet to cover the cheapest heal a shop could stock (ENCOUNTER_DESIGN.md §5.1).
@@ -164,11 +171,14 @@ public sealed class GameSessionManager(
         Difficulty difficulty,
         Generation generation,
         IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
+        IReadOnlyList<PokemonEvolution> evolutions,
         // A request to skip the themed-draft cadence + roll so a run reaches a party of two deterministically.
         // Honoured ONLY when the server's Dev Mode is on — the client can ask, never grant (ARCHITECTURE.md §2.7).
         bool forceDraft = false,
         // Same Dev Mode rule: starts the run with a Master Ball in the bag.
-        bool startWithMasterBall = false
+        bool startWithMasterBall = false,
+        // Same Dev Mode rule: every reward offers a stone while the party has a member it can evolve.
+        bool forceStone = false
     )
     {
         if (
@@ -191,7 +201,9 @@ public sealed class GameSessionManager(
             generation,
             _time.GetUtcNow(),
             machineMovesBySpecies,
-            ForceDraft: forceDraft && devMode?.Enabled == true
+            evolutions,
+            ForceDraft: forceDraft && devMode?.Enabled == true,
+            ForceStone: forceStone && devMode?.Enabled == true
         );
         EvictExpiredPendingSessions();
         return gameId;
@@ -201,6 +213,10 @@ public sealed class GameSessionManager(
     /// the Dev Mode gate on <c>forceDraft</c>, like <see cref="ActivePartyFor"/>.</summary>
     internal bool IsDraftForced(string gameId) =>
         _pending.TryGetValue(gameId, out var pending) && pending.ForceDraft;
+
+    /// <summary>Test seam for the Dev Mode gate on <c>forceStone</c>, like <see cref="IsDraftForced"/>.</summary>
+    internal bool IsStoneForced(string gameId) =>
+        _pending.TryGetValue(gameId, out var pending) && pending.ForceStone;
 
     private void EvictExpiredPendingSessions()
     {
@@ -592,6 +608,16 @@ public sealed class GameSessionManager(
             battle.Input.SetMoveTeachTargetChoice(slotIndex);
     }
 
+    /// <summary>Routes a stone target answer (a party slot, or null to decline) to the battle's input.</summary>
+    public void SetStoneTargetChoice(string connectionId, int? slotIndex)
+    {
+        if (
+            _connToGame.TryGetValue(connectionId, out var gameId)
+            && _active.TryGetValue(gameId, out var battle)
+        )
+            battle.Input.SetStoneTargetChoice(slotIndex);
+    }
+
     /// <summary>Routes a shop buy/leave choice to the battle's input (the shop node loops on these).</summary>
     public void SetShopAction(string connectionId, ShopAction action)
     {
@@ -728,7 +754,9 @@ sealed record PendingSession(
     Generation Generation,
     DateTimeOffset RegisteredAt,
     IReadOnlyDictionary<int, IReadOnlyList<int>> MachineMovesBySpecies,
-    bool ForceDraft = false
+    IReadOnlyList<PokemonEvolution> Evolutions,
+    bool ForceDraft = false,
+    bool ForceStone = false
 );
 
 /// <summary>

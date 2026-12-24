@@ -46,12 +46,11 @@ Ranked within each tier; the tiers run from the shortest path to a greenlight to
 gap has drafted text, awaiting your confirmation · ✗ gaps remain.
 
 **Code groups** (user ruling 2026-11-15): items that touch the same code are tackled together, so one pokered read or
-design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test and accuracy), 4 (damage formula) and 7 (battle text and seams, the inline-rules work) are finished and archived.
+design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test and accuracy), 4 (damage formula) and 7 (battle text and seams, the inline-rules work) and 9 (acquisition and items) are finished and archived.
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 9 | Acquisition and items | `ItemEffects`, `RewardCalculator`, evolution | Stone evolutions |
+| 8 | Battle presentation | `BattleScene`, the event wire | Benched evolution screen · Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
@@ -60,7 +59,9 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 **A. Confirm the drafted lines, then Ready**
 
-Nothing open.
+| Item | Cost | Ready? | Next step / what it unblocks |
+|:-----|:----:|:-------|:-----------------------------|
+| **Evolution screen for benched members** (§4.5) | M | ⚠️ | Confirm the drafted lines. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -72,7 +73,6 @@ The inline-rules groups (B through H) are all archived.
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Stone evolutions** (§4.1) | M | ✗ 1, 2, 4, 5, 6, 7 | Waits on the acquisition design (how stones enter a run). |
 | **Progressive difficulty** (§4.2) | L | ✗ 1, 2, 4, 6, 7 | |
 | **Dev Mode — next features** (§4.6) | M | ✗ 1–7 | "Force the first enemy" would speed the two slowest specs. |
 | **Agent profiles → project skills** (§4.6) | M | ✗ 2 | |
@@ -148,19 +148,7 @@ Everything kept; nothing waived.
 
 Item acquisition itself is done (the Run Economy). **Bag scope is decided: per-run** (`ARCHITECTURE.md` §2.12) — the
 bag, wallet and party reset when a run ends; a roguelite meta-unlock layer is the eventual direction but unplanned.
-Open: stone evolutions, below.
-
-- [ ] **Stone evolutions** — the `Stone` trigger and `IEvolutionRules.StoneUsed` are built and dormant, waiting only
-  on stones becoming obtainable as items (per-run bag; no persistence needed). (A flat `StoneEvolutionLevel` of 30 floors stone-evolved species in wild/draft selection.)
-  **DoR (V16):** ✗ not Ready — gaps **1, 2, 4, 5, 6, 7**. 3 is answered: `EvolutionContext.StoneUsed` and
-  `Gen1EvolutionRules` already exist (`Gen1EvolutionRules.cs:71`, tested). *Drafted:*
-  - **Acceptance:** using a Fire Stone from the bag on Vulpix evolves it, and a mismatched stone does nothing.
-  - **Design and dependency:** a design call on how stones enter the run (shop, drop or reward), which the
-    acquisition layer owns.
-  - **Data vs runtime:** whether stones are in `items.db` (importer allowlist) plus runtime.
-  - **Gen 1 source:** pokered's stone item effect (`item_effects.asm`).
-  - **Quirk:** a stone works outside a level threshold, and its evolution can't be cancelled: `ItemUseEvoStone` sets
-    `wForceEvolution` (`item_effects.asm:778`), so the evolution prompt's CANCEL and Escape must not apply to it.
+Nothing open. Stone evolutions shipped 2026-12-24 (`TODO_ARCHIVE.md` → *§4.1 Stone evolutions*).
 
 ### 4.2 Run loop and progression
 
@@ -225,7 +213,7 @@ each). Their seam and data-vs-runtime lines are already written in the text.
     importer, which Gen 2+ changes per move)**; `MoveMinLevels`.
   - *Evolutions:* `EvolutionImport` (`Gen1`, `MaxGen1SpeciesId`) and `EvolutionMapper` (`MaxGen1SpeciesId`,
     `Gen1Stones`, `ExtractGen1Edges`).
-  - *Items:* `ItemImport.ImportGen1BattleItemsAsync`, `ItemMapper.Gen1BattleItemNames`, `ItemMapper.Gen1Prices`, `ItemMapper.Gen1Descriptions`,
+  - *Items:* `ItemImport.ImportGen1ItemsAsync`, `ItemMapper.Gen1ItemNames`, `ItemMapper.Gen1Prices`, `ItemMapper.Gen1Descriptions`,
     `ApplyGen1Gameplay`.
   - *Availability and assets:* `GameAvailabilitySeeder` (`SeedGen1Async`, the 1–151 loop, the Red/Blue/Yellow tables);
     `SpriteDownloader`/`CryDownloader` (`LastId = 151`).
@@ -233,6 +221,27 @@ each). Their seam and data-vs-runtime lines are already written in the text.
 
 ### 4.5 Presentation polish
 
+- [ ] **Evolution screen for benched members** (M, requested by Mo 2026-12-24).
+  *Intent:* a benched Pokémon that evolves, by level-up or by stone, gets its own evolution screen. If several evolve
+  after one win, their screens play one after the other.
+  **DoR:** ⚠️ every line drafted, awaiting Mo's confirmation.
+  - **1. Acceptance (drafted):** a benched member's evolution opens a screen showing its old form turning into its new form;
+    two benched evolutions show two screens in order, never overlapping; the on-field sprite and nameplate don't change.
+  - **2. Design (drafted):**
+    - A full overlay above the battle: front sprite of the old form, the white-silhouette flicker the on-field morph
+      already uses, then the new form with its cry and "X evolved into Y!".
+    - It closes by itself. The next event waits for it, as it waits for the on-field morph today, so screens queue.
+    - A level-up keeps its Allow/Cancel prompt before the screen; a stone goes straight to it.
+    - The Pokémon on the field keeps its in-place morph. *Alternative:* use the screen for it too, as Gen 1 does.
+    - With reduced motion on, it shows the two forms without the flicker.
+  - **3. Gen surface (drafted):** none. Presentation only; the look belongs to the generation theme.
+  - **4. Gen 1 source:** pokered `evos_moves.asm` (`Evolution_PartyMonLoop` calls `EvolveMon` for each member in turn) and
+    `engine/movie/evolution.asm` (old cry, back-and-forth flicker, new cry).
+  - **5. Data vs runtime:** runtime, client only. `CreatureEvolved` already carries both species ids.
+  - **6. Quirks to test (drafted):** a benched evolution never touches the on-field sprite; two in a row play in order; a
+    missing sprite doesn't stall the queue. **E2E:** `evolution`.
+  - **7. Dependencies:** none open. Stone evolutions (done 2026-12-24, `TODO_ARCHIVE.md` → *§4.1 Stone evolutions*)
+    limited the on-field morph to the Pokémon on the field.
 - [ ] **Move-specific attack animations (grouped, not per-move).** Today every move plays one generic lunge + a
   type-neutral white tint + `playDamageShake`. Map each move to one of ≈5–7 families keyed off data we already
   have (`DamageType`, `AttackType`) plus a few special cases: physical contact (the current lunge), projectile/ranged
@@ -464,6 +473,9 @@ recommendation, and what it unblocks.
 - **No `save.db` (`PlayerSave`/`SavedCreature`) in the development phase** — declined (user ruling 2026-10-03,
   moved here 2026-11-15); reopen only by your ruling. The parked design is in `TODO_ARCHIVE.md`; the Fly
   single-machine constraint it would lift stands (`ARCHITECTURE.md` §2.7).
+- **Evolution stones** (rulings by Mo, 2026-12-24): a stone is offered only when a party member can use that exact stone;
+  the in-place morph plays only for the creature on the field; two Rider warnings in `EvolutionResolution.cs` (namespace
+  vs folder, culture-sensitive `ToUpper`) are waived. Record: `TODO_ARCHIVE.md` → *§4.1 Stone evolutions*.
 - **No `data-testid` attributes** — deferred: specs lean on stable semantic classes; add one only where a class proves
   brittle.
 - **No visual-regression canvas snapshots** — skipped for maintenance cost.

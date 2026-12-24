@@ -104,9 +104,8 @@ public class Gen1EvolutionRulesTests
     }
 
     [Fact]
-    public void StoneEdge_FiresOnMatchingStoneUse_ButReady()
+    public void StoneEdge_FiresOnTheMatchingStoneOnly_AtAnyLevel()
     {
-        // The seam is complete: a StoneUsed with the matching item fires it (for when the bag lands).
         var edges = new[] { Stone(25, 26, 83) };
 
         Assert.Null(
@@ -157,5 +156,12 @@ public class Gen1EvolutionRulesTests
     public void NoEdges_ReturnsNull()
     {
         Assert.Null(Rules.CheckEvolution(Species(1, 50), new EvolutionContext.LeveledTo(50), []));
+    }
+
+    [Fact]
+    public void OnlyAStoneEvolutionCannotBeCancelled()
+    {
+        Assert.False(Rules.CanBeCancelled(new EvolutionContext.StoneUsed(82)));
+        Assert.True(Rules.CanBeCancelled(new EvolutionContext.LeveledTo(16)));
     }
 }

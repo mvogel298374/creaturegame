@@ -371,7 +371,8 @@ public class GenerationProfileTests
             [],
             Difficulty.Normal,
             Generation.One,
-            new Dictionary<int, IReadOnlyList<int>>()
+            new Dictionary<int, IReadOnlyList<int>>(),
+            []
         );
 
         try
@@ -422,7 +423,8 @@ public class GenerationProfileTests
             [],
             Difficulty.Normal,
             (Generation)2,
-            new Dictionary<int, IReadOnlyList<int>>()
+            new Dictionary<int, IReadOnlyList<int>>(),
+            []
         );
 
         Assert.Equal((Generation)2, manager.GetGeneration(gameId));
@@ -457,7 +459,8 @@ public class GenerationProfileTests
             difficulty,
             Generation.One,
             DateTimeOffset.UtcNow,
-            new Dictionary<int, IReadOnlyList<int>>()
+            new Dictionary<int, IReadOnlyList<int>>(),
+            []
         );
         return GameSessionManager.BuildRunOptions(
             session,

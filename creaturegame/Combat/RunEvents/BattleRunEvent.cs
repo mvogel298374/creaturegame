@@ -20,7 +20,6 @@ internal sealed class BattleRunEvent(
     IReadOnlyList<Attack> movePool,
     IBattleRules? rules,
     Bag? playerBag,
-    Func<Creature, Task<EvolutionOutcome?>>? checkEvolution,
     Wallet? wallet,
     Func<RewardContext, IRandomSource, RewardChoice> rewardSupplier,
     RunRules? runRules,
@@ -113,8 +112,7 @@ internal sealed class BattleRunEvent(
 
         await EvolveLevelledAsync(s, active, preLevel, ctx);
 
-        // Skipped when the finisher fainted (the mutual-KO path) — a corpse has no ailment worth carrying, and
-        // every revive path clears CarriedStatus anyway. Guarded explicitly rather than relying on that.
+        // A fainted finisher (mutual KO) has no ailment to carry.
         if (active.IsAlive())
             active.CarriedStatus = CaptureCarriedStatus(active);
 
@@ -144,7 +142,11 @@ internal sealed class BattleRunEvent(
         foreach (var member in EvolutionOrder(s.Party, active))
         {
             if (member.IsAlive() && preLevel.TryGetValue(member, out int lvl) && member.Level > lvl)
-                anyEvolved |= await TryEvolveAsync(member, ctx);
+                anyEvolved |= await EvolutionResolution.TryEvolveAsync(
+                    member,
+                    new EvolutionContext.LeveledTo(member.Level),
+                    ctx
+                );
         }
 
         // Only a PartyUpdated repaints the strip, and an evolution renames the creature.
@@ -268,59 +270,6 @@ internal sealed class BattleRunEvent(
         foreach (var m in party.Members)
             if (!ReferenceEquals(m, active))
                 yield return m;
-    }
-
-    // Offers, then applies, a pending evolution if the resolver reports one. The player can cancel (Gen 1
-    // B-cancel) — the prompt blocks awaiting the decision; on cancel the creature is untouched and re-offered
-    // at the next level-up. The from-identity is captured before EvolveTo (which overwrites name/species/stats)
-    // so the events carry both forms for the sprite morph. Returns true only when the creature actually changed
-    // form, which is what gates the caller's roster repaint (a cancel leaves the strip already correct).
-    private async Task<bool> TryEvolveAsync(Creature player, RunContext ctx)
-    {
-        if (checkEvolution is null)
-            return false;
-        if (await checkEvolution(player) is not { } evolution)
-            return false;
-
-        string fromName = player.Name;
-        int fromSpeciesId = player.SpeciesId;
-        var newForm = evolution.NewForm;
-        string toName = newForm.Name.ToUpper(); // matches how EvolveTo names the creature
-
-        ctx.Emitter?.Emit(
-            new EvolutionOffered(fromName, toName, player.Id, fromSpeciesId, newForm.Id)
-        );
-        bool allow = await ctx.PlayerInput.ConfirmEvolutionAsync(
-            new EvolutionPromptContext(player, newForm.Id, toName)
-        );
-        if (!allow)
-        {
-            ctx.Emitter?.Emit(new EvolutionCancelled(fromName, player.Id));
-            return false;
-        }
-
-        player.EvolveTo(newForm);
-        player.Learnset = evolution.NewLearnset;
-
-        ctx.Emitter?.Emit(
-            new CreatureEvolved(
-                fromName,
-                player.Name,
-                player.Id,
-                fromSpeciesId,
-                player.SpeciesId,
-                toName
-            )
-        );
-
-        // Evolution grants no moves itself, but the evolved form may learn one at the current level.
-        await MoveLearning.LearnMovesForLevelAsync(
-            player,
-            player.Level,
-            ctx.Emitter,
-            ctx.PlayerInput
-        );
-        return true;
     }
 
     // Major status carries into the next encounter; the generation decides what each status becomes out of

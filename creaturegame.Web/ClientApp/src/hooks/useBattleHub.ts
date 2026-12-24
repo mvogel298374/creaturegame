@@ -22,6 +22,7 @@ export type {
   BiomeChoicePrompt,
   RewardChoicePrompt,
   MoveTeachTargetPrompt,
+  StoneTargetPrompt,
   ShopPrompt,
   AcquisitionPrompt,
   SwitchInPrompt,
@@ -213,6 +214,10 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
     answerPrompt(PROMPT_ANSWERS.respondMoveTeachTarget, slot);
   }, [answerPrompt]);
 
+  const respondStoneTarget = useCallback((slot: number | null) => {
+    answerPrompt(PROMPT_ANSWERS.respondStoneTarget, slot);
+  }, [answerPrompt]);
+
   // Deviates from the shape above: the shop is iterative, so the modal stays open (do NOT hide it) across buys.
   const buyShopItem = useCallback((index: number) => {
     connRef.current?.invoke('BuyShopItem', index).catch(err =>
@@ -246,5 +251,5 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
   // toast after its on-screen beat.
   const dismissDrop = useCallback(() => dispatch({ type: 'HIDE_DROP' }), []);
 
-  return { state, chooseMove, chooseSwitch, useItem, dismissLevelUp, forgetMove, respondRecovery, respondEvolution, chooseBiome, chooseReward, respondMoveTeachTarget, buyShopItem, leaveShop, respondAcquisition, chooseLead, respondSwitchIn, respondMimicChoice, dismissDrop };
+  return { state, chooseMove, chooseSwitch, useItem, dismissLevelUp, forgetMove, respondRecovery, respondEvolution, chooseBiome, chooseReward, respondMoveTeachTarget, respondStoneTarget, buyShopItem, leaveShop, respondAcquisition, chooseLead, respondSwitchIn, respondMimicChoice, dismissDrop };
 }

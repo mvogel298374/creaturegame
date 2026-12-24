@@ -576,6 +576,11 @@ internal static class TestAltProfile
             IReadOnlyList<PokemonEvolution> edges
         ) => null;
 
+        public bool EvolvingRevivesFainted => false;
+
+        public bool CanBeCancelled(EvolutionContext context) =>
+            context is EvolutionContext.StoneUsed;
+
         // Deliberately different from Gen 1 (which floors a Trade edge at 37) — a distinct value here is
         // itself a falsification leg: any caller still reaching into Gen1EvolutionRules directly would show
         // up as a test failure rather than silently matching by coincidence.

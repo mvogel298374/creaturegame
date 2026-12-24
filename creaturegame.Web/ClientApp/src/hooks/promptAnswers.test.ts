@@ -11,6 +11,7 @@ describe('PROMPT_ANSWERS — each answer pairs its prompt slot, hide action and 
     ['chooseBiome', 'biomeChoice', 'HIDE_BIOME_CHOICE', 'ChooseBiome'],
     ['chooseReward', 'rewardChoice', 'HIDE_REWARD_CHOICE', 'ChooseReward'],
     ['respondMoveTeachTarget', 'moveTeachTarget', 'HIDE_MOVE_TEACH_TARGET', 'RespondMoveTeachTarget'],
+    ['respondStoneTarget', 'stoneTarget', 'HIDE_STONE_TARGET', 'RespondStoneTarget'],
     ['leaveShop', 'shop', 'HIDE_SHOP', 'LeaveShop'],
     ['respondAcquisition', 'acquisition', 'HIDE_ACQUISITION', 'RespondAcquisition'],
     ['chooseLead', 'leadChoice', 'HIDE_LEAD_CHOICE', 'ChooseLead'],
@@ -20,8 +21,8 @@ describe('PROMPT_ANSWERS — each answer pairs its prompt slot, hide action and 
     expect(PROMPT_ANSWERS[name]).toEqual({ key, hide: { type: hideType }, method });
   });
 
-  it('covers exactly eleven answers', () => {
-    expect(Object.keys(PROMPT_ANSWERS)).toHaveLength(11);
+  it('covers exactly twelve answers', () => {
+    expect(Object.keys(PROMPT_ANSWERS)).toHaveLength(12);
   });
 
   it('every hide action clears the very slot its route names', () => {

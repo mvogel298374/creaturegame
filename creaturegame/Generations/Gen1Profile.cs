@@ -42,7 +42,7 @@ public static class Gen1Profile
 
     /// <summary>Gen 1's five HMs, by their real move id — Cut/Fly/Surf/Strength/Flash. Hand-verified domain
     /// knowledge, the same pattern <c>DATA_IMPORT.md</c> uses everywhere PokeAPI can't express a Gen 1 fact
-    /// (<c>ItemMapper.Gen1BattleItemNames</c>, <c>MoveImport.ApplyGen1Corrections</c>) — PokeAPI's own "machine"
+    /// (<c>ItemMapper.Gen1ItemNames</c>, <c>MoveImport.ApplyGen1Corrections</c>) — PokeAPI's own "machine"
     /// learn method doesn't separate TM from HM, so this list is the only place that distinction is recorded.</summary>
     private static IReadOnlySet<int> Gen1HmMoveIds => new HashSet<int> { 15, 19, 57, 70, 148 };
 

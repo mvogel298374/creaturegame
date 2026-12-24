@@ -79,8 +79,8 @@ class Program
         {
             using (var itemsContext = new creaturegame.DB.ItemsDbContext())
                 itemsContext.EnsureDatabaseCreated();
-            Console.WriteLine("Importing Gen 1 battle items only...");
-            var items = await ItemImport.ImportGen1BattleItemsAsync();
+            Console.WriteLine("Importing Gen 1 items only...");
+            var items = await ItemImport.ImportGen1ItemsAsync();
             Console.WriteLine("\nDownloading item sprites...");
             int failedItemSprites = await ItemSpriteDownloader.DownloadAllAsync();
             return ImportOutcome.Report(
@@ -119,8 +119,8 @@ class Program
         Console.WriteLine("\nImporting Gen 1 evolutions...");
         stages.Add(new("Evolutions", await EvolutionImport.ImportAllAsync()));
 
-        Console.WriteLine("\nImporting Gen 1 battle items...");
-        stages.Add(new("Items", await ItemImport.ImportGen1BattleItemsAsync()));
+        Console.WriteLine("\nImporting Gen 1 items...");
+        stages.Add(new("Items", await ItemImport.ImportGen1ItemsAsync()));
 
         Console.WriteLine("\nSeeding Gen 1 game availability...");
         await GameAvailabilitySeeder.SeedGen1Async();

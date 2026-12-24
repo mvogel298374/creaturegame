@@ -23,17 +23,17 @@ export async function startBattle(
   species = 'CHARIZARD',
   level?: number,
   seed?: number,
-  opts: { forceDraft?: boolean; masterBall?: boolean } = {}
+  opts: { forceDraft?: boolean; masterBall?: boolean; forceStone?: boolean } = {}
 ): Promise<void> {
   // `forceDraft` asks the server to offer a themed draft on the first win instead of the every-3rd-win × 55%
   // gate — so a spec that needs a party of two doesn't depend on a seed walk. The server honours it only under
   // Dev Mode (ARCHITECTURE.md §2.7). It rides the query string, so like the seed it needs the /select entry.
-  if ((opts.forceDraft || opts.masterBall) && seed === undefined)
-    throw new Error('startBattle: forceDraft/masterBall need a seed (carried on the /select query string)');
+  if ((opts.forceDraft || opts.masterBall || opts.forceStone) && seed === undefined)
+    throw new Error('startBattle: forceDraft/masterBall/forceStone need a seed (carried on the /select query string)');
 
   // ?e2e=1 puts the app in test mode (bridge recording + collapsed animation delays).
   if (seed !== undefined) {
-    await page.goto(`/select?e2e=1&seed=${seed}${opts.forceDraft ? '&forceDraft=1' : ''}${opts.masterBall ? '&masterBall=1' : ''}`);
+    await page.goto(`/select?e2e=1&seed=${seed}${opts.forceDraft ? '&forceDraft=1' : ''}${opts.masterBall ? '&masterBall=1' : ''}${opts.forceStone ? '&forceStone=1' : ''}`);
     await page.locator('.species-card').first().waitFor({ state: 'visible', timeout: 10_000 });
   } else {
     await page.goto('/?e2e=1');

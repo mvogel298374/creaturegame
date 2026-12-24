@@ -57,6 +57,14 @@ describe('buildStartGameRequest', () => {
     expect(ask(null)).not.toHaveProperty('masterBall');
   });
 
+  it('asks for forced stones only on the exact URL flag "1"', () => {
+    const ask = (forceStoneParam: string | null) =>
+      buildStartGameRequest({ ...base, nickname: null, seedParam: null, forceStoneParam });
+    expect(ask('1').forceStone).toBe(true);
+    expect(ask('true')).not.toHaveProperty('forceStone');
+    expect(ask(null)).not.toHaveProperty('forceStone');
+  });
+
   it('always carries speciesId/level/difficulty/generation', () => {
     const body = buildStartGameRequest({ ...base, nickname: null, seedParam: null });
     expect(body).toMatchObject(base);

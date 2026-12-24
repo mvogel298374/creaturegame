@@ -50,6 +50,11 @@ public class ItemPriceDataContractTests
     [InlineData("x-accuracy", 950)]
     [InlineData("dire-hit", 650)]
     [InlineData("guard-spec", 700)]
+    [InlineData("fire-stone", 2100)]
+    [InlineData("water-stone", 2100)]
+    [InlineData("thunder-stone", 2100)]
+    [InlineData("leaf-stone", 2100)]
+    [InlineData("moon-stone", 0)]
     public void StoredPrice_IsPokeredsGen1Price(string slug, int gen1Price)
     {
         Assert.Equal(gen1Price, LoadItems().Single(i => i.Name == slug).Cost);
@@ -60,4 +65,14 @@ public class ItemPriceDataContractTests
     {
         Assert.All(LoadItems(), item => Assert.Equal(ItemMapper.Gen1Prices[item.Name!], item.Cost));
     }
+
+    [Fact]
+    public void TheStoredEvolutionStonesAreTheFiveGen1Ones() =>
+        Assert.Equal(
+            ["fire-stone", "leaf-stone", "moon-stone", "thunder-stone", "water-stone"],
+            LoadItems()
+                .Where(i => i.Category == ItemCategory.EvolutionStone)
+                .Select(i => i.Name!)
+                .Order(StringComparer.Ordinal)
+        );
 }

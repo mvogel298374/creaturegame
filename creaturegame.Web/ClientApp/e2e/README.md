@@ -83,7 +83,7 @@ Revisit only if a backend test hook makes the state forceable.
 - `voluntary-switch` — the SWITCH turn-action: greyed while the starter is alone, a **dismissable** picker
   (BACK spends no turn, the creature already out is a disabled `· OUT` card), and a swap mid-battle.
 - **Between-encounter prompts** — every one is a blocking modal parked on a server-side await, so each spec
-  asserts *both* answers and that the run flows on either way: `evolution` (Allow / Cancel), `poke-center`
+  asserts *both* answers and that the run flows on either way: `evolution` (Allow / Cancel, and a stone that has neither, forced by `?forceStone=1`), `poke-center`
   (Heal / Skip), `move-replacement` (forget / decline, two-step confirm), `acquisition` (ADD / DECLINE on the
   themed draft, and ADD on a foe caught with a Master Ball, which `?masterBall=1` puts in the bag).
   > Where two answers each need their own reach and can't share one, give the two tests **disjoint seed

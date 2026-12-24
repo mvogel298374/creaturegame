@@ -372,6 +372,11 @@ public class SignalRInputTests
             i => i.ChooseMoveTeachTargetAsync(null!),
             i => i.SetMoveTeachTargetChoice(0)
         ),
+        ["_stoneTargetTcs"] = (
+            typeof(StoneTargetRequired),
+            i => i.ChooseStoneTargetAsync(null!),
+            i => i.SetStoneTargetChoice(0)
+        ),
         ["_shopTcs"] = (
             typeof(ShopOffered),
             i => i.ChooseShopActionAsync(EmptyShop),

@@ -18,6 +18,7 @@ export const PROMPT_ANSWERS = {
     hide: { type: 'HIDE_MOVE_TEACH_TARGET' },
     method: 'RespondMoveTeachTarget',
   },
+  respondStoneTarget: { key: 'stoneTarget', hide: { type: 'HIDE_STONE_TARGET' }, method: 'RespondStoneTarget' },
   leaveShop: { key: 'shop', hide: { type: 'HIDE_SHOP' }, method: 'LeaveShop' },
   respondAcquisition: { key: 'acquisition', hide: { type: 'HIDE_ACQUISITION' }, method: 'RespondAcquisition' },
   chooseLead: { key: 'leadChoice', hide: { type: 'HIDE_LEAD_CHOICE' }, method: 'ChooseLead' },

@@ -135,6 +135,15 @@ public interface IBattleInput
         return Task.FromResult<int?>(null);
     }
 
+    /// <summary>Which party slot a picked stone evolves, or null to decline; the default is the first able one.</summary>
+    Task<int?> ChooseStoneTargetAsync(StoneTargetContext context)
+    {
+        for (int i = 0; i < context.AbleBySlot.Count; i++)
+            if (context.AbleBySlot[i])
+                return Task.FromResult<int?>(i);
+        return Task.FromResult<int?>(null);
+    }
+
     /// <summary>
     /// Asked whenever an acquisition is offered (<c>ENCOUNTER_DESIGN.md §4</c>): return an
     /// <see cref="AcquisitionDecision"/> — decline, add to the party, or (when the party is full) add by
@@ -209,6 +218,13 @@ public sealed record EvolutionPromptContext(Creature Player, int ToSpeciesId, st
 /// <c>RunNodeKind</c> name) and the options on offer (two rarity-rolled items and a gold bag by default). An
 /// input picks one by index.</summary>
 public sealed record RewardChoiceContext(string Source, IReadOnlyList<RewardOption> Options);
+
+/// <summary>Context for a stone target decision: the party and who the stone can evolve.</summary>
+public sealed record StoneTargetContext(
+    string StoneName,
+    Party Party,
+    IReadOnlyList<bool> AbleBySlot
+);
 
 /// <summary>Context for a move-teach target decision (a picked <see cref="MoveTeachRewardOption"/>): the move
 /// on offer, the current <see cref="Creatures.Party"/> to pick a learner from, and a per-

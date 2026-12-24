@@ -15,6 +15,7 @@ public sealed class SignalRInput : IBattleInput
     private volatile TaskCompletionSource<string>? _biomeTcs;
     private volatile TaskCompletionSource<int>? _rewardChoiceTcs;
     private volatile TaskCompletionSource<int?>? _moveTeachTargetTcs;
+    private volatile TaskCompletionSource<int?>? _stoneTargetTcs;
 
     // The shop is the one iterative prompt (buy, buy, …, leave), so unlike the one-shot handshakes its answers
     // can arrive in the gap between one ChooseShopActionAsync completing and the next starting. Those park in a
@@ -295,6 +296,28 @@ public sealed class SignalRInput : IBattleInput
         tcs?.TrySetResult(slot);
     }
 
+    /// <summary>Awaits the party slot a stone evolves, or null to decline; same handshake as the other prompts.</summary>
+    public async Task<int?> ChooseStoneTargetAsync(StoneTargetContext context)
+    {
+        if (_cancelled)
+            throw new OperationCanceledException("Battle input cancelled (client disconnected).");
+
+        var tcs = new TaskCompletionSource<int?>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        _stoneTargetTcs = tcs;
+        var slot = await tcs.Task; // throws OperationCanceledException if Cancel() ran
+        _stoneTargetTcs = null;
+        PromptAnswered?.Invoke();
+        return slot;
+    }
+
+    public void SetStoneTargetChoice(int? slot)
+    {
+        var tcs = _stoneTargetTcs;
+        tcs?.TrySetResult(slot);
+    }
+
     /// <summary>
     /// Awaits the player's next shop choice: buy a stock item or leave. Same TCS handshake as the other prompts
     /// (the hub's <c>BuyShopItem</c>/<c>LeaveShop</c> complete it via <see cref="SetShopAction"/>); the shop node
@@ -474,6 +497,7 @@ public sealed class SignalRInput : IBattleInput
         _biomeTcs?.TrySetCanceled();
         _rewardChoiceTcs?.TrySetCanceled();
         _moveTeachTargetTcs?.TrySetCanceled();
+        _stoneTargetTcs?.TrySetCanceled();
         lock (_shopLock)
         {
             _shopTcs?.TrySetCanceled();

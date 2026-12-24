@@ -15,5 +15,7 @@ namespace creaturegame.Evolution;
 /// </summary>
 public sealed record EvolutionOutcome(
     PokemonSpecies NewForm,
-    IReadOnlyList<LearnsetMove> NewLearnset
+    IReadOnlyList<LearnsetMove> NewLearnset,
+    bool CanBeCancelled,
+    bool RevivesFainted
 );
