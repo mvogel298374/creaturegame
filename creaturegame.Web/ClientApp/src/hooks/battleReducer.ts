@@ -46,6 +46,13 @@ export interface EvolutionPrompt {
   toSpeciesId: number;
 }
 
+export interface EvolutionScreenView {
+  fromName: string;
+  toSpeciesName: string;
+  fromSpeciesId: number;
+  toSpeciesId: number;
+}
+
 export interface BiomeChoicePrompt {
   options: BiomeOption[];
 }
@@ -146,6 +153,7 @@ export interface BattleState {
   moveReplacement: MoveReplacementPrompt | null;
   recovery: RecoveryPrompt | null;
   evolution: EvolutionPrompt | null;
+  evolutionScreen: EvolutionScreenView | null;
   biomeChoice: BiomeChoicePrompt | null;
   rewardChoice: RewardChoicePrompt | null;
   moveTeachTarget: MoveTeachTargetPrompt | null;
@@ -217,6 +225,7 @@ export const initialState: BattleState = {
   moveReplacement: null,
   recovery: null,
   evolution: null,
+  evolutionScreen: null,
   biomeChoice: null,
   rewardChoice: null,
   moveTeachTarget: null,
@@ -365,6 +374,18 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
       };
     case 'HIDE_EVOLUTION_PROMPT':
       return { ...state, evolution: null };
+    case 'SHOW_EVOLUTION_SCREEN':
+      return {
+        ...state,
+        evolutionScreen: {
+          fromName: action.fromName,
+          toSpeciesName: action.toSpeciesName,
+          fromSpeciesId: action.fromSpeciesId,
+          toSpeciesId: action.toSpeciesId,
+        },
+      };
+    case 'HIDE_EVOLUTION_SCREEN':
+      return { ...state, evolutionScreen: null };
     case 'SHOW_BIOME_CHOICE':
       return { ...state, biomeChoice: { options: action.options } };
     case 'HIDE_BIOME_CHOICE':

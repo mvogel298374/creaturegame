@@ -36,6 +36,7 @@ import { BattleEndedOverlay } from '../components/modals/BattleEndedOverlay';
 import { SessionTakenOverPanel } from '../components/modals/SessionTakenOverPanel';
 import { RecoveryModal } from '../components/modals/RecoveryModal';
 import { EvolutionPromptModal } from '../components/modals/EvolutionPromptModal';
+import { EvolutionScreen } from '../components/modals/EvolutionScreen';
 import { RewardChoiceModal } from '../components/modals/RewardChoiceModal';
 import { MoveTeachTargetModal } from '../components/modals/MoveTeachTargetModal';
 import { StoneTargetModal } from '../components/modals/StoneTargetModal';
@@ -369,6 +370,8 @@ export function BattleScreen() {
       {state.evolution && (
         <EvolutionPromptModal prompt={state.evolution} onRespond={respondEvolution} />
       )}
+
+      {state.evolutionScreen && <EvolutionScreen view={state.evolutionScreen} />}
 
       {state.biomeChoice && (
         <RouteChoiceMap

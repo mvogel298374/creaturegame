@@ -103,6 +103,54 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Evolution screen for benched members ✅ DONE (2026-12-25)
+
+*(M, requested by Mo 2026-12-24.)*
+
+**What shipped.** Client only; no .NET file changed. A benched member's `CreatureEvolved`, by stone or level-up, opens a
+full-screen React overlay (`EvolutionScreen.tsx`, pure sequencing in `src/battle/evolutionScreen.ts`), queued by the
+timeline through an `awaitEvolutionScreen` step and the `evolutionScreenComplete` bridge event. The on-field Pokémon
+keeps its in-place morph. `AudioEngine.playCryFile` plays the OGG cry with the synth fallback. Design:
+`SPRITE_PRESENTATION.md` → *The evolution screen*.
+
+**Rulings by Mo (2026-12-25).** Every DoR line confirmed; the on-field Pokémon keeps the in-place morph; a React overlay;
+the added E2E case.
+
+**Gates.** G3 did not apply (presentation code, not logic-heavy): no lint step, `requirements-review` or `pr-review`, and
+the .NET suite was not run. `test.ps1 -Web` passed. E2E finish step: the `evolution` spec's new case failed on its first
+run because of the test's own route (VULPIX lead, drafted teammates fainting, the full-party swap prompt looping) and
+never reached the screen; rewritten around a KADABRA lead, the one allowed re-run passed every case. The component was
+also rendered at normal speed and checked by screenshot. A benched level-up evolution is covered by Vitest only, not seen
+in a browser.
+
+**The entry as it stood:**
+
+*Intent:* a benched Pokémon that evolves, by level-up or by stone, gets its own evolution screen. If several evolve
+after one win, their screens play one after the other.
+**DoR:** ✅ Ready, every line confirmed and greenlit by Mo 2026-12-25.
+- **1. Acceptance:** a benched member's evolution opens a screen showing its old form turning into its new form;
+  two benched evolutions show two screens in order, never overlapping; the on-field sprite and nameplate don't change.
+- **2. Design:**
+  - A full overlay above the battle: front sprite of the old form, the white-silhouette flicker the on-field morph
+    already uses, then the new form with its cry and "X evolved into Y!".
+  - It closes by itself. The next event waits for it, as it waits for the on-field morph today, so screens queue.
+  - A level-up keeps its Allow/Cancel prompt before the screen; a stone goes straight to it.
+  - The Pokémon on the field keeps its in-place morph (ruling by Mo, 2026-12-25).
+  - A React overlay, not a Phaser one: the scene owns a single player sprite. If loading fails, a timeout moves the
+    queue on, as for the on-field morph.
+  - With reduced motion on, it shows the two forms without the flicker.
+- **3. Gen surface:** none. Presentation only; the look belongs to the generation theme.
+- **4. Gen 1 source:** pokered `evos_moves.asm` (`Evolution_PartyMonLoop` calls `EvolveMon` for each member in turn) and
+  `engine/movie/evolution.asm` (old cry, back-and-forth flicker, new cry).
+- **5. Data vs runtime:** runtime, client only. `CreatureEvolved` already carries both species ids.
+- **6. Quirks to test:** a benched evolution never touches the on-field sprite; two in a row play in order; a
+  missing sprite doesn't stall the queue. **E2E:** `evolution`, with a new case: a benched member evolves by stone
+  and the screen opens and closes.
+- **7. Dependencies:** none open. Stone evolutions (done 2026-12-24, `TODO_ARCHIVE.md` → *§4.1 Stone evolutions*)
+  limited the on-field morph to the Pokémon on the field.
+
+---
+
 ## §4.2 Moon Stone encounter floor ✅ DONE (2026-12-25)
 
 *(S, requested by Mo 2026-12-25.)*

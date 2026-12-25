@@ -623,6 +623,14 @@ describe('battleReducer — forced faint-switch (Stage 3)', () => {
     expect(battleReducer(shown, { type: 'HIDE_SWITCH_IN' }).switchIn).toBeNull();
   });
 
+  it('SHOW_EVOLUTION_SCREEN opens the screen and touches nothing else; HIDE_EVOLUTION_SCREEN clears it', () => {
+    const before = ready();
+    const view = { fromName: 'VULPIX', toSpeciesName: 'NINETALES', fromSpeciesId: 37, toSpeciesId: 38 };
+    const shown = battleReducer(before, { type: 'SHOW_EVOLUTION_SCREEN', ...view });
+    expect(shown).toEqual({ ...before, evolutionScreen: view });
+    expect(battleReducer(shown, { type: 'HIDE_EVOLUTION_SCREEN' })).toEqual(before);
+  });
+
   it('SHOW_MIMIC_CHOICE opens the picker with the foe\'s moves; HIDE_MIMIC_CHOICE clears it', () => {
     const shown = battleReducer(ready(), { type: 'SHOW_MIMIC_CHOICE', creatureName: 'DITTO', moves: ['tackle', 'growl'] });
     expect(shown.mimicChoice).toEqual({ creatureName: 'DITTO', moves: ['tackle', 'growl'] });

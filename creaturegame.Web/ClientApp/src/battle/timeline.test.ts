@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { bridge } from './PhaserBridge';
 import { expandEvent, healSummary, createTimelineRunner, type Step, type Action } from './timeline';
 
 describe('createTimelineRunner', () => {
@@ -1464,5 +1465,59 @@ describe('expandEvent — same-named combatants are told apart by id', () => {
     expect(emits(steps)).toEqual([]);
     expect((steps ?? []).some(x => x.kind === 'awaitAnim')).toBe(false);
     expect(logLines(steps)).toEqual(['PIDGEY evolved into PIDGEOTTO!']);
+  });
+});
+
+describe('benched evolution screen', () => {
+  const evolved = (creatureId: number, fromName: string, toSpeciesName: string) =>
+    expandEvent('CreatureEvolved', {
+      fromName, toName: toSpeciesName, creatureId, fromSpeciesId: creatureId, toSpeciesId: creatureId + 1, toSpeciesName,
+    }, CTX).steps ?? [];
+  const screenActions = (steps: Step[]) => dispatched(steps).filter(a => a.type.endsWith('_EVOLUTION_SCREEN'));
+
+  it('opens for a benched member with both forms, and never for the one on the field', () => {
+    expect(screenActions(evolved(37, 'VULPIX', 'NINETALES'))).toEqual([
+      { type: 'SHOW_EVOLUTION_SCREEN', fromName: 'VULPIX', toSpeciesName: 'NINETALES', fromSpeciesId: 37, toSpeciesId: 38 },
+      { type: 'HIDE_EVOLUTION_SCREEN' },
+    ]);
+    expect(screenActions(evolved(CTX.playerId, 'MEW', 'MEWTWO'))).toEqual([]);
+  });
+
+  it('two in a row play one after the other, and a stray battlefield signal does not close one early', async () => {
+    vi.useFakeTimers();
+    try {
+      const seen: string[] = [];
+      const runner = createTimelineRunner(a => {
+        if (a.type === 'SHOW_EVOLUTION_SCREEN') seen.push(`show ${a.toSpeciesName}`);
+        if (a.type === 'HIDE_EVOLUTION_SCREEN') seen.push('hide');
+      });
+      runner.enqueue(evolved(37, 'VULPIX', 'NINETALES'));
+      runner.enqueue(evolved(16, 'PIDGEY', 'PIDGEOTTO'));
+
+      await vi.advanceTimersByTimeAsync(1000);
+      bridge.emit('animationComplete', undefined);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(seen).toEqual(['show NINETALES']);
+
+      bridge.emit('evolutionScreenComplete', undefined);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(seen).toEqual(['show NINETALES', 'hide', 'show PIDGEOTTO']);
+      runner.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a screen that never reports back still lets the queue go on', async () => {
+    vi.useFakeTimers();
+    try {
+      const seen: string[] = [];
+      createTimelineRunner(a => seen.push(a.type)).enqueue(evolved(37, 'VULPIX', 'NINETALES'));
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(seen).toContain('HIDE_EVOLUTION_SCREEN');
+      expect(seen.at(-1)).toBe('ANIMATING_DONE');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

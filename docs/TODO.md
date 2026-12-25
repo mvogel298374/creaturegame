@@ -50,7 +50,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 8 | Battle presentation | `BattleScene`, the event wire | Benched evolution screen · Move animations · Sprite FX · Text feel |
+| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
@@ -59,9 +59,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 **A. Confirm the drafted lines, then Ready**
 
-| Item | Cost | Ready? | Next step / what it unblocks |
-|:-----|:----:|:-------|:-----------------------------|
-| **Evolution screen for benched members** (§4.5) | M | ⚠️ | Confirm the drafted lines. |
+Nothing open.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -221,27 +219,6 @@ each). Their seam and data-vs-runtime lines are already written in the text.
 
 ### 4.5 Presentation polish
 
-- [ ] **Evolution screen for benched members** (M, requested by Mo 2026-12-24).
-  *Intent:* a benched Pokémon that evolves, by level-up or by stone, gets its own evolution screen. If several evolve
-  after one win, their screens play one after the other.
-  **DoR:** ⚠️ every line drafted, awaiting Mo's confirmation.
-  - **1. Acceptance (drafted):** a benched member's evolution opens a screen showing its old form turning into its new form;
-    two benched evolutions show two screens in order, never overlapping; the on-field sprite and nameplate don't change.
-  - **2. Design (drafted):**
-    - A full overlay above the battle: front sprite of the old form, the white-silhouette flicker the on-field morph
-      already uses, then the new form with its cry and "X evolved into Y!".
-    - It closes by itself. The next event waits for it, as it waits for the on-field morph today, so screens queue.
-    - A level-up keeps its Allow/Cancel prompt before the screen; a stone goes straight to it.
-    - The Pokémon on the field keeps its in-place morph. *Alternative:* use the screen for it too, as Gen 1 does.
-    - With reduced motion on, it shows the two forms without the flicker.
-  - **3. Gen surface (drafted):** none. Presentation only; the look belongs to the generation theme.
-  - **4. Gen 1 source:** pokered `evos_moves.asm` (`Evolution_PartyMonLoop` calls `EvolveMon` for each member in turn) and
-    `engine/movie/evolution.asm` (old cry, back-and-forth flicker, new cry).
-  - **5. Data vs runtime:** runtime, client only. `CreatureEvolved` already carries both species ids.
-  - **6. Quirks to test (drafted):** a benched evolution never touches the on-field sprite; two in a row play in order; a
-    missing sprite doesn't stall the queue. **E2E:** `evolution`.
-  - **7. Dependencies:** none open. Stone evolutions (done 2026-12-24, `TODO_ARCHIVE.md` → *§4.1 Stone evolutions*)
-    limited the on-field morph to the Pokémon on the field.
 - [ ] **Move-specific attack animations (grouped, not per-move).** Today every move plays one generic lunge + a
   type-neutral white tint + `playDamageShake`. Map each move to one of ≈5–7 families keyed off data we already
   have (`DamageType`, `AttackType`) plus a few special cases: physical contact (the current lunge), projectile/ranged
@@ -476,6 +453,8 @@ recommendation, and what it unblocks.
 - **Evolution stones** (rulings by Mo, 2026-12-24): a stone is offered only when a party member can use that exact stone;
   the in-place morph plays only for the creature on the field; two Rider warnings in `EvolutionResolution.cs` (namespace
   vs folder, culture-sensitive `ToUpper`) are waived. Record: `TODO_ARCHIVE.md` → *§4.1 Stone evolutions*.
+- **Benched evolution screen** (ruling by Mo, 2026-12-25): the Pokémon on the field keeps its in-place morph; only a
+  benched member gets the screen, a React overlay. Record: `TODO_ARCHIVE.md` → *§4.5 Evolution screen for benched members*.
 - **Stone encounter floors** (rulings by Mo, 2026-12-25): Nidoking and Nidoqueen floor at 23, and Clefable may hold
   Metronome at 12. Reasons: `ENCOUNTER_DESIGN.md` §3.8. Record: `TODO_ARCHIVE.md` → *§4.2 Moon Stone encounter floor*.
 - **No `data-testid` attributes** — deferred: specs lean on stable semantic classes; add one only where a class proves

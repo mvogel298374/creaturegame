@@ -161,6 +161,12 @@ export function playLevelUp(): void {
 
 // ── Pokémon cries (fallback when OGG files are not yet downloaded) ─────────────
 
+export function playCryFile(speciesId: number): void {
+  const cry = new Audio(`/audio/cries/${speciesId}.ogg`);
+  cry.volume = 0.7 * getMasterVolume();
+  cry.play().catch(() => playCry(speciesId));
+}
+
 export function playCry(speciesId: number): void {
   const baseFreq = 220 + (speciesId % 60) * 8;
   burst({ startFreq: baseFreq,        endFreq: baseFreq * 1.4, duration: 0.08, volume: 0.25, type: 'square' });

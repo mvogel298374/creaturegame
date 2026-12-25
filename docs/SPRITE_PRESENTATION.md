@@ -63,7 +63,7 @@ Only the species integer ID does; every consumer reconstructs the path itself:
   interface both carry stats/types/id — no sprite field on either side.
 - Every consumer — `BattleScreen.tsx`, `PartyStrip.tsx`, `CreatureOverview.tsx`, `StarterSelection.tsx`,
   `BattleEndedOverlay.tsx`, `AcquisitionModal.tsx`, `EvolutionPromptModal.tsx`, `PartyCard.tsx`,
-  `RecoveryModal.tsx`, and Phaser's own loader in `BattleScene.ts` — builds `/sprites/{front|back}/{id}.png`
+  `RecoveryModal.tsx`, `EvolutionScreen.tsx`, and Phaser's own loader in `BattleScene.ts` — builds `/sprites/{front|back}/{id}.png`
   itself, by the same convention, independently, at each call site.
 - No shiny/variant concept exists anywhere in the code; front vs. back are the only two sprite variants.
 
@@ -120,6 +120,19 @@ a bob stopped mid-swing by a resize in that pause doesn't leave it offset. (§7.
 creatures are on the field, as in Gen 1, where no input is taken during the send-out. The wait falls back
 after 6 s (1.5 s under E2E, which speeds tweens ×8) so a lost signal can't hang the run; chained encounters
 keep their fixed 450 ms wait for the enemy's slide-in.
+
+**The evolution screen** (benched members, `EvolutionScreen.tsx` + the pure `evolutionScreen.ts`). The scene owns one
+player sprite, so only the Pokémon on the field morphs in place; a benched one gets a React overlay that covers the
+battle.
+- *Sequence:* old front sprite 700 ms, 8 white-silhouette flips at 110 ms (a CSS filter), then the new form with its cry
+  and "X evolved into Y!" for 1.8 s. It has no controls and closes by itself. Under `prefers-reduced-motion` the flips are
+  dropped.
+- *Queueing:* `CreatureEvolved` expands to show → `awaitEvolutionScreen` → hide, so two benched evolutions play in turn.
+  The screen signals `evolutionScreenComplete`, not the scene's `animationComplete`: a late signal from the battlefield
+  would otherwise close it early.
+- *Failure:* a sprite that errors, or hasn't loaded after 3 s, doesn't hold the sequence up. The timeline's own fallback
+  is 8 s, longer than the screen can run.
+- *Cry:* `AudioEngine.playCryFile` plays the OGG outside Phaser, at the scene's volume, with the same synth fallback.
 
 **`swapPlayerCreature`** (built for the Stage 3 forced-switch feature): sets the tracked species to the
 incoming creature, loads `back-{id}` on demand if uncached, resets the player sprite to alpha 1 off-screen
@@ -194,7 +207,9 @@ exists anywhere in the sprite/audio system** — creature sprites themselves hav
 **Volume-routing gotcha:** Phaser's own `SoundManager` plays the OGG cries — a separate pipeline from
 `AudioEngine`'s Web Audio synth, so the master-volume slider (which only routes `AudioEngine`'s own sounds)
 would otherwise never reach them. `playCry()` scales the OGG play call explicitly by the same persisted
-setting so cries obey the slider too; a new OGG-playing call site that skips this would silently ignore it.
+setting so cries obey the slider too; a new OGG-playing call site that skips this would silently ignore it. The one
+call site outside Phaser, `AudioEngine.playCryFile` (the benched evolution screen, §1.3), applies the same setting and
+synth fallback.
 
 **A second correction, same session as §0's:** the same conversation that assumed the sprites were
 placeholder art also described cry audio as "the same deferred bucket as sprites, but cheaper," implying a

@@ -19,6 +19,7 @@ export type {
   MoveReplacementPrompt,
   RecoveryPrompt,
   EvolutionPrompt,
+  EvolutionScreenView,
   BiomeChoicePrompt,
   RewardChoicePrompt,
   MoveTeachTargetPrompt,

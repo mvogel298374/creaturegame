@@ -1,0 +1,46 @@
+/* Design: docs/SPRITE_PRESENTATION.md → "The evolution screen". */
+.modal-overlay--evolution {
+  background: var(--clr-bg-deep);
+  animation: modal-fade 160ms ease-out;
+}
+
+.evolution-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-lg);
+  padding: var(--sp-lg);
+}
+
+.evolution-stage {
+  position: relative;
+  width: min(60vw, 40vh);
+  aspect-ratio: 1;
+}
+
+.evolution-sprite {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  visibility: hidden;
+}
+
+.evolution-sprite--shown { visibility: visible; }
+
+.evolution-sprite--silhouette { filter: brightness(0) invert(1); }
+
+.evolution-text {
+  font-size: var(--fs-base);
+  color: var(--clr-text);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay--evolution { animation: none; }
+}
+
+[data-generation="gen1"] .modal-overlay--evolution { background: var(--ks-ink); }
+[data-generation="gen1"] .evolution-text { color: var(--ks-fill); }

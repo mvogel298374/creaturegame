@@ -225,6 +225,9 @@ export type Action =
   // the reducer renames the on-field creature only when it IS the one that evolved — evolution is party-wide, so
   // this also arrives for bench members, including a bench member that shares the lead's name.
   | { type: 'CREATURE_RENAMED'; id: number; toName: string; toSpeciesId: number }
+  // A benched member's evolution plays on its own screen.
+  | { type: 'SHOW_EVOLUTION_SCREEN'; fromName: string; toSpeciesName: string; fromSpeciesId: number; toSpeciesId: number }
+  | { type: 'HIDE_EVOLUTION_SCREEN' }
   // Run economy: set the gold total (RewardGranted carries the post-credit total) shown in the BAG money box.
   | { type: 'SET_GOLD'; gold: number }
   // Loot drop hover: a transient floating "you found …" toast (gold + items) shown over the field for a
@@ -274,7 +277,8 @@ export type Step =
   | { kind: 'emit'; command: BridgeCommand }
   | { kind: 'wait'; ms: number }
   | { kind: 'awaitAnim'; timeoutMs?: number }
-  | { kind: 'awaitEntry' };
+  | { kind: 'awaitEntry' }
+  | { kind: 'awaitEvolutionScreen' };
 
 export interface Expansion {
   now?: Action[];
@@ -321,6 +325,8 @@ const anim = (timeoutMs?: number): Step =>
   timeoutMs === undefined ? { kind: 'awaitAnim' } : { kind: 'awaitAnim', timeoutMs };
 // The morph loads the evolved back sprite and cry before it plays, so it gets the entry's load allowance.
 const EVOLUTION_WAIT_MS = 6000;
+// Longer than the evolution screen can run, sprite load cap included.
+export const EVOLUTION_SCREEN_WAIT_MS = 8000;
 const log  = (message: string, tone?: LogTone): Action => ({ type: 'LOG', message, tone });
 
 // ── Text helpers (pure) ──────────────────────────────────────────────────────
@@ -1178,8 +1184,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       return { steps: [w(150), d(log(`${cName} stopped evolving.`)), w(500)] };
     }
 
-    // Announce, play the white-silhouette morph (awaited so the log line lands on the evolved
-    // sprite), then confirm. The morph swaps front+back to the evolved species in the scene.
+    // Morph in place on the field, own screen on the bench: SPRITE_PRESENTATION.md → "The evolution screen".
     case 'CreatureEvolved': {
       // The "is evolving!" line already played on EvolutionOffered or EvolutionStarted.
       const fromName      = payload.fromName as string;
@@ -1192,10 +1197,13 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
                                                               // nickname — the one-time announcement uses this.
       return { steps: [
         w(200),
-        // The scene morphs whoever is on the field, so a benched member gets the text only.
         ...((payload.creatureId as number) === ctx.playerId
           ? [emit({ type: 'playEvolutionAnimation', toSpeciesId }), anim(EVOLUTION_WAIT_MS)]
-          : []),
+          : [
+              d({ type: 'SHOW_EVOLUTION_SCREEN', fromName, toSpeciesName, fromSpeciesId: payload.fromSpeciesId as number, toSpeciesId }),
+              { kind: 'awaitEvolutionScreen' } as const,
+              d({ type: 'HIDE_EVOLUTION_SCREEN' }),
+            ]),
         // Rename the HUD as the morph lands, so the nameplate and the "What will X do?" prompt flip together with
         // the sprite instead of lagging to the next BattleStarted. The reducer decides whether this creature is
         // the player (a bench member's evolution reaches here too).
@@ -1495,14 +1503,14 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
 
 // Under E2E, collapse the cadence delays so specs run fast while preserving step
 // ordering (a tiny non-zero value keeps the microtask/timer sequence intact).
-const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, E2E ? Math.min(ms, 12) : ms));
+export const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, E2E ? Math.min(ms, 12) : ms));
 
 // Resolve when Phaser signals the animation is done — but never hang the battle
 // log if that signal is lost (e.g. a stale scene listener after an HMR remount).
 // E2E uses a short fallback: headless WebGL often never fires animationComplete,
 // so this also bounds per-move time (keeps a small gap for ordering assertions).
 function waitForBridge(
-  event: 'animationComplete' | 'entryComplete' = 'animationComplete',
+  event: 'animationComplete' | 'entryComplete' | 'evolutionScreenComplete' = 'animationComplete',
   timeoutMs = E2E ? 100 : 3000,
 ): Promise<void> {
   return new Promise<void>(resolve => {
@@ -1549,6 +1557,7 @@ async function execStep(step: Step, dispatch: Dispatch): Promise<void> {
     case 'awaitAnim': await waitForBridge('animationComplete', E2E ? undefined : step.timeoutMs); return;
     // Covers the lazy Phaser load plus the 2.6 s send-out before the first turn's menu unlocks.
     case 'awaitEntry': await waitForBridge('entryComplete', E2E ? 1500 : 6000); return;
+    case 'awaitEvolutionScreen': await waitForBridge('evolutionScreenComplete', EVOLUTION_SCREEN_WAIT_MS); return;
   }
 }
 

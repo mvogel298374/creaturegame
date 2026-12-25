@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { chooseBestMove, fightButton, isShowing, logLines, playCurrentRunUntil, startBattle, waitForLog, walkSeedsUntil } from './helpers';
+import {
+  answerRunPromptIfPresent, bridgeEvents, chooseBestMove, fightButton, isShowing, logLines, playCurrentRunUntil, startBattle,
+  waitForLog, walkSeedsUntil,
+} from './helpers';
 
 /**
  * The evolution offer, end-to-end: a blocking between-encounter Allow / Cancel prompt (Gen 1's B-cancel is a
@@ -156,4 +159,54 @@ test('a Fire Stone reward evolves VULPIX at once, with no Allow/Cancel, and surv
   await expect(card).toHaveCount(0);
   await expectRunFlowsOn(page);
   await expect(page.locator('.nameplate--player .nameplate-name')).toHaveText(/^NINETALES$/i);
+});
+
+// Why KADABRA leads: e2e/README.md → evolution.
+const STONE_USERS =
+  /\b(PIKACHU|NIDORINA|NIDORINO|CLEFAIRY|VULPIX|JIGGLYPUFF|GLOOM|GROWLITHE|POLIWHIRL|WEEPINBELL|SHELLDER|EXEGGCUTE|STARYU|EEVEE)\b/i;
+
+test('a benched member evolves by stone on its own screen, and the battlefield is left alone', async ({ page }) => {
+  test.setTimeout(5 * 60_000);
+  const dev = await page.request.get('/api/dev/status');
+  expect((await dev.json()).enabled, 'forceStone and forceDraft need the backend in Dev Mode').toBe(true);
+
+  const stoneCard = page.locator('.reward-card--stone');
+  const draftOffer = page.locator('.acquire-modal .acquire-sub');
+  const onField = page.locator('.nameplate--player .nameplate-name');
+  const leadIsOut = async () => (await onField.textContent())?.trim() === 'KADABRA';
+
+  let offered = false;
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    await startBattle(page, 'KADABRA', 31, seed, { forceStone: true, forceDraft: true });
+    for (let turn = 0; turn < 200; turn++) {
+      if (await isShowing(stoneCard)) {
+        offered = await leadIsOut();
+        break;
+      }
+      const log = await logLines(page);
+      if (log.some(l => /Run over/.test(l))) break;
+      const offer = (await isShowing(draftOffer)) ? ((await draftOffer.textContent().catch(() => '')) ?? '') : '';
+      const wanted = STONE_USERS.test(offer) && !log.some(l => /joined the party!/.test(l));
+      if (await answerRunPromptIfPresent(page, { drafts: wanted ? 'accept' : 'decline' })) continue;
+      if (await fightButton(page).isEnabled().catch(() => false)) await chooseBestMove(page).catch(() => {});
+      await page.waitForTimeout(80);
+    }
+    if (offered) break;
+  }
+  expect(offered, 'no seeded run offered a stone to a benched member').toBe(true);
+
+  const eventsBefore = (await bridgeEvents(page)).length;
+  await stoneCard.click();
+  const target = page.locator('.lead-modal[aria-label="Use a stone"] .lead-card:not([disabled])').first();
+  const name = ((await target.locator('.lead-card-name').textContent()) ?? '').trim();
+  await target.click();
+  await waitForLog(page, new RegExp(`${name} evolved into `, 'i'));
+
+  // Only a mounted screen that played to its end emits evolutionScreenComplete.
+  const names = (await bridgeEvents(page)).slice(eventsBefore).map(e => e.name);
+  expect(names.filter(n => n === 'evolutionScreenComplete')).toHaveLength(1);
+  expect(names).not.toContain('playEvolutionAnimation');
+  await expect(page.locator('.evolution-screen')).toHaveCount(0);
+  await expect(onField).toHaveText('KADABRA');
+  await expectRunFlowsOn(page);
 });

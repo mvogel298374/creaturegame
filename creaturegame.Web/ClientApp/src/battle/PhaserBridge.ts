@@ -30,6 +30,8 @@ type BridgeEvents = {
   // Phaser → React
   entryComplete: void;
   animationComplete: void;
+  // React → timeline: the benched evolution screen has played out.
+  evolutionScreenComplete: void;
 };
 
 export const bridge = mitt<BridgeEvents>();

@@ -240,7 +240,8 @@ top is the one that takes input.
   leaves the pinned map open behind it, and with Settings over a dismissable modal it closes only Settings.
 - **Dismiss:** `Modal`'s `dismiss` prop has three forms, resolved by the pure `dismissHandlers`.
   - `'blocking'`: neither Escape nor a backdrop click does anything. Every required run prompt uses it, because each
-    parks a server-side await, so a close would strand the run.
+    parks a server-side await, so a close would strand the run. The benched evolution screen uses it too: it asks
+    nothing and closes by itself.
   - `{ onBKey }`: Escape plays Gen 1's B on the visible step of a prompt with a negative answer, and a backdrop click
     does nothing, so a stray click never answers.
     - Evolution: CANCEL.
