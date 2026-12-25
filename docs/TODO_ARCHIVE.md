@@ -103,6 +103,52 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.2 Moon Stone encounter floor ✅ DONE (2026-12-25)
+
+*(S, requested by Mo 2026-12-25.)*
+
+**What shipped.** `Gen1EvolutionRules.MinLevelFor` sets a stone-evolved species' encounter and draft floor by stone and
+species: Moon Stone 12 (Clefable, Wigglytuff), Nidoqueen and Nidoking 23, Fire/Water/Thunder/Leaf 30. The flat
+`StoneEvolutionLevel` (30) is removed. Stone rewards still evolve a member at any level. Design:
+`ENCOUNTER_DESIGN.md` §3.8; the shared TM anchors are also noted in `DATA_IMPORT.md` §4.1.1.
+
+**Gates.** Format and lint passed; the .NET suite passed; no E2E, per the entry. `requirements-review` ran once, before
+the change to 23: three findings, all settled (the two rulings, and the pointer added in `DATA_IMPORT.md` §4.1.1).
+`pr-review` asked for changes to the wording of two docs and recommended a test
+(`MoveMappingTests.StoneEncounterFloors_ShareTheTmTablesAnchors`, added); after the fixes it reported PR-READY.
+
+**Raised by `pr-review`, awaiting Mo's ruling (not filed in `TODO.md`).** The importer keeps only the lowest level when a
+species lists a level-up move twice. For example, Nidoking is never offered Thrash at 23, and Gyarados loses four later
+moves.
+
+**The entry as it stood:**
+
+*Intent:* the level floor for meeting a stone-evolved Pokémon follows when its stone is first obtainable in Red/Blue,
+as the TM floors do (`DATA_IMPORT.md` §4.1.1). Before this item every stone used a flat 30.
+**DoR:** ✅ Ready, confirmed by Mo 2026-12-25.
+- **1. Acceptance:** Clefable and Wigglytuff can be met from level 12, Nidoking and Nidoqueen from 23 (the
+  level they learn Thrash and Body Slam in Red/Blue). The other twelve stone-evolved species keep their floor of 30. Applies to wild, Elite, Boss
+  and draft picks.
+- **2. Design:**
+  - The floor depends on the stone: Moon Stone 12, Fire/Water/Thunder/Leaf 30. These are the TM table's own anchors
+    for Mt. Moon and Celadon (`MoveMinLevels`), so stones and TMs share one scale.
+  - Stone rewards don't change: a stone still evolves a member at any level.
+  - **Ruling by Mo 2026-12-25:** Nidoking and Nidoqueen floor at 23. This replaces his first ruling of 16, which rested
+    on Claude's wrong claim that a Gen 1 player can have Thrash and Body Slam by 16; they learn them at 23.
+  - **Ruling by Mo 2026-12-25:** Clefable at 12 with Metronome is accepted.
+- **3. Gen surface:** `IEvolutionRules.MinLevelFor`, already the seam. Only `Gen1EvolutionRules` changes; no new member.
+- **4. Gen 1 source:** pokered. Moon Stone: a floor item in `data/maps/objects/MtMoon1F.asm`, in no shop. The other
+  four: `CeladonMart4FClerkText` in `data/items/marts.asm`, their only source. Levels are tuning, not canon: Mt. Moon's
+  wild Pokémon are 6-12 (`data/wild/maps/MtMoon*.asm`), and Celadon Gym's trainers 21-29 (`data/trainers/parties.asm`).
+- **5. Data vs runtime:** runtime only. `PokemonEvolution.StoneItemId` already names the stone (Moon Stone is 81).
+- **6. Quirks to test:** each of the five stones gives its own floor; Nidoking and Nidoqueen take 23, not 12;
+  a stone still fires at any level. The tests that pin the flat 30 (`Gen1EvolutionRulesTests`, `EvolutionMinLevelTests`)
+  change with it. **E2E:** none; no client or wire change.
+- **7. Dependencies:** none. Existing seeds can meet different species from level 12 to 29. `ENCOUNTER_DESIGN.md` §3.8 and
+  `PRODUCT_SPEC.md` state the flat 30 and change in the same commit.
+
+---
+
 ## §4.1 Stone evolutions ✅ DONE (2026-12-24)
 
 *Intent:* a run can hand the player a Fire, Water, Thunder, Leaf or Moon Stone, and it evolves the right party member.

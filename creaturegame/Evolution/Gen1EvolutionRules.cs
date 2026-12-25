@@ -28,14 +28,18 @@ public sealed class Gen1EvolutionRules : IEvolutionRules
     /// </summary>
     public const int TradeEvolutionLevel = 37;
 
-    /// <summary>
-    /// The lowest level a stone-evolved form may be <em>encountered</em> at: stone lines have no level
-    /// requirement in real Gen 1, but a player must not fight an evolved form before
-    /// it could plausibly exist. A game-mode tuning constant (like <see cref="TradeEvolutionLevel"/>), not a
-    /// canonical value — rationale → <c>ENCOUNTER_DESIGN.md</c> §3.8. Affects encounter floors only, never when
-    /// an evolution fires.
-    /// </summary>
-    public const int StoneEvolutionLevel = 30;
+    /// <summary>Encounter floor for a Moon Stone evolution (<c>ENCOUNTER_DESIGN.md</c> §3.8).</summary>
+    public const int MoonStoneEncounterLevel = 12;
+
+    /// <summary>Encounter floor for the four stones sold in Celadon (<c>ENCOUNTER_DESIGN.md</c> §3.8).</summary>
+    public const int CeladonStoneEncounterLevel = 30;
+
+    /// <summary>Encounter floor for Nidoqueen and Nidoking (<c>ENCOUNTER_DESIGN.md</c> §3.8).</summary>
+    public const int NidoEncounterLevel = 23;
+
+    private const int MoonStoneItemId = 81;
+    private const int NidoqueenId = 31;
+    private const int NidokingId = 34;
 
     public EvolutionResult? CheckEvolution(
         Creature creature,
@@ -86,7 +90,15 @@ public sealed class Gen1EvolutionRules : IEvolutionRules
         {
             EvolutionTrigger.Level => edge.LevelThreshold ?? 0,
             EvolutionTrigger.Trade => TradeEvolutionLevel,
-            EvolutionTrigger.Stone => StoneEvolutionLevel,
+            EvolutionTrigger.Stone => StoneEncounterLevel(edge),
             _ => 0,
+        };
+
+    private static int StoneEncounterLevel(PokemonEvolution edge) =>
+        edge switch
+        {
+            { ToSpeciesId: NidoqueenId or NidokingId } => NidoEncounterLevel,
+            { StoneItemId: MoonStoneItemId } => MoonStoneEncounterLevel,
+            _ => CeladonStoneEncounterLevel,
         };
 }

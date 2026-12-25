@@ -1,5 +1,6 @@
 using creaturegame.Attacks;
 using creaturegame.Creatures;
+using creaturegame.Evolution;
 using PokeApiConnector.PokeAPI;
 
 namespace creaturegame.Tests.Unit;
@@ -50,6 +51,16 @@ public class MoveMappingTests
         // Anchors the table's *values* (the live-DB pin only proves a floor exists), so a mis-keyed or
         // re-tiered entry trips a test. Sources: pokemondb.net Red/Blue TM + HM tables.
         Assert.Equal(floor, MoveMinLevels.For(name));
+    }
+
+    [Fact]
+    public void StoneEncounterFloors_ShareTheTmTablesAnchors()
+    {
+        Assert.Equal(MoveMinLevels.For("water-gun"), Gen1EvolutionRules.MoonStoneEncounterLevel); // Mt. Moon
+        Assert.Equal(
+            MoveMinLevels.For("hyper-beam"),
+            Gen1EvolutionRules.CeladonStoneEncounterLevel
+        ); // Celadon
     }
 
     [Fact]

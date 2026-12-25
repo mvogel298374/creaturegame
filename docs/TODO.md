@@ -476,6 +476,8 @@ recommendation, and what it unblocks.
 - **Evolution stones** (rulings by Mo, 2026-12-24): a stone is offered only when a party member can use that exact stone;
   the in-place morph plays only for the creature on the field; two Rider warnings in `EvolutionResolution.cs` (namespace
   vs folder, culture-sensitive `ToUpper`) are waived. Record: `TODO_ARCHIVE.md` → *§4.1 Stone evolutions*.
+- **Stone encounter floors** (rulings by Mo, 2026-12-25): Nidoking and Nidoqueen floor at 23, and Clefable may hold
+  Metronome at 12. Reasons: `ENCOUNTER_DESIGN.md` §3.8. Record: `TODO_ARCHIVE.md` → *§4.2 Moon Stone encounter floor*.
 - **No `data-testid` attributes** — deferred: specs lean on stable semantic classes; add one only where a class proves
   brittle.
 - **No visual-regression canvas snapshots** — skipped for maintenance cost.

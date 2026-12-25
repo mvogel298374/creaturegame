@@ -404,12 +404,13 @@ the linked design doc instead — pull it there and leave only the pointer here.
   takes to reach that form — e.g. a Charizard cannot appear below level 36 (the level Charmeleon evolves at).
 - A trade-evolved species (no in-run trading exists) uses this roguelite's trade-evolution stand-in level as
   its floor instead.
-- A stone-evolved species (e.g. Exeggcutor) has a floor of level 30 (or its pre-evolution's floor, if higher) —
-  real Gen 1 puts no level on a stone, but a player never fights an evolved form before it could plausibly exist.
+- A stone-evolved species' floor follows when its stone is first obtainable in Red/Blue: level 12 for the Moon Stone
+  (Clefable, Wigglytuff), level 30 for the other four (e.g. Exeggutor). Nidoking and Nidoqueen wait until 23, the level
+  they learn Thrash and Body Slam in Red/Blue. A pre-evolution's floor wins if higher. Real Gen 1 puts no level on a stone.
 - If a biome's themed pool has no species at or below the rolled level, the encounter uses the themed species
   with the lowest floor, never an arbitrary evolved form from the pool.
 - Design detail → `ENCOUNTER_DESIGN.md` §3.8. History → `TODO_ARCHIVE.md` → *Species selection respects each
-  species' evolution-chain floor*.
+  species' evolution-chain floor* and *§4.2 Moon Stone encounter floor*.
 
 ### Boss/Strong-tier enemy movesets are species-legal
 - A Boss- or Strong-tier enemy's moveset is always drawn from moves that species could legally know (its

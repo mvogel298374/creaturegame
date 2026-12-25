@@ -383,14 +383,23 @@ edges it's given and asks the injected `IEvolutionRules.MinLevelFor(edge)` what 
 already documents ("the *interpretation* … lives here"). `Gen1EvolutionRules.MinLevelFor` returns: a **`Level`**
 edge's own `LevelThreshold`; a **`Trade`** edge's floor at `TradeEvolutionLevel` (37) — this roguelite's
 no-trading stand-in already treats trade evolutions as a level-37 floor, so encounters honor the same rule; a
-**`Stone`** edge's floor at `StoneEvolutionLevel` (30) — a stone can be used at any level in real Gen 1 (a wild
-Vileplume can legitimately be level 5), but this roguelite's rule is that **a player never fights an evolved form
-before it could plausibly exist**, and a stone line has no level to anchor that to. *(Changed 2026-10-02: this was
-`0` until the Level-Gated Strong/Boss Movesets review — stone-evolved forms such as Nidoking/Arcanine/Poliwrath carry
-level-1 power moves in their learnsets, so a floor-0 stone line could be fought at level 5 holding Thrash or
-Earthquake.)* 30 is a flat tuning constant like the trade stand-in, not a canonical value; it shapes encounters
-only, never when an evolution fires: a stone reward (§5.1) evolves a member at any level. A future generation with
-different trigger semantics
+**`Stone`** edge's floor at the level its stone is first obtainable in Red/Blue: **Moon Stone 12**
+(`MoonStoneEncounterLevel`; found in Mt. Moon, sold nowhere), **Fire/Water/Thunder/Leaf Stone 30**
+(`CeladonStoneEncounterLevel`; sold only in the Celadon Dept. Store). A stone can be used at any level in real Gen 1,
+but this roguelite's rule is that **a player never fights an evolved form before it could plausibly exist**. The two
+levels are the TM table's own anchors for those places (`DATA_IMPORT.md` §4.1.1): **change them together**, because the
+importer's table and `Gen1EvolutionRules` hold separate copies. They are tuning, not canonical values, and shape
+encounters only, never when an evolution fires: a stone reward (§5.1) evolves a member at any level. *(History: `0`
+until 2026-10-02, which let a level-5 foe hold a level-1 power move such as Thrash; then a flat 30 until 2026-12-25.)*
+Two rulings by Mo (2026-12-25) on the level-1 moves of the Moon Stone forms:
+- **Nidoking and Nidoqueen floor at 23** (`NidoEncounterLevel`), the level they learn Thrash and Body Slam in Red/Blue
+  (pokered `evos_moves.asm`). Both moves are also in their level-1 sets, so a lower floor would give a foe the move
+  before that level. Our import keeps only the level-1 row (`DATA_IMPORT.md` §4.6). *Rejected:* 16, their
+  pre-evolution's level.
+- **Clefable keeps 12 and may hold Metronome there**, although a player's Clefairy learns it at 31: its only level-up
+  moves are its four level-1 moves, and Metronome's result is random.
+
+A future generation with different trigger semantics
 (or new triggers — happiness, time-of-day, held-item) supplies its own `IEvolutionRules` implementation; this
 walk needs no edit (originally shipped hardcoding `Gen1EvolutionRules.TradeEvolutionLevel` directly, caught and
 fixed the same day by `pr-review` — the exact leak shape `TestAltProfile` exists to catch).

@@ -84,12 +84,27 @@ public class Gen1EvolutionRulesTests
         Assert.Equal(EvolutionTrigger.Trade, result.Trigger); // result reports the real trigger
     }
 
-    [Fact]
-    public void StoneEdge_HasAnEncounterFloorButNeverFiresOnLevelUp()
+    [Theory]
+    [InlineData(35, 36, 81, 12)] // Moon Stone
+    [InlineData(30, 31, 81, 23)] // Moon Stone, Nidoqueen: Body Slam's level
+    [InlineData(33, 34, 81, 23)] // Moon Stone, Nidoking: Thrash's level
+    [InlineData(37, 38, 82, 30)] // Fire Stone
+    [InlineData(25, 26, 83, 30)] // Thunder Stone
+    [InlineData(120, 121, 84, 30)] // Water Stone
+    [InlineData(102, 103, 85, 30)] // Leaf Stone
+    public void StoneEdge_HasItsEncounterFloor_ButTheStoneFiresBelowIt(
+        int from,
+        int to,
+        int stone,
+        int floor
+    )
     {
-        // The encounter floor (MinLevelFor) is separate from when an evolution fires (CheckEvolution).
-        Assert.Equal(30, Gen1EvolutionRules.StoneEvolutionLevel); // pin the documented constant
-        Assert.Equal(Gen1EvolutionRules.StoneEvolutionLevel, Rules.MinLevelFor(Stone(25, 26, 83)));
+        var edge = Stone(from, to, stone);
+
+        Assert.Equal(floor, Rules.MinLevelFor(edge));
+        Assert.NotNull(
+            Rules.CheckEvolution(Species(from, 5), new EvolutionContext.StoneUsed(stone), [edge])
+        );
     }
 
     [Fact]

@@ -106,14 +106,13 @@ public class EvolutionMinLevelTests
     }
 
     [Fact]
-    public void StoneEdge_FloorsAtTheStoneEvolutionLevel()
+    public void StoneEdge_FromABaseForm_FloorsAtTheStonesLevel()
     {
-        // Vulpix(37) → Ninetales(38) via Fire Stone: real Gen 1 has no level requirement, but an evolved form
-        // is never encountered before the roguelite's StoneEvolutionLevel (ENCOUNTER_DESIGN.md §3.8).
+        // Vulpix(37) → Ninetales(38) via Fire Stone.
         var edges = new[] { Stone(37, 38, 82) };
 
         Assert.Equal(
-            Gen1EvolutionRules.StoneEvolutionLevel,
+            Gen1EvolutionRules.CeladonStoneEncounterLevel,
             EvolutionMinLevel.Compute(38, edges, Gen1Rules)
         );
     }
@@ -122,7 +121,7 @@ public class EvolutionMinLevelTests
     public void StoneEdge_StillInheritsItsPredecessorsFloor_WhenHigher()
     {
         // The chain floor is a max: a predecessor edge above the stone floor wins.
-        int high = Gen1EvolutionRules.StoneEvolutionLevel + 10;
+        int high = Gen1EvolutionRules.CeladonStoneEncounterLevel + 10;
         var edges = new[] { Level(60, 61, high), Stone(61, 62, 84) };
 
         Assert.Equal(high, EvolutionMinLevel.Compute(62, edges, Gen1Rules));
@@ -135,7 +134,7 @@ public class EvolutionMinLevelTests
         var edges = new[] { Level(60, 61, 25), Stone(61, 62, 84) };
 
         Assert.Equal(
-            Gen1EvolutionRules.StoneEvolutionLevel,
+            Gen1EvolutionRules.CeladonStoneEncounterLevel,
             EvolutionMinLevel.Compute(62, edges, Gen1Rules)
         );
     }

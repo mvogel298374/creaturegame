@@ -39,8 +39,7 @@ public interface IEvolutionRules
     /// Gen 1: a <see cref="EvolutionTrigger.Level"/> edge returns its own threshold; a
     /// <see cref="EvolutionTrigger.Trade"/> edge returns this roguelite's trade-to-level stand-in
     /// (<see cref="Gen1EvolutionRules.TradeEvolutionLevel"/>); a <see cref="EvolutionTrigger.Stone"/> edge
-    /// returns <see cref="Gen1EvolutionRules.StoneEvolutionLevel"/> — an encounter-only floor, since real Gen 1 puts
-    /// no level requirement on a stone (<c>ENCOUNTER_DESIGN.md §3.8</c>).
+    /// returns an encounter-only floor, set by the stone and the species (<c>ENCOUNTER_DESIGN.md §3.8</c>).
     /// </summary>
     int MinLevelFor(PokemonEvolution edge);
 }

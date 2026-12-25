@@ -41,6 +41,25 @@ public class EncounterFactoryMinLevelTests
     }
 
     [Fact]
+    public async Task StoneEvolvedSpecies_FloorsAgainstTheImportedEdges()
+    {
+        var edges = await LoadEdgesAsync();
+
+        var floors = edges
+            .Where(e => e.Trigger == EvolutionTrigger.Stone)
+            .Select(e => e.ToSpeciesId)
+            .ToDictionary(
+                id => id,
+                id => EvolutionMinLevel.Compute(id, edges, Gen1Profile.Instance.EvolutionRules)
+            );
+
+        Assert.Equal(16, floors.Count);
+        Assert.Equal([36, 40], floors.Where(f => f.Value == 12).Select(f => f.Key).Order());
+        Assert.Equal([31, 34], floors.Where(f => f.Value == 23).Select(f => f.Key).Order());
+        Assert.Equal(12, floors.Count(f => f.Value == 30));
+    }
+
+    [Fact]
     public async Task CreateEnemyAsync_NeverReturnsASpeciesBelowItsEvolutionFloor_NoBiome()
     {
         var factory = BuildFactory();

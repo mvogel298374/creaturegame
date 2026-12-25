@@ -225,6 +225,8 @@ TM and HM tables. Every non-machine move is null.
   imported before the column existed.
 - **Pins:** `MoveMappingTests` (mapper) and `StrongTierMoveLevelGateTests` (live DB: every move any species learns
   by TM/HM has a floor, no other move does).
+- **Shared anchors:** `Gen1EvolutionRules` holds its own copy of the Mt. Moon (12) and Celadon (30) levels for the
+  stone encounter floors; change both together (`ENCOUNTER_DESIGN.md` §3.8).
 - **Adding a generation's TMs** means a new table keyed the same way; the column rides the per-`(moveId,
   generation)` `Attack` split planned in `TODO.md` §4.4.
 
