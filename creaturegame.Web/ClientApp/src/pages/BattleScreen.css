@@ -684,7 +684,8 @@
 }
 
 .status-badge--sleep     { background: #9099a1; color: #fff; }
-.status-badge--poison    { background: #ab6ac8; color: #fff; }
+.status-badge--poison,
+.status-badge--badpoison { background: #ab6ac8; color: #fff; }
 .status-badge--burn      { background: #ff9c54; color: #fff; }
 .status-badge--paralysis { background: #f3d23b; color: #333; }
 .status-badge--freeze    { background: #74cec0; color: #fff; }

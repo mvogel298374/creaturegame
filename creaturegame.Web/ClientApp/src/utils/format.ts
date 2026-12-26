@@ -13,9 +13,22 @@ export function formatStage(stage: number): string {
   return stage > 0 ? `+${stage}` : stage < 0 ? `−${-stage}` : '0';
 }
 
+const STATUS_TAGS: Record<string, string> = {
+  Sleep: 'SLP',
+  Poison: 'PSN',
+  BadPoison: 'PSN',
+  Burn: 'BRN',
+  Freeze: 'FRZ',
+  Paralysis: 'PAR',
+};
+
+export function statusTag(status: string): string | null {
+  return STATUS_TAGS[status] ?? null;
+}
+
 export function formatStatus(status: string, hp: number): string {
   if (hp <= 0) return 'FNT';
-  return status === 'None' ? 'OK' : status;
+  return statusTag(status) ?? 'OK';
 }
 
 export function formatMoveName(slug: string): string {

@@ -991,7 +991,8 @@ at greenlight time.
    `PartyStrip` 2026-12-26. The strip's chips are plain fill (grain hurts text this small), and the lead takes the SWITCH
    cards' inner ink ring plus the word LEAD. A benched member shows PSN, BRN, PAR, SLP or FRZ in that slot, or FNT with a
    greyed sprite at 0 HP: the words of Gen 1's party menu (pokered `home/pokemon.asm`,
-   `engine/pokemon/status_ailments.asm`), kept inline as UI text by Mo's waiver.
+   `engine/pokemon/status_ailments.asm`), kept inline as UI text by Mo's waiver. The status words are one list
+   (`statusTag`), shared with the nameplate badges and CHECK POKEMON's Status field under the same waiver.
 7. **Run prompts** (the remaining `components/modals/` — Acquisition, RewardChoice, Shop, MoveReplacement,
    Evolution, …).
 8. **Title + StarterSelection** — including the **generation picker** itself (the run-start control that

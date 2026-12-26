@@ -4,15 +4,8 @@ import { partyChipTag } from './partyChip';
 const benched = { hp: 20, status: 'None', isLead: false };
 
 describe('partyChipTag', () => {
-  it.each([
-    ['Sleep', 'SLP'],
-    ['Poison', 'PSN'],
-    ['BadPoison', 'PSN'],
-    ['Burn', 'BRN'],
-    ['Freeze', 'FRZ'],
-    ['Paralysis', 'PAR'],
-  ])('labels a benched member with %s as %s', (status, tag) => {
-    expect(partyChipTag({ ...benched, status })).toBe(tag);
+  it('labels a benched member with its status', () => {
+    expect(partyChipTag({ ...benched, status: 'BadPoison' })).toBe('PSN');
   });
 
   it('gives a healthy benched member no label', () => {

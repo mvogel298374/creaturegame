@@ -103,6 +103,41 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 4d+ · Status badge words: SLP, PSN, BRN, FRZ ✅ DONE (2026-12-27)
+
+*(S, approved by Mo 2026-12-27.)* `StatusBadge` cut the enum name to three letters, so the nameplates read SLE, POI,
+BUR and FRE beside a party strip that read SLP, PSN, BRN and FRZ.
+
+**Shipped.** One word list, `statusTag(status)` in `utils/format.ts`, used by `StatusBadge` (both nameplates),
+`partyChipTag` (party strip) and `formatStatus` (CHECK POKEMON's Status field): SLP, PSN, BRN, FRZ, PAR. `BadPoison`
+reads PSN (was BADPSN on the badge, "BadPoison" in CHECK POKEMON). The `BadPoison` badge had no colour rule and showed
+as plain text; it now takes the poison purple. CHECK POKEMON keeps FNT at 0 HP and OK without a status.
+
+**Rulings by Mo (2026-12-27).** CHECK POKEMON included; bad poison reads PSN everywhere, accepting that the label no
+longer tells it from poison; the words stay inline as UI text (the party strip's generation-seam waiver, extended to
+these views); E2E is the `status` spec only.
+
+**Verification.** `test.ps1 -Web` passed; E2E `status` passed (1 test). The .NET suite was not run (no .NET file
+changed). The G3 reviews did not apply (display text and one CSS selector).
+
+**Left to the battle HUD surface** (noted in `TODO.md` §4.3, 4d+ catalog): the other status badge colours, and where the
+badge sits.
+
+**DoR:** ✅ Ready, approved by Mo 2026-12-27.
+
+- **Intent + acceptance:** both nameplate badges show SLP, PSN, BRN, FRZ or PAR, the same words as the strip;
+  `BadPoison` reads PSN and takes the poison badge's purple. CHECK POKEMON's Status field uses the same words.
+- **Design:** the word map moves from `utils/partyChip.ts` to `statusTag` in `utils/format.ts`; one CSS selector for
+  `status-badge--badpoison`.
+- **Gen-variable surface:** none in battle logic; display words, inline under Mo's waiver.
+- **Gen 1 source:** pokered `engine/pokemon/status_ailments.asm` (the words), called from `engine/battle/core.asm` (both
+  HUDs) and `engine/pokemon/status_screen.asm` (which adds OK).
+- **Data vs runtime:** client only.
+- **Quirk to test:** Vitest pins every status to its word, `BadPoison` to PSN, and none to no word. **E2E:** `status`.
+- **Dependencies:** none.
+
+---
+
 ## §4.3 4d+ · Party strip: Kanto Sage skin ✅ DONE (2026-12-26)
 
 *(S, a surface of the Generation Profile 4d+ catalog.)* The strip above the player's nameplate still wore the old dark

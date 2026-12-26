@@ -163,8 +163,9 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
 2–3 in the user's own ordering; cost-to-benefit places the cheap items above it in §1.
 
 - [ ] **4d+ — the surface catalog, jointly iterated** (each surface its own greenlit mini-plan): move select, battle
-  HUD (its status badges read SLE, POI, BUR and FRE where Gen 1 prints SLP, PSN, BRN and FRZ: `StatusBadge` in
-  `BattleScreen.tsx`, read-confirmed 2026-12-26), CHECK POKEMON (the main overview), BAG (a full skin beyond the
+  HUD (notes: the status badge colours other than the poison purple wait for this surface, as does the badge's place in
+  the nameplate, since Gen 1 prints the status in place of the level: pokered `engine/battle/core.asm`, both HUDs,
+  `.doNotPrintLevel` / `.skipPrintLevel`), CHECK POKEMON (the main overview), BAG (a full skin beyond the
   2026-08-23 legibility fix), the loot-drop popup (`DropHover`, `.drop-hover*` / `.drop-chip*`; no Gen 1 styling yet,
   added 2026-12-26), Title/StarterSelection (including the generation picker; if a game-version picker is ever added,
   the wild pool filters by `PokemonGameAvailability`). The battle command menu is settled (2×2 grid, verbs fixed).
@@ -459,6 +460,9 @@ recommendation, and what it unblocks.
   benched member gets the screen, a React overlay. Record: `TODO_ARCHIVE.md` → *§4.5 Evolution screen for benched members*.
 - **Stone encounter floors** (rulings by Mo, 2026-12-25): Nidoking and Nidoqueen floor at 23, and Clefable may hold
   Metronome at 12. Reasons: `ENCOUNTER_DESIGN.md` §3.8. Record: `TODO_ARCHIVE.md` → *§4.2 Moon Stone encounter floor*.
+- **Status badge words** (rulings by Mo, 2026-12-27): bad poison reads PSN everywhere, though the label then no longer
+  tells it from poison; the words stay inline as UI text on the nameplates, the party strip and CHECK POKEMON. Record:
+  `TODO_ARCHIVE.md` → *§4.3 4d+ · Status badge words*.
 - **No `data-testid` attributes** — deferred: specs lean on stable semantic classes; add one only where a class proves
   brittle.
 - **No visual-regression canvas snapshots** — skipped for maintenance cost.

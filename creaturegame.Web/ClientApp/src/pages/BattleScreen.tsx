@@ -24,7 +24,7 @@ import { powerPill } from '../battle/movePower';
 import { bossTrainerName } from '../battle/bossTrainer';
 import type { Species } from '../types/Species';
 import type { MoveInfo } from '../types/BattleEvents';
-import { formatMoveName, formatDamageRange } from '../utils/format';
+import { formatMoveName, formatDamageRange, statusTag } from '../utils/format';
 import { friendlyFetchError } from '../utils/fetchError';
 import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarget, moveSourceForPartyPick, formatItemName } from '../battle/bag';
 import type { PlayerOverview } from '../types/PlayerOverview';
@@ -833,11 +833,8 @@ function XpBar({ xp, xpToNext }: { xp: number; xpToNext: number }) {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  if (!status || status === 'None') return null;
-  const label =
-    status === 'Paralysis'  ? 'PAR'    :
-    status === 'BadPoison'  ? 'BADPSN' :
-    status.slice(0, 3).toUpperCase();
+  const label = statusTag(status);
+  if (!label) return null;
   return (
     <span className={`status-badge status-badge--${status.toLowerCase()}`}>
       {label}
