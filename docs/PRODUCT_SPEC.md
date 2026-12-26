@@ -599,6 +599,15 @@ the linked design doc instead — pull it there and leave only the pointer here.
   ring, and the HP bar is outlined. With no profile applied the chips keep their original dark look.
 - Design detail → `GENERATION_PROFILE.md` §7.5.  History → `TODO_ARCHIVE.md` → *§4.3 4d+ · Party strip: Kanto Sage skin*.
 
+### Loot popup and reward line
+- When a reward is granted (a battle win, or a Treasure or Mystery node), a FOUND popup over the field shows its items
+  and gold for 2.8 seconds. It never blocks input. An empty reward raises no popup.
+- The battle log prints the same reward in yellow: "Found X!" after a battle, "The treasure held X!" or "The mystery
+  held X!" at a node. Item names read as on the other screens (HYPER POTION) and gold reads `120₽`.
+- Under the Gen 1 profile the popup is one ink-bordered box on the fill tone, all ink, and only fades in and out. With
+  no profile applied it keeps gold and green chips that drift upward (with reduced motion on, it only fades).
+- Design detail → `GENERATION_PROFILE.md` §7.5.  History → `TODO_ARCHIVE.md` → *§4.3 4d+ · Loot popup: Kanto Sage skin*.
+
 ## 7. Web / session layer
 
 ### Dev Mode (dev-only — off in production)

@@ -776,24 +776,19 @@ function RouteChoiceMap({ width, height, biomes, routes, routePath, currentId, o
   );
 }
 
-// Loot drop hover: a transient floating loot popup over the field (gold + any items the reward dropped),
-// like the item-pickup toasts in loot games. Purely cosmetic and non-blocking — the reducer sets it, a timer
-// in BattleScreen clears it after DROP_TOAST_MS, and the CSS floats + fades it over that same beat. It never
-// intercepts input (pointer-events: none) so it can't block the menu underneath.
+// Transient, non-blocking loot popup, cleared after DROP_TOAST_MS; look: docs/GENERATION_PROFILE.md §7.5.
 function DropHover({ drop }: { drop: DropToast }) {
   return (
     <div className="drop-hover" role="status" aria-label="Drop">
-      <span className="drop-hover-title">Found!</span>
+      <span className="drop-hover-title">FOUND</span>
       <ul className="drop-hover-list">
         {drop.itemNames.map((name, i) => (
           <li key={i} className="drop-chip drop-chip--item">
-            <span className="drop-chip-icon" aria-hidden="true">✦</span>{name}
+            {formatItemName(name)}
           </li>
         ))}
         {drop.gold > 0 && (
-          <li className="drop-chip drop-chip--gold">
-            <span className="drop-chip-icon" aria-hidden="true">₽</span>+{drop.gold}
-          </li>
+          <li className="drop-chip drop-chip--gold">{drop.gold}₽</li>
         )}
       </ul>
     </div>

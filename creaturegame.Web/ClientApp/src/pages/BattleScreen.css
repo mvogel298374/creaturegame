@@ -906,16 +906,6 @@
   border-color: #8fd08f;
 }
 
-.drop-chip-icon {
-  color: #f2d75e;
-  text-shadow: 0 0 4px rgba(242, 215, 94, 0.6);
-}
-
-.drop-chip--item .drop-chip-icon {
-  color: #8fd08f;
-  text-shadow: 0 0 4px rgba(143, 208, 143, 0.6);
-}
-
 /* Pop in, hold while drifting up, then fade — spans the full DROP_TOAST_MS beat. */
 @keyframes drop-hover-float {
   0%   { opacity: 0; transform: translateX(-50%) translateY(14px) scale(0.9); }
@@ -924,14 +914,40 @@
   100% { opacity: 0; transform: translateX(-50%) translateY(-22px) scale(1); }
 }
 
+@keyframes drop-hover-fade {
+  0%   { opacity: 0; }
+  9%   { opacity: 1; }
+  82%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .drop-hover { animation: drop-hover-fade 2800ms ease-out forwards; }
-  @keyframes drop-hover-fade {
-    0%   { opacity: 0; }
-    9%   { opacity: 1; }
-    82%  { opacity: 1; }
-    100% { opacity: 0; }
-  }
+}
+
+/* Kanto Sage: docs/GENERATION_PROFILE.md §7.5, item 10. */
+[data-generation="gen1"] .drop-hover {
+  top: 24%;
+  gap: 0;
+  padding: 6px 14px;
+  background: var(--ks-fill);
+  border: 3px solid var(--ks-ink);
+  animation: drop-hover-fade 2800ms ease-out forwards;
+}
+[data-generation="gen1"] .drop-hover-title {
+  font-size: var(--fs-xs);
+  letter-spacing: 0;
+  color: var(--ks-dim);
+  text-shadow: none;
+}
+[data-generation="gen1"] .drop-chip {
+  padding: 0;
+  font-size: var(--fs-base);
+  color: var(--ks-ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

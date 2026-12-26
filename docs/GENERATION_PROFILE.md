@@ -654,7 +654,8 @@ inherits correctly instead of silently keeping the old default.
 list, the run map's own node/territory/edge content and the full-screen pinned map, reward/shop/acquire/
 recovery/battle-end modals' literal thematic accent colours (tuned against the old dark background — a
 partial flip to a light box would have broken their contrast), the party strip, drop-toasts, the node ladder.
-(The node ladder was skinned 2026-10-01 and the party strip 2026-12-26; §7.5 has the current surface list.)
+(The node ladder was skinned 2026-10-01, the party strip 2026-12-26 and the loot popup 2026-12-27; §7.5 has the current
+surface list.)
 
 **Follow-up same day: the battlefield backdrop.** `.battle-field`'s deep-navy/forest-green gradient (the
 Phaser canvas's backdrop, behind the creature sprites) was tuned against the old dark HUD and, once the
@@ -727,7 +728,7 @@ Two cases came up that the ratified list didn't spell out:
   colour-only. The rejected alternative — an ink-only "ladder" where rarity is how much chrome a card has (inner
   ring, corner notches, inverted tag) — would have needed no exception; it was passed over because shape reads
   slower than hue at a pick-one-of-N moment. Reuses the same palette for both modals so they can't drift.
-  The loot-drop popup is a separate surface (own gold/green chips, floats over the canvas) and is not covered.
+  The loot-drop popup is a separate surface and is not covered; its Gen 1 skin (§7.5, item 10) is all ink.
 The general rule going forward: the budget applies to **decorative chrome** (frames, fills, button states); a
 colour that exists to tell the player something *in the moment* (health remaining, type matchup, low resources)
 is gameplay signal and sits outside it, the same as accessibility-motivated colour would.
@@ -999,8 +1000,9 @@ at greenlight time.
    drives everything above; live-preview per §7.3).
 9. **Node ladder / encounter path** (the in-biome view the Town Map hands off to) — ✅ skinned 2026-10-01, with
    the peek and the pinned Run Map (node-kind colours ink-only).
-10. **Loot-drop popup** (`DropHover` in `src/pages/BattleScreen.tsx`): the transient "Found!" chips over the field.
-    Added 2026-12-26; no Gen 1 styling yet.
+10. **Loot-drop popup** (`DropHover` in `src/pages/BattleScreen.tsx`): the transient FOUND popup over the field.
+    ✅ skinned 2026-12-27: one nameplate-style box, a small FOUND label over the item name or gold, all ink. It sits at
+    24% of the field to clear the party strip on a short window, and only fades. Rejected: a double-line message box.
 
 Each iteration inherits the standing rules: bones invariant, blocking modals stay blocking, functionality
 deltas are escalated (§7.1), and anything touching the wire takes the field-guard treatment.

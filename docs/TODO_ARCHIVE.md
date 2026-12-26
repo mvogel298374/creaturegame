@@ -103,6 +103,41 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 4d+ · Loot popup: Kanto Sage skin ✅ DONE (2026-12-27)
+
+*(S, a surface of the Generation Profile 4d+ catalog.)* The "Found!" popup over the field (`DropHover`) was still dark
+pills with a gold and green glow, and printed raw names (`hyper-potion`).
+
+**Shipped.** `DropHover` is a FOUND label over the item name or gold, with the `✦` and `₽` glyph icons removed. Under
+`gen1` it is one nameplate-style box (ink on fill, 3px border, no gold or green) at 24% of the field (was 34%), and it
+only fades, with no drift or scale; still 2.8 s and non-blocking. The `drop-hover-fade` keyframes moved out of the
+reduced-motion media query so both rules can use them. Names go through `formatItemName` (HYPER POTION) and gold reads
+`120₽`. The battle log's reward line (`rewardGrantedMsg`, `timeline.ts`) has the same names and `120₽` (was `120G`).
+
+**Verification.** `test.ps1 -Web` passed; E2E `reward-drop` passed, its gold log assertion updated to `₽`. A layout
+check with the app's CSS at 900x600, 390x700 and 1280x900 showed the popup clear of the enemy nameplate and a six-chip
+party strip. The .NET suite was not run (no .NET file changed). The G3 reviews did not apply (styling and display text).
+
+**DoR:** ✅ Ready, approved by Mo 2026-12-27.
+
+- **Intent + acceptance:** under `gen1` the popup is one ink-on-fill box with no gold or green; names read as on every
+  other screen and gold reads `120₽`, as on the reward card. It sits at 24% of the field (was 34%), clear of the enemy
+  nameplate and the party strip on a short window. Same 2.8 s, still never blocks input.
+- **Rulings by Mo 2026-12-27:** (1) option A, a small nameplate-style box with a FOUND label, over option B, a
+  double-line message box, from a before/after mockup; (2) the box stays put and only fades; (3) the battle log's reward
+  line is fixed here too.
+- **Design:** CSS overrides beside `.drop-hover` in `BattleScreen.css`, reusing its `drop-hover-fade` keyframes;
+  `formatItemName` in `DropHover` and in `rewardGrantedMsg`.
+- **Gen-variable surface:** presentation only, keyed off `data-generation`; the wording is out-of-battle UI text kept
+  inline, waived by Mo 2026-12-27.
+- **Gen 1 source:** pokered `data/text/text_1.asm` `_FoundItemText` ("<PLAYER> found / ITEM!").
+- **Data vs runtime:** client only.
+- **Quirk to test:** the `timeline.test.ts` reward cases pin the formatted name and `120₽` in the log line. **E2E:**
+  `reward-drop`.
+- **Dependencies:** none.
+
+---
+
 ## §4.3 4d+ · Status badge words: SLP, PSN, BRN, FRZ ✅ DONE (2026-12-27)
 
 *(S, approved by Mo 2026-12-27.)* `StatusBadge` cut the enum name to three letters, so the nameplates read SLE, POI,

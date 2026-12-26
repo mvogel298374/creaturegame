@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { MoveInfo } from '../types/BattleEvents';
 import { bridge } from './PhaserBridge';
 import { formatMoveName, formatDamageRange } from '../utils/format';
+import { formatItemName } from './bag';
 import { E2E } from '../testEnv';
 import type { BattleState, PromptKey } from '../hooks/battleReducer';
 
@@ -384,7 +385,7 @@ function runNodeBannerMsg(kind: string, bossName?: string, biomeName?: string): 
 
 // Log line for a reward payout (battle drop or Treasure/Mystery node).
 function rewardGrantedMsg(source: string, gold: number, itemNames: string[]): string {
-  const parts = [gold > 0 ? `${gold}G` : null, ...itemNames].filter((p): p is string => p !== null);
+  const parts = [gold > 0 ? `${gold}₽` : null, ...itemNames.map(formatItemName)].filter((p): p is string => p !== null);
   const reward = parts.length > 0 ? parts.join(', ') : 'nothing this time';
   return source === 'Battle' ? `Found ${reward}!` : `The ${source.toLowerCase()} held ${reward}!`;
 }

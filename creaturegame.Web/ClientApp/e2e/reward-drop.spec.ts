@@ -69,10 +69,10 @@ test.describe('Run Economy reward choice (battle-win drop)', () => {
     await goldCard.click();
     await expect(modal).toHaveCount(0);
 
-    // The chosen reward is announced: the yellow loot line ("Found NG!" — battle-win drops read differently
+    // The chosen reward is announced: the yellow loot line ("Found N₽!" — battle-win drops read differently
     // from a Treasure/Mystery node's "The treasure/mystery held..." — see `rewardGrantedMsg` in timeline.ts)
     // + the transient drop hover with its gold chip.
-    await expect(page.locator('.log-line--loot').filter({ hasText: new RegExp(`Found ${goldAmount}G!`, 'i') }))
+    await expect(page.locator('.log-line--loot').filter({ hasText: new RegExp(`Found ${goldAmount}₽!`, 'i') }))
       .toBeVisible({ timeout: 15_000 });
     await expect(page.locator('.drop-hover .drop-chip--gold')).toBeVisible();
 

@@ -628,12 +628,12 @@ describe('expandEvent — control plane vs timeline', () => {
 
   it('RewardGranted (battle drop) bumps the gold total, logs a loot line, and raises the drop hover', () => {
     const { steps } = expandEvent('RewardGranted',
-      { source: 'Battle', gold: 25, goldTotal: 25, itemNames: ['Potion'] }, CTX);
-    expect(logLines(steps)).toEqual(['Found 25G, Potion!']);
+      { source: 'Battle', gold: 25, goldTotal: 25, itemNames: ['hyper-potion'] }, CTX);
+    expect(logLines(steps)).toEqual(['Found 25₽, HYPER POTION!']);
     expect(logTones(steps)).toEqual(['loot']); // reward lines are yellow
     const actions = dispatched(steps);
     expect(actions).toContainEqual({ type: 'SET_GOLD', gold: 25 });
-    expect(actions).toContainEqual({ type: 'SHOW_DROP', gold: 25, itemNames: ['Potion'] });
+    expect(actions).toContainEqual({ type: 'SHOW_DROP', gold: 25, itemNames: ['hyper-potion'] });
   });
 
   it('RewardGranted (empty drop) still logs but raises no drop hover', () => {
@@ -649,7 +649,7 @@ describe('expandEvent — control plane vs timeline', () => {
   it('RewardGranted (Treasure node) uses the SAME drop hover as a battle drop — no blocking modal', () => {
     const { steps } = expandEvent('RewardGranted',
       { source: 'Treasure', gold: 40, goldTotal: 65, itemNames: ['Full Restore'] }, CTX);
-    expect(logLines(steps)).toEqual(['The treasure held 40G, Full Restore!']);
+    expect(logLines(steps)).toEqual(['The treasure held 40₽, FULL RESTORE!']);
     expect(logTones(steps)).toEqual(['loot']);
     const actions = dispatched(steps);
     expect(actions).toContainEqual({ type: 'SET_GOLD', gold: 65 });
