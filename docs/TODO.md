@@ -162,14 +162,12 @@ Design: [`GENERATION_PROFILE.md`](GENERATION_PROFILE.md). Stages 1–3 and 4a/4b
 Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 commitment keeps this ahead of Tiers
 2–3 in the user's own ordering; cost-to-benefit places the cheap items above it in §1.
 
-- [ ] **4d+ — the surface catalog, jointly iterated** (each surface its own greenlit mini-plan): move select, battle
-  HUD (notes: the status badge colours other than the poison purple wait for this surface, as does the badge's place in
-  the nameplate, since Gen 1 prints the status in place of the level: pokered `engine/battle/core.asm`, both HUDs,
-  `.doNotPrintLevel` / `.skipPrintLevel`), CHECK POKEMON (the main overview), BAG (a full skin beyond the
-  2026-08-23 legibility fix), Title/StarterSelection (including the generation picker; if a game-version picker is ever
-  added, the wild pool filters by `PokemonGameAvailability`). The battle command menu is settled (2×2 grid, verbs fixed).
-  Already skinned: the encounter overlay, every run-prompt modal, the SWITCH menu cards, CHECK POKEMON's party picker,
-  the level-up panel, the party strip, and the loot-drop popup.
+- [ ] **4d+ — the surface catalog, jointly iterated** (each surface its own greenlit mini-plan): CHECK POKEMON (the main
+  overview), BAG (a full skin beyond the 2026-08-23 legibility fix), Title/StarterSelection (including the generation
+  picker; if a game-version picker is ever added, the wild pool filters by `PokemonGameAvailability`). The battle command
+  menu is settled (2×2 grid, verbs fixed). Already skinned: move select, the battle HUD, the encounter overlay, every
+  run-prompt modal, the SWITCH menu cards, CHECK POKEMON's party picker, the level-up panel, the party strip, and the
+  loot-drop popup.
   **DoR (V16), 4d+ catalog:** ✗ not Ready by design — gaps **1, 2** per surface. Each surface gets its own
   mini-plan with you.
 
@@ -465,6 +463,9 @@ recommendation, and what it unblocks.
 - **Loot-drop popup** (rulings by Mo, 2026-12-27): a small nameplate-style box, not a double-line message box; it stays
   put and only fades; its wording stays inline as UI text. Record: `TODO_ARCHIVE.md` → *§4.3 4d+ · Loot popup: Kanto
   Sage skin*.
+- **Battle HUD and move menu** (rulings by Mo, 2026-12-27): the FIGHT menu stays a tidied 2×2 grid, not a framed list or
+  Gen 1's list with a side box; the status takes the level's slot; the power pill's colours are gone, which replaces the
+  2026-08-04 ruling that kept them. Record: `TODO_ARCHIVE.md` → *§4.3 4d+ · Battle HUD and move select*.
 - **No `data-testid` attributes** — deferred: specs lean on stable semantic classes; add one only where a class proves
   brittle.
 - **No visual-regression canvas snapshots** — skipped for maintenance cost.

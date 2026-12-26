@@ -684,7 +684,7 @@ spent on exactly four things and nothing else:
 - **Sprite art** — the Phaser canvas creature itself; out of `index.css`'s scope but named here as one of the
   budget's four sources, not an oversight.
 - *(Battle-log emphasis — e.g. "It's super effective!" — already has its own treatment in the running app; out of
-  scope for this token set, not a gap.)*
+  scope for this token set, not a gap.)* Since 2026-12-27 the Gen 1 skin sets its own log colours (§7.5, item 3).
 
 **The neutrals:**
 | Token | Value | Role |
@@ -717,10 +717,11 @@ Two cases came up that the ratified list didn't spell out:
   were; same reasoning as the HP thresholds, extended without a separate round-trip. The one visible casualty:
   the STAB button's translucent gold left-border/background wash (tuned for the old dark panel) doesn't survive
   on white — the button structure falls back to a slightly thicker ink edge, and the gold *corner tag* (unaffected)
-  still carries the actual signal.
+  still carries the actual signal. **Replaced 2026-12-27 for the STAB tag and power pill** (§7.5, item 2): STAB is an
+  outlined tag and power is plain ink; the ×N pill and low-PP red stay coloured.
 - **Item rarity (ratified 2026-10-01, user's call, from a three-way mockup — ink ladder / rarity-as-signal /
   hybrid): rarity is gameplay signal, so it is exempt.** It tells the player what a pick is worth at the moment of
-  choosing, same family as the STAB tag and effectiveness pill. The exemption is deliberately *narrow*: only the
+  choosing, same family as the effectiveness pill. The exemption is deliberately *narrow*: only the
   rarity **tag chip** on the reward cards and shop rows carries colour (`--ks-rarity-common/uncommon/rare/epic`,
   `index.css` — the four old dark-skin hues retuned to hold white text on the light ground); the cards and rows
   themselves stay ink-on-fill with grain and invert-on-hover, and every other per-kind accent (gold bag, Quick
@@ -984,8 +985,15 @@ at greenlight time.
    gating (`canAct`, `canSwitch`, the always-available read-only `CHECK`). The layout is presentation data
    (registry descriptor, e.g. `grid2x2 | list`); the verb set is fixed by the engine — §2.3 in code: a later
    generation may re-arrange the menu, never re-populate it.
-2. **Move select** (the FIGHT submenu — move list, PP/type readout).
-3. **Battle HUD** (nameplates, HP bars, status badges, the log).
+2. **Move select** (the FIGHT submenu) — ✅ 2026-12-27: the 2×2 grid stays, tidied. Power is plain ink ("POW 85") and STAB an
+   outlined tag, so colour only means type or matchup; tags are square and there is no grain behind the text. At
+   phone width the moves stack in one column and the open menu takes width from the log, so no name is cut. This
+   replaces §7.3's 2026-08-04 call to keep the STAB and power colours. Rejected: one framed list with columns, and Gen 1's
+   list with a side box for the highlighted move.
+3. **Battle HUD** (nameplates, HP bars, status badges, the log) — ✅ 2026-12-27: the status takes the level's slot until cured,
+   as in Gen 1 (pokered `engine/battle/core.asm`, both HUDs), behind the registry's `statusReplacesLevel`. Badges use the
+   type palette's pairs, and the log's matchup, loot and event colours are back in shades for paper, all ≥ 4.5:1
+   (`battleColors.test.ts`).
 4. **CHECK POKEMON** (`src/pages/CreatureOverview.tsx`).
 5. **BAG** (the in-battle item menu).
 6. **Party surfaces** — ✅ all skinned: `SwitchInModal` / `LeadChoiceModal` / the SWITCH menu cards 2026-10-01,

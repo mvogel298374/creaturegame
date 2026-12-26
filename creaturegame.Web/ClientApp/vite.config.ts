@@ -17,6 +17,7 @@ export default defineConfig({
   // Keep Vitest (unit) scoped to src/; Playwright owns e2e/.
   test: {
     include: ['src/**/*.test.ts'],
+    css: true, // battleColors.test.ts reads the stylesheets
   },
   server: {
     port: 5173,

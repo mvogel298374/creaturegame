@@ -194,6 +194,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - A seeded creature that faints to poison is still drained, and its seeder heals.
 - A party member loses its burn, poison or other major status as it faints, so a Revive brings it back healthy.
 - A nameplate's status badge reads SLP, PSN, BRN, FRZ or PAR; bad poison reads PSN, in the same purple as poison.
+- Under the Gen 1 profile the status badge takes the level's place on either nameplate until the status is cured, and the
+  box keeps its height.
 - When either side's creature faints, its nameplate drops the status badge as "X fainted!" prints.
 - Rest, and a Full Restore used below full HP, cure Toxic's status but not its escalation: a later Leech Seed drain,
   burn or poison continues from the same counter (160 max HP, ticks of 10 and 20, Rest, then Poison Powder: 30). Any
@@ -590,6 +592,17 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Design detail → `GENERATION_PROFILE.md` §7.3.  History → `TODO_ARCHIVE.md` → *Generation Profile 4d+ ·
   Level-up stat panel — Kanto Sage skin*, *The level-up box lists Gen 1's four stats*, *Level-up boxes replace each other*.
 
+### Battle nameplates, log and move menu
+- Under the Gen 1 profile the nameplates are ink-bordered boxes on the fill tone; a status badge replaces the level
+  (see the status badge bullets in §2).
+- Under the Gen 1 profile the battle log colours its lines: super effective green, not very effective dimmed, no effect
+  red, loot dark gold, events blue.
+- Each move in the FIGHT menu shows its name, type, PP (red when low) and, where they apply, power, a STAB tag and a ×N
+  effectiveness pill against the current foe, in a 2×2 grid. Under the Gen 1 profile power reads as plain ink (`POW 85`),
+  STAB is an outlined tag and the tags are square; at 520px wide and below the moves stack in one column.
+- Design detail → `GENERATION_PROFILE.md` §7.5.  History → `TODO_ARCHIVE.md` → *§4.3 4d+ · Battle HUD and move select:
+  Kanto Sage pass*.
+
 ### Party strip
 - Once the party has more than one member, a row above the player's nameplate shows each one's sprite, level and HP bar
   (green, yellow or red by HP left). It is read-only, and six members fit on one row.
@@ -602,7 +615,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 ### Loot popup and reward line
 - When a reward is granted (a battle win, or a Treasure or Mystery node), a FOUND popup over the field shows its items
   and gold for 2.8 seconds. It never blocks input. An empty reward raises no popup.
-- The battle log prints the same reward in yellow: "Found X!" after a battle, "The treasure held X!" or "The mystery
+- The battle log prints the same reward in the loot colour (dark gold under the Gen 1 profile, yellow without a skin): "Found X!" after a battle, "The treasure held X!" or "The mystery
   held X!" at a node. Item names read as on the other screens (HYPER POTION) and gold reads `120₽`.
 - Under the Gen 1 profile the popup is one ink-bordered box on the fill tone, all ink, and only fades in and out. With
   no profile applied it keeps gold and green chips that drift upward (with reduced motion on, it only fades).

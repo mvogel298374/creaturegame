@@ -103,6 +103,54 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 4d+ · Battle HUD and move select: Kanto Sage pass ✅ DONE (2026-12-27)
+
+*(M, a surface of the Generation Profile 4d+ catalog.)* Both had the basic skin; this settled their Gen 1 layout and
+fixed colours that didn't work on paper.
+
+**Shipped.** Under `gen1` the status badge takes the level's slot on both nameplates until cured, so the box keeps its
+height (`GenerationPresentation.statusReplacesLevel`, `statusTakesLevelSlot()`). Badges use the type palette's pairs. No
+grain behind nameplate or move text. The log's super, weak, immune, loot and event colours are back, in darker shades:
+`[data-generation="gen1"] .log-line { color: inherit }` had overridden all five since 2026-08-04, so they printed in
+plain ink. The FIGHT menu keeps its 2×2 grid, tidied, under a new `move-grid--fight` class, so the PP picker, move
+replacement and Mimic pickers keep their layout: power is plain ink ("POW 85"), STAB an outlined tag, tags square,
+move names larger, the Dev Mode damage range readable on paper. At 520px and below the moves stack in one column and the
+open menu takes width from the log, so no move name is cut.
+
+**Verification.** `test.ps1 -Web` passed; E2E `battle`, `battle-ui-cues` and `status` passed. New
+`pages/battleColors.test.ts` (reads the stylesheets, hence `css: true` in `vite.config.ts`), `presentation.test.ts`
+cases, and the contrast helper moved to `utils/contrast.ts`. A layout check with the app's CSS at 1280x900, 900x600 and
+390x700 found no cut names, equal box heights with and without a status, and no overlapping tags. With the Dev Mode
+damage line on, the menu overflows by 10px at 900x600 (dev only). The .NET suite was not run (no .NET file changed).
+The G3 reviews did not apply (presentation only).
+
+**DoR:** ✅ Ready, approved by Mo 2026-12-27.
+
+- **Intent + acceptance, HUD:** under `gen1` the status badge takes the level's slot on both nameplates until cured, so
+  the box never changes height; the badges use the type palette's pairs (Fire, Ice, Poison, Normal, Electric), all
+  ≥ 4.5:1 (today burn is 2.07 and freeze 1.85); no grain behind the nameplate and move text.
+- **Intent + acceptance, log:** the super, weak, immune, loot and event lines show their colours again, in shades
+  ≥ 4.5:1 on `--ks-fill`. Today `[data-generation="gen1"] .log-line { color: inherit }` overrides all five, so they
+  render as plain ink (read-confirmed, seen in a render of the app's CSS); the old shades would be 1.13 to 4.18:1.
+- **Intent + acceptance, moves:** every cue stays (type, PP, power, STAB, ×N, the Dev Mode damage range); power becomes
+  plain ink and the tags square; the menu fits phone width without cutting a move name.
+- **Rulings by Mo 2026-12-27:** (1) move menu: A, today's grid tidied, over one framed list with columns and Gen 1's list
+  with a side box; (2) the status replaces the level; (3) the power pill's four colours go, which changes the 2026-08-04
+  ruling that kept them.
+- **Design:** `GenerationPresentation` gains `statusReplacesLevel`, read by the nameplates, so a later generation picks its
+  own; the grid stays, so it needs no field; colours are CSS in `BattleScreen.css`. The class names the E2E
+  helpers read (`.move-grid`, `.move-btn`, `.move-name`, `.move-pow`, `.move-eff`, `.move-stab`, `.status-badge`) stay. `PpTargetPicker`
+  and `MoveReplacementModal` share `.move-btn` and must look unchanged.
+- **Gen-variable surface:** `statusReplacesLevel`; no battle rule.
+- **Gen 1 source:** pokered `engine/battle/core.asm`: `DrawPlayerHUDAndHPBar` / `DrawEnemyHUDAndHPBar` (status in place
+  of the level), `MoveSelectionMenu` (the four-line list), `PrintMenuItem` (the TYPE and PP box).
+- **Data vs runtime:** client only.
+- **Quirk to test:** Vitest pins `statusReplacesLevel` and the badge and log pairs at ≥ 4.5:1 (as `TypeBadge.test.ts`
+  does). **E2E:** `battle`, `battle-ui-cues`, `status`.
+- **Dependencies:** none.
+
+---
+
 ## §4.3 4d+ · Loot popup: Kanto Sage skin ✅ DONE (2026-12-27)
 
 *(S, a surface of the Generation Profile 4d+ catalog.)* The "Found!" popup over the field (`DropHover`) was still dark

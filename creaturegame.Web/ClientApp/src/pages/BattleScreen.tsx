@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom';
 import { TypeBadge } from '../components/TypeBadge';
 import { MapGlyphSprite, TypeChip, nodeIconId } from './mapGlyphs';
-import { applyGenerationTheme, presentationFor, warnOnMissingTypeAssets } from '../generations/presentation';
+import { applyGenerationTheme, presentationFor, statusTakesLevelSlot, warnOnMissingTypeAssets } from '../generations/presentation';
 import { BattleCanvas } from '../battle/BattleCanvas';
 import { useBattleHub, type DropToast, type PartyMember } from '../hooks/useBattleHub';
 import { isAnswerPress, useEscapeKey } from '../hooks/useEscapeKey';
@@ -196,6 +196,10 @@ export function BattleScreen() {
   const enemyName   = state.enemyName  || '???';
   const enemyLevel  = state.enemyLevel || '?';
 
+  const presentation = presentationFor(state.generation || routeGeneration);
+  const enemyStatusInSlot = statusTakesLevelSlot(state.enemyStatus, presentation);
+  const playerStatusInSlot = statusTakesLevelSlot(state.playerStatus, presentation);
+
   // Replaces the whole view so no control under it stays reachable (RECONNECT_RESILIENCE.md R1d-c).
   if (state.sessionTakenOver) return <SessionTakenOverPanel />;
 
@@ -245,10 +249,12 @@ export function BattleScreen() {
         >
           <div className="nameplate-row">
             <span className="nameplate-name">{enemyName}</span>
-            <span className="nameplate-level">Lv{enemyLevel}</span>
+            {enemyStatusInSlot
+              ? <StatusBadge status={state.enemyStatus} />
+              : <span className="nameplate-level">Lv{enemyLevel}</span>}
           </div>
           <HpBar hp={enemyHp} maxHp={enemyMaxHp} />
-          <StatusBadge status={state.enemyStatus} />
+          {!enemyStatusInSlot && <StatusBadge status={state.enemyStatus} />}
         </div>
 
         {state.enemySpeciesId > 0 && (
@@ -264,7 +270,7 @@ export function BattleScreen() {
           {/* In-flow at the top of the stack, so the boxes grow upward and never cover the player's nameplate. */}
           <LevelUpPanels
             panels={state.levelUps}
-            rows={presentationFor(state.generation || routeGeneration).levelUpRows}
+            rows={presentation.levelUpRows}
           />
           {/* Party roster strip — the run's owned creatures (shown once the party grows past the lone starter via a
               themed draft). The lead is flagged; benched members show a compact HP read. Single non-wrapping row so
@@ -273,10 +279,12 @@ export function BattleScreen() {
           <div className="nameplate nameplate--player">
             <div className="nameplate-row">
               <span className="nameplate-name">{playerName}</span>
-              <span className="nameplate-level">Lv{state.playerLevel}</span>
+              {playerStatusInSlot
+                ? <StatusBadge status={state.playerStatus} />
+                : <span className="nameplate-level">Lv{state.playerLevel}</span>}
             </div>
             <HpBar hp={playerHp} maxHp={playerMaxHp} showNumbers />
-            <StatusBadge status={state.playerStatus} />
+            {!playerStatusInSlot && <StatusBadge status={state.playerStatus} />}
             <XpBar xp={state.playerXp} xpToNext={state.playerXpToNext} />
           </div>
         </div>
@@ -958,7 +966,7 @@ function MoveMenu({ gameId, moves, canChoose, onChoose, onBack }: {
   // spends the turn as Struggle before this menu ever opens (see handleFight / `hasUsableMove`).
   return (
     <div className="move-menu">
-      <div className="move-grid">
+      <div className="move-grid move-grid--fight">
         {slots.map((move, i) => {
           const isEmpty = move.name === EMPTY_MOVE_NAME;
           const outOfPp = !isEmpty && move.ppCurrent <= 0;

@@ -6,18 +6,7 @@
   overflow: hidden;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   GEN 1 SKIN — "Kanto Sage" (Stage 4b, ratified 2026-08-03)
-   Scoped to the five HUD surfaces the ratified mockup covered: nameplates/HP/XP bars, the
-   battle log (dialogue box), the command grid, and move-select. Later catalog turns
-   (GENERATION_PROFILE.md §7.5) have since skinned the level-up panel and the nickname modal (the two
-   share one frame rule — see the level-up block below) and given the bag menu its legibility fix;
-   the rest of this file (run map, reward/shop modals,
-   recovery/end panels, the bag's full pass) is still deliberately untouched.
-   Functional colour cues (HP high/mid threshold, type-effectiveness, STAB, low-PP, power tier)
-   are kept as-is — same call as the HP-bar low endpoint below: they're gameplay signal, not
-   decoration, so they sit outside the four-colour budget rather than being flattened by it.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* Gen 1 skin, "Kanto Sage": docs/GENERATION_PROFILE.md §7.3 and §7.5. */
 
 /* Outer screen shell — double-line ink frame wrapping the whole battle viewport. */
 [data-generation="gen1"] .battle-screen {
@@ -202,8 +191,6 @@
   background: var(--ks-fill);
   border: 3px solid var(--ks-ink);
   color: var(--ks-ink);
-  background-image: var(--ks-grain);
-  background-size: 34px 34px;
 }
 [data-generation="gen1"] .nameplate-level { color: var(--ks-dim); }
 [data-generation="gen1"] .bar-label { color: var(--ks-dim); }
@@ -296,8 +283,7 @@
 }
 
 /* Kanto Sage: the dialogue/log box — the other double-line chrome surface alongside the outer
-   screen shell above. The super/weak/immune/loot/event line colours are untouched (functional
-   cues, same call as the HP threshold). */
+   screen shell above. */
 [data-generation="gen1"] .battle-log {
   background: var(--ks-fill);
   color: var(--ks-ink);
@@ -320,7 +306,12 @@
   background-size: 14px 14px;
 }
 [data-generation="gen1"] .log-line { color: inherit; }
-[data-generation="gen1"] .log-line--muted { color: var(--ks-dim); }
+[data-generation="gen1"] .log-line--muted,
+[data-generation="gen1"] .log-line--weak { color: var(--ks-dim); }
+[data-generation="gen1"] .log-line--super { color: #1f661a; }
+[data-generation="gen1"] .log-line--immune { color: #a5281c; }
+[data-generation="gen1"] .log-line--loot { color: #6f5200; }
+[data-generation="gen1"] .log-line--event { color: #1d5580; }
 
 /* ── Battle controls (right half) ───────────── */
 .battle-controls {
@@ -416,15 +407,41 @@
   background: rgba(240, 198, 116, 0.12);
 }
 
-/* Kanto Sage: the gold border-left/tint above is a translucent wash tuned for the old dark panel
-   — it would muddy on a white box and isn't one of the budget's four colours. The STAB *signal*
-   survives via the untouched gold corner tag below; here the button structure just gets a
-   thicker ink edge instead of fighting the cascade for a colour this skin doesn't spend. */
-[data-generation="gen1"] .move-btn--stab {
-  border-left-color: var(--ks-ink);
-  background: var(--ks-fill);
-  background-image: var(--ks-grain);
-  background-size: 34px 34px;
+/* Kanto Sage FIGHT menu: docs/GENERATION_PROFILE.md §7.5, item 2. */
+[data-generation="gen1"] .move-btn--stab { border-left: 3px solid var(--ks-ink); }
+[data-generation="gen1"] .move-grid--fight .move-btn { background: var(--ks-fill); }
+[data-generation="gen1"] .move-grid--fight .move-name { font-size: var(--fs-sm); }
+[data-generation="gen1"] .move-grid--fight .type-badge,
+[data-generation="gen1"] .move-eff { border-radius: 0; }
+[data-generation="gen1"] .move-stab {
+  color: inherit;
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: 0;
+}
+[data-generation="gen1"] .move-pow {
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+[data-generation="gen1"] .move-pow::before { content: 'POW '; }
+[data-generation="gen1"] .move-dmg { color: inherit; }
+@media (max-width: 520px) {
+  .battle-log:has(+ .battle-controls .move-grid--fight) { flex: 0.6; }
+  .move-menu:has(.move-grid--fight) { padding: var(--sp-xs); gap: var(--sp-xs); }
+  .move-grid--fight { grid-template-columns: 1fr; gap: 3px; min-height: 0; overflow-y: auto; }
+  .move-grid--fight .move-btn {
+    flex-flow: row wrap;
+    align-items: center;
+    align-content: center;
+    gap: 0 4px;
+    padding: 1px 4px;
+  }
+  .move-grid--fight .move-name,
+  .move-grid--fight .move-dmg { flex-basis: 100%; }
+  .move-grid--fight .move-meta { gap: 4px; }
+  .move-grid--fight .type-badge { padding: 2px 3px; }
+  .move-menu:has(.move-grid--fight) .action-back { padding: 2px var(--sp-sm); }
 }
 [data-generation="gen1"] .move-btn--stab:hover:not(:disabled) {
   background: var(--ks-ink);
@@ -689,6 +706,19 @@
 .status-badge--burn      { background: #ff9c54; color: #fff; }
 .status-badge--paralysis { background: #f3d23b; color: #333; }
 .status-badge--freeze    { background: #74cec0; color: #fff; }
+
+/* The type palette's pairs (TypeBadge.tsx): ≥ 4.5:1. */
+[data-generation="gen1"] .status-badge {
+  align-self: center;
+  margin-top: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+}
+[data-generation="gen1"] .status-badge--sleep { background: #6e767e; }
+[data-generation="gen1"] .status-badge--poison,
+[data-generation="gen1"] .status-badge--badpoison { background: #9b5ab7; }
+[data-generation="gen1"] .status-badge--burn { background: #b65d06; }
+[data-generation="gen1"] .status-badge--freeze { background: #1f8276; }
 /* ── Level-up stat panel (Gen 1 box) ─────────────── */
 /* First child of .player-corner's flex column, so it stacks above the party strip and nameplate instead of
    covering them; stays until the player's next click (BattleScreen closeLevelUps). */

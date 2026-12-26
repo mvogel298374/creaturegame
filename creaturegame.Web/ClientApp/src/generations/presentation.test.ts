@@ -4,6 +4,7 @@ import {
   applyGenerationTheme,
   missingTypeAssets,
   presentationFor,
+  statusTakesLevelSlot,
   warnOnMissingTypeAssets,
   type GenerationPresentation,
 } from './presentation';
@@ -12,8 +13,8 @@ import {
 // deliberately fake registry entry proving the theme flow is registry-driven, not baked in. Test-only,
 // never registered in the real registry, not a real generation.
 const ALT_REGISTRY: Record<string, GenerationPresentation> = {
-  One: { id: 'One', theme: 'gen1', levelUpRows: [] },
-  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [] },
+  One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true },
+  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [], statusReplacesLevel: false },
 };
 
 // A fake document root: the applied attribute is observable without a DOM.
@@ -43,6 +44,18 @@ describe('presentationFor', () => {
 
   it('is registry-driven, not baked-in: an alternate registry entry resolves through the same flow', () => {
     expect(presentationFor('TestAlt', ALT_REGISTRY).theme).toBe('test-alt');
+  });
+});
+
+describe('statusTakesLevelSlot', () => {
+  it('gives a Gen 1 nameplate the status in place of the level, and the level back without one', () => {
+    expect(statusTakesLevelSlot('Poison', presentationFor('One'))).toBe(true);
+    expect(statusTakesLevelSlot('BadPoison', presentationFor('One'))).toBe(true);
+    expect(statusTakesLevelSlot('None', presentationFor('One'))).toBe(false);
+  });
+
+  it('keeps the level for a generation that does not swap it', () => {
+    expect(statusTakesLevelSlot('Poison', presentationFor('TestAlt', ALT_REGISTRY))).toBe(false);
   });
 });
 

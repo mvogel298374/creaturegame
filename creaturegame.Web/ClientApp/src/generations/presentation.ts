@@ -6,6 +6,7 @@
 import { hasBossNamePool } from '../battle/bossTrainer';
 import type { StatBlock } from '../battle/timeline';
 import { hasTypeIcon } from '../pages/mapGlyphs';
+import { statusTag } from '../utils/format';
 
 export interface LevelUpRow {
   stat: keyof StatBlock;
@@ -18,6 +19,7 @@ export interface GenerationPresentation {
   /** The document-root theme key: `data-generation="<theme>"`, which per-gen CSS blocks key off (4b). */
   theme: string;
   levelUpRows: readonly LevelUpRow[];
+  statusReplacesLevel: boolean;
 }
 
 // The registry. One real entry today; a new generation adds a line here (and its CSS block), nothing else.
@@ -31,6 +33,7 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
       { stat: 'speed', label: 'SPEED' },
       { stat: 'special', label: 'SPECIAL' },
     ],
+    statusReplacesLevel: true,
   },
 };
 
@@ -47,6 +50,10 @@ export function presentationFor(
   registry: Record<string, GenerationPresentation> = PRESENTATIONS,
 ): GenerationPresentation {
   return (id && registry[id]) || registry[DEFAULT_GENERATION];
+}
+
+export function statusTakesLevelSlot(status: string, presentation: GenerationPresentation): boolean {
+  return presentation.statusReplacesLevel && statusTag(status) !== null;
 }
 
 /** Stamps the generation's theme onto the document root (`data-generation`), where the per-gen CSS
