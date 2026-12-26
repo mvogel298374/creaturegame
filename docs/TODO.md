@@ -163,11 +163,13 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
 2–3 in the user's own ordering; cost-to-benefit places the cheap items above it in §1.
 
 - [ ] **4d+ — the surface catalog, jointly iterated** (each surface its own greenlit mini-plan): move select, battle
-  HUD, CHECK POKEMON (the main overview), BAG (a full skin beyond the 2026-08-23 legibility fix), the `PartyStrip`
-  chips (`.party-chip*`), Title/StarterSelection (including the generation picker; if a game-version picker is ever
-  added, the wild pool filters by `PokemonGameAvailability`). The battle command menu is
-  settled (2×2 grid, verbs fixed). Already skinned: the encounter overlay, every run-prompt modal, the SWITCH menu
-  cards, CHECK POKEMON's party picker, and the level-up panel.
+  HUD (its status badges read SLE, POI, BUR and FRE where Gen 1 prints SLP, PSN, BRN and FRZ: `StatusBadge` in
+  `BattleScreen.tsx`, read-confirmed 2026-12-26), CHECK POKEMON (the main overview), BAG (a full skin beyond the
+  2026-08-23 legibility fix), the loot-drop popup (`DropHover`, `.drop-hover*` / `.drop-chip*`; no Gen 1 styling yet,
+  added 2026-12-26), Title/StarterSelection (including the generation picker; if a game-version picker is ever added,
+  the wild pool filters by `PokemonGameAvailability`). The battle command menu is settled (2×2 grid, verbs fixed).
+  Already skinned: the encounter overlay, every run-prompt modal, the SWITCH menu cards, CHECK POKEMON's party picker,
+  the level-up panel, and the party strip.
   **DoR (V16), 4d+ catalog:** ✗ not Ready by design — gaps **1, 2** per surface. Each surface gets its own
   mini-plan with you.
 

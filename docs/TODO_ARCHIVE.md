@@ -103,6 +103,44 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 4d+ · Party strip: Kanto Sage skin ✅ DONE (2026-12-26)
+
+*(S, a surface of the Generation Profile 4d+ catalog.)* The strip above the player's nameplate still wore the old dark
+skin.
+
+**Shipped.** Under `gen1` each chip is a plain `--ks-fill` box, 50px wide, with a 3px ink border and square corners; the
+lead has the inner ink ring and LEAD in ink at 10px; the HP bar is the outlined 6px bar with its green/yellow/red bands.
+A benched member shows PSN, BRN, PAR, SLP or FRZ, or FNT with a greyed sprite at 0 HP. `BadPoison` reads PSN, LEAD
+outranks everything, FNT outranks status. The label rule is `partyChipTag` (`utils/partyChip.ts`, `partyChip.test.ts`).
+
+**Rulings by Mo (2026-12-26).** Look approved from a before/after mockup; the status and FNT labels are in; the label
+words stay inline as UI text (generation-seam waiver); no grain on the chips, because it hurts small text.
+
+**Verification.** `test.ps1 -Web` passed; E2E `acquisition` passed; the component was rendered from the running app with
+six members and measured 320px on one row. The .NET suite was not run (no .NET file changed). The G3 reviews did not
+apply (styling and display text only).
+
+**DoR:** ✅ Ready, approved by Mo 2026-12-26.
+
+- **Intent + acceptance:** under `gen1`, each chip is a plain `--ks-fill` box (no grain: it hurts the tiny text), a 3px ink border and square
+  corners; the lead has the inner ink ring of `.lead-card--current` plus the word LEAD in ink at 10px (was 8.5px);
+  the HP bar is the outlined 6px bar of the SWITCH cards, with its green/yellow/red bands kept. Six chips stay on one
+  row (50px each, 320px in all, was 296px).
+- **Ruled in by Mo (new information, not only a skin):** a benched member shows its status (PSN, BRN, PAR, SLP, FRZ) in
+  the slot where the lead shows LEAD; at 0 HP it shows FNT and the sprite greys out.
+- **Design:** CSS overrides beside `.party-strip` in `BattleScreen.css`, and its stale "Top-left" comment goes. With
+  the labels, a pure `partyChipTag(member)` helper that `PartyStrip` renders (`BadPoison` reads PSN).
+- **Gen-variable surface:** presentation only, keyed off `data-generation`; no battle rule. The label words are
+  ancillary UI text kept inline, waived by Mo 2026-12-26.
+- **Gen 1 source:** pokered `home/pokemon.asm` `PrintStatusCondition` (FNT at 0 HP) and
+  `engine/pokemon/status_ailments.asm` (the five words), called from `engine/menus/party_menu.asm`.
+- **Data vs runtime:** client only; `PartyMember.status` is already on the wire.
+- **Quirk to test:** a Vitest case pins the label: LEAD outranks status, FNT outranks status, `BadPoison` reads PSN.
+  **E2E:** `acquisition`.
+- **Dependencies:** none.
+
+---
+
 ## §4.5 Evolution screen for benched members ✅ DONE (2026-12-25)
 
 *(M, requested by Mo 2026-12-24.)*

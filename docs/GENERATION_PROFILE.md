@@ -654,6 +654,7 @@ inherits correctly instead of silently keeping the old default.
 list, the run map's own node/territory/edge content and the full-screen pinned map, reward/shop/acquire/
 recovery/battle-end modals' literal thematic accent colours (tuned against the old dark background — a
 partial flip to a light box would have broken their contrast), the party strip, drop-toasts, the node ladder.
+(The node ladder was skinned 2026-10-01 and the party strip 2026-12-26; §7.5 has the current surface list.)
 
 **Follow-up same day: the battlefield backdrop.** `.battle-field`'s deep-navy/forest-green gradient (the
 Phaser canvas's backdrop, behind the creature sprites) was tuned against the old dark HUD and, once the
@@ -986,13 +987,19 @@ at greenlight time.
 3. **Battle HUD** (nameplates, HP bars, status badges, the log).
 4. **CHECK POKEMON** (`src/pages/CreatureOverview.tsx`).
 5. **BAG** (the in-battle item menu).
-6. **Party surfaces** (`PartyStrip`; `SwitchInModal` / `LeadChoiceModal` / the SWITCH menu cards ✅ skinned 2026-10-01).
+6. **Party surfaces** — ✅ all skinned: `SwitchInModal` / `LeadChoiceModal` / the SWITCH menu cards 2026-10-01,
+   `PartyStrip` 2026-12-26. The strip's chips are plain fill (grain hurts text this small), and the lead takes the SWITCH
+   cards' inner ink ring plus the word LEAD. A benched member shows PSN, BRN, PAR, SLP or FRZ in that slot, or FNT with a
+   greyed sprite at 0 HP: the words of Gen 1's party menu (pokered `home/pokemon.asm`,
+   `engine/pokemon/status_ailments.asm`), kept inline as UI text by Mo's waiver.
 7. **Run prompts** (the remaining `components/modals/` — Acquisition, RewardChoice, Shop, MoveReplacement,
    Evolution, …).
 8. **Title + StarterSelection** — including the **generation picker** itself (the run-start control that
    drives everything above; live-preview per §7.3).
 9. **Node ladder / encounter path** (the in-biome view the Town Map hands off to) — ✅ skinned 2026-10-01, with
    the peek and the pinned Run Map (node-kind colours ink-only).
+10. **Loot-drop popup** (`DropHover` in `src/pages/BattleScreen.tsx`): the transient "Found!" chips over the field.
+    Added 2026-12-26; no Gen 1 styling yet.
 
 Each iteration inherits the standing rules: bones invariant, blocking modals stay blocking, functionality
 deltas are escalated (§7.1), and anything touching the wire takes the field-guard treatment.

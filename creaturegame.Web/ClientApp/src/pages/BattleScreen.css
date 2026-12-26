@@ -1692,10 +1692,7 @@
   .ladder-node, .ladder-icon, .town-map-marker { transition: none; }
 }
 
-/* ── Party roster strip (over the field) ─────────────
-   A compact row of the run's owned creatures; appears once the party grows past the lone starter (a themed
-   draft). The lead is accented; benched members show a small HP read. Top-left so it stays clear of the
-   enemy nameplate (top-right) and the MAP button. */
+/* ── Party roster strip (over the field) ───────────── */
 /* In-flow row inside .player-corner, sitting above the player nameplate. Single non-wrapping row, right-aligned,
    so up to 6 chips fit in a constant footprint at any window scale. */
 .party-strip {
@@ -1758,6 +1755,35 @@
   color: var(--clr-sky);
 }
 
+.party-chip--fainted .party-chip-sprite { filter: grayscale(1); opacity: 0.45; }
+
+/* Kanto Sage: docs/GENERATION_PROFILE.md §7.5, item 6. */
+[data-generation="gen1"] .party-chip {
+  width: 50px;
+  padding: 4px 4px 5px;
+  background: var(--ks-fill);
+  border: 3px solid var(--ks-ink);
+  border-radius: 0;
+}
+[data-generation="gen1"] .party-chip--lead {
+  box-shadow: inset 0 0 0 2px var(--ks-fill), inset 0 0 0 4px var(--ks-ink);
+}
+[data-generation="gen1"] .party-chip-lvl { color: var(--ks-ink); letter-spacing: 0; }
+[data-generation="gen1"] .party-chip-hp {
+  width: calc(100% - 4px);
+  height: 6px;
+  background: var(--ks-fog);
+  border: 1px solid var(--ks-ink);
+  border-radius: 0;
+}
+[data-generation="gen1"] .party-chip-hp-fill { border-radius: 0; }
+[data-generation="gen1"] .party-chip-hp-fill--low { background: var(--ks-hp); }
+[data-generation="gen1"] .party-chip-tag {
+  font-size: 10px;
+  line-height: 12px;
+  letter-spacing: 0;
+  color: var(--ks-ink);
+}
 
 
 

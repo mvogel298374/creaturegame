@@ -588,6 +588,15 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Design detail → `GENERATION_PROFILE.md` §7.3.  History → `TODO_ARCHIVE.md` → *Generation Profile 4d+ ·
   Level-up stat panel — Kanto Sage skin*, *The level-up box lists Gen 1's four stats*, *Level-up boxes replace each other*.
 
+### Party strip
+- Once the party has more than one member, a row above the player's nameplate shows each one's sprite, level and HP bar
+  (green, yellow or red by HP left). It is read-only, and six members fit on one row.
+- The lead is marked LEAD. A benched member with a status shows PSN, BRN, PAR, SLP or FRZ (bad poison reads PSN); at
+  0 HP it shows FNT and its sprite is greyed out.
+- Under the Gen 1 profile each member is an ink-bordered box on the fill tone, with no grain; the lead has an inner ink
+  ring, and the HP bar is outlined. With no profile applied the chips keep their original dark look.
+- Design detail → `GENERATION_PROFILE.md` §7.5.  History → `TODO_ARCHIVE.md` → *§4.3 4d+ · Party strip: Kanto Sage skin*.
+
 ## 7. Web / session layer
 
 ### Dev Mode (dev-only — off in production)
