@@ -6,11 +6,8 @@ import { contrast } from '../utils/contrast';
 
 const sheets = import.meta.glob<string>('../**/*.css', { query: '?raw', import: 'default', eager: true });
 const TERRAIN = ['BattleScreen.css .town-map-cell'];
-// Steps 3 and 5 of docs/TODO.md §4.3 "tidy look" empty this list.
+// Step 5 of docs/TODO.md §4.3 "tidy look" empties this list.
 const WAITING = [
-  'AcquisitionModal.css .acquire-swap-btn',
-  'RewardChoiceModal.css .reward-card',
-  'ShopModal.css .shop-item',
   'BattleScreen.css .encounter-map',
   'BattleScreen.css .encounter-map--pinned::before',
   'BattleScreen.css .ladder-node .ladder-icon',

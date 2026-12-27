@@ -705,15 +705,16 @@ and simpler menu-cell borders.
 `.ui-panel` (bold text, dim small print), `.ui-title`, `.ui-field` (label left, value right), `.ui-lined`, `.ui-boxed` and
 `.ui-btn`. Its `--ui-*` colours come from the active theme, so another generation only sets those four.
 - Buttons are flat paper with a 2px ink border, bold text without wide letter spacing, square corners, and turn solid ink on
-  hover or focus. The older button classes take the look in the same file and keep
-  their sizes.
-- BAG rows and party cards (`.bag-item`, `.lead-card`) take the same look. Nameplates, party chips, the loot popup and the
+  hover or focus. The older button classes take the look in the same file and keep their sizes.
+- BAG rows, party cards, reward cards, the release picker and the shop's buttons (`.bag-item`, `.lead-card`, `.reward-card`,
+  `.acquire-swap-btn`, `.shop-*-btn`) take the same look. Nameplates, party chips, the loot popup and the
   BAG's money box have the same 2px border. The current lead's inner ring stays, because a solid fill means hover.
 - The command menu and the SWITCH cards take width from the log on phones, as FIGHT does, so nothing is cut at 390px.
 - The dot texture (`--ks-grain`, 2026-08-05) stays on the map's terrain only. `ui.test.ts` lists the surfaces that still use it
   until their step of `TODO.md` §4.3 lands.
-- The heavy double frame and the corner notches stay on the prompts and the battle log, and prompts keep their size: the
-  nickname and game-over cards have a set minimum width, because narrower buttons would have shrunk them.
+- The heavy double frame and the corner notches stay on the prompts and the battle log, and prompts keep their size:
+  the nickname, game-over, shop, move-replacement and level-up cards have a set minimum width, because narrower buttons and
+  text would have shrunk them. `ModalFrame.css` holds the frame, title and sub-line for all of them.
 
 **Selection convention — invert block.** The selected command / move row swaps fill↔ink (solid ink background,
 fill-colour text) rather than a blinking ▶ arrow. Chosen over the arrow in the same sitting.
@@ -739,11 +740,11 @@ Two cases came up that the ratified list didn't spell out:
   choosing, same family as the effectiveness pill. The exemption is deliberately *narrow*: only the
   rarity **tag chip** on the reward cards and shop rows carries colour (`--ks-rarity-common/uncommon/rare/epic`,
   `index.css` — the four old dark-skin hues retuned to hold white text on the light ground); the cards and rows
-  themselves stay ink-on-fill with grain and invert-on-hover, and every other per-kind accent (gold bag, Quick
-  Heal, move-teach, the card/row borders) drops to ink. The rarity *word* stays on every chip, so nothing is
-  colour-only. The rejected alternative — an ink-only "ladder" where rarity is how much chrome a card has (inner
-  ring, corner notches, inverted tag) — would have needed no exception; it was passed over because shape reads
-  slower than hue at a pick-one-of-N moment. Reuses the same palette for both modals so they can't drift.
+  themselves stay ink-on-fill (the grain went 2026-12-27), reward cards invert on hover, and every other per-kind
+  accent (gold bag, Quick Heal, move-teach, the card/row borders) drops to ink. The rarity *word* stays on every chip,
+  so nothing is colour-only. The rejected alternative — an ink-only "ladder" where rarity is how much chrome a card
+  has (inner ring, corner notches, inverted tag) — would have needed no exception; it was passed over because shape
+  reads slower than hue at a pick-one-of-N moment. Reuses the same palette for both modals so they can't drift.
   The loot-drop popup is a separate surface and is not covered; its Gen 1 skin (§7.5, item 10) is all ink.
 The general rule going forward: the budget applies to **decorative chrome** (frames, fills, button states); a
 colour that exists to tell the player something *in the moment* (health remaining, type matchup, low resources)

@@ -548,12 +548,14 @@ the linked design doc instead — pull it there and leave only the pointer here.
 ## 6. Generation & presentation
 
 ### Buttons and page background (Gen 1 "Kanto Sage" skin)
-- Under the Gen 1 profile the menu, move, prompt and Settings buttons, the BAG rows and the party cards are flat ink-on-fill
-  with a thin ink border and square corners, and turn solid ink on hover or focus. The page and the battle menu
-  area are plain, with no dot texture.
+- Under the Gen 1 profile the menu, move, prompt and Settings buttons, the BAG rows, the party cards and the reward
+  cards are flat ink-on-fill with a thin ink border and square corners, and turn solid ink on hover or focus. The page
+  and the battle menu area are plain, with no dot texture.
+- Prompt titles, names and buttons are bold without wide letter spacing, and sub-lines are smaller dim print. Type badges in
+  prompts are square.
 - Battle text is bold. At 720px wide and below the command menu is more compact, so all four commands and QUIT stay in view.
 - Design detail → `GENERATION_PROFILE.md` §7.3.  History → `TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel
-  style*, *§4.3 Tidy look, step 2: battle screen*.
+  style*, *§4.3 Tidy look, step 2: battle screen*, *§4.3 Tidy look, step 3: prompts*.
 
 ### Level-up stat panel (Gen 1 "Kanto Sage" skin)
 - Under the Gen 1 profile, the level-up stat panel (shown on a level-up, bottom-right, stacked above the party
@@ -585,11 +587,11 @@ the linked design doc instead — pull it there and leave only the pointer here.
   released) is dimmed. Type badges keep their own colours. With no profile applied it keeps its original violet
   card.
 - The REWARD pick (pick-1-of-3 after a win / Treasure / Mystery) and the SHOP wear the same double-line frame
-  under the Gen 1 profile: ink title and sub-line, ink-on-fill cards/rows with a grain texture, and ink-bordered
-  buttons that invert on hover/focus (a disabled Buy dims). Rarity shows as a coloured tag chip carrying the
-  rarity word (Common grey, Uncommon green, Rare blue, Epic purple) — the one colour exception; every other
-  accent (gold bag, Quick Heal, move-teach, card/row borders) is ink. With no profile applied they keep their
-  original dark gold-accented cards with rarity-coloured borders.
+  under the Gen 1 profile: ink title and sub-line, plain ink-on-fill cards/rows, and ink-bordered
+  buttons that invert on hover/focus. The price of an item the player can't afford is dim but readable. Rarity shows
+  as a coloured tag chip carrying the rarity word (Common grey, Uncommon green, Rare blue, Epic purple) — the one
+  colour exception; every other accent (gold bag, Quick Heal, move-teach, card/row borders) is ink. With no profile
+  applied they keep their original dark gold-accented cards with rarity-coloured borders.
 - The roster pickers — the LEAD choice, the forced SWITCH-IN, and the TM-teach target modal, plus the in-battle
   SWITCH menu — render party members as cards. Under the Gen 1 profile the modals
   wear the same double-line frame; the cards are plain and ink-bordered, and invert on hover/focus. The

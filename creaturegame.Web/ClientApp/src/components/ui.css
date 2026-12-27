@@ -49,7 +49,8 @@
 .ui-btn:hover, .ui-btn:focus-visible { color: var(--ui-paper); background: var(--ui-ink); }
 
 /* The older shared buttons keep their own sizes and take the same look. */
-[data-generation="gen1"] :is(.btn, .btn-ghost, .action-btn, .move-btn, .settings-gear-btn, .bag-item, .lead-card) {
+[data-generation="gen1"] :is(.btn, .btn-ghost, .action-btn, .move-btn, .settings-gear-btn, .bag-item, .lead-card,
+  .acquire-swap-btn, .reward-card, .shop-buy-btn, .shop-leave-btn) {
   font-weight: 700;
   letter-spacing: 0;
   color: var(--ui-ink);
@@ -57,7 +58,8 @@
   border: 2px solid var(--ui-ink);
   border-radius: 0;
 }
-[data-generation="gen1"] :is(.btn, .btn-ghost, .action-btn, .move-btn, .settings-gear-btn, .bag-item, .lead-card):is(:hover, :focus-visible):not(:disabled) {
+[data-generation="gen1"] :is(.btn, .btn-ghost, .action-btn, .move-btn, .settings-gear-btn, .bag-item, .lead-card,
+  .acquire-swap-btn, .reward-card, .shop-buy-btn, .shop-leave-btn):is(:hover, :focus-visible):not(:disabled) {
   color: var(--ui-paper);
   background: var(--ui-ink);
   box-shadow: none;

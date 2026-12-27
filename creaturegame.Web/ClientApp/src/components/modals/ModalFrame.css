@@ -1,14 +1,4 @@
-/* ── Shared Kanto Sage frame for the small, simple surfaces ──
-   Imported by Modal.tsx, so it loads before any modal's own sheet. A new simple modal joins by adding its
-   card class to BOTH selector lists below — the frame, then the roomier padding — and nothing else.
-
-   Kanto Sage skin (GENERATION_PROFILE.md §7.3; plan: TODO.md → 4d+ level-up panel). Skin only — the base
-   rules (pages/BattleScreen.css for the level-up panel, each modal's own sheet) stay as the no-profile
-   fallback, and the .levelup-stat/gain/total classes, column padding (guarded by level-up.spec.ts) and
-   position are untouched. Frame = the .battle-log double-line recipe.
-   The level-up panel, nickname modal, recovery modal (Evolution + Poké Center), move-replacement modal,
-   game-over card, acquisition offer, reward pick, shop and roster-picker modals share this one frame rule
-   (selector list) instead of copying it — each surface's own title/input overrides sit in its own sheet. */
+/* Kanto Sage frame for the prompts and the level-up panel: docs/GENERATION_PROFILE.md §7.3. A new prompt joins every list here. */
 [data-generation="gen1"] .levelup-panel,
 [data-generation="gen1"] .nickname-modal,
 [data-generation="gen1"] .recovery-modal,
@@ -36,7 +26,6 @@
   background-size: 14px 14px;
 }
 
-/* Roomier padding for the cards (+8px for the frame's ink ring) — the level-up panel keeps the frame's own. */
 [data-generation="gen1"] .nickname-modal,
 [data-generation="gen1"] .recovery-modal,
 [data-generation="gen1"] .move-replace-modal,
@@ -47,3 +36,11 @@
 [data-generation="gen1"] .lead-modal {
   padding: calc(var(--sp-md) + 8px) calc(var(--sp-lg) + 8px);
 }
+
+[data-generation="gen1"] :is(.nickname-title, .recovery-title, .move-replace-title, .battle-end-title, .acquire-title, .reward-title, .shop-title, .lead-title) {
+  letter-spacing: 0.04em;
+  color: var(--ui-ink);
+}
+[data-generation="gen1"] :is(.nickname-sub, .recovery-sub, .move-replace-sub, .battle-end-sub, .acquire-sub, .reward-sub, .shop-sub, .lead-sub) { color: var(--ui-dim); }
+[data-generation="gen1"] :is(.move-replace-question, .acquire-question) { font-weight: 700; color: var(--ui-ink); }
+[data-generation="gen1"] .modal-overlay .type-badge { border-radius: 0; }

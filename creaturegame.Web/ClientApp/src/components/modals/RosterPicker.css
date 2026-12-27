@@ -71,10 +71,10 @@
 .lead-card-hp-fill { height: 100%; border-radius: 2px; }
 
 /* Kanto Sage; the card look is in components/ui.css. The current lead has a ring: a solid fill already means hover. */
-[data-generation="gen1"] .lead-title { color: var(--ks-ink); }
-[data-generation="gen1"] .lead-sub   { color: var(--ks-dim); }
 /* Wide enough that three columns still fit a 10-character nickname in the roomier ring-framed card. */
 [data-generation="gen1"] .lead-modal { min-width: 360px; }
+[data-generation="gen1"] .lead-modal .lead-card-lvl { font-size: 0.7rem; }
+[data-generation="gen1"] .lead-modal .lead-card--current { padding-inline: 6px; }
 
 [data-generation="gen1"] .lead-card-lvl { font-size: var(--fs-xs); letter-spacing: 0; color: var(--ks-dim); }
 [data-generation="gen1"] .lead-card:hover:not(:disabled) .lead-card-lvl,

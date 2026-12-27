@@ -75,12 +75,6 @@
   .recovery-glow, .recovery-sprite { animation: none; }
 }
 
-/* Kanto Sage skin. Frame comes from the shared rule in ModalFrame.css; this re-states only the text and
-   the pulse. The green heal/evolve accent becomes ink — the glow stays as a soft ink halo (the "something is
-   happening" cue) and the sprite loses its coloured drop-shadow. ALLOW/CANCEL/HEAL are .action-btn, already
-   skinned. */
-[data-generation="gen1"] .recovery-title { color: var(--ks-ink); }
-[data-generation="gen1"] .recovery-sub   { color: var(--ks-dim); }
 [data-generation="gen1"] .recovery-glow {
   background: radial-gradient(circle, color-mix(in srgb, var(--ks-ink) 28%, transparent) 0%, transparent 70%);
 }

@@ -103,6 +103,41 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 Tidy look, step 3: prompts ✅ DONE (2026-12-27)
+
+*(M, the third of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Steps 4–5, the
+shared intent and the acceptance are in `TODO.md` §4.3.)*
+
+**The step as approved.** Level-up, rewards, shop, new Pokémon, move replacement, nickname, evolution, Poké Center, lead
+choice, game over. **E2E:** `level-up`, `shop`, `modal-accessibility`.
+
+**Shipped** (styling only; no component, wording or rule change). Reward cards, shop rows and the release picker have no
+dot texture and 2px borders (were 3px). Reward cards, the release picker's buttons and the shop's Buy and Leave take the
+shared button look in `components/ui.css`. `ModalFrame.css` holds the title, sub-line and question styles for every
+prompt; the per-prompt duplicates and long comments are gone. Titles lose the wide letter spacing; names, stat labels and
+game-over rows are bold; type badges in prompts are square. `ui.test.ts`'s list of surfaces still using dots lost
+`.acquire-swap-btn`, `.reward-card` and `.shop-item`; the three map and ladder entries wait for step 5. Record:
+`GENERATION_PROFILE.md` §7.3, *Shared panel style*.
+
+**Size (ruling: prompts keep their size).** The shop (407px), move replacement (490px) and level-up panel (188px) got
+minimum widths. All prompts measure as before except these: lead choice 430x345 (was 426x347), forced switch-in 378x345
+(was 378x347), TM target 438x403 (was 447x405), and the reward prompt with a TM card 602x349 (was 602x365, its stats now
+fit one line).
+
+**Found and fixed during the work.** The price on a Buy button the player can't afford was nearly invisible; it is now dim
+but readable. In the lead prompt "Lv36 · current" touched the current lead's inner ring (from step 2); it now has room.
+
+**Also in this commit (dictated by Mo 2026-12-27).** `MoDirectives/product.md` rule 3, desktop first, not phone. The
+step's acceptance sizes are now 1280x900 and 900x600 only.
+
+**Verification.** `test.ps1 -Web` (typecheck and Vitest) and E2E `level-up`, `shop` and `modal-accessibility` passed on
+the final code. The prompts were checked by rendering the real components with sample data side by side in 640x470
+areas, hover and keyboard focus included, not by playing to each one. The `shop` spec only checks that no shop appears
+without money, not the shop prompt itself. The .NET suite was not run: no .NET file changed. No C# and no logic-heavy
+code, so no format, lint or review agents.
+
+---
+
 ## §7.1 Repo stops using the C: SDK ✅ DONE (2026-12-27)
 
 *(S, approved and greenlit by Mo 2026-12-27. Replaces the drafted "dotnet path" gap of §7.1 "Pre-commit hook gaps"; the

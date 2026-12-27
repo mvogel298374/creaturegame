@@ -74,13 +74,6 @@
   width: 100%;
 }
 
-/* Kanto Sage skin. Frame + roomier padding come from the shared rules in ModalFrame.css. Ink-only by decision
-   (2026-10-01): the red border/glow/title were the dark skin's game-over signal; under the colour budget the
-   card reads like every other modal and the greyed faint sprite carries the "it's over" beat. The heavier
-   .battle-end-overlay backdrop is independent of the card and unchanged. PLAY AGAIN/QUIT are .action-btn,
-   already skinned. */
 [data-generation="gen1"] .battle-end-modal { min-width: min(448px, 90%); }
-[data-generation="gen1"] .battle-end-title { color: var(--ks-ink); }
-[data-generation="gen1"] .battle-end-sub   { color: var(--ks-dim); }
-[data-generation="gen1"] .battle-end-stats { color: var(--ks-ink); }
-[data-generation="gen1"] .battle-end-value { color: var(--ks-ink); }
+[data-generation="gen1"] .battle-end-stat { font-weight: 700; letter-spacing: 0; opacity: 1; }
+[data-generation="gen1"] :is(.battle-end-stats, .battle-end-value) { color: var(--ui-ink); }

@@ -8,3 +8,5 @@
 2. **Run state belongs to the run.** The bag, the wallet and the party reset when a run ends. Unlocks that
    carry across runs are the eventual direction but not planned; don't design them unprompted. No saves that
    survive a server restart during the current development phase.
+3. **Desktop first, not phone.** The game is designed and optimized for desktop windows. Don't test, tune or raise
+   findings for phone sizes.

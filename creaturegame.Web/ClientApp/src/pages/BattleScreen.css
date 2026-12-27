@@ -803,9 +803,13 @@
 [data-generation="gen1"] .levelup-sep,
 [data-generation="gen1"] .levelup-lv { color: var(--ks-dim); font-weight: 400; letter-spacing: 0; }
 [data-generation="gen1"] .levelup-sep--tail { display: none; }
-[data-generation="gen1"] .levelup-table { color: var(--ks-ink); }
+[data-generation="gen1"] .levelup-panel { min-width: 188px; }
+[data-generation="gen1"] .levelup-title { letter-spacing: 0.04em; }
+[data-generation="gen1"] .levelup-table { color: var(--ks-ink); font-weight: 700; }
+[data-generation="gen1"] .levelup-table--shared th { font-weight: 700; }
+[data-generation="gen1"] .levelup-stat { letter-spacing: 0; }
 [data-generation="gen1"] .levelup-gain { color: var(--ks-ink); }
-[data-generation="gen1"] .levelup-total { color: var(--ks-dim); opacity: 1; }
+[data-generation="gen1"] .levelup-total { font-weight: 400; color: var(--ks-dim); opacity: 1; }
 
 
 
