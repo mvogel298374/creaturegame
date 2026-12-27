@@ -60,7 +60,7 @@ public class RunSeedReproducibilityTests
         var factory = BuildFactory();
         var manager = new GameSessionManager(hubContext: null!, factory);
         var result = await new GameController(manager, factory).Start(
-            new StartGameRequest(Bulbasaur, Level: 50, Seed: seed)
+            new StartGameRequest(Bulbasaur, Level: 50, Seed: seed, Mode: "Sandbox")
         );
         var body = Assert.IsType<OkObjectResult>(result).Value!;
         var gameId = (string)body.GetType().GetProperty("gameId")!.GetValue(body)!;

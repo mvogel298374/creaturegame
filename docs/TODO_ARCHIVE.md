@@ -103,6 +103,40 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Game modes, step 1: mode and starter seam ✅ DONE (2026-12-28)
+
+Requested by Mo 2026-12-27; step approved the same day. The shared game-mode design, its rulings and steps 2 and 3 stay in
+`TODO.md` §4.8. Design: `ARCHITECTURE.md` §2.14. Nothing a player can see changed: there is no Story screen until step 2.
+
+- **Acceptance (met):** every run has a mode and the server enforces its rules. A Story start is accepted only for one of the
+  generation's three starters, at the starter level, on Normal. The current screen sends Sandbox and plays as before.
+- **Built:**
+  - A `GameMode` enum and the `GameModes` registry (`Web/Battle/GameMode.cs`) with a starter rule and the allowed difficulties.
+    Sandbox takes any species in the generation at a level clamped to 5-100, on any difficulty; Story takes the generation's trio
+    at its level, on Normal.
+  - A required `GenerationProfile.Starters` (`StarterRoster`): Gen 1 is Charmander, Squirtle, Bulbasaur at level 5.
+    `TestAltProfile` supplies a different trio and level.
+  - The start request and `PendingSession` carry the mode. A missing or unknown mode, or a Story request that breaks a rule, gets
+    a 400 and never falls back.
+  - `GET /api/species/starters?generation=` serves the trio in table order with the level. The client sends Sandbox.
+- **Gen 1 source:** pokered `scripts/OaksLab.asm` (`OaksLabMonChoiceMenu`, level 5) and `data/maps/objects/OaksLab.asm` (the order).
+- **Data vs runtime:** runtime only, server plus the client's start request. No importer or database change.
+- **Quirk tested:** `GameModeTests`, `SpeciesControllerTests`: Story refuses a non-trio species, another level and another
+  difficulty; the alternate profile serves and enforces its own trio; a missing or unknown mode is refused. The seeded Sandbox
+  check is the existing `RunSeedReproducibilityTests`, which compares against a direct setup with the same seed, not stored values.
+- **Decisions and fixes:**
+  - Mode names are matched by name only, because `Enum.TryParse` accepted "0" as Story.
+  - The Sandbox dials 5 and 50 stay inline; 100 is `Creature.MaxLevel`.
+  - Mo, 2026-12-27: difficulty just defaults to Normal, no extra frills. The existing E2E specs are Sandbox specs and get amended,
+    Story gets new ones (step 2; only `startBattle`'s unseeded path in `e2e/helpers.ts` clicks NEW GAME to begin a run). Level range
+    is not a mode concern: Story assumes roughly base-game leveling, somewhat faster (input for step 3).
+  - Mo, 2026-12-28: `EveryRegisteredProfile_SuppliesEverySlice` asserts a non-empty `Starters`; a numeric difficulty that
+    matches none (such as "7") stays refused with a 400.
+- **Verification:** format, Rider lint, the fast .NET and frontend suites and E2E `starter-select` pass. `requirements-review`
+  found no Gen 1 error; `pr-review` said PR-READY.
+
+---
+
 ## §4.3 Tidy look, step 5: map and encounter path ✅ DONE (2026-12-27)
 
 *(M, the last of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. It finishes the

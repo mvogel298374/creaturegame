@@ -58,6 +58,43 @@ public class SpeciesControllerTests
         );
     }
 
+    [Fact]
+    public async Task GetStarters_ServesTheTrioInTableOrder_NotDexOrder_WithItsLevel()
+    {
+        var ok = Assert.IsType<OkObjectResult>(await Build().GetStarters(generation: null));
+        var starters = Assert.IsType<StartersDto>(ok.Value);
+
+        Assert.Equal(5, starters.Level);
+        Assert.Equal(
+            ["charmander", "squirtle", "bulbasaur"],
+            starters.Species.Select(s => s.Name.ToLowerInvariant())
+        );
+    }
+
+    [Fact]
+    public async Task StartersFor_ComeOffTheProfile()
+    {
+        var alt = await Build().StartersForAsync(TestAltProfile.Instance);
+
+        Assert.Equal(TestAltProfile.Instance.Starters.Level, alt.Level);
+        Assert.Equal(TestAltProfile.Instance.Starters.SpeciesIds, alt.Species.Select(s => s.Id));
+    }
+
+    [Fact]
+    public void StartersDto_SerializesToExactlyTheKeysTheClientReads()
+    {
+        var json = JsonSerializer.Serialize(
+            new StartersDto(5, []),
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        );
+        using var doc = JsonDocument.Parse(json);
+
+        Assert.Equal(
+            new[] { "level", "species" },
+            doc.RootElement.EnumerateObject().Select(p => p.Name)
+        );
+    }
+
     /// <summary>
     /// The DTO's serialized key set is exactly what the client's <c>Species</c> type reads.
     /// </summary>

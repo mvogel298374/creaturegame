@@ -10,18 +10,7 @@ namespace creaturegame.Web.Controllers;
 [Route("api/[controller]")]
 public class SpeciesController(IDbContextFactory<PokemonDbContext> pokemonFactory) : ControllerBase
 {
-    /// <summary>
-    /// The dex the starter picker offers — <b>the generation's</b> species, not the whole table. The client
-    /// names the generation it is browsing for (`?generation=`); a missing/unrecognised value falls back to
-    /// Gen 1 via the same boundary parse as game start, so a stale client keeps seeing today's full Gen 1 dex.
-    /// </summary>
-    /// <remarks>
-    /// This was the one species read Stage 2b could not scope — it answers <i>before</i> a run exists, so there
-    /// was no profile to ask. Stage 3 closes that by having the request name the generation instead: the picker
-    /// is now server-authoritative (the roster of offerable starters is decided here, by the profile's content
-    /// scope, exactly like the run-start starter lookup that validates the eventual pick). See
-    /// <c>docs/GENERATION_PROFILE.md</c> §6.
-    /// </remarks>
+    /// <summary>The dex Sandbox's starter picker offers: the generation's species scope (GENERATION_PROFILE.md §6).</summary>
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] string? generation = null)
     {
@@ -36,6 +25,31 @@ public class SpeciesController(IDbContextFactory<PokemonDbContext> pokemonFactor
             Console.WriteLine($"[SpeciesController] GetAll failed: {ex}");
             return StatusCode(500, new { error = "Failed to load species" });
         }
+    }
+
+    /// <summary>The generation's professor starters, in table order, and their level.</summary>
+    [HttpGet("starters")]
+    public async Task<IActionResult> GetStarters([FromQuery] string? generation = null)
+    {
+        try
+        {
+            var profile = GameSessionManager.ProfileFor(GameController.ParseGeneration(generation));
+            return Ok(await StartersForAsync(profile));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SpeciesController] GetStarters failed: {ex}");
+            return StatusCode(500, new { error = "Failed to load starters" });
+        }
+    }
+
+    internal async Task<StartersDto> StartersForAsync(GenerationProfile profile)
+    {
+        var dex = (await DexForAsync(profile)).ToDictionary(s => s.Id);
+        return new StartersDto(
+            profile.Starters.Level,
+            profile.Starters.SpeciesIds.Select(id => dex[id]).ToList()
+        );
     }
 
     /// <summary>
@@ -54,6 +68,9 @@ public class SpeciesController(IDbContextFactory<PokemonDbContext> pokemonFactor
         return all.Select(SpeciesSummaryDto.From).ToList();
     }
 }
+
+/// <summary>The professor's offer on the wire.</summary>
+public sealed record StartersDto(int Level, IReadOnlyList<SpeciesSummaryDto> Species);
 
 /// <summary>
 /// The starter picker's per-species card data. Serialises to the same camelCase JSON shape the endpoint has

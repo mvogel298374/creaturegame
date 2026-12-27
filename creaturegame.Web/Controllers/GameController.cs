@@ -16,9 +16,20 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
     {
         try
         {
-            int playerLevel = Math.Clamp(req.Level ?? 50, 5, 100);
+            if (GameModes.Parse(req.Mode) is not { } mode)
+                return BadRequest(new { error = "Unknown game mode" });
+            var modeRules = GameModes.For(mode);
+
             var difficulty = ParseDifficulty(req.Difficulty);
+            if (!modeRules.Difficulties.Contains(difficulty))
+                return BadRequest(new { error = $"{mode} is not played on {difficulty}" });
+
             var generation = ParseGeneration(req.Generation);
+            var profile = GameSessionManager.ProfileFor(generation);
+            if (
+                modeRules.Starter.LevelFor(req.SpeciesId, req.Level, profile) is not { } playerLevel
+            )
+                return BadRequest(new { error = $"{mode} does not offer that starter" });
 
             // One seed per run — threads the whole run (ARCHITECTURE.md §2.10). Random.Shared here only
             // *chooses* a seed when the client didn't supply one; no run draw itself is unseeded.
@@ -30,7 +41,7 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
             var setup = await encounters.CreatePlayerSetupAsync(
                 req.SpeciesId,
                 playerLevel,
-                GameSessionManager.ProfileFor(generation),
+                profile,
                 rng
             );
             if (setup == null)
@@ -54,19 +65,17 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
                 setup.PlayableBiomes,
                 difficulty,
                 generation,
+                mode,
                 setup.MachineMovesBySpecies,
                 setup.Evolutions,
-                new OverviewContext(
-                    RunTrainer.For(GameSessionManager.ProfileFor(generation), seed),
-                    setup.AllSpecies
-                ),
+                new OverviewContext(RunTrainer.For(profile, seed), setup.AllSpecies),
                 // The manager honours these only under Dev Mode.
                 forceDraft: req.ForceDraft == true,
                 startWithMasterBall: req.MasterBall == true,
                 forceStone: req.ForceStone == true
             );
             Console.WriteLine(
-                $"[GameController] Started run {gameId} with seed {seed}, difficulty {difficulty}, generation {generation}."
+                $"[GameController] Started run {gameId} with seed {seed}, mode {mode}, difficulty {difficulty}, generation {generation}."
             );
             return Ok(new { gameId, seed });
         }
@@ -85,15 +94,7 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
             ? parsed
             : Difficulty.Normal;
 
-    /// <summary>Falls back to <see cref="Generation.One"/> on a missing/unrecognised value — same contract as
-    /// <see cref="ParseDifficulty"/>, so a stale client that sends nothing still starts a Gen 1 run.
-    /// <c>internal</c> so the parse/fallback is directly testable. Since Stage 3 this parse guards <b>both</b>
-    /// untrusted generation boundaries: game start here, and the starter-picker dex read
-    /// (<see cref="SpeciesController.GetAll"/>), which must interpret the value identically or the picker could
-    /// offer a dex the run then refuses.
-    /// <para>Also rejects a value that names a real enum member with <b>no registered profile</b>, so the
-    /// untrusted boundary can never hand <c>GenerationProfiles.For</c> something it would throw on — the parse
-    /// is what makes that method's throw an internal-wiring assertion rather than a 500 on user input.</para></summary>
+    /// <summary>A missing, unrecognised or unregistered generation is Gen 1 (GENERATION_PROFILE.md §6).</summary>
     internal static Generation ParseGeneration(string? value) =>
         Enum.TryParse<Generation>(value, ignoreCase: true, out var parsed)
         && GenerationProfiles.Registered.Contains(parsed)
@@ -172,5 +173,6 @@ public record StartGameRequest(
     string? Nickname = null,
     bool? ForceDraft = null,
     bool? MasterBall = null,
-    bool? ForceStone = null
+    bool? ForceStone = null,
+    string? Mode = null
 );

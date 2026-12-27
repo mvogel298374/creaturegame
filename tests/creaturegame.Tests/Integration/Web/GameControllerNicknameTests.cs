@@ -52,7 +52,7 @@ public class GameControllerNicknameTests
 
         string gameId = await StartAndGetGameId(
             controller,
-            new StartGameRequest(SpeciesId: Bulbasaur, Nickname: "sparky")
+            new StartGameRequest(SpeciesId: Bulbasaur, Nickname: "sparky", Mode: "Sandbox")
         );
 
         var player = manager.GetPlayerCreature(gameId);
@@ -73,7 +73,7 @@ public class GameControllerNicknameTests
 
         string gameId = await StartAndGetGameId(
             controller,
-            new StartGameRequest(SpeciesId: Bulbasaur, Nickname: nickname)
+            new StartGameRequest(SpeciesId: Bulbasaur, Nickname: nickname, Mode: "Sandbox")
         );
 
         var player = manager.GetPlayerCreature(gameId);

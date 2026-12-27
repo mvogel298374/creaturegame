@@ -52,7 +52,7 @@ to work offline.
 Title Screen
     ↓  "New Game"
 Starter Selection   ←──  GET /api/species (loads all 151 from DB)
-    ↓  confirm pick   →  POST /api/game/start { speciesId }
+    ↓  confirm pick   →  POST /api/game/start { mode, speciesId }
 Battle Screen       ←──  SignalR hub (BattleHub) drives the turn loop
     ↓  win or lose
 Result Screen
@@ -73,7 +73,7 @@ Title Screen
 - Pure React.
 - Grid of species cards fetched from `GET /api/species` (reads from our `pokemon.db`).
 - Each card: front sprite (`/sprites/front/{id}.png` — our static file), name, types (coloured badges), base stat total.
-- Click a card → confirm button lights up. Confirm → `POST /api/game/start { speciesId }`.
+- Click a card → confirm button lights up. Confirm → `POST /api/game/start { mode, speciesId }`.
 - Server creates the player's `Creature`, stores it in a `GameSession`, returns session state.
 - On success, React Router navigates to `/battle`.
 
@@ -294,7 +294,7 @@ creaturegame.Web/
     GameSessionManager.cs      ← maps connectionId → GameSession
     GameSession.cs             ← holds Battle, SignalRInput, SignalREventEmitter
   Controllers/
-    SpeciesController.cs       ← GET /api/species  (reads pokemon.db — our DB, not PokeAPI)
+    SpeciesController.cs       ← GET /api/species, /api/species/starters  (reads pokemon.db — our DB, not PokeAPI)
     GameController.cs          ← POST /api/game/start
   Events/
     BattleEvent.cs             ← discriminated union of all battle event types (see below)
@@ -548,7 +548,7 @@ The battle loop continues running on the server exactly as today. The only chang
 - `GET /api/species` returns list of `PokemonSpecies` from `pokemon.db` (our DB)
 - React constructs sprite URL as `/sprites/front/{id}.png` from the species `Id` field
 - React grid of species cards (name, type badges, locally-served sprite)
-- `POST /api/game/start { speciesId }` creates `GameSession` keyed by SignalR connectionId
+- `POST /api/game/start { mode, speciesId }` creates `GameSession` keyed by SignalR connectionId
 - Navigate to `/battle` on success
 
 ### Phase 6 — Battle screen shell (React, no Phaser yet)

@@ -1,7 +1,10 @@
 // The POST /api/game/start body: pure so both the seed-parsing quirk and the nickname's presence/absence can
 // be pinned by Vitest without touching window.location or fetch (StarterSelection.tsx is otherwise untestable
 // without a jsdom/RTL harness this repo doesn't have — docs/TODO.md, Creature Naming, DoR #6).
+export type GameMode = 'Story' | 'Sandbox';
+
 export interface StartGameRequestBody {
+  mode: GameMode;
   speciesId: number;
   level: number;
   difficulty: string;
@@ -14,6 +17,7 @@ export interface StartGameRequestBody {
 }
 
 export function buildStartGameRequest(params: {
+  mode: GameMode;
   speciesId: number;
   level: number;
   difficulty: string;
@@ -30,6 +34,7 @@ export function buildStartGameRequest(params: {
   forceStoneParam?: string | null;
 }): StartGameRequestBody {
   const body: StartGameRequestBody = {
+    mode: params.mode,
     speciesId: params.speciesId,
     level: params.level,
     difficulty: params.difficulty,

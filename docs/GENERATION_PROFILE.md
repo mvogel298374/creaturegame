@@ -116,6 +116,7 @@ deliverable.
 | **Menu structure** | ❌ no abstraction | on the profile |
 | **HM move ids** — which Machine-learnset moves are HMs (TM/HM — Move-Teach Rewards, `TODO_ARCHIVE.md`) | ❌ none until `requirements-review` caught it hardcoded as a `RewardCalculator` constant | ✅ `GenerationProfile.HmMoveIds` — `EncounterFactory.LoadMachineLearnsetsAsync` filters the whole-dex Machine learnset through it before the move-teach reward roll ever sees it |
 | **Trainer** — the default player name and the ID No. roll | ❌ none | ✅ `GenerationProfile.BuildTrainer` (2026-12-27) — rolled once per run by `RunTrainer.For`, on its own random source (§7.5, item 4) |
+| **Professor's starters** — the trio and its level | ❌ none: the starter roster was the whole dex | ✅ `GenerationProfile.Starters` (2026-12-27): Gen 1 is Charmander, Squirtle, Bulbasaur at level 5 (pokered `scripts/OaksLab.asm`, `data/maps/objects/OaksLab.asm`). Read by the Story mode; Sandbox still offers the species scope (`ARCHITECTURE.md` §2.14) |
 
 ### 2.2 What the profile is **not** — the gen-invariant list
 
@@ -123,6 +124,7 @@ Named explicitly so it is not eroded by accident:
 
 - **`RunRules`** — the roguelite dial bag (`XpMultiplierEarly/Late`, `BenchXpShare`). Deliberately *not* a
   generation seam; it is keyed to **`Difficulty`**, an orthogonal axis.
+- **The game mode** (Story or Sandbox): its own axis, like `Difficulty` (`ARCHITECTURE.md` §2.14).
 - **Node kinds** — Wild/Elite/Boss, Rest, Shop, Mystery, Treasure.
 - **The biome-graph model** and the route-choice verb; boss-caps-a-biome; the opening-node rule.
 - **The two acquisition channels** (themed draft, boss catch) and their cadence.
@@ -169,6 +171,7 @@ list; the rules themselves are in `GENERATION_SEAMS.md` §2:
 | Slice | Gen 1 | `TestAltProfile` | What it proves |
 |:--|:--|:--|:--|
 | Accuracy scale | 0–255, 1/256 miss bug | 0–100, no bug | the scale is read, not assumed |
+| Professor's starters | Charmander, Squirtle, Bulbasaur at 5 | three other species at 9 | the Story starter rule and `/api/species/starters` read the profile (`GameModeTests`, `SpeciesControllerTests`) |
 | X Accuracy | skips the accuracy roll | +1 accuracy stage | the item and the hit test ask `XAccuracyBypassesAccuracyCheck`, not the item id |
 | Failure announcements | a failed OHKO and a trainer-battle Roar print "… unaffected!" | "missed" and "doesn't affect" | `AttackAction` and `ForceFleeEffect` ask the seam for the line (`FailureAnnouncementTests`) |
 | Status-move failure lines | a status move on a statused or Poison-type foe, or one that misses, prints "It didn't affect" | "doesn't affect" and "missed" | `AttackAction` asks `StatusMoveNoOpAnnouncement` and `StatusMoveMissAnnouncement` (`FailureAnnouncementTests`) |
@@ -511,6 +514,7 @@ curated trio would be a new design decision, not part of this stage. The wrong p
 via `requirements-review` escalation):** "starter roster" means the whole dex scoped per generation — the
 roguelite's any-species-pickable design stands, and no curated-starters feature is planned; if one is ever
 wanted it is a new TODO item, not a reopening of this stage.
+That item came on 2026-12-27: the Story mode offers a trio, and the any-species pick stays as Sandbox (`TODO.md` §4.8).
 
 > **The Stage 2b handoff is closed.** `SpeciesController.GetAll` was the one species read on no run path — it
 > answers *before* a run exists, so there was no profile to ask. The request naming the generation is what

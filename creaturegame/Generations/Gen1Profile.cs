@@ -70,6 +70,8 @@ public static class Gen1Profile
         // otherwise keeps its defaults (CompositeEvaluator.CreateDefault, intelligence 0.7).
         BuildAi = rng => new Gen1TrainerAi(rng: rng),
         HmMoveIds = Gen1HmMoveIds,
+        // pokered OaksLab.asm: Charmander, Squirtle, Bulbasaur.
+        Starters = new StarterRoster([4, 7, 1], Level: 5),
         // pokered PLAYERNAME1 (Red) and InitPlayerData2's two random bytes.
         BuildTrainer = rng => new RunTrainer("RED", rng.Next(0x10000)),
     };

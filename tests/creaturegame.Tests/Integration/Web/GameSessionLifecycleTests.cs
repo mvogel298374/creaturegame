@@ -53,6 +53,7 @@ public class GameSessionLifecycleTests
             [],
             Difficulty.Normal,
             Generation.One,
+            GameMode.Sandbox,
             new Dictionary<int, IReadOnlyList<int>>(),
             [],
             TestOverview.Context

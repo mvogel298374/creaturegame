@@ -119,6 +119,7 @@ internal static class TestAltProfile
         // rather than a re-hardcoded Gen 1 list.
         HmMoveIds = new HashSet<int>(),
         BuildTrainer = _ => AltTrainer,
+        Starters = new StarterRoster([16, 10, 13], Level: 9),
     };
 
     /// <summary>The highest catalog id <see cref="AltContentScope"/> admits. Arbitrary and meaningless — see that

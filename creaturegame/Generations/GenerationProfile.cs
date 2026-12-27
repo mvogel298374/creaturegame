@@ -123,6 +123,9 @@ public sealed record GenerationProfile
     /// <summary>Builds the run's trainer: this generation's default player name and its ID No. roll.</summary>
     public required Func<IRandomSource, RunTrainer> BuildTrainer { get; init; }
 
+    /// <summary>The professor's starters, offered by the Story mode.</summary>
+    public required StarterRoster Starters { get; init; }
+
     /// <summary>This generation's HM move ids, excluded from move-teach rewards (GENERATION_PROFILE.md §2.1).</summary>
     public required IReadOnlySet<int> HmMoveIds { get; init; }
 

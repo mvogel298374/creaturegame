@@ -484,6 +484,19 @@ Each entry: **Decision · Why · Where it lives.**
 - **Where:** `Combat/Ai/MoveEvaluators.cs`, `Combat/Ai/CompositeEvaluator.cs`; pinned by `MoveEvaluatorTests` and
   `OneHitKoContractTests`.
 
+### 2.14 Game modes (what a run's rules are, beside generation and difficulty)
+- **Decision:** a run has a `GameMode`, Story or Sandbox. `GameModes.For(mode)` gives its `GameModeDefinition`: today the
+  starter rule and the allowed difficulties. The mode owns the *rules of a run*; the generation owns the *content*. So Story's
+  starter rule reads the trio and level off `GenerationProfile.Starters`, and Sandbox takes any species at level 5 to 100.
+- **How it grows:** a feature that differs by mode adds a part to `GameModeDefinition` when something reads it. Code reads the
+  part and never branches on the mode. The registry is in the web layer: `RunDirector` and the battle engine receive the
+  resulting policies and never learn the mode.
+- **Refuse, don't fall back:** `GameController.Start` answers 400 to a missing or unknown mode and to a request the mode doesn't
+  allow. A missing or misspelled generation or difficulty still falls back to Gen 1 and Normal; a number that is no
+  difficulty is refused. A wrong mode would silently start a different kind of run, so it has no safe default.
+- **Where:** `Web/Battle/GameMode.cs`, `Web/Controllers/GameController.cs`, `GET /api/species/starters`. Guarded by
+  `GameModeTests`. **Open work → `TODO.md` §4.8.**
+
 ---
 
 ## 3. How to extend

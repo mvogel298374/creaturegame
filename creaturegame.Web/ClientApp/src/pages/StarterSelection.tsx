@@ -49,6 +49,7 @@ export function StarterSelection() {
     try {
       const query = new URLSearchParams(window.location.search);
       const body = buildStartGameRequest({
+        mode: 'Sandbox',
         speciesId: selected.id,
         level: levelChoice,
         difficulty: difficultyChoice,

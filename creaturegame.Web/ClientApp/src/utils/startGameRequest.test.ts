@@ -7,6 +7,7 @@ import { buildStartGameRequest } from './startGameRequest';
 // test infra.
 describe('buildStartGameRequest', () => {
   const base = {
+    mode: 'Sandbox' as const,
     speciesId: 1,
     level: 50,
     difficulty: 'Normal',
@@ -65,7 +66,7 @@ describe('buildStartGameRequest', () => {
     expect(ask(null)).not.toHaveProperty('forceStone');
   });
 
-  it('always carries speciesId/level/difficulty/generation', () => {
+  it('always carries mode/speciesId/level/difficulty/generation', () => {
     const body = buildStartGameRequest({ ...base, nickname: null, seedParam: null });
     expect(body).toMatchObject(base);
   });

@@ -120,6 +120,7 @@ public class GenerationProfileTests
             // run with no map at all.
             Assert.NotEmpty(profile.TypeRoster);
             Assert.NotEmpty(profile.BiomeRoster);
+            Assert.NotEmpty(profile.Starters.SpeciesIds);
         }
     }
 
@@ -371,6 +372,7 @@ public class GenerationProfileTests
             [],
             Difficulty.Normal,
             Generation.One,
+            GameMode.Sandbox,
             new Dictionary<int, IReadOnlyList<int>>(),
             [],
             TestOverview.Context
@@ -424,6 +426,7 @@ public class GenerationProfileTests
             [],
             Difficulty.Normal,
             (Generation)2,
+            GameMode.Sandbox,
             new Dictionary<int, IReadOnlyList<int>>(),
             [],
             TestOverview.Context
@@ -479,6 +482,7 @@ public class GenerationProfileTests
             [],
             difficulty,
             Generation.One,
+            GameMode.Sandbox,
             DateTimeOffset.UtcNow,
             new Dictionary<int, IReadOnlyList<int>>(),
             [],

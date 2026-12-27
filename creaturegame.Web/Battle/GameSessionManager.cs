@@ -164,12 +164,10 @@ public sealed class GameSessionManager(
         IReadOnlyList<Item> allItems,
         IRandomSource rng,
         IReadOnlyList<BiomeDefinition> playableBiomes,
-        // Both deliberately UN-defaulted. A defaulted run parameter here is the silent-fallback shape this
-        // feature exists to close (docs/GENERATION_PROFILE.md §4.2): a future entry point — resume-run, a dev
-        // endpoint, a test harness — that omitted the argument would compile, run, and quietly play Gen 1 on
-        // Normal. Costs nothing to require: there is exactly one caller (GameController.Start).
+        // Required on purpose, never defaulted: docs/GENERATION_PROFILE.md §4.2.
         Difficulty difficulty,
         Generation generation,
+        GameMode mode,
         IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
         IReadOnlyList<PokemonEvolution> evolutions,
         OverviewContext overview,
@@ -200,6 +198,7 @@ public sealed class GameSessionManager(
             playableBiomes,
             difficulty,
             generation,
+            mode,
             _time.GetUtcNow(),
             machineMovesBySpecies,
             evolutions,
@@ -764,6 +763,7 @@ sealed record PendingSession(
     IReadOnlyList<BiomeDefinition> PlayableBiomes,
     Difficulty Difficulty,
     Generation Generation,
+    GameMode Mode,
     DateTimeOffset RegisteredAt,
     IReadOnlyDictionary<int, IReadOnlyList<int>> MachineMovesBySpecies,
     IReadOnlyList<PokemonEvolution> Evolutions,
