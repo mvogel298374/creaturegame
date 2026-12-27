@@ -52,7 +52,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty · EXP cap at level 100 |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · Tidy look, steps 2–5 · Player name · CHECK POKEMON during Transform/Mimic |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · Tidy look, steps 3–5 · Player name · CHECK POKEMON during Transform/Mimic |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
@@ -61,7 +61,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
-| **Tidy look 2–5: battle, prompts, title and select, map** (§4.3) | M each | ✅ | Unblocked; any order, one greenlight each. |
+| **Tidy look 3–5: prompts, title and select, map** (§4.3) | M each | ✅ | Unblocked; any order, one greenlight each. |
 | **Player name** (§4.3) | S–M | ⚠️ | Pick where the name is entered and whether it is remembered. |
 | **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
@@ -185,11 +185,11 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
   menu is settled (2×2 grid, verbs fixed). Already skinned: move select, the battle HUD, the encounter overlay, every
   run-prompt modal, the SWITCH menu cards, CHECK POKEMON (the status screen and its party picker), the level-up panel,
   the party strip, and the
-  loot-drop popup. The BAG keeps its layout (Mo, 2026-12-27: it looks fine) and only takes the finish in *Tidy look 2*.
+  loot-drop popup. The BAG keeps its layout (Mo, 2026-12-27: it looks fine) and has only the tidy look's finish (step 2, 2026-12-27).
   **DoR (V16), 4d+ catalog:** ✗ not Ready by design — gaps **1, 2** per surface. Each surface gets its own
   mini-plan with you.
 
-- [ ] **CHECK POKEMON's tidy look, everywhere** (four steps left, M each, ✅ Ready, confirmed by Mo 2026-12-27).
+- [ ] **CHECK POKEMON's tidy look, everywhere** (three steps left, M each, ✅ Ready, confirmed by Mo 2026-12-27).
   Requested by Mo 2026-12-27. Each step is its own item: its own greenlight, finish sequence and commit.
   - **Intent:** every screen looks like it belongs with CHECK POKEMON: flat paper, thin-bordered buttons that turn solid ink,
     few text sizes, and label left / value right on even rows. Visual only: no function is added, removed or moved.
@@ -200,9 +200,8 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
     which prompts block.
   - **Step 1, shared style: done 2026-12-27** (`TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel style*). The
     styles are in `components/ui.css` and every screen's buttons use them, so the look is mixed until step 5.
-  - **Step 2, battle screen:** nameplates, log, command menu, FIGHT, BAG (finish only), SWITCH, party strip, loot popup.
-    Found in step 1, older than it: at 390x700 the command menu runs off the right edge, so BAG and CHECK POKEMON are cut.
-    **E2E:** `battle`, `battle-ui-cues`, `status`.
+  - **Step 2, battle screen: done 2026-12-27** (`TODO_ARCHIVE.md` → *§4.3 Tidy look, step 2: battle screen*). The
+    lead-choice, forced switch-in and TM-target cards already have the new look; the rest of those prompts is step 3.
   - **Step 3, prompts:** level-up, rewards, shop, new Pokémon, move replacement, nickname, evolution, Poké Center, lead
     choice, game over. **E2E:** `level-up`, `shop`, `modal-accessibility`.
   - **Step 4, title, starter select, Settings:** the generation picker and *Player name* stay separate items.
@@ -217,7 +216,7 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
   - **Data vs runtime:** client only.
   - **Quirk to test:** the contrast tests cover the shared style's text and button states; a test pins that only the map's terrain
     uses the dot texture (from step 5 on; each step before it shrinks the allowed list).
-  - **Dependencies:** none (step 1 is done).
+  - **Dependencies:** none (steps 1 and 2 are done).
 
 - [ ] **Player name** (S–M, ⚠️ drafted 2026-12-27, awaiting Mo's confirmation). Requested by Mo 2026-12-27: the player can
   enter their own name. Until this lands the OT on CHECK POKEMON is RED.
@@ -546,7 +545,7 @@ recommendation, and what it unblocks.
   screen*.
 - **Tidy look** (rulings by Mo, 2026-12-27): no dot texture except on the map's terrain; the corner notches stay, the
   prompts and the battle log keep the heavy double frame and their size, and the BAG keeps its layout. Record:
-  `TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel style*.
+  `TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel style* and *step 2: battle screen*.
 - **Status badge words** (rulings by Mo, 2026-12-27): bad poison reads PSN everywhere, though the label then no longer
   tells it from poison; the words stay inline as UI text on the nameplates, the party strip and CHECK POKEMON. Record:
   `TODO_ARCHIVE.md` → *§4.3 4d+ · Status badge words*.

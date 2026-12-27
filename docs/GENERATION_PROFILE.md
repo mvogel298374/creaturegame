@@ -655,8 +655,8 @@ inherits correctly instead of silently keeping the old default.
 list, the run map's own node/territory/edge content and the full-screen pinned map, reward/shop/acquire/
 recovery/battle-end modals' literal thematic accent colours (tuned against the old dark background — a
 partial flip to a light box would have broken their contrast), the party strip, drop-toasts, the node ladder.
-(The node ladder was skinned 2026-10-01, the party strip 2026-12-26 and the loot popup 2026-12-27; §7.5 has the current
-surface list.)
+(BAG's item list was skinned 2026-08-23, the node ladder 2026-10-01, the party strip 2026-12-26 and the loot popup
+2026-12-27; §7.5 has the current surface list.)
 
 **Follow-up same day: the battlefield backdrop.** `.battle-field`'s deep-navy/forest-green gradient (the
 Phaser canvas's backdrop, behind the creature sprites) was tuned against the old dark HUD and, once the
@@ -707,6 +707,9 @@ and simpler menu-cell borders.
 - Buttons are flat paper with a 2px ink border, bold text without wide letter spacing, square corners, and turn solid ink on
   hover or focus. The older button classes take the look in the same file and keep
   their sizes.
+- BAG rows and party cards (`.bag-item`, `.lead-card`) take the same look. Nameplates, party chips, the loot popup and the
+  BAG's money box have the same 2px border. The current lead's inner ring stays, because a solid fill means hover.
+- The command menu and the SWITCH cards take width from the log on phones, as FIGHT does, so nothing is cut at 390px.
 - The dot texture (`--ks-grain`, 2026-08-05) stays on the map's terrain only. `ui.test.ts` lists the surfaces that still use it
   until their step of `TODO.md` §4.3 lands.
 - The heavy double frame and the corner notches stay on the prompts and the battle log, and prompts keep their size: the
@@ -1022,7 +1025,8 @@ at greenlight time.
    - **Sizing.** Everything is in `em` off one font size that follows the window, so a page fills it without scrolling; below
      620px it is a fixed size in one column.
    - The Dev Mode foe sheet is the same screen with its stat stages and without EXP, ID No. or OT.
-5. **BAG** (the in-battle item menu).
+5. **BAG** (the in-battle item menu) — ✅ skinned 2026-08-23; the layout stays (Mo, 2026-12-27) and the rows take the
+   shared panel style (§7.3).
 6. **Party surfaces** — ✅ all skinned: `SwitchInModal` / `LeadChoiceModal` / the SWITCH menu cards 2026-10-01,
    `PartyStrip` 2026-12-26. The strip's chips are plain fill (grain hurts text this small), and the lead takes the SWITCH
    cards' inner ink ring plus the word LEAD. A benched member shows PSN, BRN, PAR, SLP or FRZ in that slot, or FNT with a

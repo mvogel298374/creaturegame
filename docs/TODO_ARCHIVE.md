@@ -132,6 +132,36 @@ still uses C: until Rider's .NET CLI path is changed.
 
 ---
 
+## §4.3 Tidy look, step 2: battle screen ✅ DONE (2026-12-27)
+
+*(M, the second of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Steps 3–5, the
+shared intent and the acceptance are in `TODO.md` §4.3.)*
+
+**The step as approved.** Nameplates, log, command menu, FIGHT, BAG (finish only), SWITCH, party strip and loot popup.
+Found in step 1, older than it: at 390x700 the command menu ran off the right edge, so BAG and CHECK POKEMON were cut.
+**E2E:** `battle`, `battle-ui-cues`, `status`.
+
+**Shipped** (styling only; no component, wording or rule change). The battle menu area, BAG rows and party cards have no
+dot texture. BAG rows and party cards take the shared button look in `components/ui.css`. Nameplates, BAG rows, party
+cards, party chips and the loot popup have 2px borders (were 3px), and the BAG money box is square with a 2px border.
+The BAG layout is unchanged; the log keeps its heavy frame and notches. Battle text is bold without wide letter spacing.
+At 390x700 the command menu now fits. `ui.test.ts`'s list of surfaces still using dots lost `.lead-card`,
+`.battle-panel` and `.bag-item`; the rest wait for steps 3 and 5. Stale long comments in `BattleScreen.css` and
+`RosterPicker.css` were trimmed. Record: `GENERATION_PROFILE.md` §7.3, *Shared panel style*.
+
+**Found and fixed during the work.** SWITCH cards ran off the right edge on phones, and with six members BACK dropped
+out of view even at 1280x900. The cards now scroll, BACK stays in view, and they stand two to a row at 720px and below.
+
+**Shared with step 3.** The party cards are shared, so the lead-choice, forced switch-in and TM-target prompts' cards
+took the new look too; their frames and everything else in those prompts are step 3.
+
+**Verification.** `test.ps1 -Web` (typecheck and Vitest) and E2E `battle`, `battle-ui-cues` and `status` passed; the
+E2E ran before one final comment-only CSS trim. Looked at 1280x900, 900x600 and 390x700. The six-member SWITCH menu was
+checked with copied cards, and the loot popup with a static copy of its markup, not a live drop. The .NET suite was not
+run: no .NET file changed. No C# and no logic-heavy code, so no format, lint or review agents.
+
+---
+
 ## §4.3 Tidy look, step 1: shared panel style ✅ DONE (2026-12-27)
 
 *(M, the first of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Steps 2–5, the

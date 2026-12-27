@@ -29,8 +29,6 @@
 [data-generation="gen1"] .battle-panel {
   background: var(--ks-fog);
   border-top: 2px solid var(--ks-ink);
-  background-image: var(--ks-grain);
-  background-size: 34px 34px;
 }
 
 /* ── Battlefield ─────────────────────────────── */
@@ -189,9 +187,12 @@
    re-pointed at the recipe's exact swatches. */
 [data-generation="gen1"] .nameplate {
   background: var(--ks-fill);
-  border: 3px solid var(--ks-ink);
+  border: 2px solid var(--ks-ink);
   color: var(--ks-ink);
 }
+[data-generation="gen1"] .nameplate-name { letter-spacing: 0.04em; }
+[data-generation="gen1"] .nameplate-level,
+[data-generation="gen1"] .hp-numbers { font-weight: 700; }
 [data-generation="gen1"] .nameplate-level { color: var(--ks-dim); }
 [data-generation="gen1"] .bar-label { color: var(--ks-dim); }
 [data-generation="gen1"] .bar-track {
@@ -305,7 +306,7 @@
     bottom 8px right 8px;
   background-size: 14px 14px;
 }
-[data-generation="gen1"] .log-line { color: inherit; }
+[data-generation="gen1"] .log-line { color: inherit; font-weight: 700; letter-spacing: 0; }
 [data-generation="gen1"] .log-line--muted,
 [data-generation="gen1"] .log-line--weak { color: var(--ks-dim); }
 [data-generation="gen1"] .log-line--super { color: #1f661a; }
@@ -348,8 +349,33 @@
   margin-top: auto;
 }
 
+@media (max-width: 720px) {
+  .action-menu { padding: var(--sp-sm); }
+  .action-prompt { font-size: var(--fs-sm); }
+  .action-buttons { gap: var(--sp-xs); }
+  .action-buttons .action-btn { padding: var(--sp-xs); font-size: var(--fs-sm); }
+  .action-menu .action-back { padding: var(--sp-xs) var(--sp-sm); }
+}
+@media (max-width: 520px) {
+  .battle-log:has(+ .battle-controls .action-menu) { flex: 0.8; }
+}
+
+/* In-battle SWITCH: the cards scroll, BACK stays in view. */
+.move-menu > .lead-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-width: 720px) {
+  .move-menu > .lead-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .battle-log:has(+ .battle-controls .move-menu > .lead-grid) { flex: 0.6; }
+  .move-menu:has(> .lead-grid) { padding: var(--sp-sm); }
+}
+
 /* Kanto Sage command grid; the button chrome is in components/ui.css. */
-[data-generation="gen1"] .action-prompt { color: var(--ks-ink); }
+[data-generation="gen1"] .action-prompt { color: var(--ks-ink); font-weight: 700; letter-spacing: 0; }
 
 /* ── Move menu ───────────────────────────────── */
 .move-menu {
@@ -389,6 +415,7 @@
 }
 
 /* Kanto Sage move-select text; the button chrome is in components/ui.css. */
+[data-generation="gen1"] .move-name { letter-spacing: 0; }
 [data-generation="gen1"] .move-pp { color: var(--ks-dim); }
 [data-generation="gen1"] .move-btn:hover:not(:disabled) .move-pp,
 [data-generation="gen1"] .move-btn:focus-visible:not(:disabled) .move-pp {
@@ -643,27 +670,12 @@
   color: var(--clr-text);
 }
 
-/* Kanto Sage: BAG's items get the same plain-bold-border + invert-block treatment as the command
-   grid / move-select (same tokens, same reasoning) — brought forward from the 4d+ catalog ahead of
-   its sibling surfaces because it was a live readability regression, not just cosmetic staleness
-   (docs/TODO.md, flagged 2026-08-23): `.bag-item` only ever inherited `--clr-text` (near-white) on a
-   transparent background, which was fine against the old dark panel but reads as near-invisible now
-   that `.battle-panel` sits on the light `--ks-fog` ground. `PartyTargetPicker` reuses the same
-   `.bag-item*` classes, so it's covered by the same rules; `PpTargetPicker` already reuses `.move-btn`
-   and needed no change. */
-[data-generation="gen1"] .bag-item {
-  background: var(--ks-fill);
-  color: var(--ks-ink);
-  border: 3px solid var(--ks-ink);
-  background-image: var(--ks-grain);
-  background-size: 34px 34px;
-}
-[data-generation="gen1"] .bag-item:hover:not(:disabled),
-[data-generation="gen1"] .bag-item:focus-visible:not(:disabled) {
-  background: var(--ks-ink);
-  border-color: var(--ks-ink);
-  color: var(--ks-fill);
-}
+/* Kanto Sage BAG text; the row look is in components/ui.css. */
+[data-generation="gen1"] .bag-item-name,
+[data-generation="gen1"] .bag-group-label,
+[data-generation="gen1"] .bag-gold-label,
+[data-generation="gen1"] .bag-gold-value { letter-spacing: 0; }
+[data-generation="gen1"] .bag-item-desc { font-weight: 400; }
 [data-generation="gen1"] .bag-item-qty,
 [data-generation="gen1"] .bag-item-desc,
 [data-generation="gen1"] .bag-group-label {
@@ -679,6 +691,8 @@
   color: var(--ks-dim);
 }
 [data-generation="gen1"] .bag-pp-prompt {
+  font-weight: 700;
+  letter-spacing: 0;
   color: var(--ks-ink);
 }
 
@@ -855,14 +869,10 @@
   font-size: var(--fs-base);
 }
 
-/* Kanto Sage: same readability fix as the item rows above — the box's own dark translucent backing
-   plate and gold trim were tuned for the old dark panel and read poorly against the light --ks-fog
-   ground (the coin glow in particular all but disappears on a light background). Ink-on-fill, same
-   as every other boxed surface in this skin; the coin loses its glow rather than gaining an
-   unbudgeted new colour. */
 [data-generation="gen1"] .bag-gold {
   background: var(--ks-fill);
-  border-color: var(--ks-ink);
+  border: 2px solid var(--ks-ink);
+  border-radius: 0;
 }
 [data-generation="gen1"] .bag-gold-label {
   color: var(--ks-dim);
@@ -960,7 +970,7 @@
   gap: 0;
   padding: 6px 14px;
   background: var(--ks-fill);
-  border: 3px solid var(--ks-ink);
+  border: 2px solid var(--ks-ink);
   animation: drop-hover-fade 2800ms ease-out forwards;
 }
 [data-generation="gen1"] .drop-hover-title {
@@ -1808,7 +1818,7 @@
   width: 50px;
   padding: 4px 4px 5px;
   background: var(--ks-fill);
-  border: 3px solid var(--ks-ink);
+  border: 2px solid var(--ks-ink);
   border-radius: 0;
 }
 [data-generation="gen1"] .party-chip--lead {
