@@ -560,7 +560,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Battle text is bold. At 720px wide and below the command menu is more compact, so all four commands and QUIT stay in view.
 - Design detail → `GENERATION_PROFILE.md` §7.3.  History → `TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel
   style*, *§4.3 Tidy look, step 2: battle screen*, *§4.3 Tidy look, step 3: prompts*, *§4.3 Tidy look, step 4: title,
-  starter select, Settings*.
+  starter select, Settings*, *§4.3 Tidy look, step 5: map and encounter path*.
 
 ### Level-up stat panel (Gen 1 "Kanto Sage" skin)
 - Under the Gen 1 profile, the level-up stat panel (shown on a level-up, bottom-right, stacked above the party
@@ -607,14 +607,19 @@ the linked design doc instead — pull it there and leave only the pointer here.
   stand two to a row.
 - The ENCOUNTER overlay — the compact corner peek, the pinned full-screen Run Map (RUN MAP title, island/biome
   names, close ×, Town Map, "Encounter Path" ladder, legend) and the node ladder — wears the Gen 1 profile as a
-  framed full-screen window (double-line frame, grain ground; the peek is a plain boxed card). Ladder tiles are
-  ink-bordered squares with a grain texture; completed nodes are dimmed; the current node is an inverted block
+  framed full-screen window (double-line frame, plain ground; the peek is a plain boxed card). Only the map's terrain
+  has the dot texture. Ladder tiles are plain ink-bordered squares with bold labels; completed nodes are in dim print
+  that stays readable; the current node is an inverted block
   with the ◄ marker. Node kinds are told apart by glyph and label only — no red
   Boss or pink Poké Center accent. The type pills in the Town Map caption are light with an ink border; their
-  icon frames keep the type colour. With no profile applied the overlay keeps its original dark deep-night map
+  icon frames keep the type colour. MAP and × turn solid ink on hover or focus. On a short window the peek's rows are
+  more compact, so the whole path shows. The route prompt has the same square frame, title and dim sub-line as the other
+  prompts. With no profile applied the overlay keeps its original dark deep-night map
   with gold, red and pink accents.
 - Design detail → `GENERATION_PROFILE.md` §7.3.  History → `TODO_ARCHIVE.md` → *Generation Profile 4d+ ·
-  Level-up stat panel — Kanto Sage skin*, *The level-up box lists Gen 1's four stats*, *Level-up boxes replace each other*.
+  Level-up stat panel — Kanto Sage skin*, *The level-up box lists Gen 1's four stats*, *Level-up boxes replace each other*,
+  *§4.3 Tidy look, step 5: map and encounter path* (the encounter overlay and route
+  prompt).
 
 ### Battle nameplates, log and move menu
 - Under the Gen 1 profile the nameplates are ink-bordered boxes on the fill tone; a status badge replaces the level

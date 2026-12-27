@@ -6,12 +6,6 @@ import { contrast } from '../utils/contrast';
 
 const sheets = import.meta.glob<string>('../**/*.css', { query: '?raw', import: 'default', eager: true });
 const TERRAIN = ['BattleScreen.css .town-map-cell'];
-// Step 5 of docs/TODO.md §4.3 "tidy look" empties this list.
-const WAITING = [
-  'BattleScreen.css .encounter-map',
-  'BattleScreen.css .encounter-map--pinned::before',
-  'BattleScreen.css .ladder-node .ladder-icon',
-];
 const token = (name: string) => indexCss.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{3,6})`))?.[1] ?? '';
 
 const dottedRules = (css: string) =>
@@ -37,9 +31,9 @@ describe('Gen 1 shared panel style', () => {
     expect(uiCss).toMatch(/:is\(:hover, :focus-visible\):not\(:disabled\) \{\s*color: var\(--ui-paper\);\s*background: var\(--ui-ink\);/);
   });
 
-  it('draws no dot texture outside the surfaces still waiting for their step', () => {
+  it('draws the dot texture on the map terrain only', () => {
     const dotted = Object.entries(sheets).flatMap(([file, css]) =>
       dottedRules(css).map(selector => `${file.split('/').pop()} ${selector.replace('[data-generation="gen1"] ', '')}`));
-    expect(dotted.sort()).toEqual([...TERRAIN, ...WAITING].sort());
+    expect(dotted).toEqual(TERRAIN);
   });
 });

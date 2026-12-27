@@ -1036,15 +1036,11 @@
 .map-toggle-btn:hover { border-color: var(--clr-gold); color: var(--clr-gold); }
 .map-toggle-btn--on   { border-color: var(--clr-gold); color: var(--clr-gold); box-shadow: 0 0 12px rgba(255, 215, 0, 0.4); }
 
-[data-generation="gen1"] .map-toggle-btn {
-  background: var(--ks-fill);
+[data-generation="gen1"] :is(.map-toggle-btn, .encounter-map-close):hover { border-color: var(--ks-ink); }
+[data-generation="gen1"] .map-toggle-btn.map-toggle-btn--on {
   border-color: var(--ks-ink);
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .map-toggle-btn:hover,
-[data-generation="gen1"] .map-toggle-btn--on {
-  border-color: var(--ks-ink);
-  color: var(--ks-ink);
+  color: var(--ks-fill);
+  background: var(--ks-ink);
   box-shadow: none;
 }
 
@@ -1451,9 +1447,8 @@
   top: -1.2em;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.54rem;
+  font-size: 0.6rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ks-fill);
   background: var(--ks-ink);
@@ -1556,27 +1551,17 @@
 .ladder-node--bossbattle.ladder-node--current .ladder-icon { box-shadow: 0 0 16px var(--clr-accent-glow); }
 .ladder-node--rest .ladder-icon { border-color: #ff8fa3; color: #ff8fa3; }
 
-/* ── Kanto Sage: the encounter overlay (docs/TODO.md → 4d+ catalog; GENERATION_PROFILE.md §7.3) ──────────────
-   Two surfaces share the .encounter-map class: the compact corner PEEK (the ladder in a small card) and the PINNED
-   full-screen map (top bar / Town Map / ladder panel / legend). Everything is ink-on-fill: the pinned map is a
-   framed full-screen window — the same double-line frame, corner notches and grain as .battle-screen and the
-   route-choice map, so the one map reads as the same screen in both hosts; the peek is a plain boxed card like
-   the nameplates. The dark "deep-night" ground, gold titling, surveyor grid and vignette stay for the no-profile
-   skin only. Ladder node kinds are INK-ONLY by decision (2026-10-01): the glyph (skull/heart/sword/star) plus the
-   label and sub-label already carry the kind, so Boss red and Poké Center pink are dropped under the colour
-   budget; the current node is an invert block (+ the ◄ marker), matching the menu selection convention. */
+/* ── Kanto Sage: the encounter overlay, peek and pinned map (docs/GENERATION_PROFILE.md §7.3) ── */
 [data-generation="gen1"] .encounter-map {
-  background-color: var(--ks-fill);
-  background-image: var(--ks-grain);
-  background-size: 34px 34px;
+  background: var(--ks-fill);
   color: var(--ks-ink);
-  border: 3px solid var(--ks-ink);
+  border: 2px solid var(--ks-ink);
   border-radius: 0;
   box-shadow: none;
   scrollbar-color: var(--ks-ink) transparent;
 }
-[data-generation="gen1"] .encounter-map-head { border-bottom-color: var(--ks-ink); }
-[data-generation="gen1"] .encounter-map-biome { color: var(--ks-ink); }
+[data-generation="gen1"] .encounter-map-head { border-bottom: 2px solid var(--ks-ink); }
+[data-generation="gen1"] .encounter-map-biome { color: var(--ks-ink); letter-spacing: 0; }
 
 /* Pinned: framed full-screen window (frame recipe as .battle-screen; notches inset 8px clear of the ring). */
 [data-generation="gen1"] .encounter-map--pinned {
@@ -1593,30 +1578,13 @@
      frame instead of running across its double line at the edges. */
   padding: 10px;
 }
-/* The dark skin's surveyor grid becomes the shared grain; its vignette is dropped. */
-[data-generation="gen1"] .encounter-map--pinned::before {
-  background-image: var(--ks-grain);
-  background-size: 34px 34px;
-  mask-image: none;
-}
-[data-generation="gen1"] .encounter-map--pinned::after { box-shadow: none; }
+[data-generation="gen1"] .encounter-map--pinned::before,
+[data-generation="gen1"] .encounter-map--pinned::after { content: none; }
 
-[data-generation="gen1"] .map-topbar { border-bottom: 3px solid var(--ks-ink); background: none; }
-[data-generation="gen1"] .map-title { color: var(--ks-ink); text-shadow: none; }
+[data-generation="gen1"] .map-topbar { border-bottom: 2px solid var(--ks-ink); background: none; }
+[data-generation="gen1"] .map-title { color: var(--ks-ink); letter-spacing: 0.04em; text-shadow: none; }
 [data-generation="gen1"] .map-brand .encounter-map-biome { color: var(--ks-dim); }
 [data-generation="gen1"] .map-brand .encounter-map-biome:last-child { color: var(--ks-ink); }
-[data-generation="gen1"] .encounter-map-close {
-  background: var(--ks-fill);
-  color: var(--ks-ink);
-  border: 2px solid var(--ks-ink);
-  border-radius: 0;
-}
-[data-generation="gen1"] .encounter-map-close:hover,
-[data-generation="gen1"] .encounter-map-close:focus-visible {
-  background: var(--ks-ink);
-  color: var(--ks-fill);
-  border-color: var(--ks-ink);
-}
 
 /* The Town Map's caption sits on the fill now, so it takes its own Kanto Sage tokens back (the host-scoped
    light-on-dark override above is for the no-profile skin's dark ground only). */
@@ -1625,36 +1593,37 @@
 
 [data-generation="gen1"] .map-ladder-panel {
   background: none;
-  border-left: 3px solid var(--ks-ink);
+  border-left: 2px solid var(--ks-ink);
   scrollbar-color: var(--ks-ink) transparent;
 }
-[data-generation="gen1"] .map-ladder-head { color: var(--ks-dim); }
-[data-generation="gen1"] .map-ladder-biome { color: var(--ks-ink); }
+[data-generation="gen1"] .map-ladder-head { color: var(--ks-dim); letter-spacing: 0; }
+[data-generation="gen1"] .map-ladder-biome { color: var(--ks-ink); letter-spacing: 0; }
 
 [data-generation="gen1"] .map-legend {
   background: none;
-  border-top: 3px solid var(--ks-ink);
+  border-top: 2px solid var(--ks-ink);
   color: var(--ks-dim);
+  letter-spacing: 0;
 }
 [data-generation="gen1"] .map-legend-note { color: var(--ks-dim); }
 [data-generation="gen1"] .map-legend-swatch--here { border-top-color: var(--ks-ink); }
 [data-generation="gen1"] .map-legend-swatch--travelled { background: var(--ks-ink); }
 
-/* The ladder: ink-on-fill tiles (the BAG/menu-cell recipe), connector spine in ink, current = invert block. */
-[data-generation="gen1"] .ladder-node { color: var(--ks-ink); }
-[data-generation="gen1"] .ladder-sub { color: var(--ks-dim); }
+[data-generation="gen1"] .ladder-node { color: var(--ks-ink); opacity: 1; }
+[data-generation="gen1"] .ladder-label { font-weight: 700; letter-spacing: 0; }
+[data-generation="gen1"] .ladder-sub { font-size: 0.6rem; letter-spacing: 0; color: var(--ks-dim); }
 [data-generation="gen1"] .ladder-node:not(:last-child)::before { background: var(--ks-dim); }
 [data-generation="gen1"] .ladder-node--done:not(:last-child)::before,
 [data-generation="gen1"] .ladder-node--current:not(:last-child)::before { background: var(--ks-ink); }
 [data-generation="gen1"] .ladder-node .ladder-icon {
   background: var(--ks-fill);
-  background-image: var(--ks-grain);
-  background-size: 34px 34px;
   color: var(--ks-ink);
-  border: 3px solid var(--ks-ink);
+  border: 2px solid var(--ks-ink);
   border-radius: 0;
   box-shadow: none;
 }
+[data-generation="gen1"] .ladder-node--done .ladder-label { color: var(--ks-dim); }
+[data-generation="gen1"] .ladder-node--done .ladder-icon { color: var(--ks-dim); border-color: var(--ks-dim); }
 [data-generation="gen1"] .ladder-node--current .ladder-icon,
 [data-generation="gen1"] .ladder-node--bossbattle.ladder-node--current .ladder-icon {
   background: var(--ks-ink);
@@ -1665,6 +1634,13 @@
 [data-generation="gen1"] .ladder-node--current .ladder-label { color: var(--ks-ink); }
 [data-generation="gen1"] .ladder-here { color: var(--ks-ink); }
 
+[data-generation="gen1"] .encounter-map:not(.encounter-map--pinned) { max-height: calc(100% - 2.1rem - 2 * var(--sp-sm)); }
+@media (max-height: 760px) {
+  [data-generation="gen1"] .encounter-map:not(.encounter-map--pinned) .ladder-node { padding-block: 0.2rem; }
+  [data-generation="gen1"] .encounter-map:not(.encounter-map--pinned) .ladder-icon { flex-basis: 1.6rem; height: 1.6rem; }
+  [data-generation="gen1"] .encounter-map:not(.encounter-map--pinned) .ladder-node:not(:last-child)::before { left: 0.84rem; top: -0.25rem; height: 0.5rem; }
+}
+
 /* Type chips (Town Map caption, both hosts): the pill is ink-on-fill; the type-coloured icon frame stays — a
    type colour is one of the budget's four colour sources. */
 [data-generation="gen1"] .type-chip {
@@ -1672,7 +1648,7 @@
   border: 2px solid var(--ks-ink);
   border-radius: 0;
 }
-[data-generation="gen1"] .type-chip-name { color: var(--ks-ink); text-shadow: none; }
+[data-generation="gen1"] .type-chip-name { color: var(--ks-ink); letter-spacing: 0; text-shadow: none; }
 
 /* ── Map-based route choice (prominent, blocking) ──────────── */
 .route-choice-modal {
@@ -1706,23 +1682,15 @@
      aspect-ratio the ordinary, reliable way — cells stay square either way this resolves. */
   width: min(100%, calc(62vh * var(--tm-w) / var(--tm-h)));
 }
-/* Kanto Sage: the route-choice modal — "biome select" — is a basic view/frame like the others, so
-   its outer chrome (background, border, the double-line frame used for the other prominent
-   blocking surfaces) gets the same treatment. The map's own content — once deferred here as the
-   "detailed" layer (§7.4) — is no longer a gap: Stage 4c's Town Map grid (.town-map-* above) is
-   itself fully Kanto Sage-skinned now, real Kenney art recoloured onto these same tokens. */
+/* Same frame as ModalFrame.css: docs/GENERATION_PROFILE.md §7.3. */
 [data-generation="gen1"] .route-choice-modal {
   background: var(--ks-fill);
   color: var(--ks-ink);
   border: 2px solid var(--ks-ink);
+  border-radius: 0;
   box-shadow:
     inset 0 0 0 3px var(--ks-fill),
     inset 0 0 0 8px var(--ks-ink);
-  /* Ornamental detail pass — Step Notch, same recipe as .battle-screen/.battle-log. This modal
-     also scrolls (overflow-y: auto), same reasoning for staying a background-image. Pre-existing
-     note: the modal's border-radius (12px, set unconditionally above, no gen1 override) is a gap
-     from Stage 4b, not introduced here — the square motif may touch that curve; not fixed in this
-     pass. */
   background-image: var(--ks-corners);
   background-repeat: no-repeat;
   background-position:
@@ -1732,10 +1700,9 @@
     bottom 8px right 8px;
   background-size: 14px 14px;
 }
-[data-generation="gen1"] .route-choice-modal .biome-title,
-[data-generation="gen1"] .route-choice-modal .biome-sub {
-  color: var(--ks-ink);
-}
+[data-generation="gen1"] .route-choice-modal .biome-title { letter-spacing: 0.04em; color: var(--ks-ink); }
+[data-generation="gen1"] .route-choice-modal .biome-sub { color: var(--ks-dim); }
+[data-generation="gen1"] .route-choice-modal .biome-sub b { color: var(--ks-ink); }
 
 /* ── Responsive + reduced-motion ───────────────────────────── */
 @media (max-width: 720px) {

@@ -714,8 +714,14 @@ and simpler menu-cell borders.
   selected. The chosen starter keeps an inner ring; the chosen difficulty is solid ink, like CHECK POKEMON's page tabs.
 - The title and Settings pages have no grid lines. The Settings popup keeps its thin border.
 - The command menu and the SWITCH cards take width from the log on phones, as FIGHT does, so nothing is cut at 390px.
-- The dot texture (`--ks-grain`, 2026-08-05) stays on the map's terrain only. `ui.test.ts` lists the surfaces that still use it
-  until their step of `TODO.md` §4.3 lands.
+- The map's MAP and × buttons (`.map-toggle-btn`, `.encounter-map-close`) take it too, and the peek, path tiles and pinned
+  map's inner lines are 2px. The path's node kinds are ink only (2026-10-01): glyph and label already carry the kind, so
+  Boss red and Poké Center pink are dropped. The current node is an invert block with the ◄ marker. Completed nodes use
+  the dim ink instead of opacity, which had put their text under 4.5:1.
+- The peek is capped to the battlefield's height, and at 760px high and below its rows are compact: the start of the path is
+  the bottom row, which the battle panel used to hide at 900x600.
+- The route prompt keeps its own size and scrolling in `BattleScreen.css` and copies `ModalFrame.css`'s frame and text.
+- The dot texture (`--ks-grain`, 2026-08-05) stays on the map's terrain only; `ui.test.ts` pins it.
 - The heavy double frame and the corner notches stay on the prompts and the battle log, and prompts keep their size:
   the nickname, game-over, shop, move-replacement and level-up cards have a set minimum width, because narrower buttons and
   text would have shrunk them. `ModalFrame.css` holds the frame, title and sub-line for all of them.
@@ -1043,7 +1049,7 @@ at greenlight time.
 8. **Title + StarterSelection** — including the **generation picker** itself (the run-start control that
    drives everything above; live-preview per §7.3).
 9. **Node ladder / encounter path** (the in-biome view the Town Map hands off to) — ✅ skinned 2026-10-01, with
-   the peek and the pinned Run Map (node-kind colours ink-only).
+   the peek and the pinned Run Map (node-kind colours ink-only); it took the tidy look 2026-12-27.
 10. **Loot-drop popup** (`DropHover` in `src/pages/BattleScreen.tsx`): the transient FOUND popup over the field.
     ✅ skinned 2026-12-27: one nameplate-style box, a small FOUND label over the item name or gold, all ink. It sits at
     24% of the field to clear the party strip on a short window, and only fades. Rejected: a double-line message box.

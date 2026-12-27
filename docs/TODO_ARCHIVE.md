@@ -103,10 +103,66 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 Tidy look, step 5: map and encounter path ✅ DONE (2026-12-27)
+
+*(M, the last of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. It finishes the
+whole item; the shared record follows below.)*
+
+**The step as approved.** Map and encounter path: labels and buttons only; the terrain's tiles and texture stay.
+**E2E:** `encounter-map`.
+
+**Shipped** (CSS and `ui.test.ts`; no wording or rule change). The corner peek, the pinned Run Map's ground and the path
+tiles have no dot texture, so it is on the map's terrain only; `ui.test.ts` pins exactly that. MAP and × take the shared
+button look in `components/ui.css`: square, 2px border, solid ink on hover or focus, and MAP is solid ink while the map
+is open. The peek, path tiles and the pinned map's inner lines are 2px. Titles and labels lost the wide letter spacing;
+path labels are bold; path sub-labels and the CHOOSE flag went from about 0.54rem to 0.6rem. Completed path steps use
+dim ink instead of 55% opacity, which had put their text under 4.5:1. The route prompt matches the other prompts: square
+corners (it had 12px rounded ones), normal title spacing, dim sub-line, same size. The terrain tiles and texture, the
+map's own 3px frame, the double frames and corner notches are unchanged. Long rationale comments in `BattleScreen.css`
+became one-line pointers; the ink-only node-kind reasoning is now in `GENERATION_PROFILE.md` §7.3, *Shared panel style*.
+
+**Found and fixed during the work** (older than this step). At 900x600 the corner peek ran behind the battle panel and
+hid the bottom row, where the player starts. It is capped to the battlefield height and has compact rows at 760px high
+and below.
+
+**Verification.** `test.ps1 -Web` (typecheck and Vitest) and E2E `encounter-map` passed on the final code. Looked at the
+route prompt, the corner peek and the pinned map at 1280x900 and 900x600, plus hover on MAP and ×. In the pinned-map
+"after" shots the completed steps were simulated by setting their class in the page, so the ◄ marker is on the wrong row
+there. The .NET suite was not run: no .NET file changed. No C# and no logic-heavy code, so no format, lint or review
+agents.
+
+### The whole item: CHECK POKEMON's tidy look, everywhere ✅ COMPLETE (2026-12-27)
+
+M, confirmed Ready by Mo 2026-12-27. Five steps, each its own greenlight, finish sequence and commit.
+
+- **Intent:** every screen looks like it belongs with CHECK POKEMON: flat paper, thin-bordered buttons that turn solid
+  ink, few text sizes, and label left / value right on even rows. Visual only: no function is added, removed or moved.
+- **Rulings by Mo 2026-12-27:** (1) the dot texture is removed everywhere except on the map's terrain; the corner notches
+  stay. (2) The prompts and the battle log keep the heavy double frame. (3) The BAG keeps its layout and takes the finish
+  only (no dots, thinner borders). (4) Prompts keep their size.
+- **Unchanged:** colours that carry meaning (HP, EXP, types, rarity, status, matchup), the 2×2 menus, all wording, and
+  which prompts block.
+- **Acceptance, per step:** its screens use the shared button, row and text styles and have no dots; nothing is cut at
+  1280x900 or 900x600 (desktop only); text contrast is at least 4.5:1; Mo sees before and after screenshots of each
+  screen.
+- **Design:** the shared styles in `components/ui.css` (`GENERATION_PROFILE.md` §7.3, *Shared panel style*), Gen 1 rules
+  in each surface's theme block, plus class names in components where needed.
+- **Gen-variable surface:** the look is per-generation presentation, keyed off `data-generation`; no battle rule.
+- **Gen 1 source:** pokered `home/text.asm` (`TextBoxBorder`: a line border around blank tiles, so no texture behind
+  text).
+- **Data vs runtime:** client only.
+- **Quirk to test:** the contrast tests cover the shared style's text and button states; a test pins that only the map's
+  terrain uses the dot texture (each step before 5 shrank the allowed list).
+- **Dependencies:** none.
+- **Steps:** 1 shared style, 2 battle screen, 3 prompts, 4 title, starter select and Settings, 5 map and encounter path.
+  Their records are this section and the four tidy-look step sections further down.
+
+---
+
 ## §4.3 Tidy look, step 4: title, starter select, Settings ✅ DONE (2026-12-27)
 
 *(M, the fourth of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Step 5, the
-shared intent and the acceptance are in `TODO.md` §4.3.)*
+shared intent and the acceptance are in *§4.3 Tidy look, step 5* above.)*
 
 **The step as approved.** Title, starter select, Settings; the generation picker and *Player name* stay separate items.
 **E2E:** `starter-select`.
@@ -137,7 +193,7 @@ format, lint or review agents.
 ## §4.3 Tidy look, step 3: prompts ✅ DONE (2026-12-27)
 
 *(M, the third of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Steps 4–5, the
-shared intent and the acceptance are in `TODO.md` §4.3.)*
+shared intent and the acceptance are in *§4.3 Tidy look, step 5* above.)*
 
 **The step as approved.** Level-up, rewards, shop, new Pokémon, move replacement, nickname, evolution, Poké Center, lead
 choice, game over. **E2E:** `level-up`, `shop`, `modal-accessibility`.
@@ -201,7 +257,7 @@ still uses C: until Rider's .NET CLI path is changed.
 ## §4.3 Tidy look, step 2: battle screen ✅ DONE (2026-12-27)
 
 *(M, the second of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Steps 3–5, the
-shared intent and the acceptance are in `TODO.md` §4.3.)*
+shared intent and the acceptance are in *§4.3 Tidy look, step 5* above.)*
 
 **The step as approved.** Nameplates, log, command menu, FIGHT, BAG (finish only), SWITCH, party strip and loot popup.
 Found in step 1, older than it: at 390x700 the command menu ran off the right edge, so BAG and CHECK POKEMON were cut.
@@ -231,7 +287,7 @@ run: no .NET file changed. No C# and no logic-heavy code, so no format, lint or 
 ## §4.3 Tidy look, step 1: shared panel style ✅ DONE (2026-12-27)
 
 *(M, the first of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Steps 2–5, the
-shared intent and the acceptance stay in `TODO.md` §4.3.)*
+shared intent and the acceptance are in *§4.3 Tidy look, step 5* above.)*
 
 **The step as approved.** CHECK POKEMON's button, row, inner-box and text styles move into one shared stylesheet; the
 shared buttons and the page background switch to it. Every screen's buttons change here, so the look is mixed until
