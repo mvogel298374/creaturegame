@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import './components/ui.css';
 import App from './App';
 import { loadSettings } from './utils/settings';
 import { setMasterVolume } from './battle/AudioEngine';

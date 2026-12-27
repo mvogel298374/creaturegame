@@ -95,11 +95,7 @@
        frame line rather than straddling it — the adaptation the plain-background-image technique
        requires (a DOM-based ornament could straddle the border, but these three surfaces all use
        `overflow: hidden|auto`, which would clip anything poking past the edge anyway).
-     --ks-grain: a handful of small low-alpha dots at irregular positions, tiled — texture for the
-       flat Fog field and white box interiors. Deliberately plain background-image too (not a
-       ::before/::after): a pseudo-element would be swept into a scrolling box's own scrolled
-       content (`.battle-log` and `.route-choice-modal` are both `overflow-y: auto`) and visibly
-       drift out of view as that box scrolls, where an element's own background never does. */
+     --ks-grain: small irregular dots, for the map's terrain (docs/GENERATION_PROFILE.md §7.3). */
   --ks-corners:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M0 0H14V4.76H8.68V8.68H4.76V14H0Z' fill='%2315130F'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M14 0H0V4.76H5.32V8.68H9.24V14H14Z' fill='%2315130F'/%3E%3C/svg%3E"),
@@ -148,18 +144,9 @@
   --ks-tm-coast-right: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhUlEQVR4nGP4//8/Azn45IWj/0WF+f8zMRAApy4e+49PnomQZjN9K0Z8hjIhC6LbBtJMlAtOQRVhsw1ZDJthLLg04nM2CviPFrIgTHYsmEFdQsjfKOAkkTbidIEZEf7HB5hIci62dGBGgguwWcZESAGyHDbLUFIiPtfgTJXoIUtRbiQnRgDJBvwf7TQEGAAAAABJRU5ErkJggg==");
 }
 
-/* Extended 2026-08-04: the base "basic view/frame" chrome — page background, the shared .btn /
-   .btn-ghost / .settings-gear-btn controls, screen headings — reskinned the same way everywhere,
-   not just the five battle-HUD chunks above. Deliberately per-selector (not a blanket redefinition
-   of --clr-bg/--clr-accent/etc.) — those shared tokens are also read by several still-dark,
-   deliberately-deferred surfaces (reward/shop/acquire modals and their literal thematic accent
-   colours), and a global flip would either leak into those or collide two now-identical tokens
-   into invisible hover text. Explicit per-surface rules avoid both, at the cost of being more
-   verbose — same trade already made for the battle HUD. */
+/* Per-selector, not a --clr-* redefinition: docs/GENERATION_PROFILE.md §7.3. */
 [data-generation="gen1"] body {
   background: var(--ks-fog);
-  background-image: var(--ks-grain);
-  background-size: 34px 34px;
 }
 [data-generation="gen1"] .screen-title {
   color: var(--ks-ink);
@@ -167,38 +154,6 @@
 [data-generation="gen1"] .text-muted {
   color: var(--ks-dim);
 }
-[data-generation="gen1"] .btn {
-  background: var(--ks-fill);
-  color: var(--ks-ink);
-  border-color: var(--ks-ink);
-  background-image: var(--ks-grain);
-  background-size: 34px 34px;
-}
-[data-generation="gen1"] .btn:hover {
-  background: var(--ks-ink);
-  color: var(--ks-fill);
-  border-color: var(--ks-ink);
-  box-shadow: none;
-}
-[data-generation="gen1"] .btn-ghost {
-  color: var(--ks-ink);
-  border-color: var(--ks-ink);
-}
-[data-generation="gen1"] .btn-ghost:hover {
-  background: var(--ks-ink);
-  color: var(--ks-fill);
-}
-[data-generation="gen1"] .settings-gear-btn {
-  background: var(--ks-fill);
-  border-color: var(--ks-ink);
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .settings-gear-btn:hover {
-  border-color: var(--ks-ink);
-  color: var(--ks-ink);
-  background: var(--ks-fog);
-}
-
 /* ═══════════════════════════════════════════════════════
    RESET
    ═══════════════════════════════════════════════════════ */

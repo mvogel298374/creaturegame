@@ -348,7 +348,7 @@
   margin-top: auto;
 }
 
-/* Kanto Sage command grid; the button chrome is in components/buttons.css. */
+/* Kanto Sage command grid; the button chrome is in components/ui.css. */
 [data-generation="gen1"] .action-prompt { color: var(--ks-ink); }
 
 /* ── Move menu ───────────────────────────────── */
@@ -388,7 +388,7 @@
   color: var(--clr-accent);
 }
 
-/* Kanto Sage move-select text; the button chrome is in components/buttons.css. */
+/* Kanto Sage move-select text; the button chrome is in components/ui.css. */
 [data-generation="gen1"] .move-pp { color: var(--ks-dim); }
 [data-generation="gen1"] .move-btn:hover:not(:disabled) .move-pp,
 [data-generation="gen1"] .move-btn:focus-visible:not(:disabled) .move-pp {
@@ -408,8 +408,7 @@
 }
 
 /* Kanto Sage FIGHT menu: docs/GENERATION_PROFILE.md §7.5, item 2. */
-[data-generation="gen1"] .move-btn--stab { border-left: 3px solid var(--ks-ink); }
-[data-generation="gen1"] .move-grid--fight .move-btn { background: var(--ks-fill); }
+[data-generation="gen1"] .move-btn--stab { border-left: 2px solid var(--ks-ink); }
 [data-generation="gen1"] .move-grid--fight .move-name { font-size: var(--fs-sm); }
 [data-generation="gen1"] .move-grid--fight .type-badge,
 [data-generation="gen1"] .move-eff { border-radius: 0; }

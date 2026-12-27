@@ -1,0 +1,64 @@
+/* Shared panel style: docs/GENERATION_PROFILE.md §7.3, "Shared panel style". */
+:root {
+  --ui-ink: var(--clr-text);
+  --ui-paper: var(--clr-bg-deep);
+  --ui-dim: var(--clr-text-sub);
+  --ui-track: var(--clr-bg-panel);
+}
+[data-generation="gen1"] {
+  --ui-ink: var(--ks-ink);
+  --ui-paper: var(--ks-fill);
+  --ui-dim: var(--ks-dim);
+  --ui-track: var(--ks-fog);
+}
+
+.ui-panel { font-weight: 700; line-height: 1.25; color: var(--ui-ink); }
+.ui-panel small { font-size: 0.76em; font-weight: 400; color: var(--ui-dim); }
+.ui-title { font-size: 1.9em; line-height: 1; letter-spacing: 0.04em; }
+
+.ui-field { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; }
+
+/* Gen 1's DrawLineBox: a line down the right and along the bottom. */
+.ui-lined {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.35em;
+  padding: 0.1em 0.9em 0.7em 0;
+  border-right: 0.25em solid var(--ui-ink);
+  border-bottom: 0.25em solid var(--ui-ink);
+}
+.ui-boxed {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.4em;
+  padding: 0.7em 1em;
+  border: 0.3em double var(--ui-ink);
+}
+
+.ui-btn {
+  font-size: 1em;
+  font-weight: 700;
+  padding: 0.35em 0.7em;
+  white-space: nowrap;
+  color: var(--ui-ink);
+  background: var(--ui-paper);
+  border: 0.12em solid var(--ui-ink);
+}
+.ui-btn:hover, .ui-btn:focus-visible { color: var(--ui-paper); background: var(--ui-ink); }
+
+/* The older shared buttons keep their own sizes and take the same look. */
+[data-generation="gen1"] :is(.btn, .btn-ghost, .action-btn, .move-btn, .settings-gear-btn) {
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ui-ink);
+  background: var(--ui-paper);
+  border: 2px solid var(--ui-ink);
+  border-radius: 0;
+}
+[data-generation="gen1"] :is(.btn, .btn-ghost, .action-btn, .move-btn, .settings-gear-btn):is(:hover, :focus-visible):not(:disabled) {
+  color: var(--ui-paper);
+  background: var(--ui-ink);
+  box-shadow: none;
+}

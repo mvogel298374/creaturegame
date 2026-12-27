@@ -48,17 +48,17 @@ export function CreatureOverview({ gameId, party, screen, onBack, enemy = false 
       label={enemy ? 'Enemy overview' : 'Check Pokemon'}
       dismiss={{ onEscape: onBack }}
       role="dialog"
-      card="overview-panel"
+      card="overview-panel ui-panel"
       overlay="modal-overlay--overview"
     >
       <div className="overview-nav">
-        <button className="overview-btn" onClick={onBack}>← BACK</button>
+        <button className="ui-btn" onClick={onBack}>← BACK</button>
         {!enemy && showOverviewPicker(party) && (
           <div className="overview-picker">
             {party.map((m, i) => (
               <button
                 key={i}
-                className={`overview-btn overview-pick ${m.hp <= 0 ? 'overview-pick--fainted' : ''}`}
+                className={`ui-btn overview-pick ${m.hp <= 0 ? 'overview-pick--fainted' : ''}`}
                 aria-pressed={i === slot}
                 aria-label={m.name}
                 title={m.name}
@@ -71,7 +71,7 @@ export function CreatureOverview({ gameId, party, screen, onBack, enemy = false 
         )}
         <div className="overview-tabs">
           {screen.pages.map((p, i) => (
-            <button key={p.label} className="overview-btn overview-tab" aria-pressed={i === page} onClick={() => setPage(i)}>
+            <button key={p.label} className="ui-btn overview-tab" aria-pressed={i === page} onClick={() => setPage(i)}>
               {i + 1} {p.label}
             </button>
           ))}

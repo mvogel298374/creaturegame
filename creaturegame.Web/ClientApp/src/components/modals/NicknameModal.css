@@ -63,6 +63,7 @@
    step-notch corners, no glow/radius); this block re-states only what that frame doesn't cover. The card keeps
    its own roomier padding (+8px for the frame's ink ring), and OK/CANCEL are .action-btn — already skinned,
    including the invert-on-hover, so they need nothing here. */
+[data-generation="gen1"] .nickname-modal { min-width: min(340px, 92%); }
 [data-generation="gen1"] .nickname-title { color: var(--ks-ink); }
 [data-generation="gen1"] .nickname-sub   { color: var(--ks-dim); }
 [data-generation="gen1"] .nickname-input {

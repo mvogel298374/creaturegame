@@ -547,6 +547,12 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ## 6. Generation & presentation
 
+### Buttons and page background (Gen 1 "Kanto Sage" skin)
+- Under the Gen 1 profile the menu, move, prompt and Settings buttons are flat ink-on-fill with a thin ink border and
+  square corners, and turn solid ink on hover or focus. The page background is plain, with no dot texture.
+- Design detail → `GENERATION_PROFILE.md` §7.3.  History → `TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel
+  style*.
+
 ### Level-up stat panel (Gen 1 "Kanto Sage" skin)
 - Under the Gen 1 profile, the level-up stat panel (shown on a level-up, bottom-right, stacked above the party
   strip and player nameplate without covering them, until the player's next click) renders as an ink-on-fill box with the same double-line frame as the battle

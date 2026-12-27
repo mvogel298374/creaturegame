@@ -79,6 +79,7 @@
    card reads like every other modal and the greyed faint sprite carries the "it's over" beat. The heavier
    .battle-end-overlay backdrop is independent of the card and unchanged. PLAY AGAIN/QUIT are .action-btn,
    already skinned. */
+[data-generation="gen1"] .battle-end-modal { min-width: min(448px, 90%); }
 [data-generation="gen1"] .battle-end-title { color: var(--ks-ink); }
 [data-generation="gen1"] .battle-end-sub   { color: var(--ks-dim); }
 [data-generation="gen1"] .battle-end-stats { color: var(--ks-ink); }

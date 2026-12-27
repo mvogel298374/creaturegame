@@ -103,6 +103,34 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 Tidy look, step 1: shared panel style ✅ DONE (2026-12-27)
+
+*(M, the first of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Steps 2–5, the
+shared intent and the acceptance stay in `TODO.md` §4.3.)*
+
+**The step as approved.** CHECK POKEMON's button, row, inner-box and text styles move into one shared stylesheet; the
+shared buttons and the page background switch to it. Every screen's buttons change here, so the look is mixed until
+step 5. **E2E:** `smoke`, `overview`.
+
+**Shipped.** `components/ui.css` holds the panel, title, field, lined, boxed and button styles (`ui-*` classes,
+`--ui-*` colours); `CreatureOverview` and `StatusBlocks` use them, and CHECK POKEMON looks as before. Under the Gen 1
+profile `.btn`, `.btn-ghost`, `.action-btn`, `.move-btn` and `.settings-gear-btn` take the same look: flat paper, 2px
+ink border, bold text without wide letter spacing, square corners, solid ink on hover or focus. The page background has
+no dots. The nickname and game-over cards got a Gen 1 minimum width so they keep their size. `ui.test.ts` pins text
+contrast, the button's hover swap and the list of surfaces still using the dot texture. Record:
+`GENERATION_PROFILE.md` §7.3, *Shared panel style*.
+
+**Rulings by Mo (2026-12-27).** The dot texture goes everywhere except the map's terrain; the corner notches stay. The
+prompts and the battle log keep the heavy double frame. The BAG keeps its layout and takes the finish only. Prompts
+keep their size.
+
+**Found, older than this step.** At 390x700 the battle command menu runs off the right edge; noted under step 2.
+
+**Verification.** `test.ps1 -Web` (typecheck and Vitest) and E2E `smoke` and `overview` passed. The .NET suite was not
+run: no .NET file changed. No C# and no logic-heavy code, so no format, lint or review agents.
+
+---
+
 ## §4.3 4d+ · CHECK POKEMON: Gen 1 status screen ✅ DONE (2026-12-27)
 
 *(M–L, a surface of the Generation Profile 4d+ catalog.)* The sheet had the basic paper colours but the old web layout,

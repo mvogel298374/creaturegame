@@ -15,7 +15,7 @@ interface BlockProps {
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="overview-field"><span>{label}</span><span>{children}</span></div>;
+  return <div className="ui-field"><span>{label}</span><span>{children}</span></div>;
 }
 
 function Sprite({ d }: { d: PlayerOverview }) {
@@ -34,8 +34,8 @@ function Picture({ d }: BlockProps) {
 function Vitals({ d, enemy }: BlockProps) {
   const goal = levelUpGoal(d);
   return (
-    <div className="overview-lined">
-      <span className="overview-title">{d.name}</span>
+    <div className="ui-lined">
+      <span className="ui-title">{d.name}</span>
       <Field label={`Lv${d.level}`}>{d.speciesName}</Field>
       <div className="overview-bar">
         <div className={`bar-fill bar-fill--${hpState(d.hp, d.maxHp)}`} style={{ width: `${hpPercent(d.hp, d.maxHp)}%` }} />
@@ -70,7 +70,7 @@ function RankBar({ rank }: { rank: number }) {
 
 function Stats({ d, screen }: BlockProps) {
   return (
-    <div className="overview-boxed">
+    <div className="ui-boxed">
       {screen.statRows.map(({ stat, label }) => {
         const s = d.stats.find(row => row.label === stat);
         return s && (
@@ -84,9 +84,9 @@ function Stats({ d, screen }: BlockProps) {
           </div>
         );
       })}
-      <small className="overview-field"><span>BASE TOTAL</span><span>{d.baseStatTotal}</span></small>
+      <small className="ui-field"><span>BASE TOTAL</span><span>{d.baseStatTotal}</span></small>
       {d.stages && d.stages.length > 0 && (
-        <small className="overview-field">
+        <small className="ui-field">
           <span>STAGES</span>
           <span>{d.stages.map(s => `${s.stat} ${formatStage(s.stage)}`).join(' · ')}</span>
         </small>
@@ -97,7 +97,7 @@ function Stats({ d, screen }: BlockProps) {
 
 function Identity({ d }: BlockProps) {
   return (
-    <div className="overview-lined">
+    <div className="ui-lined">
       <Field label="TYPE1/"><TypeBadge type={d.type1} size="md" /></Field>
       {d.type2 && <Field label="TYPE2/"><TypeBadge type={d.type2} size="md" /></Field>}
       {d.trainer && (
@@ -114,7 +114,7 @@ function Header({ d }: BlockProps) {
   return (
     <div className="overview-strip">
       <Sprite d={d} />
-      <span className="overview-title">{d.name}</span>
+      <span className="ui-title">{d.name}</span>
       <span>Lv{d.level}</span>
       <span className="overview-strip-end">HP {d.hp}/{d.maxHp}</span>
     </div>
@@ -126,12 +126,12 @@ const MOVE_SLOTS = 4;
 function Moves({ d, ranges }: BlockProps) {
   const empty = Math.max(0, MOVE_SLOTS - d.moves.length);
   return (
-    <div className="overview-boxed overview-moves">
+    <div className="ui-boxed overview-moves">
       {d.moves.map((m, i) => {
         const dmg = formatDamageRange(ranges?.[i]?.min, ranges?.[i]?.max);
         return (
           <div className="overview-move" key={i}>
-            <div className="overview-field">
+            <div className="ui-field">
               <span className="overview-move-name">{formatMoveName(m.name)}</span>
               <span>PP {m.ppCurrent}/{m.ppMax}</span>
             </div>
@@ -148,7 +148,7 @@ function Moves({ d, ranges }: BlockProps) {
       })}
       {Array.from({ length: empty }, (_, i) => (
         <div className="overview-move" key={`empty-${i}`}>
-          <div className="overview-field"><span className="overview-move-name">-</span><span>PP --</span></div>
+          <div className="ui-field"><span className="overview-move-name">-</span><span>PP --</span></div>
         </div>
       ))}
     </div>

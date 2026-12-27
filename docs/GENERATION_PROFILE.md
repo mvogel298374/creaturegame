@@ -698,8 +698,19 @@ spent on exactly four things and nothing else:
 **Window chrome — double-line frame.** The RBY dialogue-box idiom: an outer `2px solid` ink border, a `3px`
 inset ring of the fill colour, then a further `5px` inset ink ring — reads as a proper double frame rather than
 a single hairline. Applies to the outer screen shell and the dialogue/log box; command-grid buttons and move
-rows stay a plain bold (`3px`) single border, matching the real RBY split between the main window/textbox frame
+rows stay a plain single border, matching the real RBY split between the main window/textbox frame
 and simpler menu-cell borders.
+
+**Shared panel style (2026-12-27, Mo).** CHECK POKEMON's look is the reference for every screen. `src/components/ui.css` holds it:
+`.ui-panel` (bold text, dim small print), `.ui-title`, `.ui-field` (label left, value right), `.ui-lined`, `.ui-boxed` and
+`.ui-btn`. Its `--ui-*` colours come from the active theme, so another generation only sets those four.
+- Buttons are flat paper with a 2px ink border, bold text without wide letter spacing, square corners, and turn solid ink on
+  hover or focus. The older button classes take the look in the same file and keep
+  their sizes.
+- The dot texture (`--ks-grain`, 2026-08-05) stays on the map's terrain only. `ui.test.ts` lists the surfaces that still use it
+  until their step of `TODO.md` §4.3 lands.
+- The heavy double frame and the corner notches stay on the prompts and the battle log, and prompts keep their size: the
+  nickname and game-over cards have a set minimum width, because narrower buttons would have shrunk them.
 
 **Selection convention — invert block.** The selected command / move row swaps fill↔ink (solid ink background,
 fill-colour text) rather than a blinking ▶ arrow. Chosen over the arrow in the same sitting.
