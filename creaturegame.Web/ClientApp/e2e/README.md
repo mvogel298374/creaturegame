@@ -133,6 +133,8 @@ its message and trace/video/screenshot paths.
 ./e2e.ps1 -Ci                         # the CI smoke set (below); starts its own backend + Vite
 ```
 
+The Playwright config launches Chromium with `--mute-audio`, so a run makes no sound.
+
 Without `-StartStack` the script refuses to run (exit 2) rather than letting 22 specs fail one by one
 against a dead backend. `-Workers N` overrides the single worker, but the suite is serial *because
 battles are stateful* — treat it as an experiment, not a supported mode.

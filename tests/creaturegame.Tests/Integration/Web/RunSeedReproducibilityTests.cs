@@ -4,6 +4,8 @@ using creaturegame.Creatures;
 using creaturegame.DB;
 using creaturegame.Generations;
 using creaturegame.Web.Battle;
+using creaturegame.Web.Controllers;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace creaturegame.Tests.Integration.Web;
@@ -49,6 +51,40 @@ public class RunSeedReproducibilityTests
         Assert.NotNull(a);
         Assert.NotNull(b);
         AssertSameCreature(a!.Player, b!.Player);
+    }
+
+    [Fact]
+    public async Task Start_RollsTheTrainerFromTheSeed_WithoutMovingTheRunsOtherRolls()
+    {
+        const int seed = 42;
+        var factory = BuildFactory();
+        var manager = new GameSessionManager(hubContext: null!, factory);
+        var result = await new GameController(manager, factory).Start(
+            new StartGameRequest(Bulbasaur, Level: 50, Seed: seed)
+        );
+        var body = Assert.IsType<OkObjectResult>(result).Value!;
+        var gameId = (string)body.GetType().GetProperty("gameId")!.GetValue(body)!;
+        var session = manager.PendingSessionFor(gameId)!;
+
+        var untouched = new SeededRandomSource(seed);
+        var setup = await factory.CreatePlayerSetupAsync(
+            Bulbasaur,
+            50,
+            Gen1Profile.Instance,
+            untouched
+        );
+
+        Assert.Equal(RunTrainer.For(Gen1Profile.Instance, seed), session.Overview.Trainer);
+        Assert.Equal(151, session.Overview.Species.Select(s => s.Id).Distinct().Count());
+        AssertSameCreature(setup!.Player, session.Player);
+        Assert.Equal(
+            setup.PlayableBiomes.Select(b => b.Id),
+            session.PlayableBiomes.Select(b => b.Id)
+        );
+        Assert.Equal(
+            Enumerable.Range(0, 10).Select(_ => untouched.Next(1_000_000)).ToList(),
+            Enumerable.Range(0, 10).Select(_ => session.Rng.Next(1_000_000)).ToList()
+        );
     }
 
     [Fact]

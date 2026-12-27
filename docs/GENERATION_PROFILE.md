@@ -115,6 +115,7 @@ deliverable.
 | **Presentation theme** | ⚠️ `:root` design tokens exist in `index.css`, but no switch, and the palette is modern dark-blue/red | on the profile |
 | **Menu structure** | ❌ no abstraction | on the profile |
 | **HM move ids** — which Machine-learnset moves are HMs (TM/HM — Move-Teach Rewards, `TODO_ARCHIVE.md`) | ❌ none until `requirements-review` caught it hardcoded as a `RewardCalculator` constant | ✅ `GenerationProfile.HmMoveIds` — `EncounterFactory.LoadMachineLearnsetsAsync` filters the whole-dex Machine learnset through it before the move-teach reward roll ever sees it |
+| **Trainer** — the default player name and the ID No. roll | ❌ none | ✅ `GenerationProfile.BuildTrainer` (2026-12-27) — rolled once per run by `RunTrainer.For`, on its own random source (§7.5, item 4) |
 
 ### 2.2 What the profile is **not** — the gen-invariant list
 
@@ -598,7 +599,7 @@ stays gen-blind.
 
 **The client presentation registry** — the client-side analogue of `GenerationProfiles`: a `src/generations/`
 module mapping generation id → a `GenerationPresentation` (theme selector, the level-up box's stat rows
-(`levelUpRows`), menu-layout descriptors as the surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
+(`levelUpRows`), CHECK POKEMON's pages and stat rows (`statusScreen`), menu-layout descriptors as the surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
 blocks key off it. Components read the registry, never a hardcoded default.
 
 **Falsification leg (client-side):** `TestAltProfile` is C#-side and cannot probe the client, so 4a lands its
@@ -994,7 +995,22 @@ at greenlight time.
    as in Gen 1 (pokered `engine/battle/core.asm`, both HUDs), behind the registry's `statusReplacesLevel`. Badges use the
    type palette's pairs, and the log's matchup, loot and event colours are back in shades for paper, all ≥ 4.5:1
    (`battleColors.test.ts`).
-4. **CHECK POKEMON** (`src/pages/CreatureOverview.tsx`).
+4. **CHECK POKEMON** (`src/pages/CreatureOverview.tsx`) — ✅ 2026-12-27: a full-window, two-page status screen with everything
+   Gen 1's shows (pokered `engine/pokemon/status_screen.asm`).
+   - **Generation seam.** The registry's `statusScreen` lists the pages, the blocks in each page's top and main part, and the
+     stat rows with their labels. `components/StatusBlocks.tsx` holds the blocks; the screen draws the list and knows no
+     generation. A later generation supplies its own list, plus any new block (gender, held item).
+   - **Trainer.** OT and ID No. come from the profile's `BuildTrainer`, rolled from the run seed on a separate random source
+     (`RunTrainer`), so adding it moved none of a seeded run's other rolls. They are run state.
+   - **Stat bars** grow from the middle: solid right is above the median species, hollow left is below. Their length is the
+     stat's rank (`GENERATION_SEAMS.md` → Stat calculation). Rejected: a bar against the best possible stat, where Chansey's
+     250 HP squashes every other bar; a rank bar with a tick; a range line with the middle half boxed; a line per species;
+     and a printed percentage.
+   - **Kept as small print**, though Gen 1 shows none of it here: DV, EV, base stat total, and each move's type, category,
+     power, accuracy and description.
+   - **Sizing.** Everything is in `em` off one font size that follows the window, so a page fills it without scrolling; below
+     620px it is a fixed size in one column.
+   - The Dev Mode foe sheet is the same screen with its stat stages and without EXP, ID No. or OT.
 5. **BAG** (the in-battle item menu).
 6. **Party surfaces** — ✅ all skinned: `SwitchInModal` / `LeadChoiceModal` / the SWITCH menu cards 2026-10-01,
    `PartyStrip` 2026-12-26. The strip's chips are plain fill (grain hurts text this small), and the lead takes the SWITCH

@@ -33,6 +33,8 @@ public sealed class Gen1StatCalculator : IStatCalculator
 
     private const int MaxDv = 15; // Gen 1 DVs are 4-bit: 0–15.
 
+    public int AverageDv => (MaxDv + 1) / 2;
+
     // The floor of the "80–100% percentile" band — a top-band DV roll (0.8 × MaxDv = 12, so 12–15). Used by the
     // Superb quality; kept a named constant so the percentile intent is explicit rather than a bare 12.
     private const int TopPercentileFloor = 12;

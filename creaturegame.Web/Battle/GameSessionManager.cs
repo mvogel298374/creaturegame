@@ -172,6 +172,7 @@ public sealed class GameSessionManager(
         Generation generation,
         IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
         IReadOnlyList<PokemonEvolution> evolutions,
+        OverviewContext overview,
         // A request to skip the themed-draft cadence + roll so a run reaches a party of two deterministically.
         // Honoured ONLY when the server's Dev Mode is on — the client can ask, never grant (ARCHITECTURE.md §2.7).
         bool forceDraft = false,
@@ -202,12 +203,16 @@ public sealed class GameSessionManager(
             _time.GetUtcNow(),
             machineMovesBySpecies,
             evolutions,
+            overview,
             ForceDraft: forceDraft && devMode?.Enabled == true,
             ForceStone: forceStone && devMode?.Enabled == true
         );
         EvictExpiredPendingSessions();
         return gameId;
     }
+
+    /// <summary>Test seam: a run registered but not yet started, like <see cref="ActiveBattleFor"/>.</summary>
+    internal PendingSession? PendingSessionFor(string gameId) => _pending.GetValueOrDefault(gameId);
 
     /// <summary>Whether a registered-but-not-yet-started run will have its draft gate forced — a test seam for
     /// the Dev Mode gate on <c>forceDraft</c>, like <see cref="ActivePartyFor"/>.</summary>
@@ -271,6 +276,7 @@ public sealed class GameSessionManager(
             Wallet = session.Wallet,
             ItemsById = session.AllItems.ToDictionary(i => i.Id),
             Generation = session.Generation,
+            Overview = session.Overview,
             Time = _time,
         };
 
@@ -448,6 +454,12 @@ public sealed class GameSessionManager(
             return pending.Generation;
         return null;
     }
+
+    /// <summary>The run-wide half of a CHECK POKEMON sheet, active then pending; null for an unknown game.</summary>
+    public OverviewContext? GetOverviewContext(string gameId) =>
+        _active.TryGetValue(gameId, out var battle) ? battle.Overview
+        : _pending.TryGetValue(gameId, out var pending) ? pending.Overview
+        : null;
 
     /// <summary>The creature the panel should describe: the party's <em>live</em> lead when a party is wired,
     /// else the session's starter. The lead moves — the between-biome lead swap (Phase 4 Stage 1d) reassigns it,
@@ -755,6 +767,7 @@ sealed record PendingSession(
     DateTimeOffset RegisteredAt,
     IReadOnlyDictionary<int, IReadOnlyList<int>> MachineMovesBySpecies,
     IReadOnlyList<PokemonEvolution> Evolutions,
+    OverviewContext Overview,
     bool ForceDraft = false,
     bool ForceStone = false
 );
@@ -806,6 +819,8 @@ sealed class ActiveBattle
     // Carried from the claimed PendingSession so on-demand REST reads report the run's generation, not a
     // hardcoded 1. Fixed for the whole run.
     public Generation Generation;
+
+    public OverviewContext? Overview;
 
     // The run's ONE emitter (resolves the current connection per event, so it needs no rebinding on reconnect).
     // Kept single on purpose: a second emitter would silently diverge the moment it gains any state. Typed

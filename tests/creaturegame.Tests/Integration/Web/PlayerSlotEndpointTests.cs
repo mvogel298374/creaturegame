@@ -46,7 +46,8 @@ public class PlayerSlotEndpointTests
             Difficulty.Normal,
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
-            []
+            [],
+            TestOverview.Context
         );
         Assert.True(manager.AttachConnection(gameId, "conn-1")); // claims it: pending -> active
         return gameId;
@@ -74,6 +75,7 @@ public class PlayerSlotEndpointTests
             Assert.Equal(100, slot0.MaxHp);
             Assert.Equal("BENCHMON", slot1.Name);
             Assert.Equal(80, slot1.MaxHp);
+            Assert.All([slot0, slot1], s => Assert.Equal(TestOverview.Context.Trainer, s.Trainer));
         }
         finally
         {

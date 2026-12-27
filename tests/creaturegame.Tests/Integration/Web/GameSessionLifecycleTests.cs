@@ -54,7 +54,8 @@ public class GameSessionLifecycleTests
             Difficulty.Normal,
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
-            []
+            [],
+            TestOverview.Context
         );
 
     // A run attached on conn-1 whose task is parked at its first DB read until disposed.

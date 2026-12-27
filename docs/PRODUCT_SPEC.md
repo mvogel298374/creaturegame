@@ -58,7 +58,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Every acquisition path — starter selection, themed draft, boss catch, and Master Ball — prompts the player to enter a
   nickname (max 10 characters, silently truncated if longer) for the incoming creature; leaving it blank or
   cancelling declines and keeps the species name, matching Gen 1's Y/N nickname prompt.
-- CHECK POKEMON shows the species name alongside the nickname whenever the two differ; the battle nameplate,
+- CHECK POKEMON shows both the nickname and the species name; the battle nameplate,
   party strip, and log show the nickname only — except the one-time evolution announcement, which always names
   the newly-evolved species (e.g. "SPROUT evolved into IVYSAUR!"), never a repeated nickname.
 - A nickname survives evolution; a creature still on its species-default name adopts the new species name on
@@ -87,16 +87,23 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ## 2. Battle system
 
-### CHECK POKEMON party-member picker
-- Whenever the party has more than one member, CHECK POKEMON shows a picker row of party cards above the
-  INFO/STATS/MOVES panel; selecting a card loads and displays that slot's full sheet, including a fainted or
-  benched member — not just the active/lead creature.
-- With exactly one party member, no picker renders and CHECK POKEMON shows that sole creature's sheet directly,
-  as before this feature.
-- The picker reuses the same party-card component the SWITCH menu and the lead/switch-in prompts already render.
-- The INFO tab's Status line reads FNT for a creature at 0 HP, whatever it suffered from before, else SLP, PSN, BRN, FRZ
-  or PAR (bad poison reads PSN), or OK without a status.
-- Design detail / plan → `docs/TODO_ARCHIVE.md` → *CHECK POKEMON party-member picker*. History → same section, and *§4.3 4d+ · Status badge words*.
+### CHECK POKEMON status screen
+- CHECK POKEMON opens a full-window screen over the battle with two pages, STATS and MOVES. BACK and Escape close it and
+  no turn is spent. The creature's cry plays when a sheet opens.
+- STATS shows the sprite facing right, dex number, nickname, level, species name, HP bar and numbers, EXP bar, total EXP
+  POINTS, LEVEL UP (EXP left and the next level; "0 to" the current level at 100), STATUS, then HP, ATTACK, DEFENSE, SPEED
+  and SPECIAL, TYPE1 / TYPE2, ID No. and OT.
+- Each stat has a bar growing from the middle: solid to the right is better than the median species at that level, hollow
+  to the left is worse. No percentage is printed. DV, EV and base stat total show as small print.
+- MOVES shows a slim header (sprite, nickname, level, HP) over four move rows: name, PP, type, category, power, accuracy
+  and description. An empty slot reads "-" and "PP --".
+- OT is RED, and every party member shares the run's five-digit ID No., which a repeated run seed reproduces.
+- With more than one member, a row of small sprites picks whose sheet shows, including a fainted (greyed) or benched one.
+- The Status field reads FNT for a creature at 0 HP, whatever it suffered from before, else SLP, PSN, BRN, FRZ or PAR
+  (bad poison reads PSN), or OK without a status.
+- Under the Gen 1 profile the screen is ink on paper; with no profile applied it keeps the app's dark colours.
+- Design detail → `GENERATION_PROFILE.md` §7.5, `GENERATION_SEAMS.md` (*Stat ranks*).  History → `TODO_ARCHIVE.md` →
+  *§4.3 4d+ · CHECK POKEMON: Gen 1 status screen*, *CHECK POKEMON party-member picker*, *§4.3 4d+ · Status badge words*.
 
 ### Same-named creatures stay distinct in battle
 - When two creatures share a display name (a wild creature vs. the player's same-species creature, a drafted
@@ -576,7 +583,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   accent (gold bag, Quick Heal, move-teach, card/row borders) is ink. With no profile applied they keep their
   original dark gold-accented cards with rarity-coloured borders.
 - The roster pickers — the LEAD choice, the forced SWITCH-IN, and the TM-teach target modal, plus the in-battle
-  SWITCH menu and CHECK POKEMON's party picker — render party members as cards. Under the Gen 1 profile the modals
+  SWITCH menu — render party members as cards. Under the Gen 1 profile the modals
   wear the same double-line frame; the cards are ink-bordered with a grain texture and invert on hover/focus. The
   current lead carries an inner ink ring (with its "current"/"OUT" word), fainted members are greyed, and a member
   who can't be chosen (e.g. TM "NOT ABLE") is dimmed and does not invert. The HP bar keeps its green/yellow/red
@@ -629,8 +636,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - `GET /api/dev/status` reports `{ enabled }`; the Settings panel shows a "Dev mode" toggle only when the server
   reports enabled. The choice persists per browser (default off), and a "DEV" badge shows in the HUD while on.
 - With dev mode on, clicking/tapping the enemy nameplate in battle opens a read-only CHECK POKEMON sheet for the
-  foe (species, level, HP, stats, DVs, Stat-Exp, status, moves + PP, and a "<Stat> stage ±N" row on the STATS tab for each non-zero stat stage; no party
-  picker, no Exp rows) via `GET /api/dev/{gameId}/enemy` (404 if no enemy is active yet).
+  foe (species, level, HP, stats, DVs, Stat-Exp, status, moves + PP, and a STAGES line on the STATS page listing each non-zero stat stage; no party
+  picker, EXP, ID No. or OT) via `GET /api/dev/{gameId}/enemy` (404 if no enemy is active yet).
 - With dev mode on, damage ranges are shown: the combat log prints `took 37 damage (32–38)!` (an exact amount
   prints one number), each fight-menu move button has a DMG line, and every CHECK POKEMON move row (player and
   dev enemy sheets) has a DMG entry. Ranges are non-crit (a crit's actual damage can exceed the printed range)

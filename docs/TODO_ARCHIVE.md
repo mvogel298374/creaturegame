@@ -103,6 +103,81 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 4d+ · CHECK POKEMON: Gen 1 status screen ✅ DONE (2026-12-27)
+
+*(M–L, a surface of the Generation Profile 4d+ catalog.)* The sheet had the basic paper colours but the old web layout,
+and it shared the bottom-right panel with the party cards.
+
+**Shipped.** A full-window, two-page status screen drawn from the generation registry
+(`GenerationPresentation.statusScreen`; blocks in `components/StatusBlocks.tsx`). OT RED and ID No. come from the
+profile's `BuildTrainer`, rolled on a separate random source (`RunTrainer`). Stat rank bars (`StatRanks`). Four move
+rows, with "-" / "PP --" for an empty slot. The cry plays on open. The party picker is one row of small sprites. The Dev
+Mode foe sheet is the same screen; `EnemyOverviewModal` is removed. Fixed: the party cards pushed the old sheet out of
+the window.
+
+**`requirements-review` findings and Mo's rulings.** A median stat ranks exactly 50 (fixed). Empty move slots are dashed
+(fixed). A seeded-trainer test was added. The field labels stay inline as UI text. Two findings were filed as their own
+entries: *CHECK POKEMON during Transform, Conversion or Mimic* and *EXP cap at level 100*.
+
+**`pr-review`.** PR-READY; its four recommendations were all done: the Dev Mode foe sheet renders before the prompts;
+tests pin that a real run carries 151 species and that Gen 1's `AverageDv` is 8; the Dismiss rule in `FRONTEND_PLAN.md`;
+`GENERATION_PROFILE.md` §2.1 and the registry description.
+
+**Verification.** The format and lint steps passed, as did the .NET and web fast suites. E2E `overview` and
+`move-replacement` passed on the final code; Mo ran the full E2E suite green just before the last two small fixes.
+
+**The entry as approved.** The sheet has the basic paper colours but the old web layout, and it shares the bottom-right panel with the party cards.
+
+- **Rulings by Mo 2026-12-27:** full-window, over a tidied panel; it shows everything Gen 1's status screen shows and
+  fills the window; built for Gen 1 first, on a design later generations can extend; EXP and LEVEL UP sit under HP on
+  page 1 (Gen 1 has them on page 2); each stat has a bar placed around the median of all species, not
+  measured against the best;
+  OT is RED for now, until the player can enter a name (`TODO.md` → *Player name*).
+- **Bug it fixes:** the party cards push the sheet out of the window. Measured on the real component: at 1280x900 a party
+  of six shows none of it and a party of three or four 84 of 163px; at 390x700 three members already hide it all.
+- **Intent + acceptance:** CHECK POKEMON opens a full-window screen over the battle with two pages. Page 1: front sprite
+  facing right, dex number, nickname, level, species name, HP bar and numbers, EXP bar, total EXP POINTS, LEVEL UP (EXP
+  left and the next level), STATUS; a box with HP, ATTACK, DEFENSE, SPEED and SPECIAL, each with its bar; TYPE1 / TYPE2,
+  ID No., OT. Page 2: a slim header (sprite, name, level, HP) over the moves with PP. The cry plays when a sheet opens. The
+  party picker is one row of small sprites. With one to six members a page shows without scrolling at 1280x900 and 900x600,
+  and at 390x700 it may scroll but nothing is cut. BACK and Escape close it and no turn is spent.
+- **Also ruled 2026-12-27:** (1) the stat bar grows from the middle, over a rank bar with a tick, a range line with the
+  middle half boxed, and a line per species. Its length is the stat's rank among all species of the generation at the same
+  level, each with an average DV and no stat EXP: solid right of the middle is better than the median, hollow left is worse.
+  By rank, Chansey's base 250 HP can't squash the rest. No percentage is printed. (2) ID No. is a 16-bit number from the run
+  seed, kept for the run like the OT. (3) DV, EV, base stat total, and move type, category, power, accuracy and descriptions
+  stay as small print, though Gen 1 shows none of them here.
+- **Design, client:** each fact group is a block component (picture, vitals, stats, identity, header, moves).
+  `GenerationPresentation` gains `statusScreen`: a list of pages, each a label plus the blocks in its top and lower half, and
+  the stat rows in order with their labels. `CreatureOverview` draws that list and knows no generation. A later generation
+  adds its list and any new block. Checked against pokecrystal's three pages: gender, held item and split Special fit as new
+  blocks or rows.
+- **Design, server:** `PlayerOverviewDto` gains `Experience` (already on `Creature`) and `Trainer` (name, ID; null for a foe).
+  `GenerationProfile` gains a required trainer slice, the default name and the ID roll, so every profile must supply it. The
+  session builds the trainer once from the run seed, on its own random source, so no existing roll in a seeded run moves. A
+  fact another generation adds later is a new nullable field. `StatRow` gains `Rank`, 0 to 100:
+  its place among the species in the profile's content scope, the median value always 50 and each side scaled on its own. `IStatCalculator` supplies
+  the formula and a new average-DV member (8 in Gen 1), so the client holds no formula.
+- **Ruled after `requirements-review`, 2026-12-27:** a median stat ranks exactly 50; empty move slots print `-` and `PP --`;
+  the field labels (EXP POINTS, OT/ and the like) stay inline as UI text, only the page and stat-row labels are in the registry.
+- **Dev Mode foe sheet:** the same screen; it keeps its stage rows and has no EXP, ID No. or OT.
+- **Gen-variable surface:** `GenerationPresentation.statusScreen` (pages, blocks, stat rows, labels) and the trainer slice on
+  `GenerationProfile`; the average DV on `IStatCalculator`; no `IBattleRules` member. The Special split itself stays with §4.4.
+- **Gen 1 source:** pokered `engine/pokemon/status_screen.asm`: `StatusScreen` (page 1, cry, flipped sprite),
+  `StatusScreen2` (EXP, moves, species name), `PrintStatsBox` (stat order), `CalcExpToLevelUp` (0 left at level 100);
+  `InitPlayerData2` in `engine/movie/oak_speech/init_player_data.asm` (the two-byte ID); `constants/player_constants.asm`
+  (RED). Later-generation check: pokecrystal `engine/pokemon/stats_screen.asm`, `mon_stats.asm`.
+- **Data vs runtime:** runtime only, client and server; no importer or database change. The trainer is run state and ends with
+  the run.
+- **Quirk to test:** at level 100 it shows 0 to Lv100, never Lv101; the ID is 0–65535, the same for a repeated seed, and
+  leaves the run's other rolls unchanged; a stat at the median ranks 50 and
+  Chansey's HP ranks top at levels 5, 42 and 100; every party member carries the run's OT and ID; `TestAltProfile`
+  supplies a different trainer and a second test registry draws three pages, so neither side can hardcode Gen 1.
+  **E2E:** `overview` (updated: no INFO tab), `move-replacement`.
+- **Dependencies:** none. The G3 reviews apply: the ID roll is a game rule.
+
+---
+
 ## §4.3 4d+ · Battle HUD and move select: Kanto Sage pass ✅ DONE (2026-12-27)
 
 *(M, a surface of the Generation Profile 4d+ catalog.)* Both had the basic skin; this settled their Gen 1 layout and

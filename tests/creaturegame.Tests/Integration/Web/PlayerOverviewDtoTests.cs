@@ -46,7 +46,7 @@ public class PlayerOverviewDtoTests
     [Fact]
     public void From_MapsTheFiveGen1Stats_WithActualValueDvAndStatExp()
     {
-        var dto = PlayerOverviewDto.From(BuildCharizard());
+        var dto = PlayerOverviewDto.From(BuildCharizard(), TestOverview.Context);
 
         Assert.Equal("CHARIZARD", dto.Name);
         Assert.Equal("CHARIZARD", dto.SpeciesName); // un-nicknamed — Name and SpeciesName still match
@@ -72,7 +72,7 @@ public class PlayerOverviewDtoTests
         var c = BuildCharizard();
         c.Battle.Stages.RaiseAttack(2);
 
-        Assert.Null(PlayerOverviewDto.From(c).Stages);
+        Assert.Null(PlayerOverviewDto.From(c, TestOverview.Context).Stages);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class PlayerOverviewDtoTests
         var c = BuildCharizard();
         c.Name = "Reggie"; // a player nickname — diverges from SpeciesName
 
-        var dto = PlayerOverviewDto.From(c);
+        var dto = PlayerOverviewDto.From(c, TestOverview.Context);
 
         Assert.Equal("Reggie", dto.Name);
         Assert.Equal("CHARIZARD", dto.SpeciesName);
@@ -95,7 +95,7 @@ public class PlayerOverviewDtoTests
         c.AddAttack(Move("flamethrower", DamageType.Fire, AttackType.Special, 95)); // damaging, Fire → Special
         c.AddAttack(Move("growl", DamageType.Normal, AttackType.Physical, 0)); // no power → Status
 
-        var moves = PlayerOverviewDto.From(c).Moves;
+        var moves = PlayerOverviewDto.From(c, TestOverview.Context).Moves;
         string Category(string n) => moves.Single(m => m.Name == n).Category;
 
         Assert.Equal("Physical", Category("slash"));
@@ -104,5 +104,33 @@ public class PlayerOverviewDtoTests
 
         var ft = moves.Single(m => m.Name == "flamethrower");
         Assert.Equal(("Fire", 95, 100, 15), (ft.Type, ft.Power, ft.Accuracy, ft.PpMax));
+    }
+
+    [Fact]
+    public void From_CarriesTheRunsTrainerAndTheTotalExperience()
+    {
+        var c = BuildCharizard();
+        c.Experience = 123_456;
+
+        var dto = PlayerOverviewDto.From(c, TestOverview.Context);
+
+        Assert.Equal(TestOverview.Context.Trainer, dto.Trainer);
+        Assert.Equal(123_456, dto.Experience);
+    }
+
+    [Fact]
+    public void From_PutsEachStatsOwnRankOnItsRow()
+    {
+        var c = BuildCharizard();
+        (c.Attributes.MaxHP, c.Attributes.Attack, c.Attributes.Defense) = (999, 1, 999);
+        (c.Attributes.Special, c.Attributes.Speed) = (1, 999);
+        var context = TestOverview.Context with { Species = [TestOverview.Species(1, 60)] };
+
+        var ranks = PlayerOverviewDto
+            .From(c, context)
+            .Stats.ToDictionary(s => s.Label, s => s.Rank);
+
+        Assert.Equal((100, 0, 100), (ranks["HP"], ranks["ATK"], ranks["DEF"]));
+        Assert.Equal((0, 100), (ranks["SPC"], ranks["SPD"]));
     }
 }

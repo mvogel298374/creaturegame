@@ -51,15 +51,19 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Progressive difficulty · EXP cap at level 100 |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · Player name · CHECK POKEMON during Transform/Mimic |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
 
 **A. Confirm the drafted lines, then Ready**
 
-Nothing open.
+| Item | Size | Ready? | Notes |
+|:--|:--|:--|:--|
+| **Player name** (§4.3) | S–M | ⚠️ | Pick where the name is entered and whether it is remembered. |
+| **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
+| **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -132,6 +136,19 @@ data/engine item usually also means updating the test that pins the wrong value.
   silent-failure, Rage, two-turn PP and binding and miss lines entries all shipped (2026-12-04 to 2026-12-08) and are
   archived.
 
+- [ ] **EXP cap at level 100** (S, ✅ Ready, approved by Mo 2026-12-27). Found by `requirements-review` on
+  CHECK POKEMON, the first screen that prints the total: a level 100 creature's EXP POINTS keeps climbing.
+  - **Intent + acceptance:** a creature's experience never passes its growth curve's level 100 total, so EXP POINTS stops there.
+  - **Design:** `Creature.AddExperience` caps the sum at `CalculateExperienceForLevel(MaxLevel)`. The "gained EXP" line still
+    prints the full award, as in Gen 1. The cap is stored, not only displayed.
+  - **Gen-variable surface:** none new; the growth curves and the level cap of 100 are already waived inline (§9, 2026-12-03).
+  - **Gen 1 source:** pokered `engine/battle/experience.asm`, the compare with `CalcExperience` at `MAX_LEVEL` before
+    `GainedText`. pokecrystal `engine/battle/core.asm` does the same with `CalcExpAtLevel`.
+  - **Data vs runtime:** runtime only, engine.
+  - **Quirk to test:** an award that overshoots lands exactly on the level 100 total, for each growth rate; a level 99 creature
+    still reaches 100; a level 100 creature's total stays put. **E2E:** none.
+  - **Dependencies:** none.
+
 ### 3.2 Data and importer
 
 Nothing open.
@@ -162,14 +179,51 @@ Design: [`GENERATION_PROFILE.md`](GENERATION_PROFILE.md). Stages 1–3 and 4a/4b
 Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 commitment keeps this ahead of Tiers
 2–3 in the user's own ordering; cost-to-benefit places the cheap items above it in §1.
 
-- [ ] **4d+ — the surface catalog, jointly iterated** (each surface its own greenlit mini-plan): CHECK POKEMON (the main
-  overview), BAG (a full skin beyond the 2026-08-23 legibility fix), Title/StarterSelection (including the generation
+- [ ] **4d+ — the surface catalog, jointly iterated** (each surface its own greenlit mini-plan): BAG (a full skin beyond the 2026-08-23 legibility fix), Title/StarterSelection (including the generation
   picker; if a game-version picker is ever added, the wild pool filters by `PokemonGameAvailability`). The battle command
   menu is settled (2×2 grid, verbs fixed). Already skinned: move select, the battle HUD, the encounter overlay, every
-  run-prompt modal, the SWITCH menu cards, CHECK POKEMON's party picker, the level-up panel, the party strip, and the
+  run-prompt modal, the SWITCH menu cards, CHECK POKEMON (the status screen and its party picker), the level-up panel,
+  the party strip, and the
   loot-drop popup.
   **DoR (V16), 4d+ catalog:** ✗ not Ready by design — gaps **1, 2** per surface. Each surface gets its own
   mini-plan with you.
+
+- [ ] **Player name** (S–M, ⚠️ drafted 2026-12-27, awaiting Mo's confirmation). Requested by Mo 2026-12-27: the player can
+  enter their own name. Until this lands the OT on CHECK POKEMON is RED.
+  - **Intent + acceptance:** before a run starts the player can type a name; it is the OT on every party member's CHECK POKEMON
+    screen for that run. Left blank, it is the generation's default (RED).
+  - **Open for Mo:** (1) where: a field on the starter-select screen (recommended) or Gen 1's own step, NEW NAME plus the three
+    presets RED, ASH, JACK. (2) whether the browser remembers the last name (recommended: no; it is run state).
+  - **Design:** the name rides the start-game request, as the starter's nickname does, and replaces the default in the run's
+    trainer. Trimmed, uppercased and cut to length on the server, as `NicknameRules` does for nicknames.
+  - **Gen-variable surface:** the maximum length joins the default name on the profile's trainer slice; no battle rule.
+  - **Gen 1 source:** pokered `constants/text_constants.asm` (`PLAYER_NAME_LENGTH` 8, so 7 letters and the terminator);
+    `constants/player_constants.asm` (the presets).
+  - **Data vs runtime:** runtime only, client and server; run state, nothing stored.
+  - **Quirk to test:** 7 letters are kept and an eighth is cut, unlike a nickname's 10; a blank name gives the default.
+    **E2E:** `overview` (a typed name shows as OT).
+  - **Dependencies:** none; the run's trainer exists (`RunTrainer`).
+
+- [ ] **CHECK POKEMON during Transform, Conversion or Mimic** (S, ✅ Ready, approved by Mo 2026-12-27). Found by
+  `requirements-review`: the sheet shows the battle copy, so a transformed Ditto shows the target's sprite, number, types,
+  stats and moves. Older than the status screen, which made it more visible.
+  - **Intent + acceptance:** mid-battle, CHECK POKEMON shows the party Pokémon: its own species, sprite, types, stats, ranks and
+    moves with their own PP. HP and status stay live.
+  - **Design:** a read-only view on `Creature` gives the original values from `Battle.OriginalIdentity` and
+    `Battle.MimicSwaps`, or the live ones when neither is set; `PlayerOverviewDto.From` reads it. Nothing is restored early,
+    so the battle is unaffected.
+  - **Dev Mode foe sheet:** keeps the live battle values, since it exists to inspect the fight (Gen 1 has no such
+    screen).
+  - **Gen-variable surface:** none; Gen 1 and Gen 2 both load the party data. It stays inline as display only (waived
+    by Mo 2026-12-27).
+  - **Gen 1 source:** pokered `engine/battle/core.asm`, the party menu's STATS choice (`PLAYER_PARTY_DATA` before
+    `predef StatusScreen`); Transform and Mimic write the battle struct only (`move_effects/transform.asm`, `effects.asm`).
+    pokecrystal `engine/battle/core.asm` sets `PARTYMON` before `BattleStatsScreenInit`.
+  - **Data vs runtime:** runtime only, server.
+  - **Quirk to test:** a full battle where Ditto transforms: its sheet still shows DITTO, NORMAL, its own stats and TRANSFORM
+    with its own PP, while HP is live; a Mimic user's sheet shows MIMIC, not the copied move; the battle still uses the copy.
+    **E2E:** none.
+  - **Dependencies:** none.
 
 ### 4.4 Multi-Generation data model and schema (deferred to a Gen 2 sprint)
 
@@ -457,6 +511,10 @@ recommendation, and what it unblocks.
   benched member gets the screen, a React overlay. Record: `TODO_ARCHIVE.md` → *§4.5 Evolution screen for benched members*.
 - **Stone encounter floors** (rulings by Mo, 2026-12-25): Nidoking and Nidoqueen floor at 23, and Clefable may hold
   Metronome at 12. Reasons: `ENCOUNTER_DESIGN.md` §3.8. Record: `TODO_ARCHIVE.md` → *§4.2 Moon Stone encounter floor*.
+- **CHECK POKEMON status screen** (rulings by Mo, 2026-12-27): the field labels (EXP POINTS, OT/ and the like) stay inline
+  as UI text, only the page and stat-row labels are in the registry; DV, EV, base stat total and the move details stay as
+  small print, though Gen 1 shows none of them there. Record: `TODO_ARCHIVE.md` → *§4.3 4d+ · CHECK POKEMON: Gen 1 status
+  screen*.
 - **Status badge words** (rulings by Mo, 2026-12-27): bad poison reads PSN everywhere, though the label then no longer
   tells it from poison; the words stay inline as UI text on the nameplates, the party strip and CHECK POKEMON. Record:
   `TODO_ARCHIVE.md` → *§4.3 4d+ · Status badge words*.

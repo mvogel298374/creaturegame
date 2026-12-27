@@ -32,6 +32,9 @@ public interface IStatCalculator
     /// <summary>Calculates any non-HP stat; per-generation formula in GENERATION_SEAMS.md → Stat calculation.</summary>
     int CalculateOtherStat(int baseStat, int dv, int statExp, int level);
 
+    /// <summary>The individual value an ordinary creature has on average; stat ranks compare against it.</summary>
+    int AverageDv { get; }
+
     /// <summary>Rolls a creature's individual values in place at <paramref name="quality"/>; the Gen 1 bands are in <c>Gen1StatCalculator</c>.</summary>
     void RandomiseDvs(Creature creature, DvQuality quality);
 

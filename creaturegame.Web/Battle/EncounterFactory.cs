@@ -86,7 +86,10 @@ public sealed class EncounterFactory(
 
         // The run's biome map: a seeded connected subset of the region's playable biomes — ENCOUNTER_DESIGN.md
         // §2.1/§2.2. Same seed ⇒ same map.
-        var playable = await ComputePlayableBiomesAsync(pokemonCtx, profile);
+        var allSpecies = await profile
+            .ContentScope.Species(pokemonCtx.Species.AsNoTracking())
+            .ToListAsync();
+        var playable = await ComputePlayableBiomesAsync(pokemonCtx, profile, allSpecies);
         var runMap = Biomes.RandomConnectedMap(playable, RunBiomeMapSize, source);
 
         // Whole-dex Machine legality for the move-teach reward roll (TM/HM — Move-Teach Rewards) — loaded once
@@ -105,7 +108,8 @@ public sealed class EncounterFactory(
             allItems,
             runMap,
             machineMovesBySpecies,
-            evolutions
+            evolutions,
+            allSpecies
         );
     }
 
@@ -323,12 +327,10 @@ public sealed class EncounterFactory(
     /// </summary>
     private static async Task<IReadOnlyList<BiomeDefinition>> ComputePlayableBiomesAsync(
         PokemonDbContext pokemonCtx,
-        GenerationProfile profile
+        GenerationProfile profile,
+        List<PokemonSpecies> allSpecies
     )
     {
-        var allSpecies = await profile
-            .ContentScope.Species(pokemonCtx.Species.AsNoTracking())
-            .ToListAsync();
         var wildSet = (
             await pokemonCtx
                 .GameAvailability.AsNoTracking()
@@ -717,5 +719,6 @@ public sealed record RunSetup(
     IReadOnlyList<Item> AllItems,
     IReadOnlyList<BiomeDefinition> PlayableBiomes,
     IReadOnlyDictionary<int, IReadOnlyList<int>> MachineMovesBySpecies,
-    IReadOnlyList<PokemonEvolution> Evolutions
+    IReadOnlyList<PokemonEvolution> Evolutions,
+    IReadOnlyList<PokemonSpecies> AllSpecies
 );

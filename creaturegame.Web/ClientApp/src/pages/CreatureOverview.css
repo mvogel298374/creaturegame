@@ -1,308 +1,163 @@
-.overview-panel {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: var(--sp-sm) var(--sp-lg);
-  gap: var(--sp-sm);
-  min-width: 0;
-}
-
-.overview-header {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-md);
-  padding-bottom: var(--sp-xs);
-  border-bottom: 1px solid var(--clr-border);
-}
-
-.overview-title {
-  font-weight: bold;
-  letter-spacing: var(--ls-tight);
-}
-
-.overview-species-name {
-  font-size: var(--fs-sm);
-  color: var(--clr-text-sub);
-}
-
-.overview-sub {
-  margin-left: auto;
-  font-size: var(--fs-sm);
-  color: var(--clr-text-sub);
-}
-
-/* Party-member picker: reuses the shared .lead-grid/.lead-card cards (modals/RosterPicker.css) — same component and
-   look as SwitchMenu/LeadChoiceModal/SwitchInModal, just no disabled state (a fainted/benched member is exactly
-   what CHECK POKEMON is for looking at). Hidden with a single member — nothing to pick between. */
-.overview-picker.lead-grid {
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
-  padding-bottom: var(--sp-xs);
-  border-bottom: 1px solid var(--clr-border);
-}
-
-.overview-error { color: var(--clr-accent); padding: var(--sp-md); font-size: var(--fs-sm); }
-.overview-loading { color: var(--clr-text-muted); padding: var(--sp-md); font-size: var(--fs-sm); }
-
-/* ── Tabs ───────────────────────────────────── */
-.overview-tabs {
-  display: flex;
-  gap: var(--sp-xs);
-}
-
-.overview-tab {
-  flex: 1;
-  padding: 4px var(--sp-sm);
-  background: transparent;
-  border: 1px solid var(--clr-border);
-  color: var(--clr-text-sub);
-  font-family: var(--font);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--ls-tight);
-  cursor: pointer;
-  transition: background var(--transition), border-color var(--transition), color var(--transition);
-}
-
-.overview-tab:hover { border-color: var(--clr-accent); }
-
-.overview-tab--active {
-  border-color: var(--clr-accent);
-  color: var(--clr-text);
-  background: rgba(233, 69, 96, 0.10);
-}
-
-.overview-body {
-  flex: 1;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--clr-border) transparent;
-}
-
-/* ── INFO tab ───────────────────────────────── */
-/* Fills the panel: identity column (sprite + types) beside a field column whose rows spread to use the full
-   height, so it reads well even in the short (~35vh) controls panel at a small window. */
-.overview-info {
-  display: flex;
-  gap: var(--sp-lg);
-  height: 100%;
+/* CHECK POKEMON; layout and sizing in docs/GENERATION_PROFILE.md §7.5, item 4. */
+.modal-overlay--overview {
+  --ov-ink: var(--clr-text);
+  --ov-paper: var(--clr-bg-deep);
+  --ov-dim: var(--clr-text-sub);
+  --ov-track: var(--clr-bg-panel);
+  position: fixed;
   align-items: stretch;
-  padding: var(--sp-xs) 0;
+  background: var(--ov-paper);
+  animation: none;
+}
+[data-generation="gen1"] .modal-overlay--overview {
+  --ov-ink: var(--ks-ink);
+  --ov-paper: var(--ks-fill);
+  --ov-dim: var(--ks-dim);
+  --ov-track: var(--ks-fog);
 }
 
-.overview-identity {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-sm);
-  flex-shrink: 0;
-}
-
-.overview-sprite {
-  width: clamp(96px, 18vh, 144px);
-  height: clamp(96px, 18vh, 144px);
-  image-rendering: pixelated;
-}
-
-.overview-types { display: flex; gap: var(--sp-xs); }
-
-.overview-fields {
+.overview-panel {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
-  gap: var(--sp-xs);
+  gap: 0.9em;
+  padding: 1.3em;
+  overflow: auto;
+  font-size: clamp(11px, min(2.45vh, 1.75vw), 24px);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ov-ink);
+  border: 0.25em solid var(--ov-ink);
+  outline: 0.12em solid var(--ov-ink);
+  outline-offset: -0.65em;
 }
+.modal-overlay--overview > .overview-panel:focus { outline: 0.12em solid var(--ov-ink); }
 
-.overview-field {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--sp-sm);
-  font-size: var(--fs-sm);
-  letter-spacing: var(--ls-tight);
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--clr-border);
+.overview-panel small { font-size: 0.76em; font-weight: 400; color: var(--ov-dim); }
+.overview-panel .type-badge { border-radius: 0; letter-spacing: 0; padding: 0.2em 0.6em; font-size: 0.8em; }
+.overview-error, .overview-loading { color: var(--ov-dim); }
+
+.overview-nav { display: flex; align-items: center; gap: 0.6em; }
+.overview-btn {
+  font-size: 1em;
+  font-weight: 700;
+  padding: 0.35em 0.7em;
+  white-space: nowrap;
+  color: var(--ov-ink);
+  background: var(--ov-paper);
+  border: 0.12em solid var(--ov-ink);
 }
-.overview-field span:first-child { color: var(--clr-text-sub); }
-.overview-field span:last-child { font-weight: bold; white-space: nowrap; }
-
-.overview-xp-track {
-  height: 6px;
-  background: var(--clr-border);
-  border-radius: 2px;
-  overflow: hidden;
+.overview-btn:hover, .overview-btn:focus-visible, .overview-tab[aria-pressed="true"] {
+  color: var(--ov-paper);
+  background: var(--ov-ink);
 }
-.overview-xp-bar { height: 100%; background: #4a9fe0; }
+.overview-tabs { display: flex; gap: 0.3em; margin-left: auto; }
 
-/* ── STATS tab ──────────────────────────────── */
-/* No comparison bars (the stats don't share a scale). Clean rows that fill the height: stat name, a
-   prominent value, and DV / EV chips. */
-.overview-stats {
+.overview-picker { display: flex; gap: 0.3em; }
+.overview-pick { width: 3.1em; height: 2.7em; padding: 0; }
+.overview-pick:hover, .overview-pick:focus-visible { background: var(--ov-track); }
+.overview-pick[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 0.1em var(--ov-paper), inset 0 0 0 0.22em var(--ov-ink);
+}
+.overview-pick img { width: 2.3em; height: 2.3em; display: block; margin: auto; image-rendering: pixelated; }
+.overview-pick--fainted img { filter: grayscale(1); opacity: 0.45; }
+
+.overview-top--split { display: grid; grid-template-columns: 30% 1fr; gap: 1.4em; flex: 0 0 43%; }
+.overview-main { display: grid; gap: 1.4em; flex: 1 0 auto; }
+.overview-main--split { grid-template-columns: 1.25fr 1fr; }
+
+/* Gen 1's DrawLineBox: a line down the right and along the bottom. */
+.overview-lined {
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
-  height: 100%;
-  padding: var(--sp-xs) 0;
+  justify-content: space-between;
+  gap: 0.35em;
+  padding: 0.1em 0.9em 0.7em 0;
+  border-right: 0.25em solid var(--ov-ink);
+  border-bottom: 0.25em solid var(--ov-ink);
 }
+.overview-boxed {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.4em;
+  padding: 0.7em 1em;
+  border: 0.3em double var(--ov-ink);
+}
+
+.overview-title { font-size: 1.9em; line-height: 1; letter-spacing: 0.04em; }
+.overview-field { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; }
+.overview-bar { height: 0.75em; background: var(--ov-track); border: 0.1em solid var(--ov-ink); }
+.overview-bar .bar-fill { height: 100%; border-radius: 0; }
+
+/* Gen 1 flips the front sprite on this screen. */
+.overview-sprite { image-rendering: pixelated; transform: scaleX(-1); }
+.overview-picture { display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.overview-picture .overview-sprite { width: 13em; height: 13em; }
+
+.overview-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.2em 1em;
+  padding-bottom: 0.4em;
+  border-bottom: 0.25em solid var(--ov-ink);
+}
+.overview-strip .overview-sprite { width: 5em; height: 5em; }
+.overview-strip-end { margin-left: auto; }
 
 .overview-stat-row {
   display: grid;
-  grid-template-columns: 5.5em auto 1fr;
+  grid-template-columns: 5.6em 2.4em minmax(3em, 1fr) 9.6em;
   align-items: center;
-  gap: var(--sp-sm);
-  padding: 5px 2px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  gap: 0.6em;
 }
-.overview-stat-row:last-child { border-bottom: none; }
+.overview-stat-value { font-size: 1.15em; text-align: right; }
+.overview-stat-row small { text-align: right; }
 
-.overview-stat-name {
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--ls-wide);
-  color: var(--clr-text-sub);
+.overview-rank {
+  position: relative;
+  height: 1.1em;
+  background: linear-gradient(var(--ov-dim), var(--ov-dim)) center / 100% 2px no-repeat;
 }
-
-.overview-stat-value {
-  font-size: var(--fs-base);
-  font-weight: bold;
-  color: var(--clr-text);
-  white-space: nowrap;
+.overview-rank::after {
+  content: '';
+  position: absolute;
+  inset: -0.12em auto -0.12em 50%;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--ov-ink);
+  box-shadow: 0 0 0 2px var(--ov-paper);
 }
+.overview-rank-fill { position: absolute; top: 0.2em; bottom: 0.2em; background: var(--ov-ink); }
+.overview-rank-fill--below { background: var(--ov-paper); border: 0.13em solid var(--ov-ink); }
 
-.overview-stat-chips {
-  display: flex;
-  gap: var(--sp-xs);
-  justify-content: flex-end;
-}
-
-.overview-chip {
-  font-size: 0.58rem;
-  font-weight: bold;
-  letter-spacing: 0.04em;
-  padding: 1px 6px;
-  border-radius: 999px;
-  white-space: nowrap;
-  border: 1px solid var(--clr-border);
-  color: var(--clr-text-sub);
-}
-.overview-chip--dv { background: rgba(95, 159, 224, 0.12); border-color: rgba(95, 159, 224, 0.4); }
-.overview-chip--ev { background: rgba(95, 184, 106, 0.12); border-color: rgba(95, 184, 106, 0.4); }
-
-/* ── MOVES tab ──────────────────────────────── */
 .overview-moves {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-xs);
-  padding-top: var(--sp-xs);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: space-evenly;
+  gap: 0.8em 2em;
 }
-
-.overview-move {
-  border: 1px solid var(--clr-border);
-  padding: var(--sp-xs) var(--sp-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.overview-move-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-xs); }
-.overview-move-name { font-weight: bold; font-size: var(--fs-xs); letter-spacing: var(--ls-tight); }
-
+.overview-move { font-size: 1.2em; }
+.overview-move .overview-field { font-size: 1.15em; }
 .overview-move-meta {
   display: flex;
-  gap: var(--sp-sm);
-  font-size: 0.62rem;
-  color: var(--clr-text-sub);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1em 0.8em;
+  margin: 0.3em 0;
+  font-size: 0.84em;
 }
 
-.overview-move-desc {
-  font-size: 0.62rem;
-  color: var(--clr-text-muted);
-  line-height: 1.4;
-}
-
-/* Kanto Sage: CHECK POKEMON is a basic view — this panel already sits on the reskinned
-   .battle-panel fog field, so only its own borders/text need patching, not a background. DV/EV
-   chips and the XP-bar blue stay as they are (functional/informational, same call as the HP
-   threshold and move-select's pills). */
-/* Root-level colour so any descendant text I haven't explicitly patched inherits ink instead of
-   the original near-white default (which is invisible on the new light background) — same
-   safety-net pattern as .select-screen in StarterSelection.css. Caught two real instances of this
-   during verification (.overview-title, the INFO tab's field values) before adding it. */
-[data-generation="gen1"] .overview-panel {
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .overview-header,
-[data-generation="gen1"] .overview-picker.lead-grid {
-  border-color: var(--ks-ink);
-}
-/* The Kanto Sage .lead-card (components/modals/RosterPicker.css) has 3px borders, so a 10-character nickname
-   needs ~96px (80px of text + 8px padding + 6px border); the base 72px minimum would let the name overflow its
-   card in a narrow panel. */
-[data-generation="gen1"] .overview-picker.lead-grid {
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-}
-[data-generation="gen1"] .overview-species-name,
-[data-generation="gen1"] .overview-sub {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .overview-error {
-  color: var(--ks-hp);
-}
-[data-generation="gen1"] .overview-loading {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .overview-tab {
-  border-color: var(--ks-ink);
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .overview-tab:hover {
-  border-color: var(--ks-ink);
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .overview-tab--active {
-  border-color: var(--ks-ink);
-  color: var(--ks-fill);
-  background: var(--ks-ink);
-}
-[data-generation="gen1"] .overview-field {
-  border-color: var(--ks-ink);
-}
-[data-generation="gen1"] .overview-field span:first-child {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .overview-field span:last-child {
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .overview-stat-row {
-  border-bottom-color: rgba(21, 19, 15, 0.15);
-}
-[data-generation="gen1"] .overview-stat-name {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .overview-stat-value {
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .overview-chip {
-  border-color: var(--ks-ink);
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .overview-move {
-  border-color: var(--ks-ink);
-}
-[data-generation="gen1"] .overview-move-meta {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .overview-move-desc {
-  color: var(--ks-dim);
-}
-
-/* Dev Mode damage range on a move row (vs the current foe). */
-.overview-move-dmg {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--clr-text);
-}
-[data-generation="gen1"] .overview-move-dmg {
-  color: var(--ks-ink);
+@media (max-width: 620px) {
+  .overview-panel { font-size: 13px; padding: 1.4em 1.2em; }
+  .overview-nav { flex-wrap: wrap; }
+  .overview-picker { order: 3; flex-basis: 100%; }
+  .overview-top--split { flex: none; grid-template-columns: 8em 1fr; gap: 0.8em; }
+  .overview-picture .overview-sprite { width: 8em; height: 8em; }
+  .overview-title { font-size: 1.4em; }
+  .overview-strip { flex-wrap: wrap; }
+  .overview-main--split, .overview-moves { grid-template-columns: 1fr; }
+  .overview-stat-row { grid-template-columns: 5em 2em 1fr 8.2em; gap: 0.4em; }
+  .overview-move { font-size: 1em; }
 }

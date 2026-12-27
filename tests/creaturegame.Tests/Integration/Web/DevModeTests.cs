@@ -66,7 +66,8 @@ public class DevModeTests
             Difficulty.Normal,
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
-            []
+            [],
+            TestOverview.Context
         );
         Assert.True(manager.AttachConnection(gameId, "conn-1"));
         return gameId;
@@ -101,6 +102,7 @@ public class DevModeTests
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
             [],
+            TestOverview.Context,
             forceDraft: asked
         );
 
@@ -145,6 +147,7 @@ public class DevModeTests
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
             [],
+            TestOverview.Context,
             startWithMasterBall: asked
         );
 
@@ -174,6 +177,7 @@ public class DevModeTests
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
             [],
+            TestOverview.Context,
             forceDraft: true
         );
 
@@ -215,6 +219,7 @@ public class DevModeTests
                 Assert.IsType<OkObjectResult>(controller.GetEnemy(gameId)).Value
             );
             Assert.Equal("FOE", dto.Name);
+            Assert.Null(dto.Trainer);
             Assert.Equal(77, dto.MaxHp);
             Assert.Empty(dto.Stages!);
         }
@@ -427,7 +432,8 @@ public class DevModeTests
                 Difficulty.Normal,
                 Generation.One,
                 new Dictionary<int, IReadOnlyList<int>>(),
-                []
+                [],
+                TestOverview.Context
             );
             Assert.True(manager.AttachConnection(gameId, "conn-1"));
             manager.RecordEnemy(gameId, TestCreatures.Make("FOE", hp: 200));
@@ -485,7 +491,8 @@ public class DevModeTests
                 Difficulty.Normal,
                 Generation.One,
                 new Dictionary<int, IReadOnlyList<int>>(),
-                []
+                [],
+                TestOverview.Context
             );
             Assert.True(manager.AttachConnection(gameId, "conn-1"));
             var foe = TestCreatures.Make("FOE", level: 50, hp: 200);
@@ -540,6 +547,7 @@ public class DevModeTests
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
             [],
+            TestOverview.Context,
             forceStone: asked
         );
 

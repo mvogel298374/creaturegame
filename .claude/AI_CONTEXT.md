@@ -208,7 +208,7 @@ for a debugger. The `trace-turn` skill drives the rest in Rider. Launching the t
   re-running it (the `.db` files are committed, but only as the importer's output).
 - **`puppeteer`** — drives the running web UI to confirm the full game flow (title → select → battle →
   status → faint → end) for changes tests can't capture. Start the dev stack (`.\dev.ps1`), then follow the
-  UI checklist.
+  UI checklist. Launch the browser muted (`--mute-audio`) unless the check is about sound.
 - **`rider`** — Rider's own MCP server, registered at user scope. It answers only while Rider has this solution open,
   and every call needs `rootFolder`. The skills `lint-diff` and `trace-turn` use it. Its run-configuration, terminal,
   `reformat_file`, SQL and `execute_tool` tools are denied in `.claude/settings.local.json` because they bypass

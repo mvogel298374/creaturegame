@@ -261,8 +261,9 @@ top is the one that takes input.
       so declining is never one press. It and the move-teach picker are one component, `AbleTargetModal` (ABLE / NOT ABLE
       party cards; a fainted member stays selectable).
     - Poké Center: SKIP, as B on the nurse's HEAL/CANCEL menu declines the healing (`pokecenter.asm:13-16, 41-42`).
-  - `{ onEscape }`: both Escape and a backdrop click close the overlay. It's for overlays that only draw client state:
-    Settings and the enemy overview.
+  - `{ onEscape }`: both Escape and a backdrop click close the overlay. It's for overlays that answer no prompt:
+    Settings, CHECK POKEMON and the Dev Mode foe sheet. Both sheets render before the prompts in `BattleScreen`, so a
+    prompt that arrives lands on top.
   - A held Escape's auto-repeat is ignored (`isEscapePress`), so a held key answers once and can't walk a multi-step
     prompt back to its decline.
 - **Multi-step prompts:** `AcquisitionModal` and `MoveReplacementModal` keep one `Modal` instance across steps, so the

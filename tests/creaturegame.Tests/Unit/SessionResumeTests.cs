@@ -54,7 +54,8 @@ public class SessionResumeTests
             Difficulty.Normal,
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
-            []
+            [],
+            TestOverview.Context
         );
 
         try
@@ -84,7 +85,8 @@ public class SessionResumeTests
             Difficulty.Normal,
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
-            []
+            [],
+            TestOverview.Context
         );
 
         Assert.ThrowsAny<Exception>(() => manager.AttachConnection(gameId, "conn-1"));

@@ -49,7 +49,6 @@ import { PartyCard } from '../components/modals/PartyCard';
 import { EMPTY_MOVE_NAME, hasUsableMove, moveButtonClickable } from '../battle/moveMenu';
 import { MoveReplacementModal } from '../components/modals/MoveReplacementModal';
 import { SettingsModal } from '../components/modals/SettingsModal';
-import { EnemyOverviewModal } from '../components/modals/EnemyOverviewModal';
 import { useDevMode } from '../hooks/useDevMode';
 import { ModalFocus } from '../hooks/useModalFocus';
 import { useDamageRanges } from '../hooks/useDamageRanges';
@@ -322,7 +321,7 @@ export function BattleScreen() {
         </div>
 
         <div className="battle-controls">
-          {controlView === 'menu' && state.phase !== 'ended' && (
+          {(controlView === 'menu' || controlView === 'check') && state.phase !== 'ended' && (
             <ActionMenu
               playerName={playerName}
               canAct={state.phase === 'choosing' && !state.animating}
@@ -361,11 +360,16 @@ export function BattleScreen() {
               onBack={() => setControlView('menu')}
             />
           )}
-          {controlView === 'check' && (
-            <CreatureOverview gameId={gameId} party={state.party} onBack={() => setControlView('menu')} />
-          )}
         </div>
       </div>
+
+      {/* Before the prompts, so a prompt that arrives lands on top. */}
+      {devModeOn && enemyOverviewOpen && (
+        <CreatureOverview gameId={gameId} party={[]} screen={presentation.statusScreen} onBack={() => setEnemyOverviewOpen(false)} enemy />
+      )}
+      {controlView === 'check' && (
+        <CreatureOverview gameId={gameId} party={state.party} screen={presentation.statusScreen} onBack={() => setControlView('menu')} />
+      )}
 
       {state.moveReplacement && (
         <MoveReplacementModal prompt={state.moveReplacement} onForget={forgetMove} />
@@ -424,10 +428,6 @@ export function BattleScreen() {
 
       {state.mimicChoice && (
         <MimicChoiceModal prompt={state.mimicChoice} onChoose={respondMimicChoice} />
-      )}
-
-      {devModeOn && enemyOverviewOpen && (
-        <EnemyOverviewModal gameId={gameId} onClose={() => setEnemyOverviewOpen(false)} />
       )}
 
       {state.phase === 'ended' && (

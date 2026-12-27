@@ -372,7 +372,8 @@ public class GenerationProfileTests
             Difficulty.Normal,
             Generation.One,
             new Dictionary<int, IReadOnlyList<int>>(),
-            []
+            [],
+            TestOverview.Context
         );
 
         try
@@ -424,7 +425,8 @@ public class GenerationProfileTests
             Difficulty.Normal,
             (Generation)2,
             new Dictionary<int, IReadOnlyList<int>>(),
-            []
+            [],
+            TestOverview.Context
         );
 
         Assert.Equal((Generation)2, manager.GetGeneration(gameId));
@@ -440,6 +442,25 @@ public class GenerationProfileTests
 
         Assert.Null(manager.GetGeneration("no-such-game"));
     }
+
+    [Fact]
+    public void RunTrainer_IsRedWithASixteenBitIdThatRepeatsUnderTheSeed()
+    {
+        var trainers = Enumerable
+            .Range(0, 500)
+            .Select(seed => RunTrainer.For(Gen1Profile.Instance, seed))
+            .ToList();
+
+        Assert.All(trainers, t => Assert.Equal("RED", t.Name));
+        Assert.All(trainers, t => Assert.InRange(t.Id, 0, 65535));
+        Assert.True(trainers.Max(t => t.Id) > 255); // two bytes, not one
+        Assert.Equal(trainers[7], RunTrainer.For(Gen1Profile.Instance, 7));
+        Assert.True(trainers.Select(t => t.Id).Distinct().Count() > 400);
+    }
+
+    [Fact]
+    public void RunTrainer_ComesOffTheProfile() =>
+        Assert.Equal(TestAltProfile.AltTrainer, RunTrainer.For(TestAltProfile.Instance, 1));
 
     private static RunDirectorOptions BuildOptionsWith(
         GenerationProfile profile,
@@ -460,7 +481,8 @@ public class GenerationProfileTests
             Generation.One,
             DateTimeOffset.UtcNow,
             new Dictionary<int, IReadOnlyList<int>>(),
-            []
+            [],
+            TestOverview.Context
         );
         return GameSessionManager.BuildRunOptions(
             session,

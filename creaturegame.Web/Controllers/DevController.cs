@@ -23,11 +23,12 @@ public class DevController(DevModeOptions devMode, GameSessionManager sessionMan
         if (!devMode.Enabled)
             return NotFound();
         var enemy = sessionManager.GetEnemyCreature(gameId);
-        if (enemy is null)
+        if (enemy is null || sessionManager.GetOverviewContext(gameId) is not { } context)
             return NotFound(new { error = "No active game with that id, or no enemy yet" });
         return Ok(
-            PlayerOverviewDto.From(enemy) with
+            PlayerOverviewDto.From(enemy, context) with
             {
+                Trainer = null,
                 Stages = StageRow.NonZeroOf(enemy.Battle.Stages),
             }
         );

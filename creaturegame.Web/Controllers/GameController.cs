@@ -56,6 +56,10 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
                 generation,
                 setup.MachineMovesBySpecies,
                 setup.Evolutions,
+                new OverviewContext(
+                    RunTrainer.For(GameSessionManager.ProfileFor(generation), seed),
+                    setup.AllSpecies
+                ),
                 // The manager honours these only under Dev Mode.
                 forceDraft: req.ForceDraft == true,
                 startWithMasterBall: req.MasterBall == true,
@@ -104,9 +108,9 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
     public IActionResult GetPlayer(string gameId)
     {
         var player = sessionManager.GetPlayerCreature(gameId);
-        if (player is null)
+        if (player is null || sessionManager.GetOverviewContext(gameId) is not { } context)
             return NotFound(new { error = "No active game with that id" });
-        return Ok(PlayerOverviewDto.From(player));
+        return Ok(PlayerOverviewDto.From(player, context));
     }
 
     /// <summary>
@@ -117,9 +121,9 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
     public IActionResult GetPlayerSlot(string gameId, int slot)
     {
         var player = sessionManager.GetPlayerCreature(gameId, slot);
-        if (player is null)
+        if (player is null || sessionManager.GetOverviewContext(gameId) is not { } context)
             return NotFound(new { error = "No active game with that id, or invalid party slot" });
-        return Ok(PlayerOverviewDto.From(player));
+        return Ok(PlayerOverviewDto.From(player, context));
     }
 
     /// <summary>

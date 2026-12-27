@@ -1,11 +1,15 @@
 using creaturegame.Attacks;
 using creaturegame.Creatures;
+using creaturegame.DB;
+using creaturegame.Generations;
 
 namespace creaturegame.Web.Battle;
 
+/// <summary>What a sheet needs from the run besides the creature: its trainer and the species it is ranked among.</summary>
+public sealed record OverviewContext(RunTrainer Trainer, IReadOnlyList<PokemonSpecies> Species);
+
 /// <summary>
-/// On-demand snapshot of the live player creature for the in-battle "CHECK POKEMON" overview (INFO/STATS/MOVES
-/// tabs). Read from the in-session <see cref="Creature"/> by <c>GameController</c> and rendered client-side.
+/// On-demand snapshot of the live player creature for the in-battle "CHECK POKEMON" status screen. Read from the in-session <see cref="Creature"/> by <c>GameController</c> and rendered client-side.
 /// Reflects the Gen 1 model — five stats with a single <c>Special</c>, physical/special by move type — and
 /// reports the <b>permanent</b> stats (<see cref="Attributes"/>), not in-battle stage-adjusted values.
 /// </summary>
@@ -21,24 +25,28 @@ public sealed record PlayerOverviewDto(
     int MaxHp,
     int XpThisLevel,
     int XpToNextLevel,
+    int Experience,
     int BaseStatTotal,
     IReadOnlyList<StatRow> Stats,
     IReadOnlyList<MoveRow> Moves,
+    // Null for a foe, which has no trainer of ours.
+    RunTrainer? Trainer,
     // Dev Mode only: set by the enemy endpoint, null on every player overview.
     IReadOnlyList<StageRow>? Stages = null
 )
 {
     /// <summary>Flattens the live creature for the overview panel.</summary>
-    public static PlayerOverviewDto From(Creature c)
+    public static PlayerOverviewDto From(Creature c, OverviewContext context)
     {
         var a = c.Attributes;
+        var ranks = StatRanks.Of(c, context.Species);
         var stats = new List<StatRow>
         {
-            new("HP", a.MaxHP, c.DvHP, c.ExpHP),
-            new("ATK", a.Attack, c.DvAttack, c.ExpAttack),
-            new("DEF", a.Defense, c.DvDefense, c.ExpDefense),
-            new("SPC", a.Special, c.DvSpecial, c.ExpSpecial),
-            new("SPD", a.Speed, c.DvSpeed, c.ExpSpeed),
+            new("HP", a.MaxHP, c.DvHP, c.ExpHP, ranks.Hp),
+            new("ATK", a.Attack, c.DvAttack, c.ExpAttack, ranks.Attack),
+            new("DEF", a.Defense, c.DvDefense, c.ExpDefense, ranks.Defense),
+            new("SPC", a.Special, c.DvSpecial, c.ExpSpecial, ranks.Special),
+            new("SPD", a.Speed, c.DvSpeed, c.ExpSpeed, ranks.Speed),
         };
         var moves = c.MoveSet.Select(m => MoveRow.From(m.Base, m.PowerPointsCurrent)).ToList();
         return new PlayerOverviewDto(
@@ -53,15 +61,17 @@ public sealed record PlayerOverviewDto(
             a.MaxHP,
             c.XpThisLevel,
             c.XpToNextLevel,
+            c.Experience,
             c.BaseHP + c.BaseAttack + c.BaseDefense + c.BaseSpecial + c.BaseSpeed,
             stats,
-            moves
+            moves,
+            context.Trainer
         );
     }
 }
 
-/// <summary>One Gen 1 stat (HP/ATK/DEF/SPC/SPD): the actual computed value plus its DV (0–15) and Stat-Exp.</summary>
-public sealed record StatRow(string Label, int Value, int Dv, int StatExp);
+/// <summary>One Gen 1 stat (HP/ATK/DEF/SPC/SPD): the actual computed value plus its DV (0–15), Stat-Exp and rank (0–100, <see cref="StatRanks"/>).</summary>
+public sealed record StatRow(string Label, int Value, int Dv, int StatExp, int Rank);
 
 /// <summary>One battle stat stage (−6 to +6) that isn't zero.</summary>
 public sealed record StageRow(string Stat, int Stage)

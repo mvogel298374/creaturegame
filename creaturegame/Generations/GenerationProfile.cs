@@ -120,6 +120,9 @@ public sealed record GenerationProfile
     /// <summary>Which evolution trigger fires, and how this generation interprets it.</summary>
     public required IEvolutionRules EvolutionRules { get; init; }
 
+    /// <summary>Builds the run's trainer: this generation's default player name and its ID No. roll.</summary>
+    public required Func<IRandomSource, RunTrainer> BuildTrainer { get; init; }
+
     /// <summary>This generation's HM move ids, excluded from move-teach rewards (GENERATION_PROFILE.md §2.1).</summary>
     public required IReadOnlySet<int> HmMoveIds { get; init; }
 

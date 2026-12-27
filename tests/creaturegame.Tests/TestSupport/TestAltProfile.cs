@@ -38,6 +38,8 @@ internal static class TestAltProfile
     /// Gen 1's 0–15 DV range so the assertion cannot pass by coincidence. See <see cref="AltStatCalculator"/>.</summary>
     public const int SentinelDv = 99;
 
+    public static readonly RunTrainer AltTrainer = new("ALT", 70_000);
+
     /// <summary>
     /// A 17-type roster: Gen 1's 15 plus Dark and Steel. Stage 2a's falsification leg.
     /// </summary>
@@ -116,6 +118,7 @@ internal static class TestAltProfile
         // (e.g. Cut, id 15) must be admitted under this profile if the exclusion genuinely reads the profile
         // rather than a re-hardcoded Gen 1 list.
         HmMoveIds = new HashSet<int>(),
+        BuildTrainer = _ => AltTrainer,
     };
 
     /// <summary>The highest catalog id <see cref="AltContentScope"/> admits. Arbitrary and meaningless — see that
@@ -554,6 +557,8 @@ internal static class TestAltProfile
         public int CalculateHP(int baseStat, int dv, int statExp, int level) => 111;
 
         public int CalculateOtherStat(int baseStat, int dv, int statExp, int level) => 22;
+
+        public int AverageDv => SentinelDv;
 
         public void RandomiseDvs(Creature creature, DvQuality quality)
         {

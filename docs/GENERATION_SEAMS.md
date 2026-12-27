@@ -221,6 +221,14 @@ The formulas that turn base stats + per-individual values into a creature's actu
   one shared Special DV, which becomes two IVs only in Gen 3. The Special split also touches `Attributes` and
   `OffensiveStage` / `DefensiveStage` / `CritStat`.)
 
+**Stat ranks** (`StatRanks`, CHECK POKEMON's bars) go through the same seam. A stat's rank, 0–100, is its place
+among the generation's species (`IContentScope.Species`) at the creature's level. Only the median value ranks 50. Above it,
+51–100 is the share of the above-median species it beats; below it, 0–49 is the same among the below-median ones, a tie
+counting half. A plain percentile was rejected: many species tie at the median at low levels, which put it at 44 for HP at
+level 5. Each species is computed with `AverageDv` and no training: 8 in Gen 1, the mean of 0–15 (7.5) rounded up. The
+creature keeps its own DVs and Stat Exp, so training moves its rank. A rank, not a distance, because base stats have outliers
+(Chansey's 250 HP against a median of 60).
+
 The *awarding* of training is on the seam too — `AwardStatExp(victor, defeated, yieldDivisor)` owns the
 gen-variable **gain rule and cap**: Gen 1 adds the defeated species' **base stats**, each floored by the
 participant divisor that `ExperienceFormula.YieldDivisor` derives from `IBattleRules.Experience` (1 for the

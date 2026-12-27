@@ -5,6 +5,7 @@ export interface StatRow {
   value: number;   // actual computed stat (for HP, the max)
   dv: number;      // 0–15
   statExp: number; // Stat-Exp (the Gen 1 EV analogue), 0–65535
+  rank: number;    // 0–100 among all species at this level, 50 = the median
 }
 
 export interface MoveRow {
@@ -35,8 +36,10 @@ export interface PlayerOverview {
   maxHp: number;
   xpThisLevel: number;
   xpToNextLevel: number;
+  experience: number;
   baseStatTotal: number;
   stats: StatRow[];
   moves: MoveRow[];
+  trainer: { name: string; id: number } | null; // null for a foe
   stages: StageRow[] | null; // Dev Mode enemy overview only; null for every party member
 }

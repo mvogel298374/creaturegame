@@ -1,5 +1,4 @@
-/* ── Roster picker (.lead-*): LeadChoiceModal, SwitchInModal, AbleTargetModal, PartyCard, and the
-   CHECK POKEMON / CreatureOverview grids — imported by each of those that is a component ──
+/* ── Roster picker (.lead-*): LeadChoiceModal, SwitchInModal, AbleTargetModal, PartyCard ──
    Between-biome lead choice modal (Stage 1d). A roster picker at the biome boundary — sky-accented (a route/planning beat, like the map), distinct from the
    violet acquisition offer and the green heal. */
 .lead-modal {
@@ -72,9 +71,8 @@
 .lead-card-hp-fill { height: 100%; border-radius: 2px; }
 
 /* Kanto Sage skin (docs/TODO.md → 4d+ modal catalog, Tier 3). ONE skin for everything that renders .lead-*:
-   the three modals (frame + roomier padding from the shared rules in ModalFrame.css) AND the two non-modal
-   surfaces that reuse .lead-card — the in-battle SWITCH menu and CHECK POKEMON's picker, both on the light
-   .battle-panel ground (CreatureOverview.css only adds a grid override on top).
+   the three modals (frame + roomier padding from the shared rules in ModalFrame.css) AND the in-battle
+   SWITCH menu, on the light .battle-panel ground.
    Cards are the BAG-item recipe: 3px ink border + grain, invert-block on hover/focus. The sky accent (a route/
    planning beat in the dark skin) drops to ink. The current lead is marked by the dialogue frame's inner ink
    ring, NOT a permanent invert — hover/selection already mean "invert block" here, so an inverted current card

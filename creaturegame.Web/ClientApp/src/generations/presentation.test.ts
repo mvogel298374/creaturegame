@@ -12,9 +12,10 @@ import {
 // The client-side falsification analogue of the server's TestAltProfile (GENERATION_PROFILE.md §7.2): a
 // deliberately fake registry entry proving the theme flow is registry-driven, not baked in. Test-only,
 // never registered in the real registry, not a real generation.
+const NO_STATUS_SCREEN = { pages: [], statRows: [] };
 const ALT_REGISTRY: Record<string, GenerationPresentation> = {
-  One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true },
-  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [], statusReplacesLevel: false },
+  One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true, statusScreen: NO_STATUS_SCREEN },
+  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [], statusReplacesLevel: false, statusScreen: NO_STATUS_SCREEN },
 };
 
 // A fake document root: the applied attribute is observable without a DOM.

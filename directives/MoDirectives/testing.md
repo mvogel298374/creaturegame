@@ -12,3 +12,5 @@
 5. **Tests drive the real code.** Never fake the thing under test. The only allowed substitute is a forced
    random roll through the rules seam. A mechanic that spans turns needs a full-battle test.
 6. **Test names state what they test,** with no `Test` prefix or suffix.
+7. **Every browser starts muted.** Any browser instance you start, for a test or a manual check, runs with its audio
+   muted, unless the point is to test sound.

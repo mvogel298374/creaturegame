@@ -13,6 +13,20 @@ export interface LevelUpRow {
   label: string;
 }
 
+export type StatusBlockId = 'picture' | 'vitals' | 'stats' | 'identity' | 'header' | 'moves';
+
+export interface StatusPage {
+  label: string;
+  top: readonly StatusBlockId[];
+  main: readonly StatusBlockId[];
+}
+
+export interface StatusScreen {
+  pages: readonly StatusPage[];
+  /** `stat` is the server's row label. */
+  statRows: readonly { stat: string; label: string }[];
+}
+
 export interface GenerationPresentation {
   /** The wire id, matching the server's Generation enum member name. */
   id: string;
@@ -20,6 +34,7 @@ export interface GenerationPresentation {
   theme: string;
   levelUpRows: readonly LevelUpRow[];
   statusReplacesLevel: boolean;
+  statusScreen: StatusScreen;
 }
 
 // The registry. One real entry today; a new generation adds a line here (and its CSS block), nothing else.
@@ -34,6 +49,19 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
       { stat: 'special', label: 'SPECIAL' },
     ],
     statusReplacesLevel: true,
+    statusScreen: {
+      pages: [
+        { label: 'STATS', top: ['picture', 'vitals'], main: ['stats', 'identity'] },
+        { label: 'MOVES', top: ['header'], main: ['moves'] },
+      ],
+      statRows: [
+        { stat: 'HP', label: 'HP' },
+        { stat: 'ATK', label: 'ATTACK' },
+        { stat: 'DEF', label: 'DEFENSE' },
+        { stat: 'SPD', label: 'SPEED' },
+        { stat: 'SPC', label: 'SPECIAL' },
+      ],
+    },
   },
 };
 
