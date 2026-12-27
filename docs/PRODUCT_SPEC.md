@@ -553,9 +553,14 @@ the linked design doc instead — pull it there and leave only the pointer here.
   and the battle menu area are plain, with no dot texture.
 - Prompt titles, names and buttons are bold without wide letter spacing, and sub-lines are smaller dim print. Type badges in
   prompts are square.
+- The title screen, starter select and Settings share that look on a plain page, without grid lines. CONTINUE and NEW GAME
+  look the same and are the same size, CONTINUE first. The chosen starter card has an inner ink ring; a load error is
+  dark red.
+- The Settings page has BACK at the top left, the title centred, and its rows in one box: label left, control right.
 - Battle text is bold. At 720px wide and below the command menu is more compact, so all four commands and QUIT stay in view.
 - Design detail → `GENERATION_PROFILE.md` §7.3.  History → `TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel
-  style*, *§4.3 Tidy look, step 2: battle screen*, *§4.3 Tidy look, step 3: prompts*.
+  style*, *§4.3 Tidy look, step 2: battle screen*, *§4.3 Tidy look, step 3: prompts*, *§4.3 Tidy look, step 4: title,
+  starter select, Settings*.
 
 ### Level-up stat panel (Gen 1 "Kanto Sage" skin)
 - Under the Gen 1 profile, the level-up stat panel (shown on a level-up, bottom-right, stacked above the party

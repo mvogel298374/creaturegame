@@ -93,6 +93,8 @@
   gap: var(--sp-sm);
 }
 
+.select-error { padding: var(--sp-xl); font-size: var(--fs-sm); color: var(--clr-accent); }
+
 /* ── Card ──────────────────────────────────── */
 .species-card {
   display: flex;
@@ -113,9 +115,9 @@
   background: rgba(233, 69, 96, 0.04);
 }
 
-.species-card--selected {
-  border-color: var(--clr-accent) !important;
-  background: rgba(233, 69, 96, 0.10) !important;
+.species-card.species-card--selected {
+  border-color: var(--clr-accent);
+  background: rgba(233, 69, 96, 0.10);
   box-shadow: 0 0 14px var(--clr-accent-glow);
 }
 
@@ -281,88 +283,45 @@
   letter-spacing: var(--ls-tight);
 }
 
-/* Kanto Sage: StarterSelection is a "basic view," reskinned in full. Type badges (unaffected) and
-   the level/difficulty pickers' own semantics stay legible; the accent-red hover/selection tints
-   below fold into ink, matching the four-colour budget everywhere else. */
-[data-generation="gen1"] .select-screen {
-  background: var(--ks-fog);
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .select-header,
-[data-generation="gen1"] .select-search-bar,
-[data-generation="gen1"] .level-picker {
-  border-color: var(--ks-ink);
-}
-[data-generation="gen1"] .select-count {
-  color: var(--ks-dim);
-}
+/* Kanto Sage; the card and button look is in components/ui.css. */
+[data-generation="gen1"] .select-screen { background: var(--ks-fog); color: var(--ks-ink); }
+[data-generation="gen1"] :is(.select-header, .select-search-bar) { border-bottom: 2px solid var(--ks-ink); }
+[data-generation="gen1"] :is(.level-picker, .select-footer) { border-top: 2px solid var(--ks-ink); }
+[data-generation="gen1"] :is(.select-heading, .footer-name) { letter-spacing: 0.04em; }
+[data-generation="gen1"] .select-count { letter-spacing: 0; color: var(--ks-dim); }
 [data-generation="gen1"] .select-search {
+  font-weight: 700;
+  letter-spacing: 0;
   background: var(--ks-fill);
   color: var(--ks-ink);
-  border-color: var(--ks-ink);
+  border: 2px solid var(--ks-ink);
 }
-[data-generation="gen1"] .select-search::placeholder {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .select-search-clear {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .select-search-clear:hover {
+[data-generation="gen1"] .select-search:focus { box-shadow: inset 0 0 0 1px var(--ks-ink); }
+[data-generation="gen1"] .select-search::placeholder { font-weight: 400; color: var(--ks-dim); }
+[data-generation="gen1"] .select-search-clear { color: var(--ks-dim); }
+[data-generation="gen1"] .select-search-clear:hover { color: var(--ks-ink); }
+[data-generation="gen1"] .select-error { font-weight: 700; color: #a5281c; }
+[data-generation="gen1"] .select-screen .type-badge { border-radius: 0; }
+
+[data-generation="gen1"] .species-card { padding: 7px 3px; transition: none; }
+[data-generation="gen1"] .species-card.species-card--selected,
+[data-generation="gen1"] .species-card.species-card--selected:is(:hover, :focus-visible):not(:disabled) {
   color: var(--ks-ink);
-}
-[data-generation="gen1"] .species-card {
   background: var(--ks-fill);
   border-color: var(--ks-ink);
+  box-shadow: inset 0 0 0 2px var(--ks-fill), inset 0 0 0 5px var(--ks-ink);
 }
-[data-generation="gen1"] .species-card:hover {
-  border-color: var(--ks-ink);
-  background: var(--ks-fog);
-}
-[data-generation="gen1"] .species-card--selected {
-  border-color: var(--ks-ink) !important;
-  background: var(--ks-fill) !important;
-  box-shadow: inset 0 0 0 3px var(--ks-ink) !important;
-}
-[data-generation="gen1"] .card-number,
-[data-generation="gen1"] .card-bst {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .card-name {
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .card-sprite-placeholder {
-  border-color: var(--ks-ink);
-  background: var(--ks-fog);
-}
-[data-generation="gen1"] .level-picker-label,
-[data-generation="gen1"] .difficulty-picker-label {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .level-picker-value {
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .level-picker-slider {
-  accent-color: var(--ks-ink);
-}
-[data-generation="gen1"] .difficulty-btn {
-  color: var(--ks-dim);
-  border-color: var(--ks-ink);
-}
-[data-generation="gen1"] .difficulty-btn:hover {
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .difficulty-btn--selected {
-  color: var(--ks-fill);
-  border-color: var(--ks-ink);
-  background: var(--ks-ink);
-}
-[data-generation="gen1"] .select-footer {
-  background: var(--ks-fog);
-  border-color: var(--ks-ink);
-}
-[data-generation="gen1"] .footer-name {
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .footer-bst {
-  color: var(--ks-dim);
-}
+[data-generation="gen1"] .card-name { letter-spacing: 0; color: inherit; }
+[data-generation="gen1"] :is(.card-number, .card-bst) { font-weight: 400; color: var(--ks-dim); }
+[data-generation="gen1"] .species-card:not(.species-card--selected):is(:hover, :focus-visible) :is(.card-number, .card-bst) { color: inherit; }
+[data-generation="gen1"] .card-sprite-placeholder { border-color: var(--ks-ink); background: var(--ks-fog); }
+
+[data-generation="gen1"] .level-picker-label { font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0; color: var(--ks-ink); }
+[data-generation="gen1"] .level-picker-value { letter-spacing: 0; color: var(--ks-ink); }
+[data-generation="gen1"] .level-picker-slider { accent-color: var(--ks-ink); }
+[data-generation="gen1"] .difficulty-picker { gap: 0; }
+[data-generation="gen1"] .difficulty-btn + .difficulty-btn { margin-left: -2px; }
+[data-generation="gen1"] .difficulty-btn.difficulty-btn--selected { color: var(--ks-fill); background: var(--ks-ink); }
+
+[data-generation="gen1"] .select-footer { background: var(--ks-fog); }
+[data-generation="gen1"] .footer-bst { letter-spacing: 0; color: var(--ks-dim); }

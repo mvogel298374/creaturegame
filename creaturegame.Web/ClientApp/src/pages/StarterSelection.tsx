@@ -104,7 +104,7 @@ export function StarterSelection() {
 
       <main className="select-main">
         {loading && <p className="text-muted" style={{ padding: 'var(--sp-xl)' }}>Loading…</p>}
-        {error   && <p className="text-muted" style={{ padding: 'var(--sp-xl)', color: 'var(--clr-accent)' }}>{error}</p>}
+        {error   && <p className="select-error" role="alert">{error}</p>}
         {!loading && !error && filtered.length === 0 && (
           <p className="text-muted" style={{ padding: 'var(--sp-xl)' }}>No results for "{search}"</p>
         )}

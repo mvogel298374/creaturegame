@@ -709,6 +709,10 @@ and simpler menu-cell borders.
 - BAG rows, party cards, reward cards, the release picker and the shop's buttons (`.bag-item`, `.lead-card`, `.reward-card`,
   `.acquire-swap-btn`, `.shop-*-btn`) take the same look. Nameplates, party chips, the loot popup and the
   BAG's money box have the same 2px border. The current lead's inner ring stays, because a solid fill means hover.
+- The title, starter-select and Settings buttons and the starter cards (`.btn-new-game`, `.btn-continue`, `.species-card`,
+  `.difficulty-btn`, `.settings-modal-close-btn`) take it too. CONTINUE lost its solid fill, because fill means hover or
+  selected. The chosen starter keeps an inner ring; the chosen difficulty is solid ink, like CHECK POKEMON's page tabs.
+- The title and Settings pages have no grid lines. The Settings popup keeps its thin border.
 - The command menu and the SWITCH cards take width from the log on phones, as FIGHT does, so nothing is cut at 390px.
 - The dot texture (`--ks-grain`, 2026-08-05) stays on the map's terrain only. `ui.test.ts` lists the surfaces that still use it
   until their step of `TODO.md` §4.3 lands.

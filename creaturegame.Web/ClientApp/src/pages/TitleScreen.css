@@ -119,51 +119,13 @@
   50%       { opacity: 0; }
 }
 
-/* Kanto Sage: the title screen is a "basic view," reskinned in full (unlike the battle modals,
-   which keep their literal thematic accents for now). Losing the accent-red logo highlight is the
-   one visible trade — under the colour budget it isn't one of the four spent colours either. */
-[data-generation="gen1"] .title-screen {
-  background: var(--ks-fog);
-  color: var(--ks-ink);
-}
-[data-generation="gen1"] .title-screen::before {
-  background-image:
-    linear-gradient(rgba(21, 19, 15, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(21, 19, 15, 0.05) 1px, transparent 1px);
-}
-[data-generation="gen1"] .title-logo,
-[data-generation="gen1"] .title-logo-accent {
-  color: var(--ks-ink);
-  text-shadow: none;
-}
-[data-generation="gen1"] .title-subtitle {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .btn-new-game {
-  background: var(--ks-fill);
-  color: var(--ks-ink);
-  border-color: var(--ks-ink);
-}
-[data-generation="gen1"] .btn-new-game:hover {
-  background: var(--ks-ink);
-  color: var(--ks-fill);
-  border-color: var(--ks-ink);
-  box-shadow: none;
-}
-[data-generation="gen1"] .title-footer {
-  color: var(--ks-dim);
-}
-[data-generation="gen1"] .btn-continue {
-  background: var(--ks-ink);
-  color: var(--ks-fill);
-  border-color: var(--ks-ink);
-  box-shadow: none;
-}
-[data-generation="gen1"] .btn-continue:hover {
-  filter: none;
-  opacity: 0.85;
-}
-[data-generation="gen1"] .title-notice {
-  color: var(--ks-dim);
-  border-color: var(--ks-ink);
-}
+/* Kanto Sage; the button look is in components/ui.css. */
+[data-generation="gen1"] .title-screen { background: var(--ks-fog); color: var(--ks-ink); }
+[data-generation="gen1"] .title-screen::before { content: none; }
+[data-generation="gen1"] :is(.title-logo, .title-logo-accent) { letter-spacing: 0.04em; color: var(--ks-ink); text-shadow: none; }
+[data-generation="gen1"] .title-subtitle { font-weight: 700; letter-spacing: 0.04em; color: var(--ks-dim); opacity: 1; }
+[data-generation="gen1"] :is(.btn-new-game, .btn-continue) { padding: 0.85rem 2rem; font-size: var(--fs-lg); box-shadow: none; transition: none; }
+[data-generation="gen1"] :is(.btn-continue, .btn-continue + .btn-new-game) { min-width: 28rem; }
+[data-generation="gen1"] .btn-continue:hover { filter: none; }
+[data-generation="gen1"] .title-footer { letter-spacing: 0; color: var(--ks-dim); }
+[data-generation="gen1"] .title-notice { background: var(--ks-fill); color: var(--ks-ink); border: 2px solid var(--ks-ink); border-radius: 0; }

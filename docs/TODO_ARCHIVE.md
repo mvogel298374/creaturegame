@@ -103,6 +103,37 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 Tidy look, step 4: title, starter select, Settings ✅ DONE (2026-12-27)
+
+*(M, the fourth of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Step 5, the
+shared intent and the acceptance are in `TODO.md` §4.3.)*
+
+**The step as approved.** Title, starter select, Settings; the generation picker and *Player name* stay separate items.
+**E2E:** `starter-select`.
+
+**Shipped** (styling, plus one class change in `StarterSelection.tsx`; no wording or rule change). Title, starter-select
+and Settings buttons and the starter cards take the shared button look in `components/ui.css`: 2px borders, bold text
+without wide letter spacing, solid ink on hover or focus. Type badges on starter select are square. The title and
+Settings pages have no grid lines. CONTINUE lost its always-solid fill, because solid now means hover or selected; it
+looks like NEW GAME, is the same size and stays above it. The chosen starter card has an inner ink ring; the chosen
+difficulty stays solid ink. The Settings rows sit in one paper box, label left and control right (the DEV MODE checkbox
+moved to the right edge). The in-battle Settings popup keeps its thin border and about the same size. Record:
+`GENERATION_PROFILE.md` §7.3, *Shared panel style*.
+
+**Found and fixed during the work.** The Settings page's header and rows were bunched in the middle of the window,
+because `index.css`'s `.screen` loads later and overrode the page's own layout; BACK is now top left and the title
+centred. Starter select's load error was pink on grey-green, too faint; it is now dark red, has `role="alert"`, and
+`ui.test.ts` pins its contrast at 4.5:1 or better.
+
+**Verification.** `test.ps1 -Web` (typecheck and Vitest) passed on the final code. E2E `starter-select` passed; it ran
+before the last edit, which only fixed the new unit test's quoting. Looked at the title (with and without CONTINUE), the
+Settings page and popup, starter select and hover, at 1280x900 and/or 900x600: starter select at both; the title without
+a saved run and the Settings page at 1280x900 only; the CONTINUE title and the popup at 900x600 only. The error text was
+checked by inserting the element. The .NET suite was not run: no .NET file changed. No C# and no logic-heavy code, so no
+format, lint or review agents.
+
+---
+
 ## §4.3 Tidy look, step 3: prompts ✅ DONE (2026-12-27)
 
 *(M, the third of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Steps 4–5, the

@@ -28,6 +28,11 @@ describe('Gen 1 shared panel style', () => {
     expect(contrast(token(text), token(ground))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('keeps starter select error text at 4.5:1 or better on the page background', () => {
+    const color = sheets['../pages/StarterSelection.css'].match(/gen1"\] \.select-error \{[^}]*color: (#[0-9a-f]{6})/)?.[1] ?? '';
+    expect(contrast(color, token('--ks-fog'))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('swaps ink and paper on a hovered button', () => {
     expect(uiCss).toMatch(/:is\(:hover, :focus-visible\):not\(:disabled\) \{\s*color: var\(--ui-paper\);\s*background: var\(--ui-ink\);/);
   });

@@ -1,4 +1,4 @@
-.settings-screen {
+.screen.settings-screen {
   align-items: stretch;
   justify-content: flex-start;
   position: relative;
@@ -30,11 +30,7 @@
   z-index: 1;
 }
 
-/* Kanto Sage: SettingsScreen is a "basic view" — no colours of its own beyond the shared .screen /
-   .btn-ghost / .settings-gear-btn / SettingsPanel chrome, all already reskinned. Just the page
-   background (this screen has no own background rule; it inherits body's, which the token-driven
-   surfaces above don't touch on purpose — see index.css). */
-[data-generation="gen1"] .settings-screen {
-  background: var(--ks-fog);
-  color: var(--ks-ink);
-}
+[data-generation="gen1"] .settings-screen { background: var(--ks-fog); color: var(--ks-ink); }
+[data-generation="gen1"] .settings-header-spacer { width: 100px; }
+[data-generation="gen1"] .settings-screen::before { content: none; }
+[data-generation="gen1"] .settings-screen .settings-panel { padding: var(--sp-lg); background: var(--ks-fill); border: 2px solid var(--ks-ink); }

@@ -149,9 +149,11 @@
   background: var(--ks-fog);
 }
 [data-generation="gen1"] .screen-title {
+  letter-spacing: 0.04em;
   color: var(--ks-ink);
 }
 [data-generation="gen1"] .text-muted {
+  letter-spacing: 0;
   color: var(--ks-dim);
 }
 /* ═══════════════════════════════════════════════════════
