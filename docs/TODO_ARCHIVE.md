@@ -103,6 +103,35 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §7.1 Repo stops using the C: SDK ✅ DONE (2026-12-27)
+
+*(S, approved and greenlit by Mo 2026-12-27. Replaces the drafted "dotnet path" gap of §7.1 "Pre-commit hook gaps"; the
+staged-snapshot gap stays in `TODO.md`. Tooling only; not player-visible.)*
+
+**Rule (Mo).** Nothing on C:, which is being replaced. The SDK is copied to `J:\dotnet`.
+
+**Acceptance.** Commits, tests, the dev stack and release builds work with no SDK on C:.
+
+**What changed.**
+- `.githooks/pre-commit`, `test.ps1`, `dev.ps1`, `e2e.ps1` and `build-release.ps1` look for the SDK in one order:
+  `DOTNET_EXE`, `J:\dotnet`, the user folder, `PATH`. The hook skips a candidate that doesn't exist.
+- `CLAUDE.md` (Commands, EF migrations), `README.md` and the example in `ConsoleBattleEventEmitter.cs` give the new way.
+- The drafted "dotnet path" acceptance (find the SDK from `global.json` / `PATH`, fall back to the user folder) was
+  replaced by the order above.
+
+**Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** tooling only. **Dependencies:** none. **E2E:** none.
+
+**Verified** in a separate worktree with `DOTNET_EXE` unset: the full .NET suite passed and only `J:\dotnet` ran;
+`build-release.ps1 -SkipFrontend` published; the backend started from `J:\dotnet` on a spare port and answered; the
+resolver in the four scripts and the hook picks `J:\dotnet`; the hook falls through a `DOTNET_EXE` that doesn't exist;
+`csharpier check` passed. **Not run:** `dev.ps1` itself (another dev stack held the ports). The SDK folder on C: was not
+removed for the test (a Rider process runs from it).
+
+**Outside the repo.** Rider's terminal sets `DOTNET_EXE` and `DOTNET_ROOT` to the C: SDK, so anything started from it
+still uses C: until Rider's .NET CLI path is changed.
+
+---
+
 ## §4.3 Tidy look, step 1: shared panel style ✅ DONE (2026-12-27)
 
 *(M, the first of five steps of "CHECK POKEMON's tidy look, everywhere", requested by Mo 2026-12-27. Steps 2–5, the

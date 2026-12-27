@@ -83,7 +83,7 @@ The inline-rules groups (B through H) are all archived.
 | **Move-specific attack animations** (§4.5) | M | ✗ 1, 2, 6, 7 | Folds in Sprite FX §3.4. |
 | **Text feel — typewriter + menu blips** (§4.5) | M | ✗ 1, 2, 4, 6, 7 | |
 | **Sprite presentation FX** (§4.5) | S–M | ✗ 1, 2, 6 | A joint sketch session; the §3.1 `pixelArt` check could go first as its own S item. |
-| **Pre-commit hook: staged snapshot; dotnet path** (§7.1) | M + S | ✗ 1, 2, 6 each | |
+| **Pre-commit hook: staged snapshot** (§7.1) | M | ✗ 1, 2, 6 | |
 | **User documentation** — `/help`, README, Gen 1 explainer (§4.7) | M | ✗ 1, 2 | |
 | **Multi-generation data model** (§4.4) | L | ✗ 1, 2, 6, 7 each | Waits on a Gen 2 sprint `/plan`. |
 
@@ -452,16 +452,14 @@ Nothing open.
 
 ### 7.1 Infra, CI/deploy and scripts (unverified)
 
-- **Pre-commit hook gaps (split out of the dev-script item, user ruling 2026-10-10; Parts B and C and the `-StartStack` leak are closed or archived; each needs its own entry before work). Tooling only, verified by manual reproduction (no Pester/shell harness, user ruling 2026-10-10):**
-  the hook checks the working tree, not the staged snapshot (`:14,22`; fix needs `git stash --keep-index` or a temp
+- **Pre-commit hook gaps (split out of the dev-script item, user ruling 2026-10-10; Parts B and C, the `-StartStack` leak and the dotnet path gap are closed or archived; each needs its own entry before work). Tooling only, verified by manual reproduction (no Pester/shell harness, user ruling 2026-10-10):**
+  the hook checks the working tree, not the staged snapshot (fix needs `git stash --keep-index` or a temp
   worktree, **M**, riskier; until then `directives/ClaudeDirectives/environment.md` rule 4 keeps the tree clean by
-  hand); hardcoded dotnet path (`:11`; portability only).
-  **DoR (V16):** ✗ not Ready — gaps **1, 2, 6** for each.
+  hand).
+  **DoR (V16):** ✗ not Ready — gaps **1, 2, 6**.
   - **Staged-snapshot (drafted):** acceptance, a commit whose staged file differs from the working copy is checked
     on the staged content.
-  - **Dotnet path (drafted):** acceptance, the hook finds the SDK from `global.json` / `PATH` and falls back to the
-    user folder.
-  - **Both:** tooling only, verified by manual reproduction.
+  - Tooling only, verified by manual reproduction.
 - **Abuse protection for the public endpoints (M, low priority — user ruling 2026-10-11; shelved, user
   2026-10-17: not needed now, the numbers below stay as the starting point when reopened).** *Verified (§7.6 V3,
   `TODO_ARCHIVE.md`):* no rate limit on `POST /api/game/start`, no cap on concurrent runs or connections, no Fly

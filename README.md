@@ -68,7 +68,7 @@ The browser suite (Playwright, a few minutes) runs separately: `.\e2e.ps1` (see 
 
 To rebuild the databases from PokéAPI, run the importer with no arguments: `dotnet run --project PokeApiConnector`. The game itself never calls PokéAPI and works offline.
 
-> If `dotnet` on your PATH is a runtime only, call the SDK directly, e.g. `& "$HOME\.dotnet\dotnet.exe"`.
+> If `dotnet` on your PATH is a runtime only, set `DOTNET_EXE` to the SDK's `dotnet.exe`; the repo scripts and the commit hook use it. Without it they look in `J:\dotnet`, then `$HOME\.dotnet`, then `PATH`.
 
 **Deploying.** Fly.io deploys from the [`Dockerfile`](Dockerfile) only when a tag matching `v*-rc*` is pushed; pushing to `master` never deploys. A deploy also needs a green E2E smoke run on the tagged commit. `.\build-release.ps1` produces a local single-process release build.
 

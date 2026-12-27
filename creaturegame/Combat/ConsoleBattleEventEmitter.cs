@@ -14,7 +14,7 @@ namespace creaturegame.Combat;
 /// <para><b>To watch a battle narrate</b>, set the flag for the run (PowerShell):</para>
 /// <code>
 /// $env:CG_BATTLE_LOG = "1"
-/// &amp; "C:\Users\USER\.dotnet\dotnet.exe" test tests/creaturegame.Tests --filter "FullyQualifiedName~Substitute"
+/// .\test.ps1 -Filter Substitute
 /// </code>
 /// <para>Filter to one test (or a small set) — every test that uses this emitter narrates while the flag is
 /// on, so an unfiltered run is a wall of text. Any value other than <c>0</c>/<c>false</c> enables it.</para>

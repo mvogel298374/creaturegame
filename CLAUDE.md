@@ -119,7 +119,7 @@ design or implementation, ask which.
 ## Commands
 
 `dotnet` means the SDK 9.0.200 pinned in `global.json`. On this machine the system `dotnet` is runtime-only, so
-use `& "C:\Users\USER\.dotnet\dotnet.exe" …`.
+use `& "J:\dotnet\dotnet.exe" …`. The repo scripts and the commit hook find it themselves (`DOTNET_EXE` overrides it).
 
 ```powershell
 dotnet build                          # build all projects
@@ -152,7 +152,7 @@ dotnet csharpier check .      # what the hook runs
 
 **EF Core migrations** need `DOTNET_ROOT` pointed at the SDK:
 ```powershell
-$env:DOTNET_ROOT = "$HOME\.dotnet"; $env:PATH = "$HOME\.dotnet;$HOME\.dotnet\tools;$env:PATH"
+$env:DOTNET_ROOT = "J:\dotnet"; $env:PATH = "J:\dotnet;J:\dotnet\tools;$env:PATH"
 dotnet ef migrations add <Name> --project creaturegame --context <ContextName> --output-dir DB/Migrations/<Moves|Pokemon|Items>
 dotnet ef migrations remove --project creaturegame --context <ContextName>
 ```

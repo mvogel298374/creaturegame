@@ -7,7 +7,11 @@
 #
 # Enable once per clone:  git config core.hooksPath .githooks
 
-DOTNET="C:/Users/USER/.dotnet/dotnet.exe"
+# Same order as test.ps1.
+DOTNET=dotnet
+for candidate in "$DOTNET_EXE" "J:/dotnet/dotnet.exe" "$HOME/.dotnet/dotnet.exe"; do
+  if [ -f "$candidate" ]; then DOTNET="$candidate"; break; fi
+done
 
 # Gate 2 (directives/Guardrails/GUARDRAILS.md > G2): docs-cleanup must have run LAST. Its final act writes the stamp; a staged
 # file modified after the stamp means something changed since, so it must run again. Bypass:

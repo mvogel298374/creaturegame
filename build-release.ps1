@@ -37,8 +37,11 @@ $repoRoot = $PSScriptRoot
 # The repo root must be the cwd so dotnet resolves the global.json SDK pin; restored in the finally.
 Push-Location $repoRoot
 try {
-    # global.json pins SDK 9.0.200; prefer the user-local SDK if the system dotnet is runtime-only.
-    $dotnet = if (Test-Path "$HOME\.dotnet\dotnet.exe") { "$HOME\.dotnet\dotnet.exe" } else { 'dotnet' }
+    # Resolve the SDK 9.0.200 dotnet (mirrors test.ps1).
+    $dotnet = if ($env:DOTNET_EXE) { $env:DOTNET_EXE }
+              elseif (Test-Path 'J:\dotnet\dotnet.exe') { 'J:\dotnet\dotnet.exe' }
+              elseif (Test-Path "$env:USERPROFILE\.dotnet\dotnet.exe") { "$env:USERPROFILE\.dotnet\dotnet.exe" }
+              else { 'dotnet' }
 
     $web       = Join-Path $repoRoot 'creaturegame.Web'
     $clientApp = Join-Path $web 'ClientApp'

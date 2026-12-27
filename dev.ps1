@@ -6,8 +6,9 @@ param(
     [int]$TimeoutSeconds = 60
 )
 
-# Resolve the SDK 9.0.200 dotnet: explicit override → user-local install → PATH (mirrors test.ps1).
+# Resolve the SDK 9.0.200 dotnet: explicit override → J:\dotnet → user-local install → PATH (mirrors test.ps1).
 $dotnet = if ($env:DOTNET_EXE) { $env:DOTNET_EXE }
+          elseif (Test-Path 'J:\dotnet\dotnet.exe') { 'J:\dotnet\dotnet.exe' }
           elseif (Test-Path "$env:USERPROFILE\.dotnet\dotnet.exe") { "$env:USERPROFILE\.dotnet\dotnet.exe" }
           else { 'dotnet' }
 $root   = $PSScriptRoot

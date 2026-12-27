@@ -60,6 +60,7 @@ $prevOutputEncoding = [Console]::OutputEncoding
 $root      = $PSScriptRoot
 $clientApp = Join-Path $root 'creaturegame.Web\ClientApp'
 $dotnetExe = if ($env:DOTNET_EXE) { $env:DOTNET_EXE }
+             elseif (Test-Path 'J:\dotnet\dotnet.exe') { 'J:\dotnet\dotnet.exe' }
              elseif (Test-Path "$env:USERPROFILE\.dotnet\dotnet.exe") { "$env:USERPROFILE\.dotnet\dotnet.exe" }
              else { 'dotnet' }
 
