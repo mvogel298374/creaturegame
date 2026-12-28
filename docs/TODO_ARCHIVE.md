@@ -105,7 +105,8 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ## §4.8 Story visuals, step 2: the ball pick ✅ DONE (2026-12-28)
 
-Requested and approved by Mo 2026-12-28. The design shared by the three steps and step 3 stay in `TODO.md` §4.8.
+Requested and approved by Mo 2026-12-28. The shared design is in step 1's entry below. Step 3 (typed-out text) was
+dropped by Mo the same day (`TODO.md` §9).
 Design: `ARCHITECTURE.md` §2.14. Size M.
 
 The entry as approved, with Mo's later rulings of 2026-12-28 (red balls, the Pokémon among the balls) worked in:
@@ -150,7 +151,7 @@ Verification:
 
 ## §4.8 Story visuals, step 1: stage and portraits ✅ DONE (2026-12-28)
 
-Requested and approved by Mo 2026-12-28. The design shared by the three steps and step 3 stay in `TODO.md` §4.8.
+Requested and approved by Mo 2026-12-28. The design shared with step 2 is at the end of this entry.
 Design: `ARCHITECTURE.md` §2.14. Size M.
 
 The entry as approved:
@@ -158,7 +159,7 @@ The entry as approved:
 - **Intent + acceptance:** every line of the intro has a picture. Oak fades in for the welcome; a Nidorino slides in and cries
   at "This world is inhabited" and stays until the name question; Red slides in there and stays through the legend lines; Oak
   is back for the lab lines.
-- **Design:** the shared design (`TODO.md` §4.8). White in the pokered art blends into the paper (CSS multiply), so nothing is recoloured.
+- **Design:** the shared design (below). White in the pokered art blends into the paper (CSS multiply), so nothing is recoloured.
 - **Gen-variable surface:** the pictures and cry per line, in the generation's script.
 - **Gen 1 source:** pokered `engine/movie/oak_speech/oak_speech.asm` (`OakSpeech` for the order, `FadeInIntroPic` for six fade
   steps of 10 frames, `MovePicLeft` for the slide). The Nidorino plays Nidorina's cry, a Gen 1 bug we copy (ruled by Mo).
@@ -188,6 +189,18 @@ Verification:
   locked the build output). E2E `story-start` passes; its second test now blocks `/sprites/story/**`.
 - Looked at in the browser: Oak at 1280x900 only, Red at 900x600 only, Nidorino at both. The cry was not listened to.
 - `requirements-review` and `pr-review` were not run: G3 does not apply (layout, script data, asset download).
+
+**Design shared by the steps** (moved from `TODO.md` §4.8 when step 3 was dropped):
+- *Style:* people and scenery are ink on paper, drawn from pokered's greyscale art. Only Pokémon and Poké Balls have colour, which
+  keeps the colour budget (`GENERATION_PROFILE.md` §7.3). Rejected: later full-colour art for Oak and Red.
+- *Engine:* a React and CSS stage above the text box, like `EvolutionScreen`, not Phaser. The balls stay real buttons, and the page
+  doesn't load Phaser for still pictures.
+- *Seam:* the generation's script (`presentation.ts`, `professor`) names the picture and cry for each line; the page knows no
+  generation. No battle rule is touched.
+- *Rules:* BACK, SKIP, Enter, Space and Escape keep working as today. Under `prefers-reduced-motion` pictures change without
+  moving. A picture that fails to load never holds up the intro. Checked at 1280x900 and 900x600.
+- *Not planned:* the lab room seen from above and Red shrinking into it (dropped by Mo 2026-12-28), the rival, music, Sandbox's
+  starter select.
 
 ---
 

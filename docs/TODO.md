@@ -51,8 +51,8 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story mode's early game · Progressive difficulty · EXP cap at level 100 |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic · Story visuals 3 |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 1 to 6) · Progressive difficulty · EXP cap at level 100 |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
@@ -61,7 +61,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
-| **Story visuals 3: typed-out text** (§4.8) | S | ✅ | Oak's box only; Text feel (§4.5) can reuse it. |
+| **Story road 1: simulate the road** (§4.8) | M | ✅ | Unblocks the whole Story road. |
 | **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 
@@ -75,7 +75,11 @@ The inline-rules groups (B through H) are all archived.
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Game modes 3: Story's early game** (§4.8) | M | ✗ 1, 2, 6 | Provisional: a simulation, then a design pass. |
+| **Story road 2: legs, places and levels** (§4.8) | L | ✗ 1, 2, 4, 6 | Waits on road 1's numbers; unblocks 3 to 6. |
+| **Story road 3: trainer teams** (§4.8) | L | ✗ 1, 2, 3, 4, 6 | The largest engine change. |
+| **Story road 4: badges and map** (§4.8) | M | ✗ 1, 2, 6 | |
+| **Story road 5: badge effects** (§4.8) | S–M | ✗ 1, 2, 3, 6 | |
+| **Story road 6: story scenes and the rival** (§4.8) | M | ✗ 1, 2, 6 | |
 | **Progressive difficulty** (§4.2) | L | ✗ 1, 2, 4, 6, 7 | |
 | **Dev Mode — next features** (§4.6) | M | ✗ 1–7 | "Force the first enemy" would speed the two slowest specs. |
 | **Agent profiles → project skills** (§4.6) | M | ✗ 2 | |
@@ -172,6 +176,7 @@ Nothing open. Stone evolutions shipped 2026-12-24 (`TODO_ARCHIVE.md` → *§4.1 
   **DoR (V16):** ✗ not Ready — gaps **1, 2, 4, 6, 7**; needs a `/plan`. *Drafted:*
   - **Seam:** gen-invariant `RunRules` tuning; trainer rosters per region would be profile content.
   - **Data vs runtime:** runtime.
+  - **Overlap:** Story's road (§4.8) covers fixed levels and trainers for Story, so this entry is now about Sandbox.
   - **Dependencies:** none (the per-area floor was settled 2026-10-17, §9).
 
 ### 4.3 Generation Profile — presentation catalog (Stage 4d+) and the falsification rule
@@ -333,67 +338,101 @@ surface: `/help` and the explainer describe the active generation, so they are p
 
 Requested by Mo 2026-12-27; plan approved the same day. NEW GAME offers STORY first and SANDBOX second. Story opens with
 Prof. Oak and three Poké Balls, and the player starts with the one they pick at level 5. Sandbox is the game as it was before
-this work. Three steps, each its own greenlight and commit. Steps 1 (the server's mode and starter seam) and 2 (mode choice
+this work. Steps 1 (the server's mode and starter seam) and 2 (mode choice
 and Oak's lab) are done (`TODO_ARCHIVE.md` → *§4.8 Game modes, step 1: mode and starter seam* and *step 2: mode choice and
-Oak's lab*; current design: `ARCHITECTURE.md` §2.14). Step 3 is open.
+Oak's lab*; current design: `ARCHITECTURE.md` §2.14). Step 3 (Story's early game) became the road to eight badges, below.
 
-**Design shared by all three:**
+**Design shared by all game-mode work:**
 - *Mode is its own axis*, beside generation and difficulty: the mode owns the rules of a run, the generation owns the content.
 - `GameModeDefinition` (web layer, one registry entry per mode) holds what a mode decides. A later Story feature adds a part to
   it. Code reads the part and never branches on the mode. `RunDirector` and the battle engine never learn the mode.
 - This is the new item that the 2026-07-31 ruling asked for if curated starters were ever wanted (`GENERATION_PROFILE.md` §6).
-- *Rulings, 2026-12-27:* Story stays on Normal difficulty until step 3 is tuned; Oak asks for the player's name (done:
-  `TODO_ARCHIVE.md` → *§4.3 Player name*); Oak had no portrait at first (replaced by Story visuals below, 2026-12-28); steps 1 and 2 ship before step 3.
+- *Rulings, 2026-12-27:* Story stays on Normal difficulty until the road below is tuned; Oak asks for the player's name (done:
+  `TODO_ARCHIVE.md` → *§4.3 Player name*); Oak had no portrait at first (replaced by Story visuals, done 2026-12-28: `TODO_ARCHIVE.md`).
 - *Rulings, 2026-12-27 (step 1 review):* an unrecognised difficulty simply counts as Normal, in Story too (a number that
   matches no difficulty is refused; confirmed by Mo 2026-12-28). The existing E2E
-  specs are Sandbox specs and enter through Sandbox; Story has its own specs. Level range
-  is not a mode concern: Story assumes roughly the leveling of a base Pokémon game, if somewhat faster (input for step 3).
-- *Not planned:* a rival, badges, a story map, an ending.
+  specs are Sandbox specs and enter through Sandbox; Story has its own specs. Story assumes
+  roughly the leveling of a base Pokémon game, if somewhat faster (input for the road below).
 
-- [ ] **Step 3: Story's early game** (M, *provisional-pending-`/plan`*; ~250k tokens). **DoR:** ✗ not Ready, gaps **1, 2, 6**.
-  - **Problem (read-confirmed, not played):** enemy tiers add flat levels, +3 for an Elite and +6 for a Boss, which weigh far more
-    at level 5 than at 50. By `ScaleWildLevel`, a level 8 lead at depth 4 meets a Boss at level 10 to 13 with perfect DVs.
-  - **Next step:** simulate many seeded level 5 runs per starter and show Mo how far they get. Then Mo sets the target, which
-    becomes the acceptance condition, and the design pass follows.
-  - *Drafted design:* an enemy-strength part on `GameModeDefinition`, read where `GameSessionManager` picks the archetype.
-    Sandbox keeps today's numbers. Whether Story then offers Easy/Normal/Hard is decided here.
-  - *Drafted seam:* roguelite tuning, not a Gen 1 mechanic, so it stays in the web layer (`ENCOUNTER_DESIGN.md` §3.1).
-  - **Gen 1 source:** none applies; the numbers are our own tuning.
-  - **Data vs runtime:** runtime only, server.
-  - **E2E:** enemy tuning changes how long `story-start`'s PLAY AGAIN run lasts, so re-run that spec.
-  - **Dependencies:** none left (steps 1 and 2 are done). Overlaps Progressive difficulty (§4.2), so settle this one first.
+#### The road to eight badges
 
-#### Story visuals
+Requested and approved by Mo 2026-12-29. A Story run follows Gen 1's path: places, eight gyms and a light frame of story, about a
+tenth of the games' story beats. Stops, rewards, drafts and shops stay as they are, and Sandbox doesn't change. Six steps, each its
+own greenlight and commit; token costs are rough guesses. Replaces "Story's early game", whose problem moves into steps 1 and 2.
 
-Requested and approved by Mo 2026-12-28: Story has only a text box and three plain balls. Three steps, each its own greenlight and
-commit. Steps 1 (stage and portraits) and 2 (the ball pick) are done (`TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage
-and portraits* and *step 2: the ball pick*; current design: `ARCHITECTURE.md` §2.14). Step 3 is open. Token costs are rough guesses. Pictures: `J:\claude\2026-12-28_story-visuals\mock.png` (rough scenes 1, 2, 3, 5 and 6; scene 4
-was dropped), `art-sheet.png`.
+**Rulings (Mo, 2026-12-29):**
+- *Gym order* is always Gen 1's.
+- *The game flow belongs to the generation:* legs, places, Leaders and scenes are one part of the generation's profile. A later
+  generation brings its own flow, written fresh or derived from an earlier one.
+- *Leader teams* are the original Pokémon, levels and moves for now. Levels and moves can be overridden for our own difficulty
+  without touching the original data; that tuning comes later.
+- *The rival* is an ordinary trainer with a team, with no system of his own.
+- *Badge effects* are included, and the player can discover what each badge does from a description.
+- *Wild Pokémon* follow the place's type theme. On a crazy mismatch we change the theme or the place.
+- *A leg is several places,* 2 to 4 before each gym. Build it like that first, and let the simulation show whether it works.
+- *The boss at the end of an ordinary place* stays today's strong random Pokémon, which may offer to join.
+- *A Leader's Pokémon never joins:* the badge is the reward.
+- *After the eighth badge* the run ends as a win, with a short screen of the badges and the team, until the League exists.
 
-**Design shared by all three:**
-- *Style:* people and scenery are ink on paper, drawn from pokered's greyscale art. Only Pokémon and Poké Balls have colour, which
-  keeps the colour budget (`GENERATION_PROFILE.md` §7.3). Rejected: later full-colour art for Oak and Red.
-- *Engine:* a React and CSS stage above the text box, like `EvolutionScreen`, not Phaser. The balls stay real buttons, and the page
-  doesn't load Phaser for still pictures.
-- *Seam:* the generation's script (`presentation.ts`, `professor`) names the picture and cry for each line; the page knows no
-  generation. No battle rule is touched.
-- *Rules:* BACK, SKIP, Enter, Space and Escape keep working as today. Under `prefers-reduced-motion` pictures change without
-  moving and text doesn't type. A picture that fails to load never holds up the intro. Checked at 1280x900 and 900x600.
-- *Not planned:* the lab room seen from above and Red shrinking into it (dropped by Mo 2026-12-28), the rival, music, Sandbox's
-  starter select.
+**Design shared by all six:**
+- *Leg:* 2 to 4 places, rolled from the run's seed, then the gym. Each leg has a pool of about 4 to 6 real places. The player picks
+  one of 2 or 3, clears it, heals, and picks again until the gym opens. Example, leg 1: Route 1, Route 22, Route 2 and Viridian
+  Forest, then Brock.
+- *Place:* today's biome under a real name, with a type theme, 4 to 6 stops and a boss. Only the gym has a Leader.
+- *Levels follow the path,* not the lead's level, and climb through a leg towards its Leader. Sandbox keeps scaling to the lead.
+- *Length:* about 120 stops (8 legs, 3 places, 5 stops), from 64 to 192 at the extremes. Too long means fewer stops per place first.
+- *Seam:* the flow is generation content on `GenerationProfile`; `GameModeDefinition` decides whether a run follows it. The engine and
+  `RunDirector` never branch on the mode or the generation.
+- *Checked against pokered before it goes in:* places, teams, levels, moves and badge effects.
+- *Not planned:* HMs, key items, backtracking, walking around towns, side quests. *Later, once the gyms work:* the League, the
+  Champion, the Hall of Fame.
 
-- [ ] **Step 3: typed-out text** (S, ~70k tokens, ✅ Ready, approved by Mo 2026-12-28).
-  - **Intent + acceptance:** Oak's lines type out letter by letter. The first press completes the line, the next one moves on.
-  - **Design:** a small reusable helper, so Text feel (§4.5) can use it for the battle log, which is not part of this step. Screen
-    readers get the whole line at once. Under E2E and reduced motion the line shows at once.
-  - **Gen-variable surface:** the delay per letter, in the generation's presentation.
-  - **Gen 1 source:** pokered `home/print_text.asm` (`PrintLetterDelay`) and `InitOptions`: medium speed by default, 3 frames a
-    letter (about 50 ms). In Gen 1 holding A or B speeds the text up; ours completes the line on a press.
-  - **Data vs runtime:** runtime only, client.
-  - **Quirk to test:** a press mid-line completes it without moving on; the next press moves on; the name field, the balls and
-    YES/NO appear, and the balls can be picked, only once the line is complete;
-    SKIP works mid-line. **E2E:** `story-start`.
-  - **Dependencies:** none left (steps 1 and 2 are done).
+- [ ] **Step 1: simulate the road** (M, ~100k tokens). **DoR:** ✅ Ready, confirmed by Mo 2026-12-29.
+  - **Intent + acceptance:** a command plays many seeded runs per starter through a rough version of the eight legs and prints, per
+    starter: the lead's and party's level at each gym, the share of runs that reach and beat each gym, where runs die, and the stops
+    played. At least 200 runs per starter; the same seeds give the same report. Mo then sets the targets for step 2.
+  - **Design:** a small console project, `tools/RunSimulator`, that plays the real `RunDirector`, `EncounterFactory` and battle engine.
+    The rough legs live only in the tool: today's biomes stand in for the places (3 per leg, 5 stops), and each gym is the Leader's
+    strongest Pokémon at its Gen 1 level. An `IEnemyArchetype` of its own sets levels by path position. The simulated player picks
+    moves with the existing AI, heals when low and accepts every Pokémon offered until the party is full. A person plays better, so
+    the results are a lower bound. Not in the test suite or the shipped app.
+  - **Today's problem it also measures** (read-confirmed, not played): tiers add flat levels, +3 for an Elite and +6 for a Boss, which
+    weigh far more at level 5 than at 50. By `ScaleWildLevel`, a level 8 lead at depth 4 meets a Boss at level 10 to 13 with perfect
+    DVs. The tool therefore also runs today's Story rules as the comparison.
+  - **Gen-variable surface:** none new; the tool reads the Gen 1 profile.
+  - **Gen 1 source:** Leaders' Pokémon and levels, pokered `data/trainers/parties.asm`; wild levels per place, `data/wild/maps/`.
+  - **Data vs runtime:** neither; a developer tool. No importer or database change.
+  - **Quirk to test:** the same seeds reproduce the same report. **E2E:** none.
+  - **Dependencies:** none.
+- [ ] **Step 2: legs, places and levels** (L, *provisional-pending-`/plan`*, ~250k tokens). **DoR:** ✗ gaps **1, 2, 4, 6**, all waiting on
+  step 1's numbers.
+  - **Intent:** the flow as Gen 1 content, the leg structure, the climb in levels, and a win after the eighth gym. Each Leader uses
+    only their strongest Pokémon until step 3.
+  - *To settle:* the target levels and stops; the XP pace in Story; each leg's places and themes; how the encounter map shows a leg;
+    whether Story offers Easy, Normal and Hard; an interim win screen.
+  - **Gen-variable surface:** the flow on `GenerationProfile`. **Data vs runtime:** runtime, server and client.
+  - **E2E (drafted):** `story-start`, `encounter-map`. **Dependencies:** step 1.
+- [ ] **Step 3: trainer teams** (L, *provisional-pending-`/plan`*, ~300k tokens). **DoR:** ✗ gaps **1, 2, 3, 4, 6**.
+  - **Intent:** a fight against a trainer with more than one Pokémon, then the full Leader teams. The largest engine change: a battle has
+    one foe today (`Battle`, `BattleRunEvent`).
+  - *To settle:* when the next Pokémon comes in and what the player may do then, trainer names and messages, XP per Pokémon, prize
+    money, how the screen shows the foe's remaining team, whether Leaders use items.
+  - **Gen 1 source:** pokered `engine/battle/core.asm`, `data/trainers/`. **Data vs runtime:** engine, wire and client.
+  - **Dependencies:** step 2.
+- [ ] **Step 4: badges and map** (M, *provisional-pending-`/plan`*, ~120k tokens). **DoR:** ✗ gaps **1, 2, 6**.
+  - **Intent:** a badge case, gym markers on the map, and Leader portraits downloaded from pokered like Oak's.
+  - **Data vs runtime:** run state, wire, client and the importer's asset download. **Dependencies:** step 2.
+- [ ] **Step 5: badge effects** (S–M, *provisional-pending-`/plan`*, ~80k tokens). **DoR:** ✗ gaps **1, 2, 3, 6**.
+  - **Intent:** Gen 1's badge stat boosts for the player's Pokémon, each described on its badge in the case.
+  - *To settle:* which of Gen 1's boost quirks to copy (`GEN_DIFFERENCES.md`, "Badge boosts"), and the seam member.
+  - **Gen 1 source:** pokered `ApplyBadgeStatBoosts` (`engine/battle/core.asm`). **Data vs runtime:** engine and client.
+  - **Dependencies:** step 4.
+- [ ] **Step 6: story scenes and the rival** (M, *provisional-pending-`/plan`*, ~120k tokens). **DoR:** ✗ gaps **1, 2, 6**.
+  - **Intent:** short scenes of 2 to 4 lines on Oak's stage, always skippable, at a fixed point in their leg whichever places were
+    picked: Mt. Moon (Team Rocket after fossils), S.S. Anne (the rival's fight), Celadon (the Rocket hideout), Pokémon Tower (Marowak's
+    ghost), Silph Co. (Rocket takes over), Viridian Gym (Giovanni is Rocket's boss).
+  - **Gen-variable surface:** the script and pictures are the generation's. **Data vs runtime:** wire and client, plus the rival's team.
+  - **Dependencies:** step 3 for the rival's fight; the scenes need only step 2.
 
 ---
 
@@ -583,6 +622,8 @@ recommendation, and what it unblocks.
   Pokémon appears among the three balls, never as a separate picture; a small card stands in for Gen 1's Pokédex page; and
   another ball can be picked during the question without a NO. Record: `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 2: the
   ball pick*.
+- **Story's text appears a line at a time** (ruling by Mo, 2026-12-28): Oak's lines don't type out letter by letter as in Gen 1;
+  the difference is accepted. This was Story visuals step 3. The battle log's Text feel (§4.5) is a separate item.
 - **Player name** (rulings by Mo, 2026-12-28): names and nicknames keep their typed case; the Gen 1 character set and a
   pasted name losing letters to leading spaces are waived; after SKIP the answer goes to the balls with no reply from Oak;
   Escape does nothing at the name question; no preset names. Record: `TODO_ARCHIVE.md` → *§4.3 Player name*.
