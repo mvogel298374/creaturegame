@@ -7,7 +7,7 @@ import { startBattle } from './helpers';
 test.describe('Creature overview (CHECK POKEMON)', () => {
   test('fills the window with STATS (5 stats, DV + Stat-Exp, OT), then MOVES, and BACK or Escape closes it', async ({ page }) => {
     test.setTimeout(60_000);
-    await startBattle(page, 'CHARIZARD');
+    await startBattle(page, 'CHARIZARD', undefined, undefined, { playerName: 'Ash' });
 
     await page.getByRole('button', { name: /CHECK POKEMON/i }).click();
 
@@ -18,7 +18,7 @@ test.describe('Creature overview (CHECK POKEMON)', () => {
     await expect(rows.first().locator('.overview-chip--ev')).toBeVisible();
 
     await expect(page.locator('.overview-sprite')).toBeVisible();
-    await expect(page.getByText('OT/')).toBeVisible();
+    await expect(page.locator('.overview-panel .ui-field', { hasText: 'OT/' })).toContainText('Ash');
     const box = await page.locator('.overview-panel').boundingBox();
     expect(box).toMatchObject({ x: 0, y: 0, ...page.viewportSize() });
 

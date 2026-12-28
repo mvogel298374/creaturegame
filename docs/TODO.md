@@ -52,7 +52,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story mode's early game · Progressive difficulty · EXP cap at level 100 |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · Player name · CHECK POKEMON during Transform/Mimic |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
@@ -61,7 +61,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
-| **Player name** (§4.3) | S–M | ✅ | Next; needs its own greenlight. |
 | **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 
@@ -190,25 +189,6 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
   (step 5, 2026-12-27).
   **DoR (V16), 4d+ catalog:** ✗ not Ready by design — gaps **1, 2** per surface. Each surface gets its own
   mini-plan with you.
-
-- [ ] **Player name** (S–M, ✅ Ready, approved by Mo 2026-12-27). Requested by Mo 2026-12-27: the
-  player can enter their own name. Until this lands the OT on CHECK POKEMON is RED.
-  - **Intent + acceptance:** before a run starts the player can type a name; it is the OT on every party member's CHECK POKEMON
-    screen for that run, and the name Oak uses. Left blank, it is the generation's default (RED).
-  - **Where (ruled by Mo 2026-12-27):** in Story, Oak asks for it in his intro; in Sandbox, a field on the starter-select screen.
-  - **Not remembered (ruled by Mo 2026-12-27):** the browser doesn't keep the name between runs; it is run state.
-  - **Design:** the name rides the start-game request, as the starter's nickname does, and replaces the default in the run's
-    trainer. Trimmed, uppercased and cut to length on the server, as `NicknameRules` does for nicknames. Oak's step is one more
-    line in the Story script, "First, what is your name?" (`presentation.ts` `professor`, order in `pages/storySteps.ts`).
-    SKIP jumps straight to the balls today, so it must stop at the name question.
-    Until then Oak says `professor.playerName` (RED), and both modes start a run through `utils/startRun.ts`.
-  - **Gen-variable surface:** the maximum length joins the default name on the profile's trainer slice; no battle rule.
-  - **Gen 1 source:** pokered `constants/text_constants.asm` (`PLAYER_NAME_LENGTH` 8, so 7 letters and the terminator);
-    `data/text/text_2.asm` (`_IntroducePlayerText`).
-  - **Data vs runtime:** runtime only, client and server; run state, nothing stored.
-  - **Quirk to test:** 7 letters are kept and an eighth is cut, unlike a nickname's 10; a blank name gives the default; Oak's
-    lines use the typed name. **E2E:** `overview` (a typed name shows as OT).
-  - **Dependencies:** none left (Game modes step 2 is done); the run's trainer exists (`RunTrainer`).
 
 - [ ] **CHECK POKEMON during Transform, Conversion or Mimic** (S, ✅ Ready, approved by Mo 2026-12-27). Found by
   `requirements-review`: the sheet shows the battle copy, so a transformed Ditto shows the target's sprite, number, types,
@@ -361,8 +341,8 @@ Oak's lab*; current design: `ARCHITECTURE.md` §2.14). Step 3 is open.
 - `GameModeDefinition` (web layer, one registry entry per mode) holds what a mode decides. A later Story feature adds a part to
   it. Code reads the part and never branches on the mode. `RunDirector` and the battle engine never learn the mode.
 - This is the new item that the 2026-07-31 ruling asked for if curated starters were ever wanted (`GENERATION_PROFILE.md` §6).
-- *Rulings, 2026-12-27:* Story stays on Normal difficulty until step 3 is tuned; Oak asks for the player's name, built as the
-  Player name item (§4.3), next after step 2; Oak has no portrait for now, only a text box; steps 1 and 2 ship before step 3.
+- *Rulings, 2026-12-27:* Story stays on Normal difficulty until step 3 is tuned; Oak asks for the player's name (done:
+  `TODO_ARCHIVE.md` → *§4.3 Player name*); Oak has no portrait for now, only a text box; steps 1 and 2 ship before step 3.
 - *Rulings, 2026-12-27 (step 1 review):* an unrecognised difficulty simply counts as Normal, in Story too (a number that
   matches no difficulty is refused; confirmed by Mo 2026-12-28). The existing E2E
   specs are Sandbox specs and enter through Sandbox; Story has its own specs. Level range
@@ -566,6 +546,9 @@ recommendation, and what it unblocks.
 - **Battle HUD and move menu** (rulings by Mo, 2026-12-27): the FIGHT menu stays a tidied 2×2 grid, not a framed list or
   Gen 1's list with a side box; the status takes the level's slot; the power pill's colours are gone, which replaces the
   2026-08-04 ruling that kept them. Record: `TODO_ARCHIVE.md` → *§4.3 4d+ · Battle HUD and move select*.
+- **Player name** (rulings by Mo, 2026-12-28): names and nicknames keep their typed case; the Gen 1 character set and a
+  pasted name losing letters to leading spaces are waived; after SKIP the answer goes to the balls with no reply from Oak;
+  Escape does nothing at the name question; no preset names. Record: `TODO_ARCHIVE.md` → *§4.3 Player name*.
 - **No `data-testid` attributes** — deferred: specs lean on stable semantic classes; add one only where a class proves
   brittle.
 - **No visual-regression canvas snapshots** — skipped for maintenance cost.

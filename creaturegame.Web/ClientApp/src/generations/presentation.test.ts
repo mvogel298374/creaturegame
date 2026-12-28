@@ -14,7 +14,7 @@ import {
 // never registered in the real registry, not a real generation.
 const NO_STATUS_SCREEN = { pages: [], statRows: [] };
 const NO_PROFESSOR = {
-  name: '', playerName: '', intro: [], lab: [], choose: '', offers: {}, energetic: '', received: '',
+  name: '', intro: [], askName: '', legend: [], lab: [], choose: '', offers: {}, energetic: '', received: '',
 };
 const ALT_REGISTRY: Record<string, GenerationPresentation> = {
   One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR },

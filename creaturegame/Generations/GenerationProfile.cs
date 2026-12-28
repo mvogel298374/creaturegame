@@ -120,8 +120,11 @@ public sealed record GenerationProfile
     /// <summary>Which evolution trigger fires, and how this generation interprets it.</summary>
     public required IEvolutionRules EvolutionRules { get; init; }
 
-    /// <summary>Builds the run's trainer: this generation's default player name and its ID No. roll.</summary>
-    public required Func<IRandomSource, RunTrainer> BuildTrainer { get; init; }
+    /// <summary>The default player name and the longest one allowed.</summary>
+    public required PlayerNaming PlayerNaming { get; init; }
+
+    /// <summary>Rolls the ID No. of the run's trainer.</summary>
+    public required Func<IRandomSource, int> RollTrainerId { get; init; }
 
     /// <summary>The professor's starters, offered by the Story mode.</summary>
     public required StarterRoster Starters { get; init; }

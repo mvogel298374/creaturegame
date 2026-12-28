@@ -4,6 +4,7 @@ import { TypeBadge } from '../components/TypeBadge';
 import { NicknameModal } from '../components/modals/NicknameModal';
 import type { Species } from '../types/Species';
 import { friendlyFetchError } from '../utils/fetchError';
+import { fetchPlayerNaming, type PlayerNaming } from '../utils/playerName';
 import { startRun } from '../utils/startRun';
 import { createInFlightGuard } from '../utils/inFlight';
 import { DEFAULT_GENERATION } from '../generations/presentation';
@@ -28,6 +29,8 @@ export function StarterSelection() {
   // server parses it with the same fallback contract as Difficulty) and carried in route state for the
   // immediate theme, with the server echo as the authority thereafter.
   const generationChoice = DEFAULT_GENERATION;
+  const [playerNaming, setPlayerNaming] = useState<PlayerNaming | null>(null);
+  const [playerName, setPlayerName] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const [startGuard] = useState(createInFlightGuard);
 
@@ -37,6 +40,10 @@ export function StarterSelection() {
       .then((data: Species[]) => { setSpecies(data); setFiltered(data); setLoading(false); })
       .catch(e => { setError(friendlyFetchError(e)); setLoading(false); });
   }, []);
+
+  useEffect(() => {
+    fetchPlayerNaming(generationChoice).then(setPlayerNaming).catch(e => setError(friendlyFetchError(e)));
+  }, [generationChoice]);
 
   useEffect(() => {
     const q = search.toLowerCase().trim();
@@ -53,6 +60,7 @@ export function StarterSelection() {
         difficulty: difficultyChoice,
         generation: generationChoice,
         nickname,
+        playerName,
       }, window.location.search);
       nav('/battle', { state: run });
     } catch (e) {
@@ -132,6 +140,16 @@ export function StarterSelection() {
             </button>
           ))}
         </div>
+
+        <label className="level-picker-label player-name-label" htmlFor="player-name">YOUR NAME</label>
+        <input
+          id="player-name"
+          className="ui-input player-name"
+          value={playerName}
+          onChange={e => setPlayerName(e.target.value)}
+          placeholder={playerNaming?.defaultName}
+          maxLength={playerNaming?.maxLength}
+        />
       </div>
 
       <footer className={`select-footer ${selected ? 'select-footer--visible' : ''}`}>

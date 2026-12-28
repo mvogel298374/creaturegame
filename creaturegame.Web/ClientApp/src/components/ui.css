@@ -48,6 +48,19 @@
 }
 .ui-btn:hover, .ui-btn:focus-visible { color: var(--ui-paper); background: var(--ui-ink); }
 
+.ui-input {
+  padding: 0.35em 0.6em;
+  font-family: var(--font);
+  font-size: 1em;
+  font-weight: 700;
+  color: var(--ui-ink);
+  background: var(--ui-paper);
+  border: 2px solid var(--ui-ink);
+  outline: none;
+}
+.ui-input:focus { box-shadow: inset 0 0 0 1px var(--ui-ink); }
+.ui-input::placeholder { font-weight: 400; color: var(--ui-dim); }
+
 /* The older shared buttons keep their own sizes and take the same look. */
 [data-generation="gen1"] :is(.btn, .btn-ghost, .action-btn, .move-btn, .settings-gear-btn, .bag-item, .lead-card,
   .acquire-swap-btn, .reward-card, .shop-buy-btn, .shop-leave-btn,

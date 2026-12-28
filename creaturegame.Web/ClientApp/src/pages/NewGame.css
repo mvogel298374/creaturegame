@@ -72,4 +72,5 @@
 .story-speaker { min-height: 1.25em; font-size: var(--fs-sm); color: var(--ui-dim); }
 .story-text { flex: 1; font-size: var(--fs-lg); line-height: 1.5; }
 .story-controls { display: flex; justify-content: flex-end; gap: var(--sp-md); min-height: 2.2rem; }
+.story-name { width: 10rem; margin-right: auto; }
 .story-next { padding: 0 0.4rem; font-size: var(--fs-base); color: var(--ui-ink); background: none; border: none; }

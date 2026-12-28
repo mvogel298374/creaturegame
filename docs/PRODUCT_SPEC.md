@@ -49,14 +49,21 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ### Game modes
 - NEW GAME offers STORY first, then SANDBOX. BACK on either mode's page returns to this choice.
-- **Story:** Prof. Oak gives his Gen 1 welcome, then offers three Poké Balls holding Charmander, Squirtle and Bulbasaur. A
-  click, Enter, Space or Escape moves his text on, and SKIP goes straight to the balls. No ball is preselected. A picked
+- **Story:** Prof. Oak gives his Gen 1 welcome, asks the player's name, then offers three Poké Balls holding Charmander,
+  Squirtle and Bulbasaur. A click, Enter, Space or Escape moves his text on. SKIP goes to the balls, stopping at the name
+  question if it hasn't been answered. No ball is preselected. A picked
   ball shows the Pokémon and asks YES or NO; NO or Escape returns to the balls. After YES and two more lines comes the
   nickname step, and the run starts with that Pokémon at level 5 on Normal.
 - **Sandbox:** any species at level 5 to 100, on any difficulty.
-- PLAY AGAIN after a run returns to the start of the same mode. Oak calls the player RED, and there is no rival.
+- PLAY AGAIN after a run returns to the start of the same mode. There is no rival.
 - Known limit: Story's early enemies are not tuned for a level 5 start yet.
 - Design detail → `ARCHITECTURE.md` §2.14.  Open work → `TODO.md` §4.8.
+
+### Player name
+- The player can name themselves before a run: Oak asks in Story, and Sandbox has a YOUR NAME field on the starter select.
+- The name keeps its typed case and is cut to 7 letters, as in Gen 1; left blank it is RED. Oak uses it, and it is the OT on CHECK POKEMON.
+- It lasts for that run only: the browser doesn't remember it.
+- Design detail → `ARCHITECTURE.md` §2.14.  History → `TODO_ARCHIVE.md` → *§4.3 Player name*.
 
 ### Run difficulty
 - In Sandbox the player picks Easy / Normal / Hard at run start (`StarterSelection`); Story is always Normal. It
@@ -68,7 +75,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 ### Nicknaming on acquisition
 - Every acquisition path — the starter pick in either mode, themed draft, boss catch, and Master Ball — prompts the player to enter a
   nickname (max 10 characters, silently truncated if longer) for the incoming creature; leaving it blank or
-  cancelling declines and keeps the species name, matching Gen 1's Y/N nickname prompt.
+  cancelling declines and keeps the species name, matching Gen 1's Y/N nickname prompt. The typed case is kept.
 - CHECK POKEMON shows both the nickname and the species name; the battle nameplate,
   party strip, and log show the nickname only — except the one-time evolution announcement, which always names
   the newly-evolved species (e.g. "SPROUT evolved into IVYSAUR!"), never a repeated nickname.
@@ -108,7 +115,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   to the left is worse. No percentage is printed. DV, EV and base stat total show as small print.
 - MOVES shows a slim header (sprite, nickname, level, HP) over four move rows: name, PP, type, category, power, accuracy
   and description. An empty slot reads "-" and "PP --".
-- OT is RED, and every party member shares the run's five-digit ID No., which a repeated run seed reproduces.
+- OT is the player's name, and every party member shares the run's five-digit ID No., which a repeated run seed reproduces.
 - With more than one member, a row of small sprites picks whose sheet shows, including a fainted (greyed) or benched one.
 - The Status field reads FNT for a creature at 0 HP, whatever it suffered from before, else SLP, PSN, BRN, FRZ or PAR
   (bad poison reads PSN), or OK without a status.

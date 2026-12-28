@@ -2,6 +2,7 @@ import type { ProfessorScript } from '../generations/presentation';
 
 export type StoryStep =
   | { at: 'talk'; page: number }
+  | { at: 'askName'; skipped: boolean }
   | { at: 'balls' }
   | { at: 'ask'; speciesId: number }
   | { at: 'given'; speciesId: number; page: number }
@@ -9,12 +10,15 @@ export type StoryStep =
 
 export const STORY_START: StoryStep = { at: 'talk', page: 0 };
 
-const talkPages = (script: ProfessorScript) => [...script.intro, ...script.lab];
+const talkPages = (script: ProfessorScript) => [...script.intro, ...script.legend, ...script.lab];
 const givenPages = (script: ProfessorScript) => [script.energetic, script.received];
 
 export function advance(step: StoryStep, script: ProfessorScript): StoryStep {
-  if (step.at === 'talk')
-    return step.page + 1 < talkPages(script).length ? { ...step, page: step.page + 1 } : { at: 'balls' };
+  if (step.at === 'talk') {
+    const page = step.page + 1;
+    if (page === script.intro.length) return { at: 'askName', skipped: false };
+    return page < talkPages(script).length ? { ...step, page } : { at: 'balls' };
+  }
   if (step.at === 'given')
     return step.page + 1 < givenPages(script).length
       ? { ...step, page: step.page + 1 }
@@ -22,8 +26,15 @@ export function advance(step: StoryStep, script: ProfessorScript): StoryStep {
   return step;
 }
 
-export function skipTalk(step: StoryStep): StoryStep {
-  return step.at === 'talk' ? { at: 'balls' } : step;
+/** Stops at the name question unless it has been answered. */
+export function skipTalk(step: StoryStep, script: ProfessorScript): StoryStep {
+  if (step.at !== 'talk') return step;
+  return step.page < script.intro.length ? { at: 'askName', skipped: true } : { at: 'balls' };
+}
+
+export function giveName(step: StoryStep, script: ProfessorScript): StoryStep {
+  if (step.at !== 'askName') return step;
+  return step.skipped ? { at: 'balls' } : { at: 'talk', page: script.intro.length };
 }
 
 export function answer(step: StoryStep, yes: boolean): StoryStep {
@@ -40,12 +51,14 @@ export function pressB(step: StoryStep, script: ProfessorScript): StoryStep {
 export function spoken(
   step: StoryStep,
   script: ProfessorScript,
+  player: string,
   pokemon: string,
 ): { speaker: string | null; text: string } {
-  const fill = (text: string) => text.replaceAll('{PLAYER}', script.playerName).replaceAll('{POKEMON}', pokemon);
+  const fill = (text: string) => text.replaceAll('{PLAYER}', () => player).replaceAll('{POKEMON}', () => pokemon);
   const says = (text: string) => ({ speaker: script.name, text: fill(text) });
   switch (step.at) {
     case 'talk': return says(talkPages(script)[step.page]);
+    case 'askName': return says(script.askName);
     case 'balls': return says(script.choose);
     case 'ask': return says(script.offers[step.speciesId]);
     case 'given':

@@ -52,13 +52,46 @@ public class GameControllerNicknameTests
 
         string gameId = await StartAndGetGameId(
             controller,
-            new StartGameRequest(SpeciesId: Bulbasaur, Nickname: "sparky", Mode: "Sandbox")
+            new StartGameRequest(SpeciesId: Bulbasaur, Nickname: "Sparky", Mode: "Sandbox")
         );
 
         var player = manager.GetPlayerCreature(gameId);
         Assert.NotNull(player);
-        Assert.Equal("SPARKY", player!.Name); // uppercased — Gen 1's real nickname-entry keyboard
+        Assert.Equal("Sparky", player.Name);
         Assert.Equal("BULBASAUR", player.SpeciesName); // the species identity is untouched
+    }
+
+    [Fact]
+    public async Task Start_PutsTheTypedPlayerName_OnThePlayersStatusScreen()
+    {
+        var (controller, _) = Build();
+
+        string gameId = await StartAndGetGameId(
+            controller,
+            new StartGameRequest(SpeciesId: Bulbasaur, Mode: "Sandbox", PlayerName: "Ash")
+        );
+
+        var ok = Assert.IsType<OkObjectResult>(controller.GetPlayer(gameId));
+        var sheet = Assert.IsType<PlayerOverviewDto>(ok.Value);
+        Assert.Equal("Ash", sheet.Trainer!.Name);
+        Assert.Equal("BULBASAUR", sheet.Name);
+    }
+
+    [Fact]
+    public void GetPlayerNaming_ServesTheProfilesNaming_UnderTheKeysTheClientReads()
+    {
+        var (controller, _) = Build();
+
+        var ok = Assert.IsType<OkObjectResult>(controller.GetPlayerNaming());
+
+        Assert.Equal(Gen1Profile.Instance.PlayerNaming, ok.Value);
+        Assert.Equal(
+            """{"defaultName":"RED","maxLength":7}""",
+            JsonSerializer.Serialize(
+                ok.Value,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            )
+        );
     }
 
     [Theory]

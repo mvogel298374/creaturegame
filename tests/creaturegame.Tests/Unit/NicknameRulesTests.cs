@@ -2,12 +2,7 @@ using creaturegame.Creatures;
 
 namespace creaturegame.Tests.Unit;
 
-// docs/TODO.md — Creature Naming: the shared nickname-validation rule behind every acquisition path (starter
-// pick, themed draft, boss catch). The quirks to assert (DoR #6): blank/whitespace/cancelled input is a
-// "declined the nickname" no-op (falls back to the species-default name, Gen 1's own decline behaviour); an
-// over-length input is silently truncated to Gen 1's real 10-character cap rather than rejected; and every
-// nickname is uppercased, since Gen 1's actual nickname-entry screen offered uppercase letters only (found by
-// requirements-review 2026-09-14 — a mixed-case nickname is impossible in the real games).
+// Rules: docs/PRODUCT_SPEC.md, "Nicknaming on acquisition".
 public class NicknameRulesTests
 {
     [Theory]
@@ -22,14 +17,14 @@ public class NicknameRulesTests
     [Fact]
     public void Normalize_TrimsSurroundingWhitespace()
     {
-        Assert.Equal("SPARKY", NicknameRules.Normalize("  Sparky  ", "PIKACHU"));
+        Assert.Equal("Sparky", NicknameRules.Normalize("  Sparky  ", "PIKACHU"));
     }
 
     [Fact]
-    public void Normalize_UppercasesTheNickname_MatchingGen1sUppercaseOnlyKeyboard()
+    public void Normalize_KeepsTheTypedCase()
     {
-        Assert.Equal("SPARKY", NicknameRules.Normalize("Sparky", "PIKACHU"));
-        Assert.Equal("SPARKY", NicknameRules.Normalize("sparky", "PIKACHU"));
+        Assert.Equal("Sparky", NicknameRules.Normalize("Sparky", "PIKACHU"));
+        Assert.Equal("sparky", NicknameRules.Normalize("sparky", "PIKACHU"));
     }
 
     [Fact]

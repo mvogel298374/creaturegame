@@ -712,6 +712,12 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   creature learns a move (`experience.asm:242-256`). Ours shows every creature's stats together and keeps them up behind
   the "forget a move?" prompt, a deliberate difference.
 
+#### Naming screen
+- A player name holds 7 letters and a nickname 10 (pokered `PLAYER_NAME_LENGTH` 8, `NAME_LENGTH` 11, each with the
+  terminator). The screen has an upper and a lower case alphabet (`data/text/alphabets.asm`).
+- Not modelled: the character set. Gen 1 offers letters, space and a few symbols, no digits; we take any character.
+- Not modelled: the player's preset names (NEW NAME, RED, ASH, JACK in Red). Gen 1 refuses a blank typed name; ours is RED.
+
 #### No Systems (not yet introduced)
 - No held items
 - No abilities

@@ -68,7 +68,10 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
                 mode,
                 setup.MachineMovesBySpecies,
                 setup.Evolutions,
-                new OverviewContext(RunTrainer.For(profile, seed), setup.AllSpecies),
+                new OverviewContext(
+                    RunTrainer.For(profile, seed, req.PlayerName),
+                    setup.AllSpecies
+                ),
                 // The manager honours these only under Dev Mode.
                 forceDraft: req.ForceDraft == true,
                 startWithMasterBall: req.MasterBall == true,
@@ -85,6 +88,11 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
             return StatusCode(500, new { error = "Failed to start game" });
         }
     }
+
+    /// <summary>The default player name and maximum length the start screens show.</summary>
+    [HttpGet("player-naming")]
+    public IActionResult GetPlayerNaming([FromQuery] string? generation = null) =>
+        Ok(GameSessionManager.ProfileFor(ParseGeneration(generation)).PlayerNaming);
 
     /// <summary>A missing or misspelled difficulty is Normal (ARCHITECTURE.md §2.14).</summary>
     internal static Difficulty ParseDifficulty(string? value) =>
@@ -172,5 +180,6 @@ public record StartGameRequest(
     bool? ForceDraft = null,
     bool? MasterBall = null,
     bool? ForceStone = null,
-    string? Mode = null
+    string? Mode = null,
+    string? PlayerName = null
 );

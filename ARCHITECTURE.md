@@ -498,9 +498,12 @@ Each entry: **Decision · Why · Where it lives.**
   difficulty is refused. A wrong mode would silently start a different kind of run, so it has no safe default.
 - **The client's half:** `utils/gameMode.ts` lists the modes with their start pages, `/story` and `/select`. The route state
   and the saved run carry the mode, so PLAY AGAIN returns to the right page. A run saved without a mode is Sandbox.
-- **Story's intro:** `pages/storySteps.ts` holds the order as pure functions (talk, balls, question, received, nickname) and
+- **Story's intro:** `pages/storySteps.ts` holds the order as pure functions (talk, player name, balls, question, received, nickname) and
   `StoryIntro.tsx` draws it. The words are the generation's (`presentation.ts`, `professor`). No start request goes out before
   the nickname step, so NO, BACK and SKIP cost nothing.
+- **The player's name** rides the start request in both modes. `RunTrainer.For` puts it over the profile's default, so the
+  server's cut is the one that counts; `utils/playerName.ts` only previews it in Oak's lines.
+  The default and the maximum length come from `GET /api/game/player-naming`, so the client holds no copy. It isn't in the saved run.
 - **Where:** `Web/Battle/GameMode.cs`, `Web/Controllers/GameController.cs`, `GET /api/species/starters`, the client files
   above and `utils/startRun.ts` (the start request both modes share). Guarded by `GameModeTests`, `storySteps.test.ts`,
   `gameMode.test.ts`, `startRun.test.ts` and the `story-start` spec. **Open work → `TODO.md` §4.8.**

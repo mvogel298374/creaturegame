@@ -118,7 +118,8 @@ internal static class TestAltProfile
         // (e.g. Cut, id 15) must be admitted under this profile if the exclusion genuinely reads the profile
         // rather than a re-hardcoded Gen 1 list.
         HmMoveIds = new HashSet<int>(),
-        BuildTrainer = _ => AltTrainer,
+        PlayerNaming = new PlayerNaming(AltTrainer.Name, MaxLength: 4),
+        RollTrainerId = _ => AltTrainer.Id,
         Starters = new StarterRoster([16, 10, 13], Level: 9),
     };
 

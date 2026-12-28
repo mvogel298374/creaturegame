@@ -9,6 +9,7 @@ export interface StartGameRequestBody {
   generation: string;
   seed?: number;
   nickname?: string;
+  playerName?: string;
   forceDraft?: boolean;
   masterBall?: boolean;
   forceStone?: boolean;
@@ -21,6 +22,7 @@ export function buildStartGameRequest(params: {
   difficulty: string;
   generation: string;
   nickname: string | null;
+  playerName: string;
   seedParam: string | null;
   // The optional ?forceDraft=1 URL flag (E2E only): asks the server to skip the themed-draft cadence so a run
   // reaches a party of two without a seed walk. A request, not a grant — the server honours it only under Dev
@@ -50,6 +52,7 @@ export function buildStartGameRequest(params: {
   // A cancelled/blank nickname omits the key entirely — the server's own NicknameRules.Normalize falls back
   // to the species-default name either way, so there is nothing to send.
   if (params.nickname) body.nickname = params.nickname;
+  if (params.playerName.trim()) body.playerName = params.playerName;
 
   // Only the exact value "1" opts in; absent (the normal case) omits the key entirely.
   if (params.forceDraftParam === '1') body.forceDraft = true;

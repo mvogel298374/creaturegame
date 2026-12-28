@@ -47,18 +47,18 @@ public class RunDirectorAcquisitionTests
     [Fact]
     public async Task ThemedDraft_AcceptedWithANickname_AppliesItBeforeDeposit()
     {
-        // Creature Naming Stage B, open-slot path: the nickname is normalized (trimmed, uppercased, capped) and
+        // Creature Naming Stage B, open-slot path: the nickname is normalized (trimmed, capped) and
         // applied to the offered creature before it's deposited, so both CreatureAcquired and PartyUpdated
         // already carry the chosen name.
-        var input = new ScriptedInput("tackle").AcceptsAcquisition("sparky");
+        var input = new ScriptedInput("tackle").AcceptsAcquisition("Sparky");
         var (runner, recorder) = BuildDraftRun(endAfterWins: 1, input, offersDraft: true);
 
         await runner.RunAsync();
 
         var acquired = Assert.Single(recorder.Of<CreatureAcquired>());
-        Assert.Equal("SPARKY", acquired.Name);
-        Assert.Contains(runner.State.Party.Members, m => m.Name == "SPARKY");
-        Assert.Equal("SPARKY", recorder.Of<PartyUpdated>().Last().Members.Last().Name);
+        Assert.Equal("Sparky", acquired.Name);
+        Assert.Contains(runner.State.Party.Members, m => m.Name == "Sparky");
+        Assert.Equal("Sparky", recorder.Of<PartyUpdated>().Last().Members.Last().Name);
         // SpeciesName must stay the species default (only Name is a nickname) — the CHECK POKEMON overview and
         // Evolve's nickname-preservation check (Name == SpeciesName) both depend on the two staying distinct.
         Assert.Equal("Draftee", runner.State.Party.Members.Last().SpeciesName);
@@ -107,8 +107,8 @@ public class RunDirectorAcquisitionTests
         await runner.RunAsync();
 
         var acquired = Assert.Single(recorder.Of<CreatureAcquired>());
-        Assert.Equal("A-VERY-LON", acquired.Name); // truncated to NicknameRules.MaxLength (10)
-        Assert.Equal("A-VERY-LON", runner.State.Party.Members[1].Name);
+        Assert.Equal("a-very-lon", acquired.Name); // truncated to NicknameRules.MaxLength (10)
+        Assert.Equal("a-very-lon", runner.State.Party.Members[1].Name);
     }
 
     [Fact]

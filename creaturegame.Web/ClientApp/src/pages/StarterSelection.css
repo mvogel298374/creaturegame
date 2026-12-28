@@ -206,7 +206,7 @@
   min-width: 2rem;
 }
 
-.difficulty-picker-label {
+.difficulty-picker-label, .player-name-label {
   margin-left: var(--sp-md);
 }
 
@@ -237,6 +237,8 @@
   border-color: var(--clr-accent);
   background: color-mix(in srgb, var(--clr-accent) 20%, transparent);
 }
+
+.player-name { width: 7rem; min-width: 0; font-size: var(--fs-sm); }
 
 /* ── Footer ────────────────────────────────── */
 .select-footer {

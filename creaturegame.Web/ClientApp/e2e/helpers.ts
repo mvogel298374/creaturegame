@@ -22,7 +22,7 @@ export async function startBattle(
   species = 'CHARIZARD',
   level?: number,
   seed?: number,
-  opts: { forceDraft?: boolean; masterBall?: boolean; forceStone?: boolean } = {}
+  opts: { forceDraft?: boolean; masterBall?: boolean; forceStone?: boolean; playerName?: string } = {}
 ): Promise<void> {
   // `forceDraft` asks the server to offer a themed draft on the first win instead of the every-3rd-win × 55%
   // gate — so a spec that needs a party of two doesn't depend on a seed walk. The server honours it only under
@@ -39,6 +39,7 @@ export async function startBattle(
   await page.locator('.species-card').first().waitFor({ state: 'visible', timeout: 10_000 });
 
   if (level !== undefined) await setStartLevel(page, level);
+  if (opts.playerName) await page.getByLabel('YOUR NAME').fill(opts.playerName);
 
   // Match the card by its EXACT name (the .card-name element) so a prefix like MEW doesn't also grab
   // MEWTWO (a strict-mode violation). The search box narrows the grid first.

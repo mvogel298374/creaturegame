@@ -39,8 +39,6 @@
   border: 1px solid var(--clr-border);
   outline: none;
   text-align: center;
-  text-transform: uppercase; /* visual only — Gen 1's real keyboard was uppercase-only; NicknameRules.Normalize
-                                 is the actual enforcement, this just previews it while typing */
   transition: border-color var(--transition);
 }
 

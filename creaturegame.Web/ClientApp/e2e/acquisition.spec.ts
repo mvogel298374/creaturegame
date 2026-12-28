@@ -80,9 +80,9 @@ test.describe('Acquisition offer (themed draft)', () => {
     await naming.getByRole('button', { name: 'OK', exact: true }).click();
 
     await expect(partyChips(page)).toHaveCount(2, { timeout: 15_000 });
-    // Normalize uppercases — the chip's alt is the nickname, and the species name (asserted above for the
+    // The chip's alt is the nickname, and the species name (asserted above for the
     // no-nickname case) is nowhere on this chip.
-    await expect(page.locator('.party-strip .party-chip img[alt="NICKY"]')).toHaveCount(1);
+    await expect(page.locator('.party-strip .party-chip img[alt="nicky"]')).toHaveCount(1);
     await expect(page.locator(`.party-strip .party-chip img[alt="${offered}"]`)).toHaveCount(0);
   });
 

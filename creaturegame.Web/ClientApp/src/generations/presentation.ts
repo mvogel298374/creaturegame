@@ -30,8 +30,9 @@ export interface StatusScreen {
 /** The Story intro's lines, in order; `{PLAYER}` and `{POKEMON}` are filled in. */
 export interface ProfessorScript {
   name: string;
-  playerName: string;
   intro: readonly string[];
+  askName: string;
+  legend: readonly string[];
   lab: readonly string[];
   choose: string;
   /** Keyed by species id. */
@@ -79,7 +80,6 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
     // pokered data/text/text_2.asm and text/OaksLab.asm, without the rival's lines.
     professor: {
       name: 'OAK',
-      playerName: 'RED',
       intro: [
         'Hello there! Welcome to the world of POKéMON!',
         'My name is OAK! People call me the POKéMON PROF!',
@@ -87,6 +87,10 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
         'For some people, POKéMON are pets. Others use them for fights.',
         'Myself...',
         'I study POKéMON as a profession.',
+      ],
+      askName: 'First, what is your name?',
+      legend: [
+        'Right! So your name is {PLAYER}!',
         '{PLAYER}!',
         'Your very own POKéMON legend is about to unfold!',
         "A world of dreams and adventures with POKéMON awaits! Let's go!",

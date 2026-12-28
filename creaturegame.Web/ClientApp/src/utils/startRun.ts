@@ -10,6 +10,8 @@ export interface RunChoice {
   difficulty: string;
   generation: string;
   nickname: string | null;
+  /** As typed; blank is the generation's default. */
+  playerName: string;
 }
 
 /** Starts the run, saves it for resume, and returns the battle page's route state. */
@@ -23,6 +25,7 @@ export async function startRun(choice: RunChoice, search: string) {
     difficulty: choice.difficulty,
     generation,
     nickname: choice.nickname,
+    playerName: choice.playerName,
     seedParam: query.get('seed'),
     forceDraftParam: query.get('forceDraft'),
     masterBallParam: query.get('masterBall'),

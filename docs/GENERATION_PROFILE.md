@@ -115,7 +115,7 @@ deliverable.
 | **Presentation theme** | ⚠️ `:root` design tokens exist in `index.css`, but no switch, and the palette is modern dark-blue/red | on the profile |
 | **Menu structure** | ❌ no abstraction | on the profile |
 | **HM move ids** — which Machine-learnset moves are HMs (TM/HM — Move-Teach Rewards, `TODO_ARCHIVE.md`) | ❌ none until `requirements-review` caught it hardcoded as a `RewardCalculator` constant | ✅ `GenerationProfile.HmMoveIds` — `EncounterFactory.LoadMachineLearnsetsAsync` filters the whole-dex Machine learnset through it before the move-teach reward roll ever sees it |
-| **Trainer** — the default player name and the ID No. roll | ❌ none | ✅ `GenerationProfile.BuildTrainer` (2026-12-27) — rolled once per run by `RunTrainer.For`, on its own random source (§7.5, item 4) |
+| **Trainer** — the default player name, its maximum length and the ID No. roll | ❌ none | ✅ `GenerationProfile.PlayerNaming` (2026-12-28; Gen 1: RED and 7, pokered `PLAYER_NAME_LENGTH` being 8 with the terminator) and `RollTrainerId`, rolled once per run by `RunTrainer.For` on its own random source (§7.5, item 4) |
 | **Professor's starters** — the trio and its level | ❌ none: the starter roster was the whole dex | ✅ `GenerationProfile.Starters` (2026-12-27): Gen 1 is Charmander, Squirtle, Bulbasaur at level 5 (pokered `scripts/OaksLab.asm`, `data/maps/objects/OaksLab.asm`). Read by the Story mode; Sandbox still offers the species scope (`ARCHITECTURE.md` §2.14) |
 
 ### 2.2 What the profile is **not** — the gen-invariant list
@@ -132,6 +132,7 @@ Named explicitly so it is not eroded by accident:
 - **Party size 6.**
 - **The 10-character nickname cap** (`NicknameRules.MaxLength`) — presentation, not battle math, so a plain
   constant like party size; the §7.5 surface catalog is its home if a generation's own limit is ever modelled.
+  The player name's cap is on the profile instead, beside that generation's default name.
 
 > A future generation adds **content and chrome, not loop mechanics.** If a later generation ever tempts us to
 > change the loop, that is a **new decision**, not an extension of this one.
@@ -1029,8 +1030,9 @@ at greenlight time.
    - **Generation seam.** The registry's `statusScreen` lists the pages, the blocks in each page's top and main part, and the
      stat rows with their labels. `components/StatusBlocks.tsx` holds the blocks; the screen draws the list and knows no
      generation. A later generation supplies its own list, plus any new block (gender, held item).
-   - **Trainer.** OT and ID No. come from the profile's `BuildTrainer`, rolled from the run seed on a separate random source
-     (`RunTrainer`), so adding it moved none of a seeded run's other rolls. They are run state.
+   - **Trainer.** OT and ID No. come from the profile's `PlayerNaming` and `RollTrainerId`, rolled from the run seed on a separate random source
+     (`RunTrainer`), so adding it moved none of a seeded run's other rolls. A typed name replaces the default and leaves the
+     ID No. alone. They are run state.
    - **Stat bars** grow from the middle: solid right is above the median species, hollow left is below. Their length is the
      stat's rank (`GENERATION_SEAMS.md` → Stat calculation). Rejected: a bar against the best possible stat, where Chansey's
      250 HP squashes every other bar; a rank bar with a tick; a range line with the middle half boxed; a line per species;

@@ -465,6 +465,28 @@ public class GenerationProfileTests
     public void RunTrainer_ComesOffTheProfile() =>
         Assert.Equal(TestAltProfile.AltTrainer, RunTrainer.For(TestAltProfile.Instance, 1));
 
+    [Theory]
+    [InlineData("ABCDEFG", "ABCDEFG")]
+    [InlineData("ABCDEFGH", "ABCDEFG")]
+    [InlineData("  Ash ", "Ash")]
+    [InlineData(null, "RED")]
+    [InlineData("", "RED")]
+    [InlineData("   ", "RED")]
+    public void RunTrainer_TakesTheTypedNameCutToSevenLetters_OrKeepsRed(
+        string? typed,
+        string expected
+    )
+    {
+        var trainer = RunTrainer.For(Gen1Profile.Instance, 7, typed);
+
+        Assert.Equal(expected, trainer.Name);
+        Assert.Equal(RunTrainer.For(Gen1Profile.Instance, 7).Id, trainer.Id);
+    }
+
+    [Fact]
+    public void RunTrainer_NameLengthComesOffTheProfile() =>
+        Assert.Equal("ABCD", RunTrainer.For(TestAltProfile.Instance, 1, "ABCDEFGH").Name);
+
     private static RunDirectorOptions BuildOptionsWith(
         GenerationProfile profile,
         Difficulty difficulty = Difficulty.Normal,

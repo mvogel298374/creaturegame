@@ -36,6 +36,10 @@ test.describe('Story start', () => {
     await expect(balls(page)).toHaveCount(0);
     await page.getByRole('button', { name: /SKIP/ }).click();
 
+    await expect(line(page)).toHaveText('First, what is your name?');
+    await expect(page.getByLabel('Your name')).toBeFocused();
+    await page.keyboard.type('Ash');
+    await page.keyboard.press('Enter');
     await expect(balls(page)).toHaveCount(3);
     await page.keyboard.press('Enter');
     await expect(balls(page)).toHaveCount(3);
@@ -55,7 +59,7 @@ test.describe('Story start', () => {
     await expect(line(page)).toHaveText('So! You want the fire POKéMON, CHARMANDER?');
     await page.getByRole('button', { name: 'YES', exact: true }).click();
     await page.keyboard.press('Enter');
-    await expect(line(page)).toHaveText('RED received a CHARMANDER!');
+    await expect(line(page)).toHaveText('Ash received a CHARMANDER!');
     await holdEnter(page);
     await expect(page.locator('.nickname-modal')).toBeVisible();
     expect(starts).toHaveLength(0);
@@ -64,12 +68,16 @@ test.describe('Story start', () => {
     await expect(page).toHaveURL(/\/battle$/);
     await expect(page.locator('.town-map-town--offered').first()).toBeVisible({ timeout: 15_000 });
     expect(starts).toHaveLength(1);
-    expect(starts[0]).toMatchObject({ mode: 'Story', speciesId: 4, level: 5, difficulty: 'Normal' });
+    expect(starts[0]).toMatchObject({ mode: 'Story', speciesId: 4, level: 5, difficulty: 'Normal', playerName: 'Ash' });
   });
 
   test('PLAY AGAIN after a Story run returns to Oak', async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto('/story?e2e=1&seed=1');
+    for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Next' }).click();
+    await expect(line(page)).toHaveText('First, what is your name?');
+    await page.keyboard.press('Enter');
+    await expect(line(page)).toHaveText('Right! So your name is RED!');
     await page.getByRole('button', { name: /SKIP/ }).click();
     await balls(page).first().click();
     await page.getByRole('button', { name: 'YES', exact: true }).click();

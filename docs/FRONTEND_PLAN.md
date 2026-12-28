@@ -54,7 +54,8 @@ Title Screen
 Mode Choice (/new)
     ├─ STORY   → Story Intro (/story)         ←──  GET /api/species/starters (the professor's three)
     └─ SANDBOX → Starter Selection (/select)  ←──  GET /api/species (loads all 151 from DB)
-    ↓  confirm pick   →  POST /api/game/start { mode, speciesId }
+    (both pages)                              ←──  GET /api/game/player-naming (default name, max length)
+    ↓  confirm pick   →  POST /api/game/start { mode, speciesId, playerName }
 Battle Screen       ←──  SignalR hub (BattleHub) drives the turn loop
     ↓  win or lose
 Result Screen
@@ -267,7 +268,7 @@ top is the one that takes input.
     Settings, CHECK POKEMON and the Dev Mode foe sheet. Both sheets render before the prompts in `BattleScreen`, so a
     prompt that arrives lands on top.
   - A held Escape's auto-repeat is ignored (`isEscapePress`), so a held key answers once and can't walk a multi-step
-    prompt back to its decline. A held Enter is ignored too: `NicknameModal` doesn't confirm on a repeat, and
+    prompt back to its decline. A held Enter is ignored too: `NicknameModal` and Oak's name question don't confirm on a repeat, and
     `dropHeldPress` drops repeats on the buttons of the mode choice and the Story page.
 - **Multi-step prompts:** `AcquisitionModal` and `MoveReplacementModal` keep one `Modal` instance across steps, so the
   hook re-runs when `label` changes rather than on mount.
@@ -298,7 +299,7 @@ creaturegame.Web/
     GameSession.cs             ← holds Battle, SignalRInput, SignalREventEmitter
   Controllers/
     SpeciesController.cs       ← GET /api/species, /api/species/starters  (reads pokemon.db — our DB, not PokeAPI)
-    GameController.cs          ← POST /api/game/start
+    GameController.cs          ← POST /api/game/start, GET /api/game/player-naming
   Events/
     BattleEvent.cs             ← discriminated union of all battle event types (see below)
     IBattleEventEmitter.cs     ← interface injected into Battle/AttackAction/StatusResolver

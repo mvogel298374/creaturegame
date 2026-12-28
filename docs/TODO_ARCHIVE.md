@@ -103,6 +103,39 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 Player name ✅ DONE (2026-12-28)
+
+Requested by Mo 2026-12-27; approved 2026-12-27. Before this the OT on CHECK POKEMON was always RED. Design:
+`ARCHITECTURE.md` §2.14 and `GENERATION_PROFILE.md` §2.1.
+
+- **Acceptance (met):** before a run the player can type a name; it is the OT on every party member's CHECK POKEMON screen for
+  that run, and the name Oak uses. Left blank, it is the generation's default (RED).
+- **Rulings (Mo 2026-12-27):** in Story, Oak asks for it in his intro; in Sandbox, a field on starter select. The browser
+  doesn't keep it between runs; it is run state.
+- **Rulings (Mo 2026-12-28, after `requirements-review`, which raised six points):** names and nicknames keep their typed case;
+  Oak answers "Right! So your name is ...!", but not after SKIP; the server sends the default name and length, so the client holds
+  no copy. Waived: the Gen 1 character set, and a pasted name losing letters to leading spaces. Accepted: after SKIP the answer
+  goes to the balls; Escape does nothing at the question; no preset names.
+- **Built:**
+  - `GenerationProfile.PlayerNaming` (default name and maximum length; Gen 1: RED and 7) and `RollTrainerId` replaced
+    `BuildTrainer`. `RunTrainer.For` takes the typed name, trimmed and cut on the server through `NicknameRules.Normalize`.
+  - `GET /api/game/player-naming` serves the default and length; the start request carries `playerName` in both modes.
+  - Oak's name question and reply (`presentation.ts` `professor`, order in `pages/storySteps.ts`); SKIP stops at the question
+    if it hasn't been answered. Sandbox has a YOUR NAME field. `utils/playerName.ts` previews the name in Oak's lines.
+  - Nicknames now keep their typed case too (still cut to 10).
+- **Gen 1 source:** pokered `constants/text_constants.asm` (`PLAYER_NAME_LENGTH` 8, so 7 letters and the terminator);
+  `data/text/text_2.asm` (`_IntroducePlayerText`, `_YourNameIsText`).
+- **Data vs runtime:** runtime only, client and server; nothing stored.
+- **Quirk tested:** 7 letters are kept and an eighth is cut, unlike a nickname's 10; a blank name gives the default; Oak's lines
+  use the typed name. **E2E:** `overview` (a typed name shows as OT), `story-start` (Oak asks and uses it) and `acquisition`
+  (a nickname keeps its case); the last two added by Mo 2026-12-28.
+- **Reviews:** `pr-review` said PR-READY. It found that a name containing `$` pairs was misread in Oak's lines; fixed with a test
+  on Mo's say. Neither review was re-run after the later fixes, as Mo was told.
+- **Verification:** format, Rider lint, the fast .NET and frontend suites and E2E `story-start`, `overview` and `acquisition` pass.
+- **DoR (V16):** all seven answered in the entry.
+
+---
+
 ## §4.8 Game modes, step 2: mode choice and Oak's lab ✅ DONE (2026-12-28)
 
 Requested by Mo 2026-12-27; step approved the same day. The shared game-mode design, its rulings and step 3 stay in
