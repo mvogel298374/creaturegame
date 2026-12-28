@@ -42,6 +42,10 @@ as static files by convention:
 - Cries follow the identical no-DB-field, ID-keyed convention: `PokeApiConnector/CryDownloader.cs` pulls
   **Gen-1-authentic 8-bit "legacy" cries** from `raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/legacy/{id}.ogg`
   into `wwwroot/audio/cries/{id}.ogg`.
+- **The Story intro's people** are the exception to PokeAPI's art: `StorySpriteDownloader.cs` fetches Oak and Red (56×56, four greys)
+  from pret/pokered into `wwwroot/sprites/story/`. CSS multiply turns their white into the paper colour. The Nidorino is the normal
+  front sprite 33, flipped, and plays cry 30 (Nidorina), as `oak_speech.asm` does.
+- **Story's ball pick** shows the picked starter's normal front sprite coming out of the ball, then plays its cry.
 - `docs/DATA_IMPORT.md` already documents this at the import-pipeline level: "downloads sprite/cry assets
   into the web app's `wwwroot`... the frontend's Phaser canvas serves these as static files (front for the
   enemy, back for the player); cries fall back to a Web Audio synth if an OGG is missing."
@@ -205,9 +209,9 @@ exists anywhere in the sprite/audio system** — creature sprites themselves hav
 **Volume-routing gotcha:** Phaser's own `SoundManager` plays the OGG cries — a separate pipeline from
 `AudioEngine`'s Web Audio synth, so the master-volume slider (which only routes `AudioEngine`'s own sounds)
 would otherwise never reach them. `playCry()` scales the OGG play call explicitly by the same persisted
-setting so cries obey the slider too; a new OGG-playing call site that skips this would silently ignore it. The one
-call site outside Phaser, `AudioEngine.playCryFile` (the benched evolution screen, §1.3), applies the same setting and
-synth fallback.
+setting so cries obey the slider too; a new OGG-playing call site that skips this would silently ignore it. Outside
+Phaser, `AudioEngine.playCryFile` (the benched evolution screen §1.3, CHECK POKEMON and Story's intro) applies the same
+setting and synth fallback.
 
 **A second correction, same session as §0's:** the same conversation that assumed the sprites were
 placeholder art also described cry audio as "the same deferred bucket as sprites, but cheaper," implying a

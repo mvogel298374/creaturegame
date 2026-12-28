@@ -1,21 +1,28 @@
 import { describe, it, expect } from 'vitest';
 import { presentationFor, type ProfessorScript } from '../generations/presentation';
-import { STORY_START, advance, answer, giveName, pressB, skipTalk, spoken, type StoryStep } from './storySteps';
+import {
+  STORY_START, advance, answer, giveName, nextBall, pictureAt, pressB, skipTalk, spoken, storyPictures, tableIsOut, type StoryStep,
+} from './storySteps';
 
 const gen1 = presentationFor('One').professor;
+const introLength = gen1.intro.flatMap(scene => scene.lines).length;
+const picture = (alt: string) => ({ src: `/${alt}.png`, alt, enter: 'fade' as const });
 const ALT: ProfessorScript = {
-  name: 'ELM', intro: ['Hi'], askName: 'You are?', legend: ['Hi {PLAYER}'], lab: ['Look'], choose: 'Pick one',
+  name: 'ELM', portrait: picture('ELM'), playerPortrait: picture('GOLD'),
+  intro: [{ picture: picture('MARILL'), lines: ['Hi'] }], askName: 'You are?', legend: ['Hi {PLAYER}'], lab: ['Look'], choose: 'Pick one',
   offers: { 152: 'The leaf one?' }, energetic: 'Lively', received: '{PLAYER} got {POKEMON}',
 };
 
 function talkThrough(script: ProfessorScript) {
   const heard: string[] = [];
+  const seen: (string | undefined)[] = [];
   let step: StoryStep = STORY_START;
   while (step.at === 'talk' || step.at === 'askName') {
     heard.push(spoken(step, script, 'ASH', '').text);
+    seen.push(pictureAt(step, script)?.alt);
     step = step.at === 'askName' ? giveName(step, script) : advance(step, script);
   }
-  return { heard, step };
+  return { heard, seen, step };
 }
 
 describe("the professor's talk", () => {
@@ -47,21 +54,69 @@ describe("the professor's talk", () => {
   it('SKIP before the name question stops there, then goes on to the balls', () => {
     const question = skipTalk(STORY_START, gen1);
     expect(spoken(question, gen1, 'RED', '').text).toBe('First, what is your name?');
-    expect(skipTalk({ at: 'talk', page: gen1.intro.length - 1 }, gen1)).toEqual(question);
+    expect(skipTalk({ at: 'talk', page: introLength - 1 }, gen1)).toEqual(question);
     expect(giveName(question, gen1)).toEqual({ at: 'balls' });
   });
 
   it('SKIP after the name question goes straight to the balls', () => {
-    expect(skipTalk({ at: 'talk', page: gen1.intro.length }, gen1)).toEqual({ at: 'balls' });
+    expect(skipTalk({ at: 'talk', page: introLength }, gen1)).toEqual({ at: 'balls' });
   });
 
   it.each(['A$$', '$&', "$'"])('says a name with a dollar sign as typed: %s', name => {
-    expect(spoken({ at: 'talk', page: gen1.intro.length }, gen1, name, '').text).toBe(`Right! So your name is ${name}!`);
+    expect(spoken({ at: 'talk', page: introLength }, gen1, name, '').text).toBe(`Right! So your name is ${name}!`);
   });
 
   it('reads its lines and names from the generation', () => {
     expect(talkThrough(ALT).heard).toEqual(['Hi', 'You are?', 'Hi ASH', 'Look']);
     expect(spoken({ at: 'ask', speciesId: 152 }, ALT, 'ASH', 'CHIKORITA')).toEqual({ speaker: 'ELM', text: 'The leaf one?' });
+  });
+});
+
+describe('the pictures', () => {
+  it('go Oak, Nidorino, the player from the name question on, then Oak again', () => {
+    expect(talkThrough(gen1).seen).toEqual([
+      'OAK', 'OAK',
+      'NIDORINO', 'NIDORINO', 'NIDORINO', 'NIDORINO',
+      'You', 'You', 'You', 'You', 'You',
+      'OAK', 'OAK', 'OAK', 'OAK', 'OAK',
+    ]);
+  });
+
+  it("Nidorino arrives with Nidorina's cry, as in Gen 1, and nobody else cries", () => {
+    const cries = storyPictures(gen1).filter(p => p.cry !== undefined);
+    expect(cries).toMatchObject([{ src: '/sprites/front/33.png', cry: 30 }]);
+  });
+
+  it('come from the generation', () => {
+    expect(talkThrough(ALT).seen).toEqual(['MARILL', 'GOLD', 'GOLD', 'ELM']);
+  });
+
+  it.each<StoryStep>([{ at: 'balls' }, { at: 'ask', speciesId: 1 }, { at: 'name', speciesId: 1 }])(
+    'give way to the choice at %j', step => {
+      expect(pictureAt(step, gen1)).toBeNull();
+    });
+});
+
+describe('the table with the balls', () => {
+  it('comes out with the lab lines', () => {
+    const firstLab = introLength + gen1.legend.length;
+    expect(tableIsOut({ at: 'askName', skipped: false }, gen1)).toBe(false);
+    expect(tableIsOut({ at: 'talk', page: firstLab - 1 }, gen1)).toBe(false);
+    expect(tableIsOut({ at: 'talk', page: firstLab }, gen1)).toBe(true);
+  });
+
+  it.each<StoryStep>([
+    { at: 'balls' }, { at: 'ask', speciesId: 1 }, { at: 'given', speciesId: 1, page: 0 }, { at: 'name', speciesId: 1 },
+  ])('stays out at %j', step => {
+    expect(tableIsOut(step, gen1)).toBe(true);
+  });
+
+  it.each([
+    [-1, 'ArrowRight', 0], [-1, 'ArrowLeft', 2],
+    [0, 'ArrowRight', 1], [2, 'ArrowLeft', 1],
+    [2, 'ArrowRight', 2], [0, 'ArrowLeft', 0],
+  ] as const)('the arrows go from ball %i with %s to ball %i', (from, key, to) => {
+    expect(nextBall(from, key, 3)).toBe(to);
   });
 });
 

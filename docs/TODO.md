@@ -52,7 +52,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story mode's early game · Progressive difficulty · EXP cap at level 100 |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic · Story visuals 1–3 |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic · Story visuals 3 |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
@@ -61,8 +61,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
-| **Story visuals 1: stage and portraits** (§4.8) | M | ✅ | Oak, Nidorino and Red on screen; needs its own greenlight. |
-| **Story visuals 2: the ball pick** (§4.8) | M | ✅ | After step 1, whose stage it uses. |
 | **Story visuals 3: typed-out text** (§4.8) | S | ✅ | Oak's box only; Text feel (§4.5) can reuse it. |
 | **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
@@ -368,7 +366,8 @@ Oak's lab*; current design: `ARCHITECTURE.md` §2.14). Step 3 is open.
 #### Story visuals
 
 Requested and approved by Mo 2026-12-28: Story has only a text box and three plain balls. Three steps, each its own greenlight and
-commit. Token costs are rough guesses. Pictures: `J:\claude\2026-12-28_story-visuals\mock.png` (rough scenes 1, 2, 3, 5 and 6; scene 4
+commit. Steps 1 (stage and portraits) and 2 (the ball pick) are done (`TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage
+and portraits* and *step 2: the ball pick*; current design: `ARCHITECTURE.md` §2.14). Step 3 is open. Token costs are rough guesses. Pictures: `J:\claude\2026-12-28_story-visuals\mock.png` (rough scenes 1, 2, 3, 5 and 6; scene 4
 was dropped), `art-sheet.png`.
 
 **Design shared by all three:**
@@ -383,36 +382,6 @@ was dropped), `art-sheet.png`.
 - *Not planned:* the lab room seen from above and Red shrinking into it (dropped by Mo 2026-12-28), the rival, music, Sandbox's
   starter select.
 
-- [ ] **Step 1: stage and portraits** (M, ~150k tokens, ✅ Ready, approved by Mo 2026-12-28).
-  - **Intent + acceptance:** every line of the intro has a picture. Oak fades in for the welcome; a Nidorino slides in and cries
-    at "This world is inhabited" and stays until the name question; Red slides in there and stays through the legend lines; Oak
-    is back for the lab lines.
-  - **Design:** the shared design above. White in the pokered art blends into the paper (CSS multiply), so nothing is recoloured.
-  - **Gen-variable surface:** the pictures and cry per line, in the generation's script.
-  - **Gen 1 source:** pokered `engine/movie/oak_speech/oak_speech.asm` (`OakSpeech` for the order, `FadeInIntroPic` for six fade
-    steps of 10 frames, `MovePicLeft` for the slide). The Nidorino plays Nidorina's cry, a Gen 1 bug we copy (ruled by Mo).
-  - **Data vs runtime:** both. The importer's `assets` step also downloads `gfx/trainers/prof.oak.png` and `gfx/player/red.png` from
-    pokered, pinned to commit `fb444ff`, into `wwwroot/sprites/story/` (gitignored, already covered by the Docker assets stage).
-    No database changes. The Nidorino sprite and the cry are assets we have.
-  - **Quirk to test:** the picture for each line in order; Nidorino's line cries as species 30, not 33; an alternate script shows its
-    own pictures; a missing picture still lets the text move on. **E2E:** `story-start`.
-  - **Dependencies:** none.
-
-- [ ] **Step 2: the ball pick** (M, ~150k tokens, ✅ Ready, approved by Mo 2026-12-28).
-  - **Intent + acceptance:** the lab lines and the choice show a close-up of a table with three big Poké Balls. Hover or focus lifts a
-    ball and marks it ▼. Picking one opens it: the Pokémon pops out and cries beside a small card with its number, name and type.
-    What a ball holds stays hidden until it is picked.
-  - **Design:** left and right arrows move between balls, beside Tab. No ball is preselected, so tapping Enter can't pick one. The
-    other balls stay on the table during the question, and clicking one switches the pick; Gen 1 needs a NO first (ruled by Mo). The
-    ball is the item sprite the BAG shows. The opening sound is ours, from `AudioEngine`.
-  - **Gen-variable surface:** none new; the starters already come from the profile and the lines from the script.
-  - **Gen 1 source:** pokered `scripts/OaksLab.asm` (`OaksLabShowPokeBallPokemonScript`), which opens the full Pokédex page
-    (`StarterDex`) before the question. We show the small card instead (ruled by Mo), since no screen of ours has Pokédex text.
-  - **Data vs runtime:** runtime only, client.
-  - **Quirk to test:** arrows move the focus and stop at the ends; clicking another ball during the question switches the pick and its
-    line; NO and Escape return to three closed balls; a held Enter picks nothing. **E2E:** `story-start`.
-  - **Dependencies:** step 1 (the stage).
-
 - [ ] **Step 3: typed-out text** (S, ~70k tokens, ✅ Ready, approved by Mo 2026-12-28).
   - **Intent + acceptance:** Oak's lines type out letter by letter. The first press completes the line, the next one moves on.
   - **Design:** a small reusable helper, so Text feel (§4.5) can use it for the battle log, which is not part of this step. Screen
@@ -422,8 +391,9 @@ was dropped), `art-sheet.png`.
     letter (about 50 ms). In Gen 1 holding A or B speeds the text up; ours completes the line on a press.
   - **Data vs runtime:** runtime only, client.
   - **Quirk to test:** a press mid-line completes it without moving on; the next press moves on; the name field, the balls and
-    YES/NO appear only once the line is complete; SKIP works mid-line. **E2E:** `story-start`.
-  - **Dependencies:** none; planned after step 2.
+    YES/NO appear, and the balls can be picked, only once the line is complete;
+    SKIP works mid-line. **E2E:** `story-start`.
+  - **Dependencies:** none left (steps 1 and 2 are done).
 
 ---
 
@@ -609,6 +579,10 @@ recommendation, and what it unblocks.
 - **Battle HUD and move menu** (rulings by Mo, 2026-12-27): the FIGHT menu stays a tidied 2×2 grid, not a framed list or
   Gen 1's list with a side box; the status takes the level's slot; the power pill's colours are gone, which replaces the
   2026-08-04 ruling that kept them. Record: `TODO_ARCHIVE.md` → *§4.3 4d+ · Battle HUD and move select*.
+- **Story's ball pick** (rulings by Mo, 2026-12-28): the balls are our own red drawing, not the BAG's orange sprite; the picked
+  Pokémon appears among the three balls, never as a separate picture; a small card stands in for Gen 1's Pokédex page; and
+  another ball can be picked during the question without a NO. Record: `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 2: the
+  ball pick*.
 - **Player name** (rulings by Mo, 2026-12-28): names and nicknames keep their typed case; the Gen 1 character set and a
   pasted name losing letters to leading spaces are waived; after SKIP the answer goes to the balls with no reply from Oak;
   Escape does nothing at the name question; no preset names. Record: `TODO_ARCHIVE.md` → *§4.3 Player name*.

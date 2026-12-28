@@ -103,6 +103,94 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Story visuals, step 2: the ball pick ✅ DONE (2026-12-28)
+
+Requested and approved by Mo 2026-12-28. The design shared by the three steps and step 3 stay in `TODO.md` §4.8.
+Design: `ARCHITECTURE.md` §2.14. Size M.
+
+The entry as approved, with Mo's later rulings of 2026-12-28 (red balls, the Pokémon among the balls) worked in:
+
+- **Intent + acceptance:** the lab lines and the choice show a close-up of a table with three big Poké Balls. Hover or focus lifts a
+  ball and marks it ▼. Picking one opens it where it stands: the Pokémon rises out of it and cries, with a small
+  card (number, name, type) beside it. All three balls stay in view, never a separate picture (Mo 2026-12-28).
+  What a ball holds stays hidden until it is picked.
+- **Design:** left and right arrows move between balls, beside Tab. No ball is preselected, so tapping Enter can't pick one. The
+  other balls stay on the table during the question, and clicking one switches the pick; Gen 1 needs a NO first (ruled by Mo). The
+  ball is our own pixel drawing in red (Mo 2026-12-28; the BAG's sprite is orange). Oak stands behind the table for the lab lines and
+  leaves at "Choose!". The opening sound is ours, from `AudioEngine`.
+- **Gen-variable surface:** none new; the starters already come from the profile and the lines from the script.
+- **Gen 1 source:** pokered `scripts/OaksLab.asm` (`OaksLabShowPokeBallPokemonScript`), which opens the full Pokédex page
+  (`StarterDex`) before the question. We show the small card instead (ruled by Mo), since no screen of ours has Pokédex text.
+- **Data vs runtime:** runtime only, client.
+- **Quirk to test:** arrows move the focus and stop at the ends; clicking another ball during the question switches the pick and its
+  line; NO and Escape return to three closed balls; a held Enter picks nothing. **E2E:** `story-start`.
+- **Dependencies:** none left (step 1's stage is done).
+
+As built:
+- Client only. `PokeBall.tsx` is our own 16x16 pixel drawing (closed, lid, bowl). `StoryTable.tsx` draws the table, three ball
+  buttons, the opened ball with the Pokémon between lid and bowl, the card (number, name, type badges) and the arrow-key focus.
+  `storySteps.ts` gained `tableIsOut` and `nextBall`. `AudioEngine.playBallOpen` is the opening sound; the species' cry follows
+  300 ms later. Styles are in `NewGame.css`.
+- The table comes out with the lab lines, with Oak behind it; he leaves at "Choose!". Balls can't be clicked during the lab
+  lines, where a click moves the text on.
+- Hover or focus lifts a ball and marks it ▼. Left and right stop at the ends; with no ball focused, right goes to the first
+  and left to the last. No ball is preselected.
+- Clicking another ball during the question switches the pick and Oak's line. NO and Escape close the ball. The pick stays
+  open through the received lines and the nickname step. Reduced motion: no animation.
+
+Verification:
+- `tsc` and Vitest pass; E2E `story-start` passes and now also covers the arrow key, one ball open among three and switching
+  the pick. No C# changed after step 1's checks.
+- Looked at in the browser: the closed balls and Oak behind the table at 1280x900 only; Charmander and Squirtle opened at both
+  1280x900 and 900x600; Bulbasaur opened at 900x600 only, before the last tweak that put the Pokémon behind the ball's lower
+  half; the hover marker at 1280x900. The opening sound and the cries were not listened to.
+- `requirements-review` and `pr-review` were not run: G3 does not apply (layout, drawing, script data).
+
+---
+
+## §4.8 Story visuals, step 1: stage and portraits ✅ DONE (2026-12-28)
+
+Requested and approved by Mo 2026-12-28. The design shared by the three steps and step 3 stay in `TODO.md` §4.8.
+Design: `ARCHITECTURE.md` §2.14. Size M.
+
+The entry as approved:
+
+- **Intent + acceptance:** every line of the intro has a picture. Oak fades in for the welcome; a Nidorino slides in and cries
+  at "This world is inhabited" and stays until the name question; Red slides in there and stays through the legend lines; Oak
+  is back for the lab lines.
+- **Design:** the shared design (`TODO.md` §4.8). White in the pokered art blends into the paper (CSS multiply), so nothing is recoloured.
+- **Gen-variable surface:** the pictures and cry per line, in the generation's script.
+- **Gen 1 source:** pokered `engine/movie/oak_speech/oak_speech.asm` (`OakSpeech` for the order, `FadeInIntroPic` for six fade
+  steps of 10 frames, `MovePicLeft` for the slide). The Nidorino plays Nidorina's cry, a Gen 1 bug we copy (ruled by Mo).
+- **Data vs runtime:** both. The importer's `assets` step also downloads `gfx/trainers/prof.oak.png` and `gfx/player/red.png` from
+  pokered, pinned to commit `fb444ff`, into `wwwroot/sprites/story/` (gitignored, already covered by the Docker assets stage).
+  No database changes. The Nidorino sprite and the cry are assets we have.
+- **Quirk to test (as planned):** the picture for each line in order; Nidorino's line cries as species 30, not 33; an alternate script shows its
+  own pictures; a missing picture still lets the text move on. **E2E:** `story-start`.
+- **Dependencies:** none.
+
+As built:
+- `PokeApiConnector/StorySpriteDownloader.cs`, run by the full import and by `-- assets`, fetches Oak and Red at pokered commit
+  `fb444ff0ae97dd6f020243b053e8ac42eb5878a5`; a failed download fails the stage. `SpriteDownloader.DownloadFile` and
+  `FindSolutionRoot` became internal for it.
+- The generation's `professor` script gained `portrait`, `playerPortrait` and `intro` as scenes (picture and lines).
+  `storySteps.ts` gained `pictureAt` and `storyPictures`; `StoryPortrait.tsx` shows the picture; `StoryIntro.tsx` draws a framed
+  stage with a floor and preloads the pictures. CSS in `NewGame.css`.
+- Oak fades in over 1 s; Nidorino (front sprite 33, flipped) slides in with cry 30 and stays to the name question; Red slides
+  in there and stays through the legend lines; Oak returns for the lab lines. Reduced motion: no animation. A missing picture
+  is hidden.
+- The balls and the picked Pokémon sit on the same framed stage, otherwise unchanged (step 2 redoes them).
+- Decided during the build: the Nidorino is drawn larger than the people (4x its 96px art on tall windows, 3x on short ones),
+  with its empty bottom rows below the floor line, because at the people's size it looked small and floated.
+
+Verification:
+- CSharpier, Rider lint, `tsc`, Vitest and the .NET suite pass (the .NET suite in a copy of the repo, since the running backend
+  locked the build output). E2E `story-start` passes; its second test now blocks `/sprites/story/**`.
+- Looked at in the browser: Oak at 1280x900 only, Red at 900x600 only, Nidorino at both. The cry was not listened to.
+- `requirements-review` and `pr-review` were not run: G3 does not apply (layout, script data, asset download).
+
+---
+
 ## §4.3 Player name ✅ DONE (2026-12-28)
 
 Requested by Mo 2026-12-27; approved 2026-12-27. Before this the OT on CHECK POKEMON was always RED. Design:

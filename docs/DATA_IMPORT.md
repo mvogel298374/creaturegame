@@ -29,6 +29,7 @@ dotnet run --project PokeApiConnector
 | `items.db` (`ItemsDbContext`) | Gen 1 battle-usable items and evolution stones → `Item` rows |
 | `creaturegame.Web/wwwroot/sprites/{front,back}/{id}.png` | Battle sprites |
 | `creaturegame.Web/wwwroot/sprites/items/{id}.png` | Item sprites |
+| `creaturegame.Web/wwwroot/sprites/story/{oak,red}.png` | The Story intro's people |
 | `creaturegame.Web/wwwroot/audio/cries/{id}.ogg` | Legacy 8-bit cries |
 
 **Re-running is safe** — every step is idempotent (DB upserts by ID; asset downloads
@@ -62,7 +63,7 @@ the model (with a migration) and re-run — **never add a runtime PokeAPI call.*
 
 ## 3. The pipeline (`Program.cs`)
 
-Nine sequential steps:
+Ten sequential steps:
 
 1. **Ensure databases** — `EnsureDatabaseCreated()` on all contexts runs EF migrations
    (`Database.Migrate()`), creating/updating `moves.db`, `pokemon.db` and `items.db`.
@@ -73,7 +74,8 @@ Nine sequential steps:
 6. **Seed game availability** — `GameAvailabilitySeeder.SeedGen1Async()`.
 7. **Download sprites** — `SpriteDownloader.DownloadAllAsync()`.
 8. **Download item sprites** — `ItemSpriteDownloader.DownloadAllAsync()` (§4.4).
-9. **Download cries** — `CryDownloader.DownloadAllAsync()`.
+9. **Download Story pictures** — `StorySpriteDownloader.DownloadAllAsync()`: Oak and Red from pret/pokered, pinned to one commit.
+10. **Download cries** — `CryDownloader.DownloadAllAsync()`.
 
 Steps 2 and 3 follow the same **index-then-detail** shape: hit the *generation* endpoint
 (`/generation/1/`) to get the list of move/species URLs, then fetch each entity's detail
@@ -84,7 +86,7 @@ step 5 fetches a hand-curated roster by slug instead (§4.5).
 **Five stages can be re-run standalone**, each idempotent, without the full network-heavy import:
 `-- species` (species only — §4.2), `-- evolutions`, `-- items` (also re-downloads item sprites), `-- move-levels` (re-applies the curated TM/HM
 `Attack.MinLevel` floors to the existing `moves.db`, offline — §4.1.1), and `-- assets` (sprites + item sprites +
-cries only — no DB import). `-- assets` exists specifically for the Docker image build: sprite/cry
+Story pictures + cries only — no DB import). `-- assets` exists specifically for the Docker image build: sprite/cry
 files are gitignored runtime assets, never checked in, so a clean container checkout has none — and
 unlike the full interactive import (a human watching the console), a build step must **fail loudly**
 on a partial fetch rather than silently ship an image with missing art, so `-- assets` exits nonzero
@@ -301,7 +303,7 @@ cleanly express Gen 1 per-version obtainability. It encodes:
 Each run syncs the table to all 151 × 3 versions minus exclusions by (species, version) (§5.3), so an unchanged run
 writes nothing.
 
-### 4.4 Sprites & cries (`SpriteDownloader`, `CryDownloader`, `ItemSpriteDownloader`)
+### 4.4 Sprites & cries (`SpriteDownloader`, `CryDownloader`, `ItemSpriteDownloader`, `StorySpriteDownloader`)
 Pull PNGs (front/back) and OGG cries for IDs 1–151 into `wwwroot`, located by walking up
 to the solution root. Both are **idempotent**: a file that already exists is skipped, so
 re-runs only fetch what's missing. The frontend's Phaser canvas serves these as static
@@ -309,6 +311,9 @@ files (front for the enemy, back for the player); cries fall back to a Web Audio
 an OGG is missing. `ItemSpriteDownloader` follows the same idempotent pattern for item art, but
 reads its source URL from each `Item.SpriteUrl` already stored by the item import (§4.5) rather
 than a fixed ID template — no extra fetch needed.
+
+`StorySpriteDownloader` fetches the Story intro's two people from pret/pokered at a pinned commit, not from PokeAPI, and
+skips a file that is already there (`SPRITE_PRESENTATION.md` §1.1).
 
 ---
 

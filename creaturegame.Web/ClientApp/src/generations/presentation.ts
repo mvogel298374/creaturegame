@@ -27,10 +27,29 @@ export interface StatusScreen {
   statRows: readonly { stat: string; label: string }[];
 }
 
+export interface StoryPicture {
+  src: string;
+  alt: string;
+  enter: 'fade' | 'slide';
+  /** Greyscale art whose white takes the paper colour. */
+  ink?: boolean;
+  flipped?: boolean;
+  /** The species id whose cry plays as the picture arrives. */
+  cry?: number;
+}
+
+export interface StoryScene {
+  picture: StoryPicture;
+  lines: readonly string[];
+}
+
 /** The Story intro's lines, in order; `{PLAYER}` and `{POKEMON}` are filled in. */
 export interface ProfessorScript {
   name: string;
-  intro: readonly string[];
+  portrait: StoryPicture;
+  /** Shown from the name question to the end of `legend`. */
+  playerPortrait: StoryPicture;
+  intro: readonly StoryScene[];
   askName: string;
   legend: readonly string[];
   lab: readonly string[];
@@ -51,6 +70,8 @@ export interface GenerationPresentation {
   statusScreen: StatusScreen;
   professor: ProfessorScript;
 }
+
+const OAK: StoryPicture = { src: '/sprites/story/oak.png', alt: 'OAK', enter: 'fade', ink: true };
 
 // The registry. One real entry today; a new generation adds a line here (and its CSS block), nothing else.
 const PRESENTATIONS: Record<string, GenerationPresentation> = {
@@ -80,13 +101,26 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
     // pokered data/text/text_2.asm and text/OaksLab.asm, without the rival's lines.
     professor: {
       name: 'OAK',
+      portrait: OAK,
+      playerPortrait: { src: '/sprites/story/red.png', alt: 'You', enter: 'slide', ink: true },
       intro: [
-        'Hello there! Welcome to the world of POKéMON!',
-        'My name is OAK! People call me the POKéMON PROF!',
-        'This world is inhabited by creatures called POKéMON!',
-        'For some people, POKéMON are pets. Others use them for fights.',
-        'Myself...',
-        'I study POKéMON as a profession.',
+        {
+          picture: OAK,
+          lines: [
+            'Hello there! Welcome to the world of POKéMON!',
+            'My name is OAK! People call me the POKéMON PROF!',
+          ],
+        },
+        {
+          // pokered plays Nidorina's cry (30) over Nidorino (33).
+          picture: { src: '/sprites/front/33.png', alt: 'NIDORINO', enter: 'slide', flipped: true, cry: 30 },
+          lines: [
+            'This world is inhabited by creatures called POKéMON!',
+            'For some people, POKéMON are pets. Others use them for fights.',
+            'Myself...',
+            'I study POKéMON as a profession.',
+          ],
+        },
       ],
       askName: 'First, what is your name?',
       legend: [

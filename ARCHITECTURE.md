@@ -499,7 +499,9 @@ Each entry: **Decision · Why · Where it lives.**
 - **The client's half:** `utils/gameMode.ts` lists the modes with their start pages, `/story` and `/select`. The route state
   and the saved run carry the mode, so PLAY AGAIN returns to the right page. A run saved without a mode is Sandbox.
 - **Story's intro:** `pages/storySteps.ts` holds the order as pure functions (talk, player name, balls, question, received, nickname) and
-  `StoryIntro.tsx` draws it. The words are the generation's (`presentation.ts`, `professor`). No start request goes out before
+  `StoryIntro.tsx` draws it. The words, and the picture and cry for each line, are the generation's (`presentation.ts`, `professor`);
+  `StoryPortrait.tsx` shows the picture, `StoryTable.tsx` the table with the balls and the opened one. The ball is our own drawing
+  (`PokeBall.tsx`), because the BAG's sprite is orange. The stage is React and CSS, so the page doesn't load Phaser. No start request goes out before
   the nickname step, so NO, BACK and SKIP cost nothing.
 - **The player's name** rides the start request in both modes. `RunTrainer.For` puts it over the profile's default, so the
   server's cut is the one that counts; `utils/playerName.ts` only previews it in Oak's lines.

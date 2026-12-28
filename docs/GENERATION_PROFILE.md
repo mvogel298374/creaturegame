@@ -604,7 +604,7 @@ stays gen-blind.
 
 **The client presentation registry** — the client-side analogue of `GenerationProfiles`: a `src/generations/`
 module mapping generation id → a `GenerationPresentation` (theme selector, the level-up box's stat rows
-(`levelUpRows`), CHECK POKEMON's pages and stat rows (`statusScreen`), the professor's Story lines (`professor`, with one offer line per starter), menu-layout descriptors as the surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
+(`levelUpRows`), CHECK POKEMON's pages and stat rows (`statusScreen`), the professor's Story lines and their pictures (`professor`, with one offer line per starter), menu-layout descriptors as the surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
 blocks key off it. Components read the registry, never a hardcoded default.
 
 **Falsification leg (client-side):** `TestAltProfile` is C#-side and cannot probe the client, so 4a lands its
@@ -688,7 +688,7 @@ spent on exactly four things and nothing else:
   Psychic go further (about 6.2:1) because at equal lightness Ground matched Fire and Psychic crowded Fighting.
   `TypeBadge.test.ts` holds every pair at ≥ 4.5:1. `typeColor()` consumers (map glyphs, chips) darken with them.
 - **Sprite art** — the Phaser canvas creature itself; out of `index.css`'s scope but named here as one of the
-  budget's four sources, not an oversight.
+  budget's four sources, not an oversight. Story's three Poké Balls count here: our own red pixel drawing (Mo, 2026-12-28).
 - *(Battle-log emphasis — e.g. "It's super effective!" — already has its own treatment in the running app; out of
   scope for this token set, not a gap.)* Since 2026-12-27 the Gen 1 skin sets its own log colours (§7.5, item 3).
 

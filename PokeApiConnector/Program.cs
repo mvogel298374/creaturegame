@@ -62,6 +62,9 @@ class Program
             Console.WriteLine("\nDownloading item sprites...");
             int failedItemSprites = await ItemSpriteDownloader.DownloadAllAsync();
 
+            Console.WriteLine("\nDownloading Story pictures...");
+            int failedStorySprites = await StorySpriteDownloader.DownloadAllAsync();
+
             Console.WriteLine("\nDownloading Pokémon cries (legacy 8-bit)...");
             int failedCries = await CryDownloader.DownloadAllAsync();
 
@@ -69,6 +72,7 @@ class Program
                 [
                     StageResult.FromCount("Battle sprites", failedSprites),
                     StageResult.FromCount("Item sprites", failedItemSprites),
+                    StageResult.FromCount("Story pictures", failedStorySprites),
                     StageResult.FromCount("Cries", failedCries),
                 ],
                 "Done."
@@ -133,6 +137,11 @@ class Program
         Console.WriteLine("\nDownloading item sprites...");
         stages.Add(
             StageResult.FromCount("Item sprites", await ItemSpriteDownloader.DownloadAllAsync())
+        );
+
+        Console.WriteLine("\nDownloading Story pictures...");
+        stages.Add(
+            StageResult.FromCount("Story pictures", await StorySpriteDownloader.DownloadAllAsync())
         );
 
         Console.WriteLine("\nDownloading Pokémon cries (legacy 8-bit)...");

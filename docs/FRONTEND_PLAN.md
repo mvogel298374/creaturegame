@@ -319,6 +319,9 @@ src/
     TitleScreen.tsx
     ModeSelect.tsx             ← STORY / SANDBOX
     StoryIntro.tsx             ← Oak's lab; order in storySteps.ts
+    StoryPortrait.tsx          ← the picture on the Story stage
+    StoryTable.tsx             ← the three balls; the picked one opens in place
+    PokeBall.tsx               ← our red pixel ball: closed, lid, bowl
     StarterSelection.tsx
     BattleScreen.tsx           ← owns SignalR connection, passes events down
   components/

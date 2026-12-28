@@ -2,7 +2,15 @@ import { test, expect, type Page } from '@playwright/test';
 import { answerNicknameIfPresent, playToRunEnd } from './helpers';
 
 const balls = (page: Page) => page.locator('.story-ball');
+const opened = (page: Page) => page.locator('.story-ball[aria-pressed="true"]');
 const line = (page: Page) => page.locator('.story-text');
+
+const expectPicture = async (page: Page, name: string) => {
+  const picture = page.locator('.story-portrait');
+  await expect(picture).toHaveAttribute('alt', name);
+  await expect(picture).toBeVisible();
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+};
 
 // Playwright marks every `down` after the first as a repeat.
 const holdEnter = async (page: Page) => {
@@ -29,14 +37,17 @@ test.describe('Story start', () => {
     await expect(line(page)).toContainText('Hello there!');
     await page.keyboard.press('Enter');
     await expect(line(page)).toContainText('My name is OAK!');
+    await expectPicture(page, 'OAK');
     await line(page).click();
     await expect(line(page)).toContainText('This world is inhabited');
+    await expectPicture(page, 'NIDORINO');
     await page.keyboard.press('Escape');
     await expect(line(page)).toContainText('For some people');
     await expect(balls(page)).toHaveCount(0);
     await page.getByRole('button', { name: /SKIP/ }).click();
 
     await expect(line(page)).toHaveText('First, what is your name?');
+    await expectPicture(page, 'You');
     await expect(page.getByLabel('Your name')).toBeFocused();
     await page.keyboard.type('Ash');
     await page.keyboard.press('Enter');
@@ -45,15 +56,24 @@ test.describe('Story start', () => {
     await expect(balls(page)).toHaveCount(3);
     await page.keyboard.press('Tab');
     await expect(balls(page).first()).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(balls(page).nth(1)).toBeFocused();
+    await expect(opened(page)).toHaveCount(0);
     await balls(page).nth(2).click();
     await expect(line(page)).toHaveText('So! You want the plant POKéMON, BULBASAUR?');
     await expect(page.getByRole('img', { name: 'BULBASAUR' })).toBeVisible();
+    await expect(balls(page)).toHaveCount(3);
+    await expect(opened(page)).toHaveCount(1);
     await line(page).click();
     await page.keyboard.press('Escape');
-    await expect(balls(page)).toHaveCount(3);
+    await expect(opened(page)).toHaveCount(0);
+    await balls(page).nth(2).click();
     await balls(page).nth(1).click();
+    await expect(line(page)).toHaveText('So! You want the water POKéMON, SQUIRTLE?');
+    await expect(opened(page)).toHaveCount(1);
+    await expect(page.getByRole('img', { name: 'BULBASAUR' })).toHaveCount(0);
     await page.getByRole('button', { name: 'NO', exact: true }).click();
-    await expect(balls(page)).toHaveCount(3);
+    await expect(opened(page)).toHaveCount(0);
 
     await balls(page).first().click();
     await expect(line(page)).toHaveText('So! You want the fire POKéMON, CHARMANDER?');
@@ -71,8 +91,9 @@ test.describe('Story start', () => {
     expect(starts[0]).toMatchObject({ mode: 'Story', speciesId: 4, level: 5, difficulty: 'Normal', playerName: 'Ash' });
   });
 
-  test('PLAY AGAIN after a Story run returns to Oak', async ({ page }) => {
+  test('a Story run starts without the pictures, and PLAY AGAIN returns to Oak', async ({ page }) => {
     test.setTimeout(180_000);
+    await page.route('**/sprites/story/**', route => route.abort());
     await page.goto('/story?e2e=1&seed=1');
     for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Next' }).click();
     await expect(line(page)).toHaveText('First, what is your name?');

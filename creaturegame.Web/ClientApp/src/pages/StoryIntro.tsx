@@ -9,7 +9,11 @@ import { friendlyFetchError } from '../utils/fetchError';
 import { createInFlightGuard } from '../utils/inFlight';
 import { fetchPlayerNaming, shownPlayerName, type PlayerNaming } from '../utils/playerName';
 import { startRun } from '../utils/startRun';
-import { STORY_START, advance, answer, giveName, pressB, skipTalk, spoken, type StoryStep } from './storySteps';
+import { StoryPortrait } from './StoryPortrait';
+import { StoryTable, moveAlongBalls } from './StoryTable';
+import {
+  STORY_START, advance, answer, giveName, pictureAt, pressB, skipTalk, spoken, storyPictures, tableIsOut, type StoryStep,
+} from './storySteps';
 import './NewGame.css';
 
 interface Starters {
@@ -38,6 +42,10 @@ export function StoryIntro() {
   }, [generation]);
 
   useEffect(() => {
+    for (const { src } of storyPictures(script)) new Image().src = src;
+  }, [script]);
+
+  useEffect(() => {
     screenRef.current?.querySelector<HTMLElement>('[data-step-focus]')?.focus();
   }, [step, starters]);
 
@@ -51,6 +59,7 @@ export function StoryIntro() {
   const pokemon = picked?.name.toUpperCase() ?? '';
   const player = playerNaming ? shownPlayerName(playerName, playerNaming) : '';
   const { speaker, text } = spoken(step, script, player, pokemon);
+  const picture = pictureAt(step, script);
   const canAdvance = step.at === 'talk' || step.at === 'given';
 
   const pick = (species: Species) => {
@@ -99,19 +108,22 @@ export function StoryIntro() {
       </header>
 
       <main className="story-main">
-        <div className="story-stage" tabIndex={-1} data-step-focus={step.at === 'balls' ? '' : undefined}>
-          {step.at === 'balls' && starters?.species.map((s, i) => (
-            <button
-              key={s.id}
-              className="ui-btn story-ball"
-              aria-label={`Poké Ball ${i + 1}`}
-              onClick={only(() => pick(s))}
-            >
-              <PokeBall />
-            </button>
-          ))}
-          {step.at === 'balls' && !starters && !error && <p className="text-muted">Loading…</p>}
-          {picked && <img className="story-sprite" src={`/sprites/front/${picked.id}.png`} alt={pokemon} />}
+        <div
+          className="story-stage"
+          tabIndex={-1}
+          data-step-focus={step.at === 'balls' ? '' : undefined}
+          onKeyDown={moveAlongBalls}
+        >
+          {picture && <StoryPortrait key={picture.src} picture={picture} />}
+          {tableIsOut(step, script) && (
+            <StoryTable
+              species={starters?.species ?? []}
+              pickedId={picked?.id ?? null}
+              canPick={step.at === 'balls' || step.at === 'ask'}
+              onPick={pick}
+            />
+          )}
+          {step.at === 'balls' && !starters && !error && <p className="story-loading">Loading…</p>}
         </div>
 
         {error && <p className="story-error" role="alert">{error}</p>}
@@ -148,16 +160,5 @@ export function StoryIntro() {
 
       {step.at === 'name' && <NicknameModal speciesName={pokemon} onDone={begin} />}
     </div>
-  );
-}
-
-function PokeBall() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5">
-      <path d="M3 16a13 13 0 0 1 26 0z" fill="currentColor" />
-      <circle cx="16" cy="16" r="13" />
-      <path d="M3 16h26" />
-      <circle className="story-ball-button" cx="16" cy="16" r="4.5" />
-    </svg>
   );
 }

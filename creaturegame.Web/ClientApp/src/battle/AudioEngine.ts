@@ -159,6 +159,12 @@ export function playLevelUp(): void {
   });
 }
 
+/** A Poké Ball opening: a click, then a rising sweep */
+export function playBallOpen(): void {
+  burst({ startFreq: 900, endFreq: 500, duration: 0.03, volume: 0.22 });
+  burst({ startFreq: 320, endFreq: 1400, duration: 0.18, volume: 0.2, delayStart: 0.05 });
+}
+
 // ── Pokémon cries (fallback when OGG files are not yet downloaded) ─────────────
 
 export function playCryFile(speciesId: number): void {

@@ -51,13 +51,19 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - NEW GAME offers STORY first, then SANDBOX. BACK on either mode's page returns to this choice.
 - **Story:** Prof. Oak gives his Gen 1 welcome, asks the player's name, then offers three Poké Balls holding Charmander,
   Squirtle and Bulbasaur. A click, Enter, Space or Escape moves his text on. SKIP goes to the balls, stopping at the name
-  question if it hasn't been answered. No ball is preselected. A picked
-  ball shows the Pokémon and asks YES or NO; NO or Escape returns to the balls. After YES and two more lines comes the
-  nickname step, and the run starts with that Pokémon at level 5 on Normal.
+  question if it hasn't been answered.
+- **Picking a ball:** three red Poké Balls stand on a table. No ball is preselected; hover, Tab or the left and right arrows mark
+  one with ▼. A picked ball opens in place with a sound: its Pokémon rises out and cries, with its number, name and type on a
+  small card, and Oak asks YES or NO. All three balls stay, and picking another switches the choice. NO or Escape closes the
+  ball. After YES and two more lines comes the nickname step, and the run starts with that Pokémon at level 5 on Normal.
+- Oak's talk has pictures on a stage above the text: Oak fades in, a Nidorino slides in and cries, the player's character slides in for the
+  name question, and Oak returns behind the table for the lab lines. With reduced motion they, and the Pokémon from the ball, simply appear. A missing picture holds nothing up.
 - **Sandbox:** any species at level 5 to 100, on any difficulty.
 - PLAY AGAIN after a run returns to the start of the same mode. There is no rival.
 - Known limit: Story's early enemies are not tuned for a level 5 start yet.
-- Design detail → `ARCHITECTURE.md` §2.14.  Open work → `TODO.md` §4.8.
+- Design detail → `ARCHITECTURE.md` §2.14.  History → `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage and portraits* and
+  *step 2: the ball pick*.
+  Open work → `TODO.md` §4.8.
 
 ### Player name
 - The player can name themselves before a run: Oak asks in Story, and Sandbox has a YOUR NAME field on the starter select.

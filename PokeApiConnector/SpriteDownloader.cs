@@ -60,13 +60,13 @@ public static class SpriteDownloader
         return failed;
     }
 
-    private static async Task DownloadFile(HttpClient http, string url, string destPath)
+    internal static async Task DownloadFile(HttpClient http, string url, string destPath)
     {
         byte[] bytes = await http.GetByteArrayAsync(url);
         await File.WriteAllBytesAsync(destPath, bytes);
     }
 
-    private static string FindSolutionRoot()
+    internal static string FindSolutionRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "creaturegame.sln")))
