@@ -17,7 +17,7 @@ A run starts on the Title Screen: pick a difficulty (Easy / Normal / Hard, which
 - **The economy.** Gold from wins, a shop priced in Gen 1's item order, and a pick-1-of-3 reward after a win or a Treasure/Mystery node: items by rarity, a gold bag, or a move a party member can learn by TM.
 - **New party members.** A themed draft after some wins and a chance to recruit a defeated boss, both with a nickname prompt.
 - **Resilience.** Refreshing, reopening the tab or a network blip mid-run resumes the same run, including any open prompt, within a 60-second grace window.
-- **Presentation.** Gen 1 species sprites and cries, Phaser battle animations, and a Gen 1 "Kanto Sage" skin on the run's prompts and map.
+- **Presentation.** Species sprites, Gen 1 cries, Phaser battle animations, and a Gen 1 "Kanto Sage" skin on the run's prompts and map.
 - **Dev Mode** (development builds only): the foe's full stat sheet and damage ranges in the log and menus.
 
 The run state — party, bag and wallet — ends with the run. There are no saves that survive a server restart, by design for the current phase.

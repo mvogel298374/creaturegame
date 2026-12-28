@@ -3,7 +3,7 @@
 > **Audience:** whoever touches creature-sprite rendering, the Phaser battle canvas, or scopes a visual-FX
 > pass on top of the existing sprites.
 > **See also:** `GENERATION_PROFILE.md` §7.6 (defers a *second generation's* sprite/cry asset set — a
-> different question from this doc, which is entirely about the one Gen 1 set that already ships today);
+> different question from this doc, which is entirely about the one set that already ships today);
 > `TODO.md` §4.5, move-specific attack animations (the animation-family work several ideas
 > below plug into); `GENERATION_PROFILE.md` §7.3 / §1 decision 10 (the ratified "Kanto Sage" HUD palette —
 > referenced below for colour choices that should match it).
@@ -12,15 +12,13 @@
 
 ## 0. Scope, and a correction kept visible on purpose
 
-An earlier design conversation (2026-08-03) wrongly assumed the game's creature sprites were modern
-placeholder art, and suggested a palette-quantize shader to make them "read as in-world." **That premise was
-wrong**, and it's corrected here rather than silently dropped — this repo's standing practice when a wrong
-claim makes it into a doc (see `GENERATION_PROFILE.md` §5(a), §6 for the same treatment elsewhere).
+**The creature sprites are not Gen 1 art (corrected 2026-12-28).** They are PokeAPI's default set: full-colour, 96×96, from a
+later generation. Comparing `sprites/pokemon/4.png` with `.../versions/generation-i/red-blue/4.png` (40×40, four shades) shows it.
+From 2026-08-03 until then this doc said the opposite, "correcting" an earlier design conversation that had been right. Only the
+"legacy" cries are Gen 1's own.
 
-**The game already imports and renders genuine Gen 1 sprite art**, and both the source and the current
-implementation are working as intended. Nothing in this doc proposes replacing the art. Everything below is
-(a) writing down exactly how that pipeline works today — nothing had before — and (b) what Phaser can
-additionally *do* to that real art (motion, transient FX, transitions), not what to replace it with.
+Nothing in this doc proposes replacing the art; a switch to the real Gen 1 set would be its own item. Everything below is (a) how
+the pipeline works today and (b) what Phaser can additionally *do* with that art (motion, transient FX, transitions).
 
 ---
 
@@ -81,7 +79,7 @@ evolution, forced switch) loads **on demand** with a per-species texture key (`e
 etc.), checked via `this.textures.exists(key)` first — this doubles as a cache, so a species seen once in a
 run doesn't refetch.
 
-**Sprites are plain `Phaser.GameObjects.Image`, not spritesheets** — Gen 1 sprites are static 96×96 stills
+**Sprites are plain `Phaser.GameObjects.Image`, not spritesheets** — the sprites are static 96×96 stills
 (the code comments this explicitly). Scale is computed relative to canvas height, capped at 2.5–3×, so large
 species don't overrun the canvas. *(This is period-accurate, not a gap to fix — the real RBY battle sprites
 are static too; the only "animation" the original games had was the whole-sprite bounce/slide, which is
@@ -193,8 +191,8 @@ currently touched anywhere:
 The research pass did not find an explicit `pixelArt: true` (or equivalent `antialias: false` /
 `roundPixels`) setting in the `Phaser.Game` config in `BattleCanvas.tsx`. **Not confirmed as a defect** —
 just not confirmed *set* either. If it's unset, Phaser defaults to linear texture filtering, which softens
-any blown-up pixel art; these sprites render at 2.5–3× scale, so an unset flag would visibly blur genuine
-Gen 1 pixel art at exactly the size players see it. **This is the single highest-value, lowest-cost thing to
+any blown-up pixel art; these sprites render at 2.5–3× scale, so an unset flag would visibly blur the
+pixel art at exactly the size players see it. **This is the single highest-value, lowest-cost thing to
 check before any FX work below** — every other idea assumes the base sprite is rendering crisp.
 
 ### 1.6 Cry/audio — same pattern, already has a fallback
