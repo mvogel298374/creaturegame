@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 1 to 6) · Progressive difficulty · EXP cap at level 100 |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2 to 6) · Progressive difficulty · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -61,7 +61,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
-| **Story road 1: simulate the road** (§4.8) | M | ✅ | Unblocks the whole Story road. |
 | **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 
@@ -75,7 +74,7 @@ The inline-rules groups (B through H) are all archived.
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Story road 2: legs, places and levels** (§4.8) | L | ✗ 1, 2, 4, 6 | Waits on road 1's numbers; unblocks 3 to 6. |
+| **Story road 2: legs, places and levels** (§4.8) | L | ✗ 1, 2, 4, 6 | Waits on your targets, set from the simulation's numbers; unblocks 3 to 6. |
 | **Story road 3: trainer teams** (§4.8) | L | ✗ 1, 2, 3, 4, 6 | The largest engine change. |
 | **Story road 4: badges and map** (§4.8) | M | ✗ 1, 2, 6 | |
 | **Story road 5: badge effects** (§4.8) | S–M | ✗ 1, 2, 3, 6 | |
@@ -358,7 +357,9 @@ Oak's lab*; current design: `ARCHITECTURE.md` §2.14). Step 3 (Story's early gam
 
 Requested and approved by Mo 2026-12-29. A Story run follows Gen 1's path: places, eight gyms and a light frame of story, about a
 tenth of the games' story beats. Stops, rewards, drafts and shops stay as they are, and Sandbox doesn't change. Six steps, each its
-own greenlight and commit; token costs are rough guesses. Replaces "Story's early game", whose problem moves into steps 1 and 2.
+own greenlight and commit; token costs are rough guesses. Replaces "Story's early game", whose problem moves into step 2. Step 1,
+the simulation, is done (`TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 1: simulate the road*; assumptions and results:
+`ENCOUNTER_DESIGN.md` §9).
 
 **Rulings (Mo, 2026-12-29):**
 - *Gym order* is always Gen 1's.
@@ -374,7 +375,7 @@ own greenlight and commit; token costs are rough guesses. Replaces "Story's earl
 - *A Leader's Pokémon never joins:* the badge is the reward.
 - *After the eighth badge* the run ends as a win, with a short screen of the badges and the team, until the League exists.
 
-**Design shared by all six:**
+**Design shared by the steps:**
 - *Leg:* 2 to 4 places, rolled from the run's seed, then the gym. Each leg has a pool of about 4 to 6 real places. The player picks
   one of 2 or 3, clears it, heals, and picks again until the gym opens. Example, leg 1: Route 1, Route 22, Route 2 and Viridian
   Forest, then Brock.
@@ -387,31 +388,14 @@ own greenlight and commit; token costs are rough guesses. Replaces "Story's earl
 - *Not planned:* HMs, key items, backtracking, walking around towns, side quests. *Later, once the gyms work:* the League, the
   Champion, the Hall of Fame.
 
-- [ ] **Step 1: simulate the road** (M, ~100k tokens). **DoR:** ✅ Ready, confirmed by Mo 2026-12-29.
-  - **Intent + acceptance:** a command plays many seeded runs per starter through a rough version of the eight legs and prints, per
-    starter: the lead's and party's level at each gym, the share of runs that reach and beat each gym, where runs die, and the stops
-    played. At least 200 runs per starter; the same seeds give the same report. Mo then sets the targets for step 2.
-  - **Design:** a small console project, `tools/RunSimulator`, that plays the real `RunDirector`, `EncounterFactory` and battle engine.
-    The rough legs live only in the tool: today's biomes stand in for the places (3 per leg, 5 stops), and each gym is the Leader's
-    strongest Pokémon at its Gen 1 level. An `IEnemyArchetype` of its own sets levels by path position. The simulated player picks
-    moves with the existing AI, heals when low and accepts every Pokémon offered until the party is full. A person plays better, so
-    the results are a lower bound. Not in the test suite or the shipped app.
-  - **Today's problem it also measures** (read-confirmed, not played): tiers add flat levels, +3 for an Elite and +6 for a Boss, which
-    weigh far more at level 5 than at 50. By `ScaleWildLevel`, a level 8 lead at depth 4 meets a Boss at level 10 to 13 with perfect
-    DVs. The tool therefore also runs today's Story rules as the comparison.
-  - **Gen-variable surface:** none new; the tool reads the Gen 1 profile.
-  - **Gen 1 source:** Leaders' Pokémon and levels, pokered `data/trainers/parties.asm`; wild levels per place, `data/wild/maps/`.
-  - **Data vs runtime:** neither; a developer tool. No importer or database change.
-  - **Quirk to test:** the same seeds reproduce the same report. **E2E:** none.
-  - **Dependencies:** none.
 - [ ] **Step 2: legs, places and levels** (L, *provisional-pending-`/plan`*, ~250k tokens). **DoR:** ✗ gaps **1, 2, 4, 6**, all waiting on
-  step 1's numbers.
+  Mo setting targets from the numbers in `ENCOUNTER_DESIGN.md` §9.
   - **Intent:** the flow as Gen 1 content, the leg structure, the climb in levels, and a win after the eighth gym. Each Leader uses
     only their strongest Pokémon until step 3.
   - *To settle:* the target levels and stops; the XP pace in Story; each leg's places and themes; how the encounter map shows a leg;
     whether Story offers Easy, Normal and Hard; an interim win screen.
   - **Gen-variable surface:** the flow on `GenerationProfile`. **Data vs runtime:** runtime, server and client.
-  - **E2E (drafted):** `story-start`, `encounter-map`. **Dependencies:** step 1.
+  - **E2E (drafted):** `story-start`, `encounter-map`. **Dependencies:** step 1 (met, 2026-12-29).
 - [ ] **Step 3: trainer teams** (L, *provisional-pending-`/plan`*, ~300k tokens). **DoR:** ✗ gaps **1, 2, 3, 4, 6**.
   - **Intent:** a fight against a trainer with more than one Pokémon, then the full Leader teams. The largest engine change: a battle has
     one foe today (`Battle`, `BattleRunEvent`).

@@ -103,6 +103,54 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Road to eight badges, step 1: simulate the road ✅ DONE (2026-12-29)
+
+Requested and approved by Mo 2026-12-29; greenlit and confirmed the same day. Size M (~100k tokens). The road's rulings and
+shared design stay in `TODO.md` §4.8, with steps 2 to 6. Assumptions and results: `ENCOUNTER_DESIGN.md` §9.
+
+The entry as approved:
+
+- **Intent + acceptance:** a command plays many seeded runs per starter through a rough version of the eight legs and prints, per
+  starter: the lead's and party's level at each gym, the share of runs that reach and beat each gym, where runs die, and the stops
+  played. At least 200 runs per starter; the same seeds give the same report. Mo then sets the targets for step 2.
+- **Design:** a small console project, `tools/RunSimulator`, that plays the real `RunDirector`, `EncounterFactory` and battle engine.
+  The rough legs live only in the tool: today's biomes stand in for the places (3 per leg, 5 stops), and each gym is the Leader's
+  strongest Pokémon at its Gen 1 level. An `IEnemyArchetype` of its own sets levels by path position. The simulated player picks
+  moves with the existing AI, heals when low and accepts every Pokémon offered until the party is full. A person plays better, so
+  the results are a lower bound. Not in the test suite or the shipped app.
+- **Today's problem it also measures** (read-confirmed, not played): tiers add flat levels, +3 for an Elite and +6 for a Boss, which
+  weigh far more at level 5 than at 50. By `ScaleWildLevel`, a level 8 lead at depth 4 meets a Boss at level 10 to 13 with perfect
+  DVs. The tool therefore also runs today's Story rules as the comparison.
+- **Gen-variable surface:** none new; the tool reads the Gen 1 profile.
+- **Gen 1 source:** Leaders' Pokémon and levels, pokered `data/trainers/parties.asm`; wild levels per place, `data/wild/maps/`.
+- **Data vs runtime:** neither; a developer tool. No importer or database change.
+- **Quirk to test:** the same seeds reproduce the same report. **E2E:** none.
+- **Dependencies:** none.
+
+As built:
+- `tools/RunSimulator`, a console project in `creaturegame.sln` under a `tools` folder, not shipped. `creaturegame` and
+  `creaturegame.Web` gained `InternalsVisibleTo` for it. `Road.cs` holds the rough legs and `RoadArchetype`, `RunPlayer.cs` plays
+  one seeded run on the real `RunDirector`, `EncounterFactory` and engine, `SimulatedPlayer.cs` is the player, `Report.cs` prints.
+- Options: `--rules road|today|both`, `--runs`, `--seed`, `--places`, `--stops`, `--xp`.
+- No game code behaviour, data or frontend changed, and nothing a player can see. Story's difficulty is as it was.
+- **Deviation from the approved design:** the simulated player's switching and place choice were not in it. It switches when
+  its lead can't hurt the foe and picks the place its lead hits hardest. The first version never switched and picked places at
+  random, which caused endless fights (a Pokémon out of PP against a Ghost) and many early losses to Gastly. All results in §9
+  are from the fixed version.
+
+Verification:
+- CSharpier format and check pass. Rider lint: no errors or warnings on the final code (four warnings on new lines were found
+  and fixed; weak style hints ignored). The .NET suite passes on the final code.
+- `tests/creaturegame.Tests/Integration/Tools/RunSimulatorTests.cs`: the same seeds reproduce the report under both rule sets,
+  and each of the eight Leaders is built with the right species, level and signature move.
+- The final code reproduced the documented main report byte for byte. The reports are kept outside the repo, in
+  `J:\claude\2026-12-28_story-progression\reports`.
+- Frontend suites not run (no frontend change). E2E: none (per the entry).
+- `requirements-review` and `pr-review` were not run: G3 does not apply (a developer tool and tests, no product code that
+  computes or decides).
+
+---
+
 ## §4.8 Story visuals, step 2: the ball pick ✅ DONE (2026-12-28)
 
 Requested and approved by Mo 2026-12-28. The shared design is in step 1's entry below. Step 3 (typed-out text) was

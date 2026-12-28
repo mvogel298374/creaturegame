@@ -696,3 +696,45 @@ Each phase is shippable on its own and tightens the existing endless chain towar
   drops and Treasure/Mystery nodes via a **pick-one-of-N** offer (gold bag **or** one item, never both; web-layer
   `RewardCalculator` policy). **Shop economy** — ✅ done: the `ShopRunEvent` spends the wallet on a per-visit,
   run-scaled stock (`ShopCalculator` — prices scaled down from the Gen 1 `Item.Cost`, §5.1).
+
+---
+
+## 9. Simulating Story's road  *(✅ tool, 2026-12-29 — `tools/RunSimulator`)*
+
+`dotnet run --project tools/RunSimulator -c Release` plays seeded runs per starter on the real `RunDirector`, `EncounterFactory` and
+battle engine, and prints how far they get. The same options and seeds print the same report. It measures the plan in `TODO.md` §4.8;
+nothing in the game reads it.
+
+**`--rules road`, the rough eight legs:**
+- Each leg is `--places` places of `--stops` stops, then a gym with one Pokémon: the Leader's strongest, at its Gen 1 level, with its
+  last four level-up moves, the Leader's signature move in the third slot and Gen 1's trainer DVs (9 Attack, 8 the rest). Teams, levels
+  and signature moves: pokered `data/trainers/parties.asm` and `special_moves.asm`.
+- Wild levels are the ranges of the leg's first and last places in pokered `data/wild/maps/`, blended in between.
+- *Our own guesses:* a place's boss closes part of the gap from the top wild level to the Leader's, more with each place, and an Elite
+  half as much; the base stat target climbs from 240 in leg 1 to 400 in leg 8, times 1.1 for an Elite and 1.2 for a boss.
+- Today's 18 themed biomes stand in for the real places, so leg 1 can hold a Gastly or a Cubone, which Gen 1 never has that early.
+
+**`--rules today`** plays the current Story rules over the same number of places, without gyms.
+
+**The simulated player** uses the foe AI's move choice at full intelligence, heals below 35% HP, cures status, takes every Pokémon until the
+party is full, learns a move when it is stronger, leads with its highest level, picks the place its lead hits hardest, and switches only
+when its lead can't hurt the foe. A person plays better, so the results are a lower bound.
+
+**Results, 200 runs per starter, seeds 1 to 200** (a share can be off by about 7 points; ranges are across the three starters):
+
+| Setup | Reach Brock | Beat all eight | Best level at Brock / Misty / Koga / Giovanni | Stops in a full run |
+|:--|:--|:--|:--|--:|
+| Leader's level | | | 14 / 21 / 43 / 50 | |
+| 3 places | 50-77% | 45-59% | 17 / 25 / 46 / 66 | 128 |
+| 2 places | 43-73% | 19-26% | 15 / 22 / 40 / 57 | 88 |
+| 4 places | 54-78% | 54-75% | 18 / 27 / 51 / 74 | 168 |
+| 3 places, 60% of the XP | 28-56% | 6-10% | 14 / 21 / 38 / 55 | 128 |
+| Today's rules | none: no gyms | 0% | about 2% finish even three places | |
+
+- **Leg 1 decides the run.** With 3 places most losses happen before Brock, while the player has one Pokémon. After Misty few runs end.
+- **Today's Story rules are far too hard at level 5:** half to three quarters of the runs lose to a place's boss in
+  leg 1, and half of all runs are over by stop 5.
+- **Gyms with one Pokémon are no test:** with 3 places, at least 92% of the runs that reach a Leader win.
+- **The lead outgrows the road:** about 16 levels above Giovanni's best with 3 places.
+- **Levels jump in Gen 1's own data:** the Leader's level goes from 29 (Erika) to 43 (Koga), and leg 5's bosses show it.
+- A Pokémon out of PP can't hurt a Ghost, since Struggle is a Normal move in Gen 1. A lone starter has no way around that.

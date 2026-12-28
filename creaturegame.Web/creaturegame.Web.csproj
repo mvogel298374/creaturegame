@@ -6,6 +6,7 @@
   <ItemGroup>
     <!-- The event-contract test reflects over the internal MapEvent switch. -->
     <InternalsVisibleTo Include="creaturegame.Tests" />
+    <InternalsVisibleTo Include="RunSimulator" />
   </ItemGroup>
 
   <ItemGroup>

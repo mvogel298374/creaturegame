@@ -50,7 +50,8 @@ section bottoms out in mechanics, state, import mapping, or the seam contract, i
 
 **Four projects:** `creaturegame` (core engine, no entry
 point), `creaturegame.Web` (ASP.NET host + React/Phaser frontend), `PokeApiConnector` (one-shot importer),
-`tests/creaturegame.Tests` (xUnit).
+`tests/creaturegame.Tests` (xUnit). One developer tool, `tools/RunSimulator`, plays automatic runs on the real engine
+and is not shipped (`docs/ENCOUNTER_DESIGN.md` §9).
 
 ### 1.1 Engine at a glance
 
@@ -567,7 +568,7 @@ Every doc in the repo and what it answers, in a line. This file (`ARCHITECTURE.m
 | `docs/GENERATION_PROFILE.md` | The generation as a *product-wide* axis (content, region, menus, look) — the composition point `GENERATION_SEAMS.md §7` anticipated, and why a fake second profile is ship-blocking. |
 | `docs/STATE_MODEL.md` | The `Creature` permanent/transient split (`BattleState`). |
 | `docs/GAME_LOOP.md` | The run/roguelite loop ↔ event model (battle & heal as events). |
-| `docs/ENCOUNTER_DESIGN.md` | The biome-graph run model, enemy strength tiers, themed pool, gated acquisition channels. |
+| `docs/ENCOUNTER_DESIGN.md` | The biome-graph run model, enemy strength tiers, themed pool, gated acquisition channels, the run simulator. |
 | `docs/DATA_IMPORT.md` | The PokeAPI import pipeline + the import-vs-runtime boundary and field mapping. |
 | `docs/SPRITE_PRESENTATION.md` | The creature sprite/cry asset pipeline (source, wire boundary, current Phaser tween/tint FX) + unratified presentation ideas on top of the existing sprites (later-generation art, not Gen 1's). |
 | `docs/DESIGN_GUIDES.md` | Design reference: Gen-1 mechanics, type-balancing, move-import mapping. |

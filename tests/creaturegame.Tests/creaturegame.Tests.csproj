@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\creaturegame\creaturegame.csproj" />
     <ProjectReference Include="..\..\creaturegame.Web\creaturegame.Web.csproj" />
     <ProjectReference Include="..\..\PokeApiConnector\PokeApiConnector.csproj" />
+    <ProjectReference Include="..\..\tools\RunSimulator\RunSimulator.csproj" />
   </ItemGroup>
 
   <!-- Referencing the Web (ASP.NET) project pulls in the shared framework, needed for the

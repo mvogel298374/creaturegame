@@ -69,7 +69,7 @@ docs/
   GENERATION_PROFILE.md            the generation switch: seams + content + region + theme
   STATE_MODEL.md                   touching battle state (Creature permanent/transient split)
   GAME_LOOP.md                     the run/roguelite loop and its event model
-  ENCOUNTER_DESIGN.md              encounters, enemy tiers, acquisition channels
+  ENCOUNTER_DESIGN.md              encounters, enemy tiers, acquisition channels, the run simulator
   DATA_IMPORT.md                   changing imported data; PokeAPI → model mapping
   RECONNECT_RESILIENCE.md          reconnect/refresh behaviour, replay, abandon timer
   SPRITE_PRESENTATION.md           sprite/cry rendering or a Phaser visual-FX pass
@@ -91,6 +91,8 @@ are layer 4. A new doc goes in this tree and in `ARCHITECTURE.md` §5 in the sam
 - **creaturegame.Web**: the ASP.NET Core host (REST, SignalR hub, static files) with the Vite + React + TypeScript
   frontend under `ClientApp/`.
 - **PokeApiConnector**: the one-shot importer from PokeAPI into `pokemon.db`, `moves.db`, `items.db`.
+- **tools/RunSimulator**: a developer tool that plays many automatic runs and reports levels and losses
+  (`docs/ENCOUNTER_DESIGN.md` §9). Not shipped.
 - **tests/creaturegame.Tests**: xUnit, under `Unit/` and `Integration/`; namespaces match folders.
 
 Single branch `master`, remote `origin` (GitHub). Fly.io deploys only on tags matching `v*-rc*`
@@ -124,6 +126,7 @@ use `& "J:\dotnet\dotnet.exe" …`. The repo scripts and the commit hook find it
 ```powershell
 dotnet build                          # build all projects
 dotnet run --project PokeApiConnector # import data from PokeAPI
+dotnet run --project tools/RunSimulator -c Release  # simulate Story runs; --rules, --runs, --places, --stops, --xp, --seed
 .\dev.ps1 -NoBrowser                  # start backend :5100 + Vite :5173; exits 0 when both answer, 1 on failure
 .\stop-dev.ps1                        # stop the dev stack
 ```

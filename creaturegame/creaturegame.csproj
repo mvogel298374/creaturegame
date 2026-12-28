@@ -2,6 +2,7 @@
   <!-- TargetFramework, ImplicitUsings, and Nullable come from ..\Directory.Build.props. -->
   <ItemGroup>
     <InternalsVisibleTo Include="creaturegame.Tests" />
+    <InternalsVisibleTo Include="RunSimulator" />
   </ItemGroup>
 
   <ItemGroup>
