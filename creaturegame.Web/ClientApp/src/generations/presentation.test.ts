@@ -13,9 +13,12 @@ import {
 // deliberately fake registry entry proving the theme flow is registry-driven, not baked in. Test-only,
 // never registered in the real registry, not a real generation.
 const NO_STATUS_SCREEN = { pages: [], statRows: [] };
+const NO_PROFESSOR = {
+  name: '', playerName: '', intro: [], lab: [], choose: '', offers: {}, energetic: '', received: '',
+};
 const ALT_REGISTRY: Record<string, GenerationPresentation> = {
-  One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true, statusScreen: NO_STATUS_SCREEN },
-  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [], statusReplacesLevel: false, statusScreen: NO_STATUS_SCREEN },
+  One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR },
+  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [], statusReplacesLevel: false, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR },
 };
 
 // A fake document root: the applied attribute is observable without a DOM.

@@ -27,6 +27,19 @@ export interface StatusScreen {
   statRows: readonly { stat: string; label: string }[];
 }
 
+/** The Story intro's lines, in order; `{PLAYER}` and `{POKEMON}` are filled in. */
+export interface ProfessorScript {
+  name: string;
+  playerName: string;
+  intro: readonly string[];
+  lab: readonly string[];
+  choose: string;
+  /** Keyed by species id. */
+  offers: Readonly<Record<number, string>>;
+  energetic: string;
+  received: string;
+}
+
 export interface GenerationPresentation {
   /** The wire id, matching the server's Generation enum member name. */
   id: string;
@@ -35,6 +48,7 @@ export interface GenerationPresentation {
   levelUpRows: readonly LevelUpRow[];
   statusReplacesLevel: boolean;
   statusScreen: StatusScreen;
+  professor: ProfessorScript;
 }
 
 // The registry. One real entry today; a new generation adds a line here (and its CSS block), nothing else.
@@ -61,6 +75,37 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
         { stat: 'SPD', label: 'SPEED' },
         { stat: 'SPC', label: 'SPECIAL' },
       ],
+    },
+    // pokered data/text/text_2.asm and text/OaksLab.asm, without the rival's lines.
+    professor: {
+      name: 'OAK',
+      playerName: 'RED',
+      intro: [
+        'Hello there! Welcome to the world of POKéMON!',
+        'My name is OAK! People call me the POKéMON PROF!',
+        'This world is inhabited by creatures called POKéMON!',
+        'For some people, POKéMON are pets. Others use them for fights.',
+        'Myself...',
+        'I study POKéMON as a profession.',
+        '{PLAYER}!',
+        'Your very own POKéMON legend is about to unfold!',
+        "A world of dreams and adventures with POKéMON awaits! Let's go!",
+      ],
+      lab: [
+        'Here, {PLAYER}!',
+        'There are 3 POKéMON here!',
+        'Haha!',
+        'They are inside the POKé BALLs.',
+        'When I was young, I was a serious POKéMON trainer!',
+      ],
+      choose: 'In my old age, I have only 3 left, but you can have one! Choose!',
+      offers: {
+        4: 'So! You want the fire POKéMON, {POKEMON}?',
+        7: 'So! You want the water POKéMON, {POKEMON}?',
+        1: 'So! You want the plant POKéMON, {POKEMON}?',
+      },
+      energetic: 'This POKéMON is really energetic!',
+      received: '{PLAYER} received a {POKEMON}!',
     },
   },
 };

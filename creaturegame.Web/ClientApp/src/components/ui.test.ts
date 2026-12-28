@@ -22,8 +22,11 @@ describe('Gen 1 shared panel style', () => {
     expect(contrast(token(text), token(ground))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('keeps starter select error text at 4.5:1 or better on the page background', () => {
-    const color = sheets['../pages/StarterSelection.css'].match(/gen1"\] \.select-error \{[^}]*color: (#[0-9a-f]{6})/)?.[1] ?? '';
+  it.each([
+    ['starter select', 'StarterSelection.css', 'select-error'],
+    ['Story', 'NewGame.css', 'story-error'],
+  ])('keeps %s error text at 4.5:1 or better on the page background', (_, file, rule) => {
+    const color = sheets[`../pages/${file}`].match(new RegExp(`gen1"\\] \\.${rule} \\{[^}]*color: (#[0-9a-f]{6})`))?.[1] ?? '';
     expect(contrast(color, token('--ks-fog'))).toBeGreaterThanOrEqual(4.5);
   });
 

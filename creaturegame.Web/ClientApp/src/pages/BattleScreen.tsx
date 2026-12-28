@@ -29,6 +29,7 @@ import { friendlyFetchError } from '../utils/fetchError';
 import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarget, moveSourceForPartyPick, formatItemName } from '../battle/bag';
 import type { PlayerOverview } from '../types/PlayerOverview';
 import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
+import { savedGameMode, startPathFor } from '../utils/gameMode';
 import { LevelUpPanels } from '../components/LevelUpPanels';
 import { PartyStrip } from '../components/PartyStrip';
 import { Modal } from '../components/modals/Modal';
@@ -75,13 +76,11 @@ const MAP_PEEK_MS = 2600;
 export function BattleScreen() {
   const location = useLocation();
   const nav = useNavigate();
-  // Session Resume (ARCHITECTURE.md §2.7): a real nav() here (from StarterSelection or TitleScreen's Continue button)
-  // always populates location.state — a genuinely empty state means the page loaded with no router history at
-  // all (a hard refresh, a closed/reopened tab, a bookmarked /battle URL), the one case that needs the
-  // localStorage fallback. Read once — a fresh navigation elsewhere mid-session must not fall back mid-battle.
+  // Only a page load without route state (refresh, reopened tab, bookmark) uses the saved run (ARCHITECTURE.md §2.7).
   const fallback = useMemo(() => (location.state ? null : loadActiveGame()), [location.state]);
   const playerSpecies: Species | null = location.state?.species ?? fallback?.species ?? null;
   const gameId: string | null = location.state?.gameId ?? fallback?.gameId ?? null;
+  const mode = savedGameMode(location.state?.mode ?? fallback?.mode);
   const startLevel: number = location.state?.level ?? fallback?.level ?? 50;
   // Immediate half of the generation channel (GENERATION_PROFILE.md §7.2) — the server echo below is the
   // authority and takes over once it arrives.
@@ -436,7 +435,7 @@ export function BattleScreen() {
           speciesId={state.playerSpeciesId || (playerSpecies?.id ?? 1)}
           battlesWon={state.battlesWon}
           finalLevel={state.playerLevel}
-          onPlayAgain={() => nav('/select')}
+          onPlayAgain={() => nav(startPathFor(mode))}
           onQuit={() => nav('/')}
         />
       )}

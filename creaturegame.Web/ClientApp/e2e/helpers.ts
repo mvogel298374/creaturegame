@@ -10,13 +10,12 @@ import { expect, type Page, type Locator } from '@playwright/test';
 export type BridgeEvent = { name: string; t: number };
 
 /**
- * Title → starter select → confirm → battle, returning once it's the player's turn.
+ * Sandbox's starter select → confirm → battle, returning once it's the player's turn.
  *
  * Pass a `seed` to pin a **fully deterministic** run: the backend threads one seed through every
  * nondeterministic step (enemy species/DVs/moves, the biome offer, every battle roll, the AI's choices), so a
  * seeded run replays identically. This is the lever a spec uses to stop depending on coin-flip battle outcomes.
- * react-router drops the query string on nav from the title, so a seeded run lands **directly on /select** (the
- * `reward-drop.spec` pattern) — the level slider lives on that screen, so a custom `level` still works there.
+ * It opens /select directly: react-router drops the query string on nav from the title.
  */
 export async function startBattle(
   page: Page,
@@ -34,13 +33,11 @@ export async function startBattle(
   // ?e2e=1 puts the app in test mode (bridge recording + collapsed animation delays).
   if (seed !== undefined) {
     await page.goto(`/select?e2e=1&seed=${seed}${opts.forceDraft ? '&forceDraft=1' : ''}${opts.masterBall ? '&masterBall=1' : ''}${opts.forceStone ? '&forceStone=1' : ''}`);
-    await page.locator('.species-card').first().waitFor({ state: 'visible', timeout: 10_000 });
   } else {
-    await page.goto('/?e2e=1');
-    await page.locator('.btn-new-game').click();
+    await page.goto('/select?e2e=1');
   }
+  await page.locator('.species-card').first().waitFor({ state: 'visible', timeout: 10_000 });
 
-  // The level slider is on the select screen, which both entry paths reach.
   if (level !== undefined) await setStartLevel(page, level);
 
   // Match the card by its EXACT name (the .card-name element) so a prefix like MEW doesn't also grab

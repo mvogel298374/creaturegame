@@ -47,15 +47,26 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ## 1. Run structure & game loop
 
+### Game modes
+- NEW GAME offers STORY first, then SANDBOX. BACK on either mode's page returns to this choice.
+- **Story:** Prof. Oak gives his Gen 1 welcome, then offers three Poké Balls holding Charmander, Squirtle and Bulbasaur. A
+  click, Enter, Space or Escape moves his text on, and SKIP goes straight to the balls. No ball is preselected. A picked
+  ball shows the Pokémon and asks YES or NO; NO or Escape returns to the balls. After YES and two more lines comes the
+  nickname step, and the run starts with that Pokémon at level 5 on Normal.
+- **Sandbox:** any species at level 5 to 100, on any difficulty.
+- PLAY AGAIN after a run returns to the start of the same mode. Oak calls the player RED, and there is no rival.
+- Known limit: Story's early enemies are not tuned for a level 5 start yet.
+- Design detail → `ARCHITECTURE.md` §2.14.  Open work → `TODO.md` §4.8.
+
 ### Run difficulty
-- The player picks Easy / Normal / Hard at run start (`StarterSelection`); it sets the run's XP-curve pace and
-  innate bench Exp-Share, nothing else — combat challenge is unaffected.
+- In Sandbox the player picks Easy / Normal / Hard at run start (`StarterSelection`); Story is always Normal. It
+  sets the run's XP-curve pace and innate bench Exp-Share, nothing else — combat challenge is unaffected.
 - Normal reproduces the numbers every run used before the difficulty selector existed.
 - Design detail → `GENERATION_SEAMS.md` (`RunRules` / XP curve). History → `TODO_ARCHIVE.md` → *Difficulty →
   XP bonus*.
 
 ### Nicknaming on acquisition
-- Every acquisition path — starter selection, themed draft, boss catch, and Master Ball — prompts the player to enter a
+- Every acquisition path — the starter pick in either mode, themed draft, boss catch, and Master Ball — prompts the player to enter a
   nickname (max 10 characters, silently truncated if longer) for the incoming creature; leaving it blank or
   cancelling declines and keeps the species name, matching Gen 1's Y/N nickname prompt.
 - CHECK POKEMON shows both the nickname and the species name; the battle nameplate,
@@ -553,7 +564,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   and the battle menu area are plain, with no dot texture.
 - Prompt titles, names and buttons are bold without wide letter spacing, and sub-lines are smaller dim print. Type badges in
   prompts are square.
-- The title screen, starter select and Settings share that look on a plain page, without grid lines. CONTINUE and NEW GAME
+- The title screen, mode choice, Story intro, starter select and Settings share that look on a plain page, without grid lines. CONTINUE and NEW GAME
   look the same and are the same size, CONTINUE first. The chosen starter card has an inner ink ring; a load error is
   dark red.
 - The Settings page has BACK at the top left, the title centred, and its rows in one box: label left, control right.
@@ -678,7 +689,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ### Session resume (refresh/reopen survival)
 - Refreshing, closing/reopening the tab, or reloading a bookmarked `/battle` URL during a run does not lose it:
-  the client persists the active run's `gameId`/species/level/generation to `localStorage` on run start, and
+  the client persists the active run's `gameId`/species/level/generation/mode to `localStorage` on run start, and
   the page reattaches to the same server-side run on reload.
 - The Title Screen shows a `▶ CONTINUE — {name} (Lv {level})` button whenever a persisted run exists, alongside
   NEW GAME. It names the run's current lead (its nickname if it has one) as of the last party update the client

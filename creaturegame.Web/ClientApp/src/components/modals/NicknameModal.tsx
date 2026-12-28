@@ -24,7 +24,7 @@ export function NicknameModal({ speciesName, onDone }: {
         type="text"
         value={nickname}
         onChange={e => setNickname(e.target.value)}
-        onKeyDown={e => e.key === 'Enter' && confirm()}
+        onKeyDown={e => e.key === 'Enter' && !e.repeat && confirm()}
         placeholder={speciesName}
         maxLength={NICKNAME_MAX_LENGTH}
         autoFocus

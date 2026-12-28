@@ -6,9 +6,7 @@ import './TitleScreen.css';
 export function TitleScreen() {
   const nav = useNavigate();
   const location = useLocation();
-  // Session Resume (ARCHITECTURE.md §2.7): offers a way back into a run that survives closing the tab entirely, not
-  // just a refresh of /battle — read fresh on every mount, since a run started/ended elsewhere in the SPA
-  // (StarterSelection, or BattleScreen clearing it on QUIT/end) can change this between visits to Title.
+  // Session Resume (ARCHITECTURE.md §2.7); read on every mount, since a run can start or end between visits.
   const [continueGame, setContinueGame] = useState<ActiveGame | null>(null);
   useEffect(() => { setContinueGame(loadActiveGame()); }, []);
   // A failed-resume bounce (useBattleHub's conn.start() rejection) lands here with a one-shot notice —
@@ -40,7 +38,7 @@ export function TitleScreen() {
             {continueLabel(continueGame)}
           </button>
         )}
-        <button className="btn-new-game" onClick={() => nav('/select')}>
+        <button className="btn-new-game" onClick={() => nav('/new')}>
           ▶ NEW GAME
         </button>
       </div>

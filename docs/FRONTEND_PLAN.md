@@ -51,13 +51,15 @@ to work offline.
 ```
 Title Screen
     ↓  "New Game"
-Starter Selection   ←──  GET /api/species (loads all 151 from DB)
+Mode Choice (/new)
+    ├─ STORY   → Story Intro (/story)         ←──  GET /api/species/starters (the professor's three)
+    └─ SANDBOX → Starter Selection (/select)  ←──  GET /api/species (loads all 151 from DB)
     ↓  confirm pick   →  POST /api/game/start { mode, speciesId }
 Battle Screen       ←──  SignalR hub (BattleHub) drives the turn loop
     ↓  win or lose
 Result Screen
     ↓  "Play Again"
-Title Screen
+The run's mode start page (/story or /select)
 ```
 
 ---
@@ -265,7 +267,8 @@ top is the one that takes input.
     Settings, CHECK POKEMON and the Dev Mode foe sheet. Both sheets render before the prompts in `BattleScreen`, so a
     prompt that arrives lands on top.
   - A held Escape's auto-repeat is ignored (`isEscapePress`), so a held key answers once and can't walk a multi-step
-    prompt back to its decline.
+    prompt back to its decline. A held Enter is ignored too: `NicknameModal` doesn't confirm on a repeat, and
+    `dropHeldPress` drops repeats on the buttons of the mode choice and the Story page.
 - **Multi-step prompts:** `AcquisitionModal` and `MoveReplacementModal` keep one `Modal` instance across steps, so the
   hook re-runs when `label` changes rather than on mount.
 - **Close:** the next modal takes focus if one remains. Focus then returns to the control that had it when the modal
@@ -313,6 +316,8 @@ creaturegame.Web/
 src/
   pages/
     TitleScreen.tsx
+    ModeSelect.tsx             ← STORY / SANDBOX
+    StoryIntro.tsx             ← Oak's lab; order in storySteps.ts
     StarterSelection.tsx
     BattleScreen.tsx           ← owns SignalR connection, passes events down
   components/
@@ -529,7 +534,7 @@ The battle loop continues running on the server exactly as today. The only chang
 
 ### Phase 2 — React app skeleton
 - Vite + React + TypeScript in `creaturegame.Web/ClientApp`
-- React Router: `/` → Title, `/select` → StarterSelection, `/battle` → Battle
+- React Router: `/` → Title, `/new` → ModeSelect, `/story` → StoryIntro, `/select` → StarterSelection, `/battle` → Battle
 - Install `@microsoft/signalr`, `phaser`
 - Connect to SignalR hub, log received events to console
 
@@ -541,7 +546,7 @@ The battle loop continues running on the server exactly as today. The only chang
 - All 63 existing tests still pass
 
 ### Phase 4 — Title screen
-- Simple React component, "New Game" navigates to `/select`
+- Simple React component, "New Game" navigates to `/new`
 - No backend work needed
 
 ### Phase 5 — Starter selection

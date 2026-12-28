@@ -2,6 +2,7 @@
 
 import type { PartyMember } from '../battle/timeline';
 import type { Species } from '../types/Species';
+import { savedGameMode, type GameMode } from './gameMode';
 
 export type SavedLead = Pick<PartyMember, 'name' | 'level'>;
 
@@ -10,6 +11,7 @@ export interface ActiveGame {
   species: Species;
   level: number;
   generation: string;
+  mode: GameMode;
   lead?: SavedLead; // absent until the first party snapshot, and in older entries
   savedAt: number; // epoch ms — informational only; the connection attempt itself is the staleness check
 }
@@ -36,7 +38,11 @@ export function loadActiveGame(): ActiveGame | null {
       || typeof parsed.level !== 'number'
       || typeof parsed.generation !== 'string'
     ) return null;
-    return { ...parsed, lead: isSavedLead(parsed.lead) ? parsed.lead : undefined } as ActiveGame;
+    return {
+      ...parsed,
+      mode: savedGameMode(parsed.mode),
+      lead: isSavedLead(parsed.lead) ? parsed.lead : undefined,
+    } as ActiveGame;
   } catch {
     return null;
   }

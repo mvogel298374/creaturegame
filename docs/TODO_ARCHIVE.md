@@ -103,6 +103,48 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Game modes, step 2: mode choice and Oak's lab ✅ DONE (2026-12-28)
+
+Requested by Mo 2026-12-27; step approved the same day. The shared game-mode design, its rulings and step 3 stay in
+`TODO.md` §4.8. Design: `ARCHITECTURE.md` §2.14.
+
+- **Acceptance (met):** NEW GAME opens the mode choice, STORY first and focused. Story plays Oak's intro, shows three Poké
+  Balls, asks YES/NO on the picked one, then the nickname step, and the run starts with that Pokémon at level 5.
+- **Built:**
+  - Routes `/new` (mode choice) and `/story`; `/select` stays the Sandbox page, so seeded specs keep their entry. `/story` takes
+    `?seed=` the same way.
+  - `StoryIntro.tsx`, its order as pure functions in `pages/storySteps.ts`. Oak speaks in the double-line text box; SKIP goes
+    straight to the balls, and NO or Escape returns to them. Escape (B) also moves the text on. No ball is preselected, and no
+    start request goes out before the nickname step. The Poké Ball is a drawn symbol, since we have no ball image.
+  - A held key does not run through the text, the mode choice or the nickname step (`hooks/heldKey.ts`, `NicknameModal`).
+  - Oak's lines and name, and the default player name RED, are the `professor` entry of the per-generation registry
+    (`presentation.ts`); the trio and level come from `GET /api/species/starters`.
+  - `utils/gameMode.ts` (mode list, start pages) and `utils/startRun.ts` (the start request, shared by both modes).
+    `activeGame` and the route state carry the mode, so PLAY AGAIN returns to `/story` or `/select`; a saved run without a
+    mode counts as Sandbox.
+  - BACK on starter select returns to `/new` instead of the title (not in the entry).
+  - The doc comment on `GameController.ParseDifficulty` was cut to one line; no server behaviour changed.
+- **Gen 1 source:** pokered `data/text/text_2.asm` (`_OakSpeechText1` to `3`) and `text/OaksLab.asm`
+  (`_OaksLabOakChooseMonText`, the three `YouWant` lines, `_OaksLabMonEnergeticText`, `_OaksLabReceivedMonText`). Left out:
+  the lines to or about the rival, the Pokédex page Gen 1 shows before the question (`StarterDex`), Oak's warning in Pallet Town
+  (`text/PalletTown.asm`) and the naming question and its answer (`_IntroducePlayerText`, `_YourNameIsText`). Oak calls the player
+  RED until Player name lands.
+- **Data vs runtime:** client only. No wire event, importer or database change.
+- **Quirk tested:** `storySteps.test.ts` (the whole script, word for word), `heldKey.test.ts`, `gameMode.test.ts`,
+  `startRun.test.ts`, `activeGame.test.ts` and the new `story-start` spec. The 4.5:1 error-text test in `ui.test.ts` covers the
+  Story page too. `startBattle`'s unseeded path now opens `/select`; `starter-select` enters through SANDBOX.
+- **Verification:** format, Rider lint, the fast .NET and frontend suites and E2E `starter-select`, `endless-chain` and
+  `story-start` pass; the screens were checked at 1280x900 and 900x600.
+- **Reviews (Mo ruled on both, 2026-12-28):**
+  - `requirements-review` found no wrong Gen 1 line. Fixed: a held Enter answered the nickname step and could skip the mode
+    choice; Escape failed after a click (it now also moves the text on); tapping Enter picked the first ball; the test didn't
+    pin Oak's words. BACK from starter select to the mode choice stays.
+  - `pr-review`: PR-ready. Fixed: an invented fallback line for a starter without its own offer line is removed, so a later
+    generation missing one fails visibly; the error-text contrast test covers the Story page; stale comments shortened. Waived
+    (`TODO.md` §9): no retry button when the starters fail to load, and a double click on YES skips the energetic line.
+
+---
+
 ## §4.8 Game modes, step 1: mode and starter seam ✅ DONE (2026-12-28)
 
 Requested by Mo 2026-12-27; step approved the same day. The shared game-mode design, its rulings and steps 2 and 3 stay in

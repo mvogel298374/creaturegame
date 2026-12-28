@@ -249,9 +249,11 @@ Each entry: **Decision · Why · Where it lives.**
   its view state restarts at `initialState` with no live battle events queued to move it forward. Three additions
   close that gap, all client-scoped (no `save.db`, no server persistence beyond the existing in-memory run):
   - **Client-side `gameId` persistence.** `ClientApp/src/utils/activeGame.ts` persists `{gameId, species, level,
-    generation}` to `localStorage` on run start. `BattleScreen` falls back to it when react-router nav state is
-    empty (the remount case); `TitleScreen` offers a **Continue** button from it. The entry has the same shape as the
-    nav state, so a load needs no special case. An optional `lead: {name, level}` follows the run's current lead:
+    generation, mode}` to `localStorage` on run start. `BattleScreen` falls back to it when react-router nav state is
+    empty (the remount case: every in-app navigation to `/battle` carries state), reading it once per nav state so a
+    later navigation can't pull the saved run in mid-battle. `TitleScreen` offers a **Continue** button from it and reads
+    it on every mount, since a run can start or end between visits. The entry has the same shape as the nav state, so a
+    load needs no special case. An optional `lead: {name, level}` follows the run's current lead:
     `BattleScreen` writes it from each party snapshot, only into an entry for the same `gameId` and only when it
     changed, and never after another window took the run over. The button shows it, or the starter when it is missing
     (2026-12-15). Asking the server from the Title screen was rejected: a request, a late-changing label and a failure
@@ -368,7 +370,7 @@ Each entry: **Decision · Why · Where it lives.**
     `StartGameRequest.MasterBall` (`?masterBall=1`) follows the same gate and puts a Master Ball in the starting bag,
     so the acquisition spec can throw one on turn 1 instead of walking to a rare Boss drop. `StartGameRequest.ForceStone`
     (`?forceStone=1`) follows it too and puts a stone card on every reward while the party can use one.
-  - **Where:** `ClientApp/src/utils/activeGame.ts`, `pages/StarterSelection.tsx`, `pages/BattleScreen.tsx`,
+  - **Where:** `ClientApp/src/utils/activeGame.ts`, `utils/startRun.ts` (saves the run), `pages/BattleScreen.tsx`,
     `pages/TitleScreen.tsx`, `hooks/useBattleHub.ts`; `creaturegame.Web/Battle/GameSessionManager.cs`
     (`AttachConnection`, `ReEstablishClient`), `SignalRBattleEventEmitter.cs`, `Hubs/BattleHub.cs`. Full
     feature history (including two real bugs found live during manual verification — the remount deadlock this
@@ -494,8 +496,14 @@ Each entry: **Decision · Why · Where it lives.**
 - **Refuse, don't fall back:** `GameController.Start` answers 400 to a missing or unknown mode and to a request the mode doesn't
   allow. A missing or misspelled generation or difficulty still falls back to Gen 1 and Normal; a number that is no
   difficulty is refused. A wrong mode would silently start a different kind of run, so it has no safe default.
-- **Where:** `Web/Battle/GameMode.cs`, `Web/Controllers/GameController.cs`, `GET /api/species/starters`. Guarded by
-  `GameModeTests`. **Open work → `TODO.md` §4.8.**
+- **The client's half:** `utils/gameMode.ts` lists the modes with their start pages, `/story` and `/select`. The route state
+  and the saved run carry the mode, so PLAY AGAIN returns to the right page. A run saved without a mode is Sandbox.
+- **Story's intro:** `pages/storySteps.ts` holds the order as pure functions (talk, balls, question, received, nickname) and
+  `StoryIntro.tsx` draws it. The words are the generation's (`presentation.ts`, `professor`). No start request goes out before
+  the nickname step, so NO, BACK and SKIP cost nothing.
+- **Where:** `Web/Battle/GameMode.cs`, `Web/Controllers/GameController.cs`, `GET /api/species/starters`, the client files
+  above and `utils/startRun.ts` (the start request both modes share). Guarded by `GameModeTests`, `storySteps.test.ts`,
+  `gameMode.test.ts`, `startRun.test.ts` and the `story-start` spec. **Open work → `TODO.md` §4.8.**
 
 ---
 

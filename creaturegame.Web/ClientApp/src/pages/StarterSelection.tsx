@@ -4,8 +4,7 @@ import { TypeBadge } from '../components/TypeBadge';
 import { NicknameModal } from '../components/modals/NicknameModal';
 import type { Species } from '../types/Species';
 import { friendlyFetchError } from '../utils/fetchError';
-import { buildStartGameRequest } from '../utils/startGameRequest';
-import { saveActiveGame } from '../utils/activeGame';
+import { startRun } from '../utils/startRun';
 import { createInFlightGuard } from '../utils/inFlight';
 import { DEFAULT_GENERATION } from '../generations/presentation';
 import './StarterSelection.css';
@@ -47,31 +46,15 @@ export function StarterSelection() {
   const confirm = (nickname: string | null) => startGuard(async () => {
     if (!selected) return;
     try {
-      const query = new URLSearchParams(window.location.search);
-      const body = buildStartGameRequest({
+      const run = await startRun({
         mode: 'Sandbox',
-        speciesId: selected.id,
+        species: selected,
         level: levelChoice,
         difficulty: difficultyChoice,
         generation: generationChoice,
         nickname,
-        seedParam: query.get('seed'),
-        forceDraftParam: query.get('forceDraft'),
-        masterBallParam: query.get('masterBall'),
-        forceStoneParam: query.get('forceStone'),
-      });
-
-      const res = await fetch('/api/game/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const { gameId } = await res.json() as { gameId: string };
-      // Persisted for the lightweight resume feature (Session Resume) — BattleScreen falls back to this on a
-      // refresh/reopen with no nav state, and TitleScreen offers it as a Continue option.
-      saveActiveGame({ gameId, species: selected, level: levelChoice, generation: generationChoice });
-      nav('/battle', { state: { species: selected, gameId, level: levelChoice, generation: generationChoice } });
+      }, window.location.search);
+      nav('/battle', { state: run });
     } catch (e) {
       setNaming(false);
       setError(friendlyFetchError(e));
@@ -81,7 +64,7 @@ export function StarterSelection() {
   return (
     <div className="select-screen">
       <header className="select-header">
-        <button className="btn-ghost" onClick={() => nav('/')}>← BACK</button>
+        <button className="btn-ghost" onClick={() => nav('/new')}>← BACK</button>
         <h1 className="select-heading">CHOOSE YOUR STARTER</h1>
         <span className="select-count">
           {loading ? '…' : `${filtered.length} / ${species.length}`}

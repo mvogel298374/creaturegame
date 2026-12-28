@@ -1,7 +1,5 @@
-// The POST /api/game/start body: pure so both the seed-parsing quirk and the nickname's presence/absence can
-// be pinned by Vitest without touching window.location or fetch (StarterSelection.tsx is otherwise untestable
-// without a jsdom/RTL harness this repo doesn't have — docs/TODO.md, Creature Naming, DoR #6).
-export type GameMode = 'Story' | 'Sandbox';
+// The POST /api/game/start body, kept pure for its tests; startRun.ts sends it.
+import type { GameMode } from './gameMode';
 
 export interface StartGameRequestBody {
   mode: GameMode;

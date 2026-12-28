@@ -6,6 +6,7 @@ test.describe('Starter selection', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.locator('.btn-new-game').click();
+    await page.getByRole('button', { name: /SANDBOX/ }).click();
   });
 
   test('renders all 151 species with sprites, type badges and BST', async ({ page }) => {

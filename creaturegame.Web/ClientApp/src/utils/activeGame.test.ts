@@ -17,16 +17,21 @@ describe('activeGame', () => {
   });
 
   it('round-trips a saved game, stamping savedAt', () => {
-    saveActiveGame({ gameId: 'abc123', species, level: 50, generation: 'One' });
+    saveActiveGame({ gameId: 'abc123', species, level: 50, generation: 'One', mode: 'Story' });
 
     const loaded = loadActiveGame();
     expect(loaded).not.toBeNull();
-    expect(loaded).toMatchObject({ gameId: 'abc123', species, level: 50, generation: 'One' });
+    expect(loaded).toMatchObject({ gameId: 'abc123', species, level: 50, generation: 'One', mode: 'Story' });
     expect(typeof loaded!.savedAt).toBe('number');
   });
 
+  it('reads a run saved before modes existed as Sandbox', () => {
+    localStorage.setItem('creaturegame.activeGame', JSON.stringify({ gameId: 'abc123', species, level: 50, generation: 'One' }));
+    expect(loadActiveGame()?.mode).toBe('Sandbox');
+  });
+
   it('clears a saved game', () => {
-    saveActiveGame({ gameId: 'abc123', species, level: 50, generation: 'One' });
+    saveActiveGame({ gameId: 'abc123', species, level: 50, generation: 'One', mode: 'Story' });
     clearActiveGame();
 
     expect(loadActiveGame()).toBeNull();
@@ -49,7 +54,7 @@ describe('the Continue label', () => {
     ({ speciesId: 1, id: level, name, level, hp: 10, maxHp: 10, status: 'None', isLead });
   const label = () => continueLabel(loadActiveGame()!);
 
-  beforeEach(() => saveActiveGame({ gameId: 'abc123', species, level: 50, generation: 'One' }));
+  beforeEach(() => saveActiveGame({ gameId: 'abc123', species, level: 50, generation: 'One', mode: 'Story' }));
 
   it('shows the starter until a party snapshot arrives', () => {
     updateSavedLead('abc123', []);
@@ -71,7 +76,7 @@ describe('the Continue label', () => {
 
   it('keeps the fields a refresh falls back to', () => {
     updateSavedLead('abc123', [member('Sparky', 33, true)]);
-    expect(loadActiveGame()).toMatchObject({ gameId: 'abc123', species, level: 50, generation: 'One' });
+    expect(loadActiveGame()).toMatchObject({ gameId: 'abc123', species, level: 50, generation: 'One', mode: 'Story' });
   });
 
   it("leaves another run's entry alone", () => {

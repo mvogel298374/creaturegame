@@ -583,8 +583,8 @@ once), not a dismissal, and a redesign keeps it that way.
 
 The infrastructure everything else stands on. **Where the client learns the generation — two paths, and it
 needs both:**
-- **Immediate:** the client picked it, so it rides the existing route state — `StarterSelection.tsx` already
-  does `nav('/battle', { state: { species, gameId, level } })`; add `generation`.
+- **Immediate:** the client picked it, so it rides the route state —
+  `utils/startRun.ts` returns `{ species, gameId, level, generation, mode }` for `nav('/battle', …)`.
 - **Authoritative:** the server must also echo it, or a **reconnect** re-mounts `BattleScreen` with no route
   state and the theme silently reverts. This repo has been bitten by exactly this class of bug before — see the
   Settings-modal trap in `TODO.md` (a page nav tore down the live SignalR connection). Treat the server echo as
@@ -603,7 +603,7 @@ stays gen-blind.
 
 **The client presentation registry** — the client-side analogue of `GenerationProfiles`: a `src/generations/`
 module mapping generation id → a `GenerationPresentation` (theme selector, the level-up box's stat rows
-(`levelUpRows`), CHECK POKEMON's pages and stat rows (`statusScreen`), menu-layout descriptors as the surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
+(`levelUpRows`), CHECK POKEMON's pages and stat rows (`statusScreen`), the professor's Story lines (`professor`, with one offer line per starter), menu-layout descriptors as the surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
 blocks key off it. Components read the registry, never a hardcoded default.
 
 **Falsification leg (client-side):** `TestAltProfile` is C#-side and cannot probe the client, so 4a lands its

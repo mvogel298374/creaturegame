@@ -1,6 +1,6 @@
 # End-to-end tests (Playwright)
 
-Browser-driven tests that exercise the real app: title → starter select → battle → attack cadence →
+Browser-driven tests that exercise the real app: title → mode choice → starter → battle → attack cadence →
 status/XP/level-up → the endless chain (win = "a new challenger approaches", faint = run-over/game-over).
 They run against the Vite dev server (`:5173`), which proxies `/api`, `/hubs` (SignalR), `/sprites`,
 `/audio` to the .NET backend (`:5100`).
@@ -63,7 +63,10 @@ Revisit only if a backend test hook makes the state forceable.
 
 ## Specs
 
-- `smoke` / `starter-select` — title + the 151-species select screen, level slider, confirm → battle.
+- `smoke` / `starter-select` — title + Sandbox's 151-species select screen, level slider, confirm → battle.
+- `story-start` — the mode choice, Oak's intro, a held Enter, Escape and NO back to the balls, a level 5 Story start, and
+  PLAY AGAIN back to Oak.
+  Every other spec is a Sandbox spec: `startBattle` opens `/select` directly.
 - `battle` — entry, the move-menu grid, a chosen move resolves (lunge-before-hit ordering), and a won battle
   is an **intermission** (faint → "a new challenger approaches"), not a terminal "wins!".
 - `cadence` — HP doesn't snap to its end-of-turn value at choose-time.

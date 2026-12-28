@@ -52,7 +52,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story mode's early game · Progressive difficulty · EXP cap at level 100 |
-| 11 | Client UX | modals, Title, the level-up panel | Game modes step 2 · `RunFaulted` handler test · 4d+ surface catalog · Player name · CHECK POKEMON during Transform/Mimic |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · Player name · CHECK POKEMON during Transform/Mimic |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
@@ -61,8 +61,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
-| **Game modes 2: mode choice and Oak's lab** (§4.8) | M | ✅ | Next; needs its own greenlight. Unblocks Player name. |
-| **Player name** (§4.3) | S–M | ✅ | Waits on Game modes 2. |
+| **Player name** (§4.3) | S–M | ✅ | Next; needs its own greenlight. |
 | **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 
@@ -200,14 +199,16 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
   - **Not remembered (ruled by Mo 2026-12-27):** the browser doesn't keep the name between runs; it is run state.
   - **Design:** the name rides the start-game request, as the starter's nickname does, and replaces the default in the run's
     trainer. Trimmed, uppercased and cut to length on the server, as `NicknameRules` does for nicknames. Oak's step is one more
-    line in the Story script, "First, what is your name?".
+    line in the Story script, "First, what is your name?" (`presentation.ts` `professor`, order in `pages/storySteps.ts`).
+    SKIP jumps straight to the balls today, so it must stop at the name question.
+    Until then Oak says `professor.playerName` (RED), and both modes start a run through `utils/startRun.ts`.
   - **Gen-variable surface:** the maximum length joins the default name on the profile's trainer slice; no battle rule.
   - **Gen 1 source:** pokered `constants/text_constants.asm` (`PLAYER_NAME_LENGTH` 8, so 7 letters and the terminator);
     `data/text/text_2.asm` (`_IntroducePlayerText`).
   - **Data vs runtime:** runtime only, client and server; run state, nothing stored.
   - **Quirk to test:** 7 letters are kept and an eighth is cut, unlike a nickname's 10; a blank name gives the default; Oak's
     lines use the typed name. **E2E:** `overview` (a typed name shows as OT).
-  - **Dependencies:** Game modes step 2 (§4.8); the run's trainer exists (`RunTrainer`).
+  - **Dependencies:** none left (Game modes step 2 is done); the run's trainer exists (`RunTrainer`).
 
 - [ ] **CHECK POKEMON during Transform, Conversion or Mimic** (S, ✅ Ready, approved by Mo 2026-12-27). Found by
   `requirements-review`: the sheet shows the battle copy, so a transformed Ditto shows the target's sprite, number, types,
@@ -351,8 +352,9 @@ surface: `/help` and the explainer describe the active generation, so they are p
 
 Requested by Mo 2026-12-27; plan approved the same day. NEW GAME offers STORY first and SANDBOX second. Story opens with
 Prof. Oak and three Poké Balls, and the player starts with the one they pick at level 5. Sandbox is the game as it was before
-this work. Three steps, each its own greenlight and commit. Step 1, the server's mode and starter seam, is done
-(`TODO_ARCHIVE.md` → *§4.8 Game modes, step 1: mode and starter seam*); no Story screen exists until step 2.
+this work. Three steps, each its own greenlight and commit. Steps 1 (the server's mode and starter seam) and 2 (mode choice
+and Oak's lab) are done (`TODO_ARCHIVE.md` → *§4.8 Game modes, step 1: mode and starter seam* and *step 2: mode choice and
+Oak's lab*; current design: `ARCHITECTURE.md` §2.14). Step 3 is open.
 
 **Design shared by all three:**
 - *Mode is its own axis*, beside generation and difficulty: the mode owns the rules of a run, the generation owns the content.
@@ -360,31 +362,12 @@ this work. Three steps, each its own greenlight and commit. Step 1, the server's
   it. Code reads the part and never branches on the mode. `RunDirector` and the battle engine never learn the mode.
 - This is the new item that the 2026-07-31 ruling asked for if curated starters were ever wanted (`GENERATION_PROFILE.md` §6).
 - *Rulings, 2026-12-27:* Story stays on Normal difficulty until step 3 is tuned; Oak asks for the player's name, built as the
-  Player name item (§4.3) right after step 2; Oak has no portrait for now, only a text box; steps 1 and 2 ship before step 3.
+  Player name item (§4.3), next after step 2; Oak has no portrait for now, only a text box; steps 1 and 2 ship before step 3.
 - *Rulings, 2026-12-27 (step 1 review):* an unrecognised difficulty simply counts as Normal, in Story too (a number that
   matches no difficulty is refused; confirmed by Mo 2026-12-28). The existing E2E
-  specs are Sandbox specs and are amended to enter through Sandbox; Story gets its own new specs (both in step 2). Level range
+  specs are Sandbox specs and enter through Sandbox; Story has its own specs. Level range
   is not a mode concern: Story assumes roughly the leveling of a base Pokémon game, if somewhat faster (input for step 3).
 - *Not planned:* a rival, badges, a story map, an ending.
-
-- [ ] **Step 2: mode choice and Oak's lab** (M, ✅ Ready, approved by Mo 2026-12-27; ~200k tokens).
-  - **Intent + acceptance:** NEW GAME opens the mode choice, STORY first and focused. Story plays Oak's intro, shows three Poké
-    Balls, asks YES/NO on the picked one, then the nickname step, and the run starts with that Pokémon at level 5.
-  - **Design:** new routes `/new` (mode choice) and `/story`; `/select` stays the Sandbox page, so seeded specs keep their entry.
-    `/story` takes `?seed=` the same way. Oak speaks in the double-line text box; a click or key advances, and a SKIP button goes
-    straight to the balls. Picking a ball shows the species' sprite and Oak's question; NO returns to the balls. The Poké Ball
-    is a drawn symbol, since we have no ball image. The start request, `activeGame` and the route state carry the mode, so
-    PLAY AGAIN returns to `/story` or `/select`; a saved run without a mode counts as Sandbox. Desktop sizes only.
-  - **Gen-variable surface:** Oak's lines and name join the client's per-generation registry (`presentation.ts`); the trio and
-    level come from `GET /api/species/starters`.
-  - **Gen 1 source:** pokered `data/text/text_2.asm` (`_OakSpeechText1` to `3`) and `text/OaksLab.asm` (`_OaksLabOakChooseMonText`,
-    the three `YouWant` lines, `_OaksLabMonEnergeticText`, `_OaksLabReceivedMonText`). Left out: the lines to or about the rival,
-    and the Pokédex page Gen 1 shows before the question (`StarterDex`). Oak calls the player RED until Player name lands.
-  - **Data vs runtime:** client only. No wire event, importer or database change.
-  - **Quirk to test:** the script's order; NO returns to the balls without starting a run; each ball asks its own line (the
-    "plant" Pokémon for Bulbasaur); PLAY AGAIN follows the mode; an old saved run counts as Sandbox. **E2E:** `starter-select`,
-    `endless-chain` and a new `story-start`; `startBattle`'s unseeded path moves to `/select`.
-  - **Dependencies:** none left (step 1 is done).
 
 - [ ] **Step 3: Story's early game** (M, *provisional-pending-`/plan`*; ~250k tokens). **DoR:** ✗ not Ready, gaps **1, 2, 6**.
   - **Problem (read-confirmed, not played):** enemy tiers add flat levels, +3 for an Elite and +6 for a Boss, which weigh far more
@@ -396,7 +379,8 @@ this work. Three steps, each its own greenlight and commit. Step 1, the server's
   - *Drafted seam:* roguelite tuning, not a Gen 1 mechanic, so it stays in the web layer (`ENCOUNTER_DESIGN.md` §3.1).
   - **Gen 1 source:** none applies; the numbers are our own tuning.
   - **Data vs runtime:** runtime only, server.
-  - **Dependencies:** none left (step 1 is done). Overlaps Progressive difficulty (§4.2), so settle this one first.
+  - **E2E:** enemy tuning changes how long `story-start`'s PLAY AGAIN run lasts, so re-run that spec.
+  - **Dependencies:** none left (steps 1 and 2 are done). Overlaps Progressive difficulty (§4.2), so settle this one first.
 
 ---
 
@@ -632,7 +616,8 @@ recommendation, and what it unblocks.
   refuted 2026-10-17 (§7.6 V15): named tests reach each; don't re-file them as "untested types".
 - **WAIVED (user):** the `SignalRInput` cancel/prompt race (abandoned-run task leak) — until a save/persistence
   layer exists; no pinning test for `items.db`'s contents (production ships the committed clean db);
-  `StarterSelection` seeding from `DEFAULT_GENERATION` (the 4d+ generation picker replaces the line); the Settings
+  `StarterSelection` seeding from `DEFAULT_GENERATION` (the 4d+ generation picker replaces the line), and since
+  2026-12-28 `StoryIntro` too (its starters, level and lines are the generation's, behind the seam); the Settings
   difficulty dial's self-referential-scaling limitation; the encounter map's dead-end-fallback orphan-waypoint edge
   (unreachable in a connected run map).
 - **WAIVED (user 2026-12-03): these may stay inline** under `generation-seams.md` rule 4, as out-of-battle or ancillary:
@@ -642,6 +627,8 @@ recommendation, and what it unblocks.
   only, waived 2026-12-16), when a Fly or Dig user's sprite returns (display only, waived 2026-12-16), Dev Mode's
   damage range, the AI weights (behind `IBattleAi`), and a mutual KO counting as a win (a run rule). Also waived,
   2026-12-02: a new Toxic restarting its counter.
+- **WAIVED (user 2026-12-28), Story page:** no retry button when the starters fail to load (BACK then STORY, or a reload,
+  loads them again); a double click on YES skips the energetic line.
 - **WAIVED (user 2026-10-18): no test for a generation response with no list at all** (e.g. `{}`; the `?.moves` /
   `?.pokemon_species` null path in the importer). The empty-list and no-usable-URL shapes are pinned; this third one
   is a tiny risk and the test was declined as not worth the cost. Don't re-file it.

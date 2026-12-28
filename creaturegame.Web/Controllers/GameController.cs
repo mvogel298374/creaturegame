@@ -86,9 +86,7 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
         }
     }
 
-    /// <summary>Falls back to <see cref="Difficulty.Normal"/> on a missing/unrecognised value — never a dead
-    /// request over a client typo or a stale client sending nothing. <c>internal</c> (not private) so the
-    /// parsing/fallback behaviour is directly testable rather than only exercised through the full endpoint.</summary>
+    /// <summary>A missing or misspelled difficulty is Normal (ARCHITECTURE.md §2.14).</summary>
     internal static Difficulty ParseDifficulty(string? value) =>
         Enum.TryParse<Difficulty>(value, ignoreCase: true, out var parsed)
             ? parsed
