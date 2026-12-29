@@ -1043,6 +1043,8 @@ at greenlight time.
      power, accuracy and description.
    - **Sizing.** Everything is in `em` off one font size that follows the window, so a page fills it without scrolling; below
      620px it is a fixed size in one column.
+   - **Transform, Conversion, Mimic.** A party member's sheet shows the Pokémon itself; the Dev Mode foe sheet shows the battle
+     copy (`STATE_MODEL.md` §2, Status sheets).
    - The Dev Mode foe sheet is the same screen with its stat stages and without EXP, ID No. or OT.
 5. **BAG** (the in-battle item menu) — ✅ skinned 2026-08-23; the layout stays (Mo, 2026-12-27) and the rows take the
    shared panel style (§7.3).

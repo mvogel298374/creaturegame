@@ -710,6 +710,48 @@ public class ItemActionBattleTests
     }
 
     [Fact]
+    public async Task UsingPotion_OnABenchMember_SnapshotsATransformedLeadAsItsOwnSpecies()
+    {
+        var ditto = TestCreatures.Make("Ditto", hp: 9999, speed: 200);
+        ditto.SpeciesId = 132;
+        ditto.AddAttack(
+            new Attack
+            {
+                Name = "transform",
+                Effect = MoveEffect.Transform,
+                BaseDamage = 0,
+                PowerPointsMax = 10,
+            }
+        );
+        var transform = ditto.MoveSet[0];
+        var enemy = TestCreatures.Make("Enemy", hp: 30, speed: 1, attack: 999, defense: 1);
+        enemy.SpeciesId = 134;
+        enemy.AddAttack(Tackle());
+
+        var bench = TestCreatures.Make("Bench", hp: 200);
+        bench.SpeciesId = 25;
+        bench.Attributes.ReceiveDamage(80);
+        var party = new Party(ditto);
+        party.Add(bench);
+        var bag = new Bag();
+        bag.Add(17);
+
+        var em = await RunAsync(
+            new TurnChoiceInput(
+                new MoveTurnChoice(transform),
+                new ItemTurnChoice(Potion(), TargetPartySlot: 1)
+            ),
+            bag,
+            ditto,
+            enemy,
+            party: party
+        );
+
+        Assert.Equal(134, em.Of<TransformedInto>().Single().IntoSpeciesId);
+        Assert.Equal([132, 25], em.Of<PartyUpdated>().Single().Members.Select(m => m.SpeciesId));
+    }
+
+    [Fact]
     public async Task UsingPotion_OnABenchTwin_EmitsHealedAndItemUsedCarryingTheTwinsIdNotTheLeads()
     {
         // Creature Identity (ARCHITECTURE.md §2.2). Stage 0 pinned the ambiguity: the engine heals the right member (by

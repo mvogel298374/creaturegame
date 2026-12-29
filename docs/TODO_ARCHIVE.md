@@ -103,6 +103,59 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.3 CHECK POKEMON during Transform, Conversion or Mimic ✅ DONE (2026-12-29)
+
+The entry as approved:
+
+Size S, ✅ Ready, approved by Mo 2026-12-27, greenlit 2026-12-29. Found by
+`requirements-review`: the sheet shows the battle copy, so a transformed Ditto shows the target's sprite, number, types,
+stats and moves. Older than the status screen, which made it more visible.
+- **Intent + acceptance:** mid-battle, CHECK POKEMON shows the party Pokémon: its own species, sprite, types, stats, ranks and
+  moves with their own PP. HP and status stay live.
+- **Design:** a read-only view on `Creature` gives the original values from `Battle.OriginalIdentity` and
+  `Battle.MimicSwaps`, or the live ones when neither is set; `PlayerOverviewDto.From` reads it. Nothing is restored early,
+  so the battle is unaffected.
+- **Dev Mode foe sheet:** keeps the live battle values, since it exists to inspect the fight (Gen 1 has no such
+  screen). Its stat bars are the exception: they describe the original Pokémon, as they already do on both sheets
+  (accepted by Mo 2026-12-29, with the mismatch beside the printed values until this item lands).
+- **BASE TOTAL:** it adds the live base Speed, so under Transform it mixes in the target's; the party sheet uses the
+  original.
+- **Gen-variable surface:** none; Gen 1 and Gen 2 both load the party data. It stays inline as display only (waived
+  by Mo 2026-12-27).
+- **Gen 1 source:** pokered `engine/battle/core.asm`, the party menu's STATS choice (`PLAYER_PARTY_DATA` before
+  `predef StatusScreen`); Transform and Mimic write the battle struct only (`move_effects/transform.asm`, `effects.asm`).
+  pokecrystal `engine/battle/core.asm` sets `PARTYMON` before `BattleStatsScreenInit`.
+- **Data vs runtime:** runtime only, server.
+- **Quirk to test:** a full battle where Ditto transforms: its sheet still shows DITTO, NORMAL, its own stats and TRANSFORM
+  with its own PP, while HP is live; a Mimic user's sheet shows MIMIC, not the copied move; the battle still uses the copy.
+  **E2E:** none.
+- **Dependencies:** none.
+
+**As built (2026-12-29).**
+
+- `Creatures/CreatureSheet.cs` holds the two views: `Party` (the creature's own types, species, stats and moves) and `Live`
+  (the battle copy). It is a record beside `Creature`, not a member of it. `PlayerOverviewDto.From` reads `Party`,
+  `FromLive` reads `Live` for the Dev Mode foe sheet. Design: `STATE_MODEL.md` §2, Status sheets.
+- A Mimic copy's slot shows its original move with the slot's own PP.
+- `BattleState.MimicSwaps` is now replaced rather than changed in place, because a request thread reads it.
+- With a party slot, `GetDamageRanges` follows the sheet's moves and gives null for one that can't be used now.
+- **Added inside the item** (finding by `requirements-review`, Mo 2026-12-29): the party strip and the CHECK POKEMON picker
+  keep a transformed member's own sprite (`PartyProjection.Snapshot` uses the original species). The test for it was shown to
+  fail without the fix.
+
+**Rulings by Mo.** The seam stays inline as display only (2026-12-27). Dev Mode's ranges on the sheet use current stats and
+types and cover only moves usable now; kept, with a `PRODUCT_SPEC.md` line and a Mimic test (2026-12-29). The stat bar switch's
+accepted mismatch (bars original, numbers the target) is gone from the party sheet and remains on the Dev Mode foe sheet.
+
+**Reviews and checks.** `requirements-review`: the two findings above and a `STATE_MODEL.md` wording fix. `pr-review`:
+PR-READY; two stale XML comments reworded; two advisories. In Dev Mode, just after a page refresh and before the
+party list arrives, a transformed Pokémon's sheet can briefly show the copied moves' ranges (`CreatureOverview.tsx`); it
+corrects itself, and Mo left it as is (2026-12-29). The other, a request landing exactly as Transform is applied can show the target once, had no action
+recommended. Format, Rider lint and the .NET suite pass. No frontend file changed, so tsc and Vitest were not run. E2E: none
+per the entry. Not viewed in a running game.
+
+---
+
 ## §4.5 CHECK POKEMON stat bar switch ✅ DONE (2026-12-29)
 
 *CHECK POKEMON: compare the stat bars with all species or the same one.* Asked by Mo, 2026-12-29, and greenlit the same day. Size S.

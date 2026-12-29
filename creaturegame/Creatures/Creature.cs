@@ -244,9 +244,11 @@ public class Creature
     internal void RecordMimicSwap(PokemonAttack slot, bool keepsOwnPp)
     {
         if (Battle.MimicSwaps.All(s => s.Slot != slot))
-            Battle.MimicSwaps.Add(
-                new MimicSwap(slot, slot.Base, keepsOwnPp ? slot.PowerPointsCurrent : null)
-            );
+            Battle.MimicSwaps =
+            [
+                .. Battle.MimicSwaps,
+                new MimicSwap(slot, slot.Base, keepsOwnPp ? slot.PowerPointsCurrent : null),
+            ];
     }
 
     /// <summary>Undoes every transient Mimic copy. Safe to call when none is active. Reverts before
@@ -259,7 +261,7 @@ public class Creature
             if (swap.OriginalPp is { } pp)
                 swap.Slot.PowerPointsCurrent = pp;
         }
-        Battle.MimicSwaps.Clear();
+        Battle.MimicSwaps = [];
     }
 
     /// <summary>

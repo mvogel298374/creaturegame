@@ -127,6 +127,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - A switch above the bars picks the comparison: VS ALL (the default) against every species, or VS SAME SPECIES against its own
   species at that level, which shows how good its DVs are. EVs never move a bar. The choice holds across pages and party
   members until the screen closes.
+- While your Pokémon is transformed, converted or using a Mimic copy, its sheet still shows the Pokémon itself: its own sprite,
+  types, stats and moves with their own PP. HP and STATUS stay live.
 - MOVES shows a slim header (sprite, nickname, level, HP) over four move rows: name, PP, type, category, power, accuracy
   and description. An empty slot reads "-" and "PP --".
 - OT is the player's name, and every party member shares the run's five-digit ID No., which a repeated run seed reproduces.
@@ -136,7 +138,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Under the Gen 1 profile the screen is ink on paper; with no profile applied it keeps the app's dark colours.
 - Design detail → `GENERATION_PROFILE.md` §7.5, `GENERATION_SEAMS.md` (*Stat ranks*).  History → `TODO_ARCHIVE.md` →
   *§4.3 4d+ · CHECK POKEMON: Gen 1 status screen*, *CHECK POKEMON party-member picker*, *§4.3 4d+ · Status badge words*,
-  *§4.5 CHECK POKEMON stat bar switch*.
+  *§4.5 CHECK POKEMON stat bar switch*, *§4.3 CHECK POKEMON during Transform, Conversion or Mimic*.
 
 ### Same-named creatures stay distinct in battle
 - When two creatures share a display name (a wild creature vs. the player's same-species creature, a drafted
@@ -671,12 +673,14 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ### Party strip
 - Once the party has more than one member, a row above the player's nameplate shows each one's sprite, level and HP bar
-  (green, yellow or red by HP left). It is read-only, and six members fit on one row.
+  (green, yellow or red by HP left). It is read-only, and six members fit on one row. A transformed member keeps its own
+  sprite here and in CHECK POKEMON's picker.
 - The lead is marked LEAD. A benched member with a status shows PSN, BRN, PAR, SLP or FRZ (bad poison reads PSN); at
   0 HP it shows FNT and its sprite is greyed out.
 - Under the Gen 1 profile each member is an ink-bordered box on the fill tone, with no grain; the lead has an inner ink
   ring, and the HP bar is outlined. With no profile applied the chips keep their original dark look.
-- Design detail → `GENERATION_PROFILE.md` §7.5.  History → `TODO_ARCHIVE.md` → *§4.3 4d+ · Party strip: Kanto Sage skin*.
+- Design detail → `GENERATION_PROFILE.md` §7.5.  History → `TODO_ARCHIVE.md` → *§4.3 4d+ · Party strip: Kanto Sage skin*,
+  *§4.3 CHECK POKEMON during Transform, Conversion or Mimic*.
 
 ### Loot popup and reward line
 - When a reward is granted (a battle win, or a Treasure or Mystery node), a FOUND popup over the field shows its items
@@ -696,12 +700,15 @@ the linked design doc instead — pull it there and leave only the pointer here.
   reports enabled. The choice persists per browser (default off), and a "DEV" badge shows in the HUD while on.
 - With dev mode on, clicking/tapping the enemy nameplate in battle opens a read-only CHECK POKEMON sheet for the
   foe (species, level, HP, stats, DVs, Stat-Exp, status, moves + PP, and a STAGES line on the STATS page listing each non-zero stat stage; no party
-  picker, EXP, ID No. or OT) via `GET /api/dev/{gameId}/enemy` (404 if no enemy is active yet).
+  picker, EXP, ID No. or OT) via `GET /api/dev/{gameId}/enemy` (404 if no enemy is active yet). Unlike your own sheet, it shows
+  the foe as it is fighting, copies included; a transformed foe's stat bars still describe its original Pokémon.
 - With dev mode on, damage ranges are shown: the combat log prints `took 37 damage (32–38)!` (an exact amount
   prints one number), each fight-menu move button has a DMG line, and every CHECK POKEMON move row (player and
   dev enemy sheets) has a DMG entry. Ranges are non-crit (a crit's actual damage can exceed the printed range)
   and measured against the current foe; fixed/level-based moves show one number, OHKO = foe's HP, Super Fang =
   half the foe's HP; a move the foe's type stops shows 0 (Horn Drill into a Ghost); status moves show none.
+  While your Pokémon is transformed, converted or using a Mimic copy, its sheet gives a range only for a move it can use
+  right now, worked out with its current stats and types.
   Menu ranges come from `GET /api/dev/{gameId}/damage-ranges`; with dev off the server never sends them.
 - Test support: with dev mode enabled server-side, a seeded start with `?forceDraft=1` makes every win offer a
   themed draft (cadence and roll skipped; the fought-pool limit still applies), one with `?masterBall=1` starts with

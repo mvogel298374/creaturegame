@@ -471,6 +471,117 @@ public class DevModeTests
     }
 
     [Fact]
+    public void DamageRangesForASlot_FollowItsSheetsMovesWhileItIsTransformed()
+    {
+        var manager = NewManager(out var gate);
+        try
+        {
+            string gameId = StartActiveGame(manager);
+            var own = new Attack
+            {
+                Id = 1,
+                Name = "Transform",
+                BaseDamage = 0,
+            };
+            var copied = new Attack
+            {
+                Id = 2,
+                Name = "Tackle",
+                BaseDamage = 35,
+            };
+            var lead = manager.GetPlayerCreature(gameId)!;
+            lead.SetMoveSet([new PokemonAttack(own), new PokemonAttack(own)]);
+            lead.SnapshotIdentityForMutation();
+            lead.SetMoveSet([new PokemonAttack(copied)]);
+            manager.RecordEnemy(gameId, TestCreatures.Make("FOE"));
+
+            var sheet = manager.GetDamageRanges(gameId, enemySide: false, slot: 0)!;
+            var fightMenu = manager.GetDamageRanges(gameId, enemySide: false, slot: null)!;
+
+            Assert.Equal([null, null], sheet);
+            Assert.NotNull(Assert.Single(fightMenu));
+        }
+        finally
+        {
+            gate.Set();
+        }
+    }
+
+    [Fact]
+    public void DamageRangesForASlot_SkipAMimicSlotButKeepTheOtherMoves()
+    {
+        var manager = NewManager(out var gate);
+        try
+        {
+            string gameId = StartActiveGame(manager);
+            var mimic = new Attack
+            {
+                Id = 1,
+                Name = "Mimic",
+                BaseDamage = 0,
+            };
+            var tackle = new Attack
+            {
+                Id = 2,
+                Name = "Tackle",
+                BaseDamage = 35,
+            };
+            var copied = new Attack
+            {
+                Id = 3,
+                Name = "Slam",
+                BaseDamage = 80,
+            };
+            var lead = manager.GetPlayerCreature(gameId)!;
+            lead.SetMoveSet([new PokemonAttack(mimic), new PokemonAttack(tackle)]);
+            lead.RecordMimicSwap(lead.MoveSet[0], keepsOwnPp: false);
+            lead.MoveSet[0].Base = copied;
+            manager.RecordEnemy(gameId, TestCreatures.Make("FOE"));
+
+            var sheet = manager.GetDamageRanges(gameId, enemySide: false, slot: 0)!;
+            var fightMenu = manager.GetDamageRanges(gameId, enemySide: false, slot: null)!;
+
+            Assert.Null(sheet[0]);
+            Assert.NotNull(sheet[1]);
+            Assert.Equal(fightMenu[1], sheet[1]);
+            Assert.NotNull(fightMenu[0]);
+        }
+        finally
+        {
+            gate.Set();
+        }
+    }
+
+    [Fact]
+    public void EnemyEndpointShowsATransformedFoeAsItFights()
+    {
+        var manager = NewManager(out var gate);
+        try
+        {
+            string gameId = StartActiveGame(manager);
+            var foe = TestCreatures.Make("DITTO", type1: DamageType.Normal);
+            foe.SpeciesId = 132;
+            foe.SnapshotIdentityForMutation();
+            (foe.SpeciesId, foe.Type1) = (134, DamageType.Water);
+            manager.RecordEnemy(gameId, foe);
+
+            var dto = Assert.IsType<PlayerOverviewDto>(
+                Assert
+                    .IsType<OkObjectResult>(
+                        new DevController(new DevModeOptions(true), manager).GetEnemy(gameId)
+                    )
+                    .Value
+            );
+
+            Assert.Equal((134, "Water"), (dto.SpeciesId, dto.Type1));
+        }
+        finally
+        {
+            gate.Set();
+        }
+    }
+
+    [Fact]
     public void DamageRangesEndpoint_ShowsOnlyTheFoesPsywaveFromZero()
     {
         var manager = NewManager(out var gate);

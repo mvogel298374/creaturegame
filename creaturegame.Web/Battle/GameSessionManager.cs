@@ -399,12 +399,12 @@ public sealed class GameSessionManager(
     public Creature? GetEnemyCreature(string gameId) =>
         _active.TryGetValue(gameId, out var battle) ? battle.Enemy : null;
 
-    /// <summary>Dev Mode: the low–high damage (non-crit) of each move in an attacker's moveset, parallel to its
-    /// <c>MoveSet</c> order, measured against the <b>current foe</b> (or, for the foe's own moves, against the
-    /// active player creature). <paramref name="enemySide"/> picks the foe's moveset; otherwise the player
-    /// creature at <paramref name="slot"/> (null = the active lead — what the fight menu shows). A benched slot
-    /// is measured as if sent in against the current foe. Null when the game or either combatant is unknown.
-    /// Display-only read of live state, same no-lock reasoning as <see cref="GetPlayerCreature(string)"/>.</summary>
+    /// <summary>Dev Mode: the low–high damage (non-crit) of an attacker's moves against the <b>current foe</b> (the
+    /// foe's against the active player creature). <paramref name="enemySide"/> and a null <paramref name="slot"/>
+    /// (the active lead, for the fight menu) follow the <c>MoveSet</c>; a slot follows that member's CHECK POKEMON
+    /// sheet, null for a move it can't use now. A benched slot is measured as if sent in. Null when the game or
+    /// either combatant is unknown. Display-only read of live state, same no-lock reasoning as
+    /// <see cref="GetPlayerCreature(string)"/>.</summary>
     public IReadOnlyList<DamageRange?>? GetDamageRanges(string gameId, bool enemySide, int? slot)
     {
         var generation = GetGeneration(gameId);
@@ -420,18 +420,22 @@ public sealed class GameSessionManager(
         if (attacker is null)
             return null;
         var profile = ProfileFor(generation.Value);
-        return attacker
-            .MoveSet.Select(m =>
-                DamageCalculator.EstimateRange(
-                    attacker,
-                    defender,
-                    m.Base,
-                    profile.TypeChart,
-                    profile.BattleRules,
-                    enemySide ? BattleSide.Opponent : BattleSide.Player
-                )
-            )
-            .ToList();
+        DamageRange? RangeOf(Attack move) =>
+            DamageCalculator.EstimateRange(
+                attacker,
+                defender,
+                move,
+                profile.TypeChart,
+                profile.BattleRules,
+                enemySide ? BattleSide.Opponent : BattleSide.Player
+            );
+        var usable = attacker.MoveSet.Select(m => m.Base).ToList();
+        return enemySide || slot is null
+            ? usable.Select(RangeOf).ToList()
+            : CreatureSheet
+                .Party(attacker)
+                .Moves.Select(m => usable.Contains(m.Move) ? RangeOf(m.Move) : null)
+                .ToList();
     }
 
     /// <summary>Test-only seam: records a foe on an active battle without running an encounter (the run task is

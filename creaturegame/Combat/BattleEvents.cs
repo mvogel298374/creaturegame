@@ -243,7 +243,7 @@ public static class PartyProjection
             var c = party.Members[i];
             members.Add(
                 new PartyMemberInfo(
-                    c.SpeciesId,
+                    c.Battle.OriginalIdentity?.SpeciesId ?? c.SpeciesId,
                     c.Name,
                     c.Id,
                     c.Level,

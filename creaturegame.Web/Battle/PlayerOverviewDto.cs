@@ -35,8 +35,15 @@ public sealed record PlayerOverviewDto(
     IReadOnlyList<StageRow>? Stages = null
 )
 {
-    /// <summary>Flattens the live creature for the overview panel.</summary>
-    public static PlayerOverviewDto From(Creature c, OverviewContext context)
+    /// <summary>A party member's sheet: its own identity and moves, with live HP and status.</summary>
+    public static PlayerOverviewDto From(Creature c, OverviewContext context) =>
+        Of(c, CreatureSheet.Party(c), context);
+
+    /// <summary>The Dev Mode foe sheet: the creature as it is fighting.</summary>
+    public static PlayerOverviewDto FromLive(Creature c, OverviewContext context) =>
+        Of(c, CreatureSheet.Live(c), context);
+
+    private static PlayerOverviewDto Of(Creature c, CreatureSheet sheet, OverviewContext context)
     {
         var a = c.Attributes;
         var all = StatRanks.AmongSpecies(c, context.Species);
@@ -44,26 +51,26 @@ public sealed record PlayerOverviewDto(
         var stats = new List<StatRow>
         {
             new("HP", a.MaxHP, c.DvHP, c.ExpHP, all.Hp, own.Hp),
-            new("ATK", a.Attack, c.DvAttack, c.ExpAttack, all.Attack, own.Attack),
-            new("DEF", a.Defense, c.DvDefense, c.ExpDefense, all.Defense, own.Defense),
-            new("SPC", a.Special, c.DvSpecial, c.ExpSpecial, all.Special, own.Special),
-            new("SPD", a.Speed, c.DvSpeed, c.ExpSpeed, all.Speed, own.Speed),
+            new("ATK", sheet.Attack, c.DvAttack, c.ExpAttack, all.Attack, own.Attack),
+            new("DEF", sheet.Defense, c.DvDefense, c.ExpDefense, all.Defense, own.Defense),
+            new("SPC", sheet.Special, c.DvSpecial, c.ExpSpecial, all.Special, own.Special),
+            new("SPD", sheet.Speed, c.DvSpeed, c.ExpSpeed, all.Speed, own.Speed),
         };
-        var moves = c.MoveSet.Select(m => MoveRow.From(m.Base, m.PowerPointsCurrent)).ToList();
+        var moves = sheet.Moves.Select(m => MoveRow.From(m.Move, m.Pp)).ToList();
         return new PlayerOverviewDto(
             c.Name,
             c.SpeciesName,
-            c.SpeciesId,
+            sheet.SpeciesId,
             c.Level,
-            (c.Type1 ?? DamageType.Normal).ToString(),
-            c.Type2?.ToString(),
+            (sheet.Type1 ?? DamageType.Normal).ToString(),
+            sheet.Type2?.ToString(),
             c.Battle.Status.ToString(),
             a.HP,
             a.MaxHP,
             c.XpThisLevel,
             c.XpToNextLevel,
             c.Experience,
-            c.BaseHP + c.BaseAttack + c.BaseDefense + c.BaseSpecial + c.BaseSpeed,
+            c.BaseHP + c.BaseAttack + c.BaseDefense + c.BaseSpecial + sheet.BaseSpeed,
             stats,
             moves,
             context.Trainer

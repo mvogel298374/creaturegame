@@ -1,4 +1,5 @@
 using creaturegame.Attacks;
+using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
@@ -10,7 +11,8 @@ namespace creaturegame.Tests.Integration.Web;
 /// <see cref="Creature"/> into the five Gen 1 stats (with their DV + Stat-Exp) and the moveset. Verifies the
 /// stat mapping (actual value / DV / Stat-Exp, single Special) and the move-row category derivation.
 /// </summary>
-public class PlayerOverviewDtoTests
+[Collection(MovesCollection.Name)]
+public class PlayerOverviewDtoTests(MovesFixture realMoves)
 {
     private static int _nextId = 1;
 
@@ -116,6 +118,183 @@ public class PlayerOverviewDtoTests
 
         Assert.Equal(TestOverview.Context.Trainer, dto.Trainer);
         Assert.Equal(123_456, dto.Experience);
+    }
+
+    private sealed class SheetReader(Creature player, Action<int> atTurn) : IBattleInput
+    {
+        private int _turn;
+
+        public Task<PokemonAttack> ChooseMoveAsync(TurnContext context)
+        {
+            atTurn(++_turn);
+            return Task.FromResult(player.MoveSet.First(m => m.PowerPointsCurrent > 0));
+        }
+
+        public Task<int> ChooseMimicMoveAsync(MimicChoiceContext context) =>
+            Task.FromResult(context.Moves.Count - 1);
+    }
+
+    private static Task Fight(Creature player, Creature foe, Action<int> atTurn) =>
+        new Battle(
+            player,
+            foe,
+            Gen1TypeChart.Instance,
+            new SheetReader(player, atTurn),
+            AutoSelectInput.Instance,
+            rules: NoVarianceNoCritHitRules.Instance,
+            rng: new SeededRandomSource(1)
+        ).StartFightAsync();
+
+    private static Creature Foe(params Attack[] moves)
+    {
+        var foe = TestCreatures.Make(
+            "VAPOREON",
+            type1: DamageType.Water,
+            hp: 60,
+            attack: 90,
+            defense: 80,
+            special: 110,
+            speed: 1
+        );
+        foe.SpeciesId = 134;
+        foe.BaseSpeed = 65;
+        foreach (var move in moves)
+            foe.AddAttack(move);
+        return foe;
+    }
+
+    [Fact]
+    public async Task From_ShowsATransformedDittoAsItself_WhileTheBattleUsesTheCopy()
+    {
+        var ditto = TestCreatures.Make(
+            "DITTO",
+            type1: DamageType.Normal,
+            hp: 500,
+            attack: 48,
+            defense: 49,
+            special: 50,
+            speed: 200
+        );
+        ditto.SpeciesId = 132;
+        ditto.BaseSpeed = 48;
+        ditto.AddAttack(realMoves.Get("transform"));
+        PlayerOverviewDto? before = null,
+            sheet = null,
+            live = null;
+
+        await Fight(
+            ditto,
+            Foe(realMoves.Get("tackle")),
+            turn =>
+            {
+                if (turn == 1)
+                    before = PlayerOverviewDto.From(ditto, TestOverview.Context);
+                if (turn != 2)
+                    return;
+                sheet = PlayerOverviewDto.From(ditto, TestOverview.Context);
+                live = PlayerOverviewDto.FromLive(ditto, TestOverview.Context);
+            }
+        );
+
+        Assert.Equal((132, "Normal"), (sheet!.SpeciesId, sheet.Type1));
+        Assert.Equal(before!.Stats, sheet.Stats);
+        Assert.Equal(before.BaseStatTotal, sheet.BaseStatTotal);
+        var transform = Assert.Single(sheet.Moves);
+        Assert.Equal(("transform", 9), (transform.Name, transform.PpCurrent));
+        Assert.True(sheet.Hp < before.Hp);
+
+        Assert.Equal((134, "Water"), (live!.SpeciesId, live.Type1));
+        Assert.Equal(90, live.Stats.Single(s => s.Label == "ATK").Value);
+        Assert.Equal(before.BaseStatTotal + 17, live.BaseStatTotal);
+        Assert.Equal(("tackle", 5), (live.Moves.Single().Name, live.Moves.Single().PpCurrent));
+    }
+
+    [Fact]
+    public async Task From_ShowsMimicNotTheMoveItCopied_WithTheSlotsOwnPp()
+    {
+        var player = TestCreatures.Make("MIMICKER", hp: 500, attack: 100, speed: 200);
+        player.AddAttack(realMoves.Get("mimic"));
+        PlayerOverviewDto? sheet = null,
+            live = null;
+
+        await Fight(
+            player,
+            Foe(realMoves.Get("tackle")),
+            turn =>
+            {
+                if (turn != 2)
+                    return;
+                sheet = PlayerOverviewDto.From(player, TestOverview.Context);
+                live = PlayerOverviewDto.FromLive(player, TestOverview.Context);
+            }
+        );
+
+        Assert.Equal(("mimic", 9), (sheet!.Moves.Single().Name, sheet.Moves.Single().PpCurrent));
+        Assert.Equal("tackle", live!.Moves.Single().Name);
+    }
+
+    [Fact]
+    public void From_ShowsMimicWithItsOwnPp_WhenTheCopyBroughtItsOwn()
+    {
+        var c = TestCreatures.Make("MIMICKER");
+        c.AddAttack(realMoves.Get("mimic"));
+        var slot = c.MoveSet[0];
+        slot.PowerPointsCurrent = 7;
+        c.RecordMimicSwap(slot, keepsOwnPp: true);
+        (slot.Base, slot.PowerPointsCurrent) = (realMoves.Get("tackle"), 5);
+
+        var row = PlayerOverviewDto.From(c, TestOverview.Context).Moves.Single();
+
+        Assert.Equal(("mimic", 7), (row.Name, row.PpCurrent));
+    }
+
+    [Fact]
+    public async Task From_ShowsTheMimicSlot_WhenTheUserThenTransforms()
+    {
+        var player = TestCreatures.Make("MEW", hp: 500, speed: 200);
+        player.AddAttack(realMoves.Get("mimic"));
+        PlayerOverviewDto? sheet = null,
+            live = null;
+
+        await Fight(
+            player,
+            Foe(realMoves.Get("tackle"), realMoves.Get("transform")),
+            turn =>
+            {
+                if (turn != 3)
+                    return;
+                sheet = PlayerOverviewDto.From(player, TestOverview.Context);
+                live = PlayerOverviewDto.FromLive(player, TestOverview.Context);
+            }
+        );
+
+        Assert.Equal(134, live!.SpeciesId);
+        Assert.Equal("mimic", sheet!.Moves.Single().Name);
+    }
+
+    [Fact]
+    public async Task From_ShowsTheOwnTypesAfterConversion()
+    {
+        var player = TestCreatures.Make("PORYGON", type1: DamageType.Normal, hp: 500, speed: 200);
+        player.AddAttack(realMoves.Get("conversion"));
+        player.MoveSet[0].PowerPointsCurrent = 1;
+        player.AddAttack(realMoves.Get("tackle"));
+        PlayerOverviewDto? sheet = null,
+            live = null;
+
+        await Fight(
+            player,
+            Foe(realMoves.Get("tackle")),
+            turn =>
+            {
+                if (turn != 2)
+                    return;
+                sheet = PlayerOverviewDto.From(player, TestOverview.Context);
+                live = PlayerOverviewDto.FromLive(player, TestOverview.Context);
+            }
+        );
+
+        Assert.Equal(("Normal", "Water"), (sheet!.Type1, live!.Type1));
     }
 
     [Fact]

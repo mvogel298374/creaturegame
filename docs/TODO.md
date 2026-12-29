@@ -52,7 +52,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Trainer intro · Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2c to 6) · Progressive difficulty · EXP cap at level 100 |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) · Story page-refresh test |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
@@ -62,7 +62,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
 | **Test a page refresh in Story** (§4.8) | S | ✅ | Leg 1 is in, so it can start. |
-| **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 | **Trainer intro before a fight** (§4.5) | M | ✅ | Needs the trainer pictures downloaded, like Oak's. |
 
@@ -196,30 +195,6 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
   (step 5, 2026-12-27).
   **DoR (V16), 4d+ catalog:** ✗ not Ready by design — gaps **1, 2** per surface. Each surface gets its own
   mini-plan with you.
-
-- [ ] **CHECK POKEMON during Transform, Conversion or Mimic** (S, ✅ Ready, approved by Mo 2026-12-27). Found by
-  `requirements-review`: the sheet shows the battle copy, so a transformed Ditto shows the target's sprite, number, types,
-  stats and moves. Older than the status screen, which made it more visible.
-  - **Intent + acceptance:** mid-battle, CHECK POKEMON shows the party Pokémon: its own species, sprite, types, stats, ranks and
-    moves with their own PP. HP and status stay live.
-  - **Design:** a read-only view on `Creature` gives the original values from `Battle.OriginalIdentity` and
-    `Battle.MimicSwaps`, or the live ones when neither is set; `PlayerOverviewDto.From` reads it. Nothing is restored early,
-    so the battle is unaffected.
-  - **Dev Mode foe sheet:** keeps the live battle values, since it exists to inspect the fight (Gen 1 has no such
-    screen). Its stat bars are the exception: they describe the original Pokémon, as they already do on both sheets
-    (accepted by Mo 2026-12-29, with the mismatch beside the printed values until this item lands).
-  - **BASE TOTAL:** it adds the live base Speed, so under Transform it mixes in the target's; the party sheet uses the
-    original.
-  - **Gen-variable surface:** none; Gen 1 and Gen 2 both load the party data. It stays inline as display only (waived
-    by Mo 2026-12-27).
-  - **Gen 1 source:** pokered `engine/battle/core.asm`, the party menu's STATS choice (`PLAYER_PARTY_DATA` before
-    `predef StatusScreen`); Transform and Mimic write the battle struct only (`move_effects/transform.asm`, `effects.asm`).
-    pokecrystal `engine/battle/core.asm` sets `PARTYMON` before `BattleStatsScreenInit`.
-  - **Data vs runtime:** runtime only, server.
-  - **Quirk to test:** a full battle where Ditto transforms: its sheet still shows DITTO, NORMAL, its own stats and TRANSFORM
-    with its own PP, while HP is live; a Mimic user's sheet shows MIMIC, not the copied move; the battle still uses the copy.
-    **E2E:** none.
-  - **Dependencies:** none.
 
 ### 4.4 Multi-Generation data model and schema (deferred to a Gen 2 sprint)
 
@@ -652,9 +627,14 @@ recommendation, and what it unblocks.
   small print, though Gen 1 shows none of them there. Record: `TODO_ARCHIVE.md` → *§4.3 4d+ · CHECK POKEMON: Gen 1 status
   screen*.
 - **CHECK POKEMON stat bars** (rulings by Mo, 2026-12-29): the bars never count EVs, in VS ALL or VS SAME SPECIES, because it
-  makes them confusing; no automated test that the choice holds across party members. Under Transform the bars describe the
-  original Pokémon beside the target's printed values, accepted until *CHECK POKEMON during Transform, Conversion or Mimic*
-  (§4.3) lands. Record: `TODO_ARCHIVE.md` → *§4.5 CHECK POKEMON stat bar switch*.
+  makes them confusing; no automated test that the choice holds across party members. On Dev Mode's foe sheet a
+  transformed foe's bars describe its original Pokémon beside the target's printed values. Record: `TODO_ARCHIVE.md` →
+  *§4.5 CHECK POKEMON stat bar switch*.
+- **CHECK POKEMON during Transform, Conversion or Mimic** (rulings by Mo): the party sheet is display only, so choosing the
+  party values stays inline with no generation seam (2026-12-27); Dev Mode's ranges on that sheet use current stats and types
+  and cover only moves usable now (2026-12-29). Just after a page refresh, that sheet can briefly show the copied move's
+  range in Dev Mode; it corrects itself and is left as is (2026-12-29). Record: `TODO_ARCHIVE.md` → *§4.3 CHECK POKEMON
+  during Transform, Conversion or Mimic*.
 - **Tidy look** (rulings by Mo, 2026-12-27): no dot texture except on the map's terrain; the corner notches stay, the
   prompts and the battle log keep the heavy double frame and their size, and the BAG keeps its layout. Record:
   `TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel style*, *step 2: battle screen*, *step 3: prompts*, *step 4: title,

@@ -128,7 +128,7 @@ public sealed class BattleState
     public Attack? LastMoveUsed { get; set; }
 
     // Mimic: each slot whose Base holds a copy, with the move to put back (STATE_MODEL.md §2, Mimic).
-    public List<MimicSwap> MimicSwaps { get; } = [];
+    public IReadOnlyList<MimicSwap> MimicSwaps { get; internal set; } = [];
 
     // Substitute: while > 0, a decoy soaks the foe's damage; its HP and cost: GENERATION_SEAMS.md §2 (Substitute).
     public int SubstituteHp { get; set; }
