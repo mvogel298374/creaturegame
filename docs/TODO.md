@@ -53,7 +53,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2b to 6) · Progressive difficulty · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic |
-| 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
+| 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) · Story page-refresh test (after 2b) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
 
@@ -61,6 +61,8 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
+| **Story road 2b: build leg 1** (§4.8) | L | ✅ | The simulation rerun is done; the build is next. |
+| **Test a page refresh in Story** (§4.8) | S | ✅ | After 2b. |
 | **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 
@@ -74,7 +76,6 @@ The inline-rules groups (B through H) are all archived.
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Story road 2b: build leg 1** (§4.8) | L | ✗ 2, 6 | Needs its design pass. |
 | **Story road 2c: legs 2 to 8** (§4.8) | L | ✗ 1, 2, 4, 6 | One leg at a time, after 2b is played. |
 | **Story road 3: trainer teams** (§4.8) | L | ✗ 1, 2, 3, 4, 6 | The largest engine change. |
 | **Story road 4: badges and map** (§4.8) | M | ✗ 1, 2, 6 | |
@@ -357,7 +358,7 @@ Oak's lab*; current design: `ARCHITECTURE.md` §2.14). Step 3 (Story's early gam
 #### The road to eight badges
 
 Requested and approved by Mo 2026-12-29. A Story run follows Gen 1's path: places, eight gyms and a light frame of story, about a
-tenth of the games' story beats. Stops, rewards, drafts and shops stay as they are, and Sandbox doesn't change. Six steps, each its
+tenth of the games' story beats. Stops, rewards, drafts and shops stay as they are, and Sandbox doesn't change apart from step 2b's boss names. Six steps, each its
 own greenlight and commit; token costs are rough guesses. Replaces "Story's early game", whose problem moves into step 2,
 since split into 2a, 2b and 2c. Done: step 1, the simulation of the road (`TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 1:
 simulate the road*), and step 2a, the simulation of leg 1 (*step 2a: simulate leg 1*). Assumptions and results: `ENCOUNTER_DESIGN.md`
@@ -397,37 +398,55 @@ simulate the road*), and step 2a, the simulation of leg 1 (*step 2a: simulate le
 - *A place has its own Pokémon list,* with Gen 1's levels and odds, Red's and Blue's combined. Wild battles use only that list. The types
   stay for the badges, colours and matchup hints. Entered by hand from pokered `data/wild/maps/`; no data import.
 - *A route splits into named spots* (Mo), so a leg has enough places for its 2 to 4 picks and their levels. Spots of a route share
-  its list and differ in name and event odds. The names, two of them Mo's examples and the rest drafts:
+  its list and differ only in name and boss. The names, two of them Mo's examples and the rest drafts:
 
-  | Spot | Pokémon (levels) | Events that stand out | Boss |
-  |:--|:--|:--|:--|
-  | Route 1 - Tall Grass | Pidgey, Rattata (2-5) | mostly wild battles | Pidgey or Rattata |
-  | Route 1 - Ledges | same | Mystery: the youngster with a free Potion | Pidgey or Rattata |
-  | Route 22 - Behind the Tree (Mo) | Rattata, Nidoran♂, Nidoran♀, Spearow (2-5) | Treasure more likely | Nidoran♂ or Nidoran♀ |
-  | Route 22 - By the Pond | same | mostly wild battles | Spearow |
-  | Route 2 - Brush (Mo) | Pidgey, Rattata, Weedle, Caterpie (2-5) | mostly wild battles | Weedle or Caterpie |
-  | Route 2 - City Edge | same | Shop more likely, stocked like Viridian's Mart | Pidgey |
-  | Viridian Forest - Undergrowth | Weedle, Caterpie, Kakuna, Metapod, Pikachu (3-6) | Elites: Bug Catchers, levels 6-9 | Butterfree or Beedrill |
-  | Viridian Forest - Deep Woods | same | Treasure: Potion or Antidote; Elites as above | Pikachu |
+  | Spot | Pokémon (levels) | Boss |
+  |:--|:--|:--|
+  | Route 1 - Tall Grass | Pidgey, Rattata (2-5) | Pidgey or Rattata |
+  | Route 1 - Ledges | same | Pidgey or Rattata |
+  | Route 22 - Behind the Tree (Mo) | Rattata, Nidoran♂, Nidoran♀, Spearow (2-5) | Nidoran♂ or Nidoran♀ |
+  | Route 22 - By the Pond | same | Spearow |
+  | Route 2 - Brush (Mo) | Pidgey, Rattata, Weedle, Caterpie (2-5) | Weedle or Caterpie |
+  | Route 2 - City Edge | same | Pidgey |
+  | Viridian Forest - Undergrowth | Weedle, Caterpie, Kakuna, Metapod, Pikachu (3-6) | Butterfree or Beedrill |
+  | Viridian Forest - Deep Woods | same | Pikachu |
 
-- *Order:* a Route 1 spot first and a Viridian Forest spot last, with 0 to 2 picks between them from the spots not yet visited. Each
-  pick offers 2 or 3. Then Pewter Gym: Brock's Onix at 14, with Geodude once step 3 exists.
-- *Events* keep today's names and rules. A place only sets its own odds and items.
+- *Order:* a Route 1 spot first and a Viridian Forest spot last, with 0 to 2 steps between them drawn from the Route 22 and Route 2
+  spots. Each step offers 2 or 3. Then Pewter Gym: Brock's Onix at 14, with Geodude once step 3 exists.
+- *Stops are Sandbox's* (Mo, 2026-12-29): the same kinds, odds, rewards, shop stock and Poké Center. No special odds, items or trainers per
+  place; items and trainers needn't be 100% accurate. An Elite is a trainer with one Pokémon from the place's list, 1 to 3 levels higher.
 - *Length* (Mo, 2026-12-29): 2, 3 or 4 places with a 20 / 60 / 20% chance, rolled from the run's seed. Set for leg 1; the other legs'
   odds are settled with each leg.
-- *Bosses* climb from level 7 to 12 and may join, as today. Mo kept 12 after seeing step 2a's numbers (`ENCOUNTER_DESIGN.md` §9.1): with
-  the odds above, about 87 / 68 / 75% of the automatic runs reach Brock (Charmander / Squirtle / Bulbasaur). That replaces the 80% target.
-- *Kakuna and Metapod* appear below level 7, as in Gen 1: a listed Pokémon is exempt from the evolution floor (`ENCOUNTER_DESIGN.md` §3.8).
+- *Bosses* climb from level 7 to 12 and may join, as today. Mo kept 12 after seeing step 2a's numbers. With Sandbox's
+  stops, about 90 / 76 / 81% of the automatic runs reach Brock (Charmander / Squirtle / Bulbasaur). That replaces the 80% target.
+- *Kakuna and Metapod* appear below level 7, as in Gen 1: a listed Pokémon never goes through the evolution floor's filter (`ENCOUNTER_DESIGN.md` §3.8).
 - *The rival* waits on Route 22 in Gen 1; ours comes with step 6. *Beating Brock* ends the run as a win in development, and none of this
   is deployed until more legs exist.
 
-- [ ] **Step 2b: build leg 1** (L, *provisional-pending-`/plan`*, ~150k tokens). **DoR:** ✗ gaps **2, 6**: the points to settle below.
-  - **Intent + acceptance:** a Story run plays leg 1 as designed above, levels follow the path, and beating Brock ends the run as a win.
-    Sandbox keeps today's biomes and rules.
-  - *To settle:* how the encounter map shows spots of one route; the interim win screen; where the exemption from the evolution floor sits.
-  - **Gen-variable surface:** the flow (legs, places, lists, Leaders) on `GenerationProfile`. **Gen 1 source:** pokered `data/wild/maps/`, `data/wild/probabilities.asm`,
-    `data/trainers/parties.asm`, `data/items/marts.asm`, `data/maps/objects/`.
-  - **Data vs runtime:** runtime, server and client. **E2E (drafted):** `story-start`, `encounter-map`. **Dependencies:** step 2a (done).
+- [ ] **Step 2b: build leg 1** (L, ~130k tokens, plus ~200k for the reviews and `docs-cleanup`). **DoR:** ✅ Ready (plan approved by Mo
+  2026-12-29). First part done: the simulation with Sandbox's stops, 90 / 76 / 81% reaching Brock (`ENCOUNTER_DESIGN.md` §9.1).
+  - **Intent + acceptance:** a Story run plays like Sandbox, through leg 1's places with their own Pokémon, and beating Brock ends the run
+    as a win. Refreshing the page works as in Sandbox, with the same map and stop messages. The same seed still gives the same Sandbox run.
+  - **Design:**
+    - *The map* stays random per run but is no island: land with paths, from a Route 1 end to Pewter Gym, with the places of each step
+      between them. The existing screens are reused.
+    - *Pewter Gym* is the last place, with one stop. Brock's Pokémon never joins.
+    - *The run loop* is shared. Story swaps two parts: which places come next, and how a foe is picked (from the place's list, at its
+      levels). So the evolution floor needs no exemption; drafts keep it. The player's own species may appear as a foe in Story.
+    - *The end screen* gets a win version, "YOU BEAT BROCK!", with today's numbers and buttons.
+    - *Boss names* stay made up. Real Leaders and Elite Four members leave the lists, in Sandbox too, and two places of a leg never
+      share a name.
+    - *The simulator* then plays the game's own leg 1 instead of a copy.
+  - **Gen-variable surface:** the flow (legs, places, lists, Leaders) on `GenerationProfile`; no battle rule changes. **Gen 1 source:**
+    pokered `data/wild/maps/`, `data/wild/probabilities.asm`, `data/trainers/parties.asm`, `data/moves/special_moves.asm`.
+  - **Data vs runtime:** runtime, server and client; no import.
+  - **Quirk to test:** a place only yields its listed Pokémon at their levels, Kakuna and Metapod below 7 included. **E2E:** `story-start`,
+    `encounter-map`. **Dependencies:** step 2a (done).
+- [ ] **Test a page refresh in Story** (S). **DoR:** ✅ Ready.
+  - **Intent + acceptance:** the `reconnect` spec also refreshes a Story run mid-place, and the map, place name and pin come back. Nothing
+    is known to be broken. **Design:** one case in the existing spec.
+  - **Gen-variable surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** test only.
+  - **Quirk to test:** the refresh itself. **E2E:** `reconnect`. **Dependencies:** step 2b.
 - [ ] **Step 2c: legs 2 to 8** (L, *provisional-pending-`/plan`*). **DoR:** ✗ gaps **1, 2, 4, 6**.
   - **Intent:** the same pattern for the other seven legs, planned with Mo one leg at a time, next Route 3, Mt. Moon, Route 4, Routes 24
     and 25. Each Leader uses only their strongest Pokémon until step 3.

@@ -743,26 +743,24 @@ when its lead can't hurt the foe. A person plays better, so the results are a lo
 
 `--rules leg1` plays leg 1 as planned in `TODO.md` §4.8: eight named spots of Route 1, Route 22, Route 2 and Viridian Forest, each with
 its Gen 1 Pokémon, then Brock's Onix. It runs 2, 3 and 4 places unless `--places` names one; `--boss` sets the last place's boss level.
-- Wild foes come from the ten slots of pokered `data/wild/maps/`, weighted by `data/wild/probabilities.asm`, Red and Blue half each. Elites
-  are Viridian Forest's Bug Catchers, one Pokémon at a time. The other routes have no trainers in Gen 1 and so no Elites.
-- *Our own guesses:* the event odds. Middle stops are 90% wild; a spot's special event gets about 25%, and Elites get 35% in the
-  Undergrowth and 20% in the Deep Woods. Bosses climb evenly from level 7 to `--boss`.
+- Wild foes come from the ten slots of pokered `data/wild/maps/`, weighted by `data/wild/probabilities.asm`, Red and Blue half each.
+- Stops, odds, rewards and shops are Sandbox's. An Elite is one Pokémon from the place's list, 1 to 3 levels higher.
+- The first step offers the two Route 1 spots and the last the two Viridian Forest spots. Between them, three places means one step with
+  three of the four Route 22 and Route 2 spots, and four places means two steps with two each. Bosses climb evenly from 7 to `--boss`.
 
-Runs that reach Brock, 200 per starter and length, seeds 1 to 200 (Charmander / Squirtle / Bulbasaur):
+Runs that reach Brock with the last boss at 12, 200 per starter and length, seeds 1 to 200. The last column weights the three lengths by
+the ruled 20 / 60 / 20% chance:
 
-| Last boss's level | 2 places | 3 places | 4 places |
-|--:|:--|:--|:--|
-| 12 (as planned) | 70 / 37 / 62% | 91 / 70 / 75% | 93 / 94 / 87% |
-| 11 | 86 / 47 / 69% | 93 / 77 / 78% | 93 / 95 / 87% |
-| 10 | 89 / 54 / 71% | 93 / 85 / 85% | 93 / 95 / 92% |
-| 9 | 91 / 76 / 80% | 93 / 93 / 90% | 93 / 96 / 92% |
+| Starter | 2 places | 3 places | 4 places | Weighted |
+|:--|--:|--:|--:|--:|
+| Charmander | 73% | 94% | 95% | 90% |
+| Squirtle | 40% | 82% | 95% | 76% |
+| Bulbasaur | 68% | 83% | 90% | 81% |
 
-- **The real lists fix the opening:** wild battles, the main killer with the stand-in biomes, now end about 1% of the runs or fewer.
+- **The real lists fix the opening:** wild battles, the main killer with the stand-in biomes, now end under 1% of the runs.
 - **Bosses decide the leg.** Pikachu stops Squirtle, and Butterfree or Beedrill stops Bulbasaur.
-- **Two places give too little time to grow:** a party of 2 to 3 at the last boss, against 3 to 4 with three places.
-- The best level at Brock is 13 to 14 with two places, about 15 with three and 16 with four; Brock's Onix is 14. At least 95% of the runs that
-  reach him with three or four places win.
-- The party at Brock averages 2.6, 3.4 and 4.2 Pokémon with 2, 3 and 4 places, the starter included, counting only the runs that got there.
-- Butterfree and Beedrill evolve at 10, so a last boss below that breaks Gen 1's own rule.
-- **Ruling (Mo, 2026-12-29):** the last boss stays at 12, and leg 1 has 2, 3 or 4 places with a 20 / 60 / 20% chance. Weighting the first
-  row that way gives 87 / 68 / 75%.
+- **Two places give too little time to grow,** so they are the rarer length. The party at Brock averages 3.0, 3.7 and 4.5 Pokémon with 2, 3
+  and 4 places, the starter included, counting only the runs that got there.
+- The best level at Brock is about 14, 15 and 16 to 17; his Onix is 14. At least 94% of the runs that reach him win.
+- **Rulings (Mo, 2026-12-29):** the last boss stays at 12, the lengths are 20 / 60 / 20%, and the stops are Sandbox's. An earlier run with
+  special odds per place, and with lower last bosses, is in `TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 2a: simulate leg 1*.

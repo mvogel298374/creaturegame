@@ -101,8 +101,12 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
             options.Rules == LevelRules.LegOne
                 ? new LegOneCourse(courseSetup)
                 : new RoadCourse(courseSetup);
-        var baseOptions = course.Adjust(
-            GameSessionManager.BuildRunOptions(session, profile, encounters, party, stops)
+        var baseOptions = GameSessionManager.BuildRunOptions(
+            session,
+            profile,
+            encounters,
+            party,
+            stops
         );
         var normal = GameSessionManager.RunRulesFor(Difficulty.Normal);
         var bossCatch = baseOptions.BossCatchSupplier!;

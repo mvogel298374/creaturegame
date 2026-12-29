@@ -124,7 +124,14 @@ As built:
 - `tools/RunSimulator` gained `--rules leg1` and `--boss N`. New files: `Course.cs`, `FoeBuilder.cs`, `LegOne.cs` (the spots),
   `LegOneReport.cs`; `RunPlayer.cs` now plays a `Course`. The default report is byte for byte unchanged.
 - **Target missed:** with the planned level 12 boss, the share of runs reaching Brock (Charmander / Squirtle / Bulbasaur) was
-  70 / 37 / 62% with 2 places, 91 / 70 / 75% with 3 and 93 / 94 / 87% with 4.
+  70 / 37 / 62% with 2 places, 91 / 70 / 75% with 3 and 93 / 94 / 87% with 4. With lower last bosses, for 2, 3 and 4 places:
+  level 11: 86 / 47 / 69%, 93 / 77 / 78%, 93 / 95 / 87%; level 10: 89 / 54 / 71%, 93 / 85 / 85%, 93 / 95 / 92%; level 9:
+  91 / 76 / 80%, 93 / 93 / 90%, 93 / 96 / 92%. Butterfree and Beedrill evolve at 10, so a last boss below that breaks Gen 1's rule.
+- This run used special event odds, items and Bug Catchers per place. Step 2b dropped them for Sandbox's stops and measured again.
+  Those odds: middle stops 90% wild; a spot's special event about 25% (Mystery at Route 1 - Ledges, the youngster's free Potion;
+  Treasure at Route 22 - Behind the Tree and Viridian Forest - Deep Woods, a Potion or Antidote in the forest; Shop at Route 2 -
+  City Edge, stocked like Viridian's Mart); Elites were Viridian Forest's Bug Catchers, levels 6-9, 35% in the Undergrowth and 20%
+  in the Deep Woods.
 - **Rulings (Mo, 2026-12-29):** the last boss stays at level 12, and leg 1 has 2, 3 or 4 places with a 20 / 60 / 20% chance,
   about 87 / 68 / 75% weighted. That replaces the 80% target.
 - Nothing in the game changed and nothing a player can see.

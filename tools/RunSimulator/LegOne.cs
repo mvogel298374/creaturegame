@@ -1,27 +1,19 @@
 using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
-using creaturegame.Items;
-using creaturegame.Web.Battle;
 
 namespace RunSimulator;
 
 internal sealed record Resident(int SpeciesId, int Level, int Weight);
 
-/// <summary>Percent chances of a place's middle stops; the rest are wild battles.</summary>
-internal sealed record EventOdds(int Elite, int Treasure, int Shop, int Mystery);
-
 internal sealed record Spot(
     string Name,
     IReadOnlyList<DamageType> Types,
     IReadOnlyList<Resident> Residents,
-    EventOdds Odds,
-    IReadOnlyList<int> Bosses,
-    IReadOnlyList<Resident> Trainers
+    IReadOnlyList<int> Bosses
 )
 {
-    public IEnumerable<int> Everyone =>
-        Residents.Concat(Trainers).Select(r => r.SpeciesId).Concat(Bosses);
+    public IEnumerable<int> Everyone => Residents.Select(r => r.SpeciesId).Concat(Bosses);
 }
 
 /// <summary>Leg 1's places (docs/ENCOUNTER_DESIGN.md §9; plan in docs/TODO.md §4.8).</summary>
@@ -77,16 +69,6 @@ internal static class LegOne
         .. Slots(ForestFor(Caterpie, Metapod, Weedle, Kakuna)),
     ];
 
-    // pokered data/trainers/parties.asm, BugCatcherData: Viridian Forest.
-    private static readonly IReadOnlyList<Resident> BugCatchers =
-    [
-        new(Weedle, 6, 1),
-        new(Caterpie, 6, 1),
-        new(Weedle, 7, 2),
-        new(Kakuna, 7, 1),
-        new(Weedle, 9, 1),
-    ];
-
     private static readonly DamageType[] Route1Types = [DamageType.Normal, DamageType.Flying];
     private static readonly DamageType[] Route22Types =
     [
@@ -107,47 +89,24 @@ internal static class LegOne
         DamageType.Electric,
     ];
 
-    private static readonly EventOdds MostlyWild = new(0, 5, 3, 2);
-
     public static readonly IReadOnlyList<Spot> Opening =
     [
-        new("Route 1 - Tall Grass", Route1Types, Route1, MostlyWild, [Pidgey, Rattata], []),
-        new("Route 1 - Ledges", Route1Types, Route1, new(0, 5, 3, 25), [Pidgey, Rattata], []),
+        new("Route 1 - Tall Grass", Route1Types, Route1, [Pidgey, Rattata]),
+        new("Route 1 - Ledges", Route1Types, Route1, [Pidgey, Rattata]),
     ];
 
     public static readonly IReadOnlyList<Spot> Middle =
     [
-        new(
-            "Route 22 - Behind the Tree",
-            Route22Types,
-            Route22,
-            new(0, 25, 3, 2),
-            [NidoranM, NidoranF],
-            []
-        ),
-        new("Route 22 - By the Pond", Route22Types, Route22, MostlyWild, [Spearow], []),
-        new("Route 2 - Brush", Route2Types, Route2, MostlyWild, [Weedle, Caterpie], []),
-        new("Route 2 - City Edge", Route2Types, Route2, new(0, 5, 25, 2), [Pidgey], []),
+        new("Route 22 - Behind the Tree", Route22Types, Route22, [NidoranM, NidoranF]),
+        new("Route 22 - By the Pond", Route22Types, Route22, [Spearow]),
+        new("Route 2 - Brush", Route2Types, Route2, [Weedle, Caterpie]),
+        new("Route 2 - City Edge", Route2Types, Route2, [Pidgey]),
     ];
 
     public static readonly IReadOnlyList<Spot> Closing =
     [
-        new(
-            "Viridian Forest - Undergrowth",
-            ForestTypes,
-            Forest,
-            new(35, 5, 3, 2),
-            [Butterfree, Beedrill],
-            BugCatchers
-        ),
-        new(
-            "Viridian Forest - Deep Woods",
-            ForestTypes,
-            Forest,
-            new(20, 25, 3, 2),
-            [Pikachu],
-            BugCatchers
-        ),
+        new("Viridian Forest - Undergrowth", ForestTypes, Forest, [Butterfree, Beedrill]),
+        new("Viridian Forest - Deep Woods", ForestTypes, Forest, [Pikachu]),
     ];
 
     public static IReadOnlyList<Spot> Spots { get; } = [.. Opening, .. Middle, .. Closing];
@@ -206,38 +165,40 @@ internal static class LegOne
         return list[^1];
     }
 
-    public static IReadOnlyList<RunNodeKind> Plan(Spot spot, int stops, IRandomSource rng) =>
-        [
-            RunNodeKind.WildBattle,
-            .. Enumerable.Range(0, Math.Max(0, stops - 2)).Select(_ => Stop(spot.Odds, rng)),
-            RunNodeKind.BossBattle,
-        ];
-
-    private static RunNodeKind Stop(EventOdds odds, IRandomSource rng)
+    /// <summary>The places on offer at each step. One middle step offers three of the four spots, two offer two each.</summary>
+    public static IReadOnlyList<IReadOnlyList<Spot>> Steps(int places, IRandomSource rng)
     {
-        int roll = rng.Next(100);
-        if ((roll -= odds.Elite) < 0)
-            return RunNodeKind.EliteBattle;
-        if ((roll -= odds.Treasure) < 0)
-            return RunNodeKind.Treasure;
-        if ((roll -= odds.Shop) < 0)
-            return RunNodeKind.Shop;
-        return roll < odds.Mystery ? RunNodeKind.Mystery : RunNodeKind.WildBattle;
+        var middle = Middle.ToList();
+        for (int i = middle.Count - 1; i > 0; i--)
+        {
+            int j = rng.Next(i + 1);
+            (middle[i], middle[j]) = (middle[j], middle[i]);
+        }
+        return places switch
+        {
+            2 => [Opening, Closing],
+            3 => [Opening, middle[..3], Closing],
+            4 => [Opening, middle[..2], middle[2..], Closing],
+            _ => throw new ArgumentOutOfRangeException(nameof(places), places, "Leg 1 has 2 to 4."),
+        };
     }
 }
 
 internal sealed class LegOneCourse(CourseSetup setup) : Course(setup)
 {
-    private const int MiddleOffer = 3;
-    private static readonly string[] ForestItems = ["potion", "antidote"];
-    private static readonly string[] ViridianStock = ["antidote", "paralyze-heal", "burn-heal"];
+    private const int MostTrainerLevels = 3;
 
-    private readonly HashSet<Spot> _visited = [];
+    private readonly IReadOnlyList<IReadOnlyList<Spot>> _steps = LegOne.Steps(
+        setup.Options.PlacesPerLeg,
+        setup.Rng
+    );
+    private int _visited;
     private Spot _spot = LegOne.Opening[0];
     private EncounterTier _tier;
 
-    public override bool AtGym => _visited.Count == Setup.Options.PlacesPerLeg && _gym;
     private bool _gym;
+
+    public override bool AtGym => _gym;
 
     public override string Where =>
         AtGym ? "Brock"
@@ -252,27 +213,14 @@ internal sealed class LegOneCourse(CourseSetup setup) : Course(setup)
             LegsBeaten++;
             throw new CourseFinishedException();
         }
-        if (_visited.Count == Setup.Options.PlacesPerLeg)
+        if (_visited == _steps.Count)
         {
             _gym = true;
             RecordArrival();
             return [RunNodeKind.BossBattle];
         }
-        _spot = Setup.Player.PickSpot(Offer(rng));
-        _visited.Add(_spot);
-        return LegOne.Plan(_spot, stops, rng);
-    }
-
-    private IReadOnlyList<Spot> Offer(IRandomSource rng)
-    {
-        if (_visited.Count == 0)
-            return LegOne.Opening;
-        if (_visited.Count == Setup.Options.PlacesPerLeg - 1)
-            return LegOne.Closing;
-        var left = LegOne.Opening.Concat(LegOne.Middle).Where(s => !_visited.Contains(s)).ToList();
-        while (left.Count > MiddleOffer)
-            left.RemoveAt(rng.Next(left.Count));
-        return left;
+        _spot = Setup.Player.PickSpot(_steps[_visited++]);
+        return RunDirector.DefaultNodePlan(stops, rng);
     }
 
     public override Task<Creature> MeetAsync(
@@ -290,16 +238,12 @@ internal sealed class LegOneCourse(CourseSetup setup) : Course(setup)
 
     internal Creature Meet(Spot spot, int bossLevel, EncounterTier tier)
     {
-        var met = tier switch
-        {
-            EncounterTier.Boss => new Resident(
-                spot.Bosses[Setup.Rng.Next(spot.Bosses.Count)],
-                bossLevel,
-                1
-            ),
-            EncounterTier.Elite => LegOne.Pick(spot.Trainers, Setup.Rng),
-            _ => LegOne.Pick(spot.Residents, Setup.Rng),
-        };
+        var met =
+            tier == EncounterTier.Boss
+                ? new Resident(spot.Bosses[Setup.Rng.Next(spot.Bosses.Count)], bossLevel, 1)
+                : LegOne.Pick(spot.Residents, Setup.Rng);
+        if (tier == EncounterTier.Elite)
+            met = met with { Level = met.Level + Setup.Rng.Next(1, MostTrainerLevels + 1) };
         return Setup.Foes.Foe(met.SpeciesId, met.Level, tier, Setup.Run, Setup.Rng);
     }
 
@@ -307,40 +251,11 @@ internal sealed class LegOneCourse(CourseSetup setup) : Course(setup)
     {
         get
         {
-            int last = Setup.Options.PlacesPerLeg - 1;
-            double t = last == 0 ? 1 : (_visited.Count - 1.0) / last;
+            double t = (_visited - 1.0) / (_steps.Count - 1);
             return (int)
                 Math.Round(
                     LegOne.FirstBossLevel + (Setup.Options.TopBossLevel - LegOne.FirstBossLevel) * t
                 );
         }
     }
-
-    public override RunDirectorOptions Adjust(RunDirectorOptions options)
-    {
-        var reward = options.RewardSupplier!;
-        var shop = options.ShopSupplier!;
-        var stock = Named(ViridianStock);
-        return options with
-        {
-            RewardSupplier = (ctx, rng) =>
-                ctx.Source == RunNodeKind.Treasure && LegOne.Closing.Contains(_spot)
-                    ? Items(ForestItems)
-                : ctx.Source == RunNodeKind.Mystery && _spot == LegOne.Opening[1] ? Items("potion")
-                : reward(ctx, rng),
-            ShopSupplier = (ctx, rng) =>
-                _spot == LegOne.Middle[3]
-                    ? ShopCalculator.BuildStock(ctx.Depth, stock, rng)
-                    : shop(ctx, rng),
-        };
-    }
-
-    private List<Item> Named(IEnumerable<string> names) =>
-        [.. names.Select(n => Setup.Run.AllItems.First(i => i.Name == n))];
-
-    private RewardChoice Items(params string[] names) =>
-        new([
-            .. Named(names)
-                .Select(i => new ItemRewardOption(i.Id, i.Name!, RewardCalculator.RarityOf(i))),
-        ]);
 }

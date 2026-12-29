@@ -35,8 +35,6 @@ internal abstract class Course(CourseSetup setup)
         EncounterTier tier
     );
 
-    public virtual RunDirectorOptions Adjust(RunDirectorOptions options) => options;
-
     protected void RecordArrival() =>
         Arrivals.Add(
             new(

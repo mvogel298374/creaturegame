@@ -26,6 +26,15 @@ public class RunSimulatorTests
         Assert.NotEqual(first, await Report.BuildAsync(player, options, runs: 3, firstSeed: 100));
     }
 
+    private const string Route22Wild = "NIDORAN-F 2-4, NIDORAN-M 2-4, RATTATA 2-4, SPEAROW 3-5";
+    private const string Route22Trainers = "NIDORAN-F 3-7, NIDORAN-M 3-7, RATTATA 3-7, SPEAROW 4-8";
+    private const string Route2Wild = "CATERPIE 3-5, PIDGEY 3-5, RATTATA 2-5, WEEDLE 3-5";
+    private const string Route2Trainers = "CATERPIE 4-8, PIDGEY 4-8, RATTATA 3-8, WEEDLE 4-8";
+    private const string ForestWild =
+        "CATERPIE 3-5, KAKUNA 4-6, METAPOD 4-6, PIKACHU 3-5, WEEDLE 3-5";
+    private const string ForestTrainers =
+        "CATERPIE 4-8, KAKUNA 5-9, METAPOD 5-9, PIKACHU 4-8, WEEDLE 4-8";
+
     [Fact]
     public async Task SameSeeds_ReproduceTheLegOneReport()
     {
@@ -38,24 +47,16 @@ public class RunSimulatorTests
         Assert.Equal(first, second);
     }
 
-    // pokered data/wild/maps, Red and Blue combined; the forest's trainers are data/trainers/parties.asm.
+    // pokered data/wild/maps, Red and Blue combined; trainers are 1 to 3 levels higher.
     [Theory]
-    [InlineData(0, "PIDGEY 2-5, RATTATA 2-4", "")]
-    [InlineData(1, "PIDGEY 2-5, RATTATA 2-4", "")]
-    [InlineData(2, "NIDORAN-F 2-4, NIDORAN-M 2-4, RATTATA 2-4, SPEAROW 3-5", "")]
-    [InlineData(3, "NIDORAN-F 2-4, NIDORAN-M 2-4, RATTATA 2-4, SPEAROW 3-5", "")]
-    [InlineData(4, "CATERPIE 3-5, PIDGEY 3-5, RATTATA 2-5, WEEDLE 3-5", "")]
-    [InlineData(5, "CATERPIE 3-5, PIDGEY 3-5, RATTATA 2-5, WEEDLE 3-5", "")]
-    [InlineData(
-        6,
-        "CATERPIE 3-5, KAKUNA 4-6, METAPOD 4-6, PIKACHU 3-5, WEEDLE 3-5",
-        "CATERPIE 6-6, KAKUNA 7-7, WEEDLE 6-9"
-    )]
-    [InlineData(
-        7,
-        "CATERPIE 3-5, KAKUNA 4-6, METAPOD 4-6, PIKACHU 3-5, WEEDLE 3-5",
-        "CATERPIE 6-6, KAKUNA 7-7, WEEDLE 6-9"
-    )]
+    [InlineData(0, "PIDGEY 2-5, RATTATA 2-4", "PIDGEY 3-8, RATTATA 3-7")]
+    [InlineData(1, "PIDGEY 2-5, RATTATA 2-4", "PIDGEY 3-8, RATTATA 3-7")]
+    [InlineData(2, Route22Wild, Route22Trainers)]
+    [InlineData(3, Route22Wild, Route22Trainers)]
+    [InlineData(4, Route2Wild, Route2Trainers)]
+    [InlineData(5, Route2Wild, Route2Trainers)]
+    [InlineData(6, ForestWild, ForestTrainers)]
+    [InlineData(7, ForestWild, ForestTrainers)]
     public async Task ASpot_OnlyYieldsItsOwnPokemonAtTheirOwnLevels(
         int spot,
         string wild,
@@ -78,13 +79,13 @@ public class RunSimulatorTests
         var place = LegOne.Spots[spot];
 
         Assert.Equal(wild, Met(EncounterTier.Normal));
-        Assert.Equal(trainers, place.Odds.Elite > 0 ? Met(EncounterTier.Elite) : "");
+        Assert.Equal(trainers, Met(EncounterTier.Elite));
 
         string Met(EncounterTier tier) =>
             string.Join(
                 ", ",
                 Enumerable
-                    .Range(0, 3000)
+                    .Range(0, 6000)
                     .Select(_ => course.Meet(place, bossLevel: 7, tier))
                     .GroupBy(c => c.Name)
                     .OrderBy(g => g.Key, StringComparer.Ordinal)
@@ -92,15 +93,23 @@ public class RunSimulatorTests
             );
     }
 
-    [Fact]
-    public void OnlySpotsWithTrainers_LayOutElites()
+    [Theory]
+    [InlineData(2, new[] { 2, 2 })]
+    [InlineData(3, new[] { 2, 3, 2 })]
+    [InlineData(4, new[] { 2, 2, 2, 2 })]
+    public void LegOne_StartsOnRouteOneAndEndsInTheForest_WithoutRepeatingASpot(
+        int places,
+        int[] offered
+    )
     {
-        var rng = new SeededRandomSource(1);
-        foreach (var spot in LegOne.Spots)
+        foreach (int seed in Enumerable.Range(1, 50))
         {
-            var stops = Enumerable.Range(0, 200).SelectMany(_ => LegOne.Plan(spot, 5, rng));
+            var steps = LegOne.Steps(places, new SeededRandomSource(seed));
 
-            Assert.Equal(spot.Trainers.Count > 0, stops.Contains(RunNodeKind.EliteBattle));
+            Assert.Equal(offered, steps.Select(s => s.Count));
+            Assert.All(steps[0], s => Assert.StartsWith("Route 1 ", s.Name));
+            Assert.All(steps[^1], s => Assert.StartsWith("Viridian Forest", s.Name));
+            Assert.Equal(offered.Sum(), steps.SelectMany(s => s).Distinct().Count());
         }
     }
 
