@@ -103,6 +103,31 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Centre the forget-a-move box ✅ DONE (2026-12-29)
+
+Asked by Mo, 2026-12-29: the box sat in the bottom-right corner of the battle screen and belongs in the middle. Approved by Mo the
+same day, Mimic's box included. The "Forget one?" box and Mimic's "Which technique?" box now use the standard centred backdrop;
+`modal-overlay--corner` and its CSS are deleted. This reverses `f4cb64f`.
+
+The entry as approved:
+
+- **Intent and acceptance:** the "Forget one?" list and its YES/NO confirm step sit in the middle of the battle screen,
+  like the other prompts. Mimic's "Which technique?" box moves with them.
+- **Design:** drop the `modal-overlay--corner` modifier from `MoveReplacementModal` and `MimicChoiceModal`, and delete its
+  CSS. Both get the standard backdrop (55% dim instead of 35%) and pop-in animation. This reverses `f4cb64f`.
+- **Seam:** none; layout only.
+- **Gen 1 source:** none needed; the placement is our own UI choice.
+- **Data vs runtime:** client only.
+- **Quirk to test:** no new automated test; the forget box's position is checked in the running game. "E2E:"
+  `move-replacement.spec.ts`.
+- **Dependencies:** none.
+
+**Verification:** `test.ps1 -Web` passed (tsc and Vitest) and `move-replacement.spec.ts` passed. In the running game at 1440x900 the
+"Choose a move to forget" box measured 0 px off centre on both axes. Mimic's box was not opened in a browser; it uses the same
+`Modal` and card class. No new automated test.
+
+---
+
 ## §4.8 Road to eight badges, step 2b: build leg 1 ✅ DONE (2026-12-29)
 
 A Story run now follows Gen 1's leg 1, Pallet Town to Brock, as data on `GenerationProfile.Story`. Steps 2c to 6 and the shared

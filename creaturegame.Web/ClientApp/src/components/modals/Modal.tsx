@@ -18,7 +18,7 @@ export function dismissHandlers(dismiss: ModalDismiss): { key: (() => void) | nu
 // card. `dismiss` makes the escapable/blocking decision an explicit, reviewable prop — previously each modal
 // hand-rolled its own <div className="modal-overlay"> and Escape existed only where someone had added it.
 //
-// `overlay` appends a backdrop modifier (e.g. 'modal-overlay--corner'); `card` is the card's own class.
+// `overlay` appends a backdrop modifier (e.g. 'modal-overlay--evolution'); `card` is the card's own class.
 // `cardRef` exposes the card for a modal that needs to reach into its own content (RouteChoiceMap focuses the
 // first offered waypoint on open), so the query stays scoped to the modal rather than the whole document.
 export function Modal({ label, dismiss, card, overlay, role = 'alertdialog', cardRef, children }: {

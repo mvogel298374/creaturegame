@@ -28,7 +28,7 @@ export function MoveReplacementModal({ prompt, onForget }: {
       ? `Stop learning ${newMove}?`
       : `Forget ${formatMoveName(prompt.currentMoves[pending.slot!])} and learn ${newMove}?`;
     return (
-      <Modal label="Confirm move change" dismiss={{ onBKey: onB }} card="move-replace-modal" overlay="modal-overlay--corner">
+      <Modal label="Confirm move change" dismiss={{ onBKey: onB }} card="move-replace-modal">
         <p className="move-replace-question">{question}</p>
         <div className="move-replace-confirm">
           <button className="action-btn action-btn--fight" onClick={() => onForget(pending.slot)}>YES</button>
@@ -39,7 +39,7 @@ export function MoveReplacementModal({ prompt, onForget }: {
   }
 
   return (
-    <Modal label="Choose a move to forget" dismiss={{ onBKey: onB }} card="move-replace-modal" overlay="modal-overlay--corner">
+    <Modal label="Choose a move to forget" dismiss={{ onBKey: onB }} card="move-replace-modal">
       <p className="move-replace-title">{prompt.creatureName} wants to learn {newMove}!</p>
       <p className="move-replace-sub">But {prompt.creatureName} already knows 4 moves. Forget one?</p>
       <div className="move-replace-grid">

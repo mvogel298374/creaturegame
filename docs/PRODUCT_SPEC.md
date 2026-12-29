@@ -617,6 +617,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
   double-line frame under the Gen 1 profile, with ink title, dim sub-line and ink text. GAME OVER is ink-only
   (no red accent; the greyed faint sprite carries the beat). With no profile applied they keep their original
   dark cards, including the red game-over styling.
+- The forget-a-move box (its list and YES/NO confirm) and Mimic's "Which technique?" box sit in the middle of the battle
+  screen, on the same backdrop as the other prompts. History → `TODO_ARCHIVE.md` → *§4.5 Centre the forget-a-move box*.
 - The ACQUISITION offer (themed draft / boss catch / Master Ball), including its "release which member" party-swap picker and
   release confirmation, wears the same double-line frame under the Gen 1 profile: ink title, dim sub-line, ink
   question, no violet accent. The swap buttons are ink-bordered and invert on hover/focus; the lead (who can't be

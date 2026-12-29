@@ -9,7 +9,7 @@ export function MimicChoiceModal({ prompt, onChoose }: {
   onChoose: (index: number) => void;
 }) {
   return (
-    <Modal label="Choose a move to copy" dismiss="blocking" card="move-replace-modal" overlay="modal-overlay--corner">
+    <Modal label="Choose a move to copy" dismiss="blocking" card="move-replace-modal">
       <p className="move-replace-title">Which technique?</p>
       <div className="move-replace-grid">
         {prompt.moves.map((move, i) => (
