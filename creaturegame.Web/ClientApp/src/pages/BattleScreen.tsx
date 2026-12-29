@@ -30,7 +30,6 @@ import { friendlyFetchError } from '../utils/fetchError';
 import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarget, formatItemName } from '../battle/bag';
 import { loadOwnMoves } from '../battle/ownMoves';
 import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
-import { savedGameMode, startPathFor } from '../utils/gameMode';
 import { LevelUpPanels } from '../components/LevelUpPanels';
 import { PartyStrip } from '../components/PartyStrip';
 import { Modal } from '../components/modals/Modal';
@@ -81,7 +80,6 @@ export function BattleScreen() {
   const fallback = useMemo(() => (location.state ? null : loadActiveGame()), [location.state]);
   const playerSpecies: Species | null = location.state?.species ?? fallback?.species ?? null;
   const gameId: string | null = location.state?.gameId ?? fallback?.gameId ?? null;
-  const mode = savedGameMode(location.state?.mode ?? fallback?.mode);
   const startLevel: number = location.state?.level ?? fallback?.level ?? 50;
   // Immediate half of the generation channel (GENERATION_PROFILE.md §7.2) — the server echo below is the
   // authority and takes over once it arrives.
@@ -446,7 +444,7 @@ export function BattleScreen() {
           battlesWon={state.battlesWon}
           finalLevel={state.playerLevel}
           beatenBoss={state.beatenBoss}
-          onPlayAgain={() => nav(startPathFor(mode))}
+          onPlayAgain={() => nav('/new')}
           onQuit={() => nav('/')}
         />
       )}

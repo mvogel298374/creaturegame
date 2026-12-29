@@ -18,10 +18,6 @@ export function savedGameMode(value: unknown): GameMode {
   return GAME_MODES.find(m => m.id === value)?.id ?? 'Sandbox';
 }
 
-export function startPathFor(mode: GameMode): string {
-  return GAME_MODES.find(m => m.id === mode)!.startPath;
-}
-
 export function labelFor(mode: GameMode): string {
   return GAME_MODES.find(m => m.id === mode)!.label;
 }

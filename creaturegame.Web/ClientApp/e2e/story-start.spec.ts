@@ -91,7 +91,7 @@ test.describe('Story start', () => {
     expect(starts[0]).toMatchObject({ mode: 'Story', speciesId: 4, level: 5, difficulty: 'Normal', playerName: 'Ash' });
   });
 
-  test('a Story run starts without the pictures, and PLAY AGAIN returns to Oak', async ({ page }) => {
+  test('a Story run starts without the pictures, and PLAY AGAIN returns to the mode choice', async ({ page }) => {
     test.setTimeout(180_000);
     await page.route('**/sprites/story/**', route => route.abort());
     await page.goto('/story?e2e=1&seed=1');
@@ -110,7 +110,7 @@ test.describe('Story start', () => {
 
     await playToRunEnd(page);
     await page.getByRole('button', { name: /PLAY AGAIN/i }).click();
-    await expect(page).toHaveURL(/\/story$/);
-    await expect(line(page)).toContainText('Hello there!');
+    await expect(page).toHaveURL(/\/new$/);
+    await expect(page.locator('.mode-btn')).toContainText(['STORY', 'SANDBOX']);
   });
 });

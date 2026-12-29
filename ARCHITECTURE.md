@@ -500,7 +500,8 @@ Each entry: **Decision · Why · Where it lives.**
   allow. A missing or misspelled generation or difficulty still falls back to Gen 1 and Normal; a number that is no
   difficulty is refused. A wrong mode would silently start a different kind of run, so it has no safe default.
 - **The client's half:** `utils/gameMode.ts` lists the modes with their start pages, `/story` and `/select`. The route state
-  and the saved run carry the mode, so PLAY AGAIN returns to the right page. A run saved without a mode is Sandbox.
+  and the saved run carry the mode, which the Continue button names. PLAY AGAIN returns to the mode choice. A run saved without a
+  mode is Sandbox.
 - **Story's intro:** `pages/storySteps.ts` holds the order as pure functions (talk, player name, balls, question, received, nickname) and
   `StoryIntro.tsx` draws it. The words, and the picture and cry for each line, are the generation's (`presentation.ts`, `professor`);
   `StoryPortrait.tsx` shows the picture, `StoryTable.tsx` the table with the balls and the opened one. The ball is our own drawing

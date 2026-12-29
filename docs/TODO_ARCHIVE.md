@@ -103,6 +103,25 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §5 PLAY AGAIN goes to the mode choice ✅ DONE (2026-12-29)
+
+*(S; asked by Mo, 2026-12-29: "after a loss, we should go back to choosing a gamemode"; confirmed for a loss and a win the same day)*
+
+**Was.** After a run ended, PLAY AGAIN restarted the same mode: Oak's lab for Story, the Pokémon picker for Sandbox. That was a deliberate
+rule of the Story work (*§4.8*), now replaced.
+
+**Now.** PLAY AGAIN opens the STORY / SANDBOX choice (`/new`), after a loss and after a win. QUIT still goes to the Title Screen.
+
+**Built.** Client only. `BattleScreen`'s `onPlayAgain` navigates to `/new`; `startPathFor` (`utils/gameMode.ts`) and `BattleScreen`'s
+unused `mode` are removed. The saved run still carries the mode for the Continue button. No generation-variable surface; no Gen 1 source
+(runs and modes are ours).
+
+**Verified.** Typecheck and Vitest pass. The E2E finish step (`story-start.spec.ts`, `endless-chain.spec.ts`) passes and covers the end of
+a Story run and of a Sandbox run. A win was not driven in a browser; it uses the same button and handler. No .NET file changed, so the .NET
+suite was not run. No G3 reviews: navigation only.
+
+---
+
 ## §5 Game mode on the Continue button ✅ DONE (2026-12-29)
 
 *Asked by Mo, 2026-12-29 (S); wording confirmed and go-ahead given the same day.*

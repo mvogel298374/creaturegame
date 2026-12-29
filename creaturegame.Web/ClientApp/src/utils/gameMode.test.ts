@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GAME_MODES, savedGameMode, startPathFor } from './gameMode';
+import { GAME_MODES, savedGameMode } from './gameMode';
 
 describe('game modes', () => {
   it('offers Story first', () => {
@@ -7,8 +7,7 @@ describe('game modes', () => {
   });
 
   it('starts each mode on its own page', () => {
-    expect(startPathFor('Story')).toBe('/story');
-    expect(startPathFor('Sandbox')).toBe('/select');
+    expect(GAME_MODES.map(m => m.startPath)).toEqual(['/story', '/select']);
   });
 
   it.each([undefined, null, '', 'story', 'Bogus', 0])('reads a saved mode of %j as Sandbox', value => {

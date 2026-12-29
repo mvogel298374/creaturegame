@@ -60,7 +60,7 @@ Battle Screen       ←──  SignalR hub (BattleHub) drives the turn loop
     ↓  win or lose
 Result Screen
     ↓  "Play Again"
-The run's mode start page (/story or /select)
+Mode Choice (/new)
 ```
 
 ---
@@ -220,7 +220,7 @@ with max DVs and Stat Exp). This gives a consistent visual reference across all 
 
 ### 4. Result Screen
 - Pure React overlay (no Phaser scene change needed).
-- "You won!" / "You lost!" + "Play Again" button back to title.
+- "You won!" / "You lost!" + "Play Again" button back to the mode choice (`/new`).
 
 ---
 

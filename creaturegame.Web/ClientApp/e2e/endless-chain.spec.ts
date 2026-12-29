@@ -45,8 +45,8 @@ test.describe('Endless chain', () => {
     await expect(overlay.getByRole('button', { name: /QUIT/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /^FIGHT/i })).toHaveCount(0);
 
-    // PLAY AGAIN starts a fresh run from the starter-selection screen.
     await overlay.getByRole('button', { name: /PLAY AGAIN/i }).click();
-    await expect(page).toHaveURL(/\/select$/);
+    await expect(page).toHaveURL(/\/new$/);
+    await expect(page.locator('.mode-btn')).toContainText(['STORY', 'SANDBOX']);
   });
 });
