@@ -45,6 +45,7 @@ as static files by convention:
 - **The Story intro's people** are the exception to PokeAPI's art: `StorySpriteDownloader.cs` fetches Oak and Red (56×56, four greys)
   from pret/pokered into `wwwroot/sprites/story/`. CSS multiply turns their white into the paper colour. The Nidorino is the normal
   front sprite 33, flipped, and plays cry 30 (Nidorina), as `oak_speech.asm` does.
+- **The trainers** come from the same place: 25 trainer classes and the 8 Leaders, into `wwwroot/sprites/story/trainers/` (*The trainer intro*, §1.3).
 - **Story's ball pick** shows the picked starter's normal front sprite coming out of the ball, then plays its cry.
 - `docs/DATA_IMPORT.md` already documents this at the import-pipeline level: "downloads sprite/cry assets
   into the web app's `wwwroot`... the frontend's Phaser canvas serves these as static files (front for the
@@ -135,6 +136,27 @@ battle.
 - *Failure:* a sprite that errors, or hasn't loaded after 3 s, doesn't hold the sequence up. The timeline's own fallback
   is 8 s, longer than the screen can run.
 - *Cry:* `AudioEngine.playCryFile` plays the OGG outside Phaser, at the scene's volume, with the same synth fallback.
+
+**The trainer intro** (`trainer.ts`, `trainerPicture.ts`, `BattleScene.showTrainer` / `dismissTrainer`). Before an Elite, a boss or a
+Leader, in Story and Sandbox, the trainer slides into the foe's spot and "… wants to fight!" appears. After 1.5 s they slide off to the
+right, "… sent out ONIX!" follows and the Pokémon comes in. A wild fight has none of it.
+- *Who it is:* `trainerAt` reads the kind of stop. A boss has its invented name and a hand-picked picture for that name, a Leader the name
+  and portrait in the generation's list, and an Elite a trainer class from the list for the place's main type, chosen from the place, its plan and the number of the
+  stop. A refresh therefore names the same trainer. Names, pictures and lines are the generation's (`trainers` in `presentation.ts`; Gen 1's
+  are `gen1Trainers.ts`).
+- *Skipping:* a new key press or a click ends the wait (`waitOrSkip`); a held key doesn't. Gen 1 waits for a button instead.
+- *The foe stays secret:* its nameplate is hidden while the trainer stands there (`trainerOnField`). The foe itself is recorded first, so a
+  connection drop during the intro is recognised as a replay and doesn't start the fight twice.
+- *A refresh* re-enters the fight as its first encounter, so the intro doesn't play again. A refresh between two fights
+  also skips the next trainer's intro, for the same reason; the VS line still names them (waived by Mo, 2026-12-29).
+- *The picture* is 56×56 greys on opaque white. `clearSurround` clears the white that reaches an edge and keeps the white inside the figure.
+  The Super Nerd's outline misses two pixels, listed as `gaps` with the picture, or the shirt would clear too.
+- *Nothing waits for it:* the picture loads outside Phaser's loader. If it is missing or late, the lines run without it. The
+  1.5 s wait stays (waived by Mo, 2026-12-29).
+- *Resizing* the window ends the slide in and puts the trainer at the new rest spot.
+- *Reduced motion:* the picture appears and goes without sliding.
+- *Test:* `BattleScene.test.ts` drives the real scene with a stand-in for Phaser, which needs a browser (exception to the testing rules by
+  Mo, 2026-12-29).
 
 **`swapPlayerCreature`** (built for the Stage 3 forced-switch feature): sets the tracked species to the
 incoming creature, loads `back-{id}` on demand if uncached, resets the player sprite to alpha 1 off-screen

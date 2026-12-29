@@ -293,7 +293,7 @@ Each entry: **Decision · Why · Where it lives.**
     `RunMapSnapshot`, `BattleStarted`, `TurnStarted`, open prompt. `RunMapSnapshot { routePath, nodesEntered,
     restReached, currentNodeKind }` is a transport notice outside the event model (like `RunFaulted`), absolute
     raw facts the emitter collects from `BiomeEntered` / `RunNodeEntered` / `RecoveryOffered`; it is sent only once a
-    biome has been entered, and it sits before `BattleStarted` so the client's boss flag is set before the replayed
+    biome has been entered, and it sits before `BattleStarted` so the client knows the current stop before the replayed
     battle expands. The client applies it as an ordered timeline step (idempotent, so refresh and blip alike); the pin
     is derived client-side. `BattleStarted.PlayerSpeciesId` (required) feeds the reducer's `playerSpeciesId`; on
     `CreatureSwitchedIn` the emitter rewrites the cached `BattleStarted`'s player name, id and species, and on

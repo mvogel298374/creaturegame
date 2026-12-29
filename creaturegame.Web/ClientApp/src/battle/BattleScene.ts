@@ -2,6 +2,11 @@ import Phaser from 'phaser';
 import { bridge } from './PhaserBridge';
 import * as Audio from './AudioEngine';
 import { E2E } from '../testEnv';
+import type { TrainerPicture } from '../generations/presentation';
+import { TRAINER_SLIDE_MS } from './timeline';
+import { loadTrainerPicture } from './trainerPicture';
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class BattleScene extends Phaser.Scene {
   private playerSprite!: Phaser.GameObjects.Image;
@@ -27,6 +32,8 @@ export class BattleScene extends Phaser.Scene {
   private onStatusSound = () => Audio.playStatusApplied();
   private onLevelUpSound = () => Audio.playLevelUp();
   private onSpawnEnemy  = (e: { enemySpeciesId: number }) => this.spawnEnemy(e.enemySpeciesId);
+  private onShowTrainer = (e: { picture: TrainerPicture | null }) => { void this.showTrainer(e.picture); };
+  private onDismissTrainer = () => this.dismissTrainer();
   private onTransformSprite = (e: { side: 'player' | 'enemy'; speciesId: number }) =>
     this.transformSprite(e.side, e.speciesId);
   private onResetPlayerSprite = () => this.resetPlayerSprite();
@@ -43,6 +50,10 @@ export class BattleScene extends Phaser.Scene {
   private enemyStale = false;
   // Cancels the side's exit while its tween still runs, so a late finish can't hide a returned sprite.
   private cancelExit: Partial<Record<'player' | 'enemy', () => void>> = {};
+
+  private trainerSprite?: Phaser.GameObjects.Image;
+  // The picture the current intro waits for; cleared once the trainer is sent off, so a late load shows nothing.
+  private awaitedTrainer: string | null = null;
 
   constructor() {
     super({ key: 'BattleScene' });
@@ -99,6 +110,8 @@ export class BattleScene extends Phaser.Scene {
     bridge.on('playStatusSound', this.onStatusSound);
     bridge.on('playLevelUpSound', this.onLevelUpSound);
     bridge.on('spawnEnemy', this.onSpawnEnemy);
+    bridge.on('showTrainer', this.onShowTrainer);
+    bridge.on('dismissTrainer', this.onDismissTrainer);
     bridge.on('transformSprite', this.onTransformSprite);
     bridge.on('resetPlayerSprite', this.onResetPlayerSprite);
     bridge.on('swapPlayerCreature', this.onSwapPlayer);
@@ -134,6 +147,10 @@ export class BattleScene extends Phaser.Scene {
     const l = this.layout();
     this.enemySprite.setScale(l.enemyScale);
     this.playerSprite.setScale(l.playerScale);
+    if (this.trainerSprite) {
+      this.tweens.killTweensOf(this.trainerSprite); // a slide would end at the old spot
+      this.trainerSprite.setScale(this.trainerScale()).setPosition(l.enemyRestX, l.enemyRestY);
+    }
     if (this.enemyRested) this.reseat('enemy');
     else this.enemyStale = true;
     if (this.playerRested) this.reseat('player');
@@ -417,6 +434,51 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  // A trainer's picture is 56px where a front sprite is 96px; both stand equally tall.
+  private trainerScale() {
+    return (this.layout().enemyScale * 96) / 56;
+  }
+
+  // Loads outside Phaser's loader, so a slow picture can't hold up the foe's sprite.
+  private async showTrainer(picture: TrainerPicture | null) {
+    this.enemySprite.setVisible(false);
+    if (!picture) return;
+    const { src } = picture;
+    this.awaitedTrainer = src;
+    if (!this.textures.exists(src)) {
+      const figure = await loadTrainerPicture(picture);
+      if (this.awaitedTrainer !== src || !figure) return;
+      this.textures.addCanvas(src, figure)?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+    const { enemyRestX, enemyRestY } = this.layout();
+    const still = reducedMotion();
+    this.trainerSprite?.destroy();
+    this.trainerSprite = this.add
+      .image(still ? enemyRestX : this.scale.width + 120, enemyRestY, src)
+      .setScale(this.trainerScale());
+    if (!still)
+      this.tweens.add({ targets: this.trainerSprite, x: enemyRestX, duration: TRAINER_SLIDE_MS, ease: 'Cubic.easeOut' });
+  }
+
+  private dismissTrainer() {
+    this.awaitedTrainer = null;
+    const leaving = this.trainerSprite;
+    this.trainerSprite = undefined;
+    if (!leaving) return;
+    this.tweens.killTweensOf(leaving);
+    if (reducedMotion()) {
+      leaving.destroy();
+      return;
+    }
+    this.tweens.add({
+      targets: leaving,
+      x: this.scale.width + 120,
+      duration: TRAINER_SLIDE_MS,
+      ease: 'Cubic.easeIn',
+      onComplete: () => leaving.destroy(),
+    });
+  }
+
   // Transform (Ditto/Mew): morph in place, no slide-in — temporary, so only playerSpeciesId updates, not
   // playerTrueSpeciesId (SPRITE_PRESENTATION.md §1.3 "True-species tracking").
   private transformSprite(side: 'player' | 'enemy', speciesId: number) {
@@ -561,6 +623,9 @@ export class BattleScene extends Phaser.Scene {
     bridge.off('playStatusSound', this.onStatusSound);
     bridge.off('playLevelUpSound', this.onLevelUpSound);
     bridge.off('spawnEnemy', this.onSpawnEnemy);
+    bridge.off('showTrainer', this.onShowTrainer);
+    bridge.off('dismissTrainer', this.onDismissTrainer);
+    this.awaitedTrainer = null;
     bridge.off('transformSprite', this.onTransformSprite);
     bridge.off('resetPlayerSprite', this.onResetPlayerSprite);
     bridge.off('swapPlayerCreature', this.onSwapPlayer);

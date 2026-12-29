@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { bridge } from './PhaserBridge';
-import { expandEvent, healSummary, createTimelineRunner, type Step, type Action } from './timeline';
+import {
+  expandEvent, healSummary, createTimelineRunner, type ExpandContext, type Step, type Action,
+} from './timeline';
 
 describe('createTimelineRunner', () => {
   const waitStep = (ms: number): Step => ({ kind: 'wait', ms });
@@ -549,15 +551,65 @@ describe('expandEvent — control plane vs timeline', () => {
 
   it('a Boss node names its trainer in the banner, titled by the picked biome, when one is known', () => {
     const { steps } = expandEvent('RunNodeEntered', { kind: 'BossBattle' },
-      { playerId: 1, bossTrainerName: 'Brook', isBossBattle: true, biomeName: 'Cerulean Cove' });
+      { playerId: 1, bossTrainerName: 'Brook', biomeName: 'Cerulean Cove' });
     expect(logLines(steps)).toEqual(['Cerulean Cove boss Trainer Brook looms ahead!']);
   });
 
-  it('a Boss BattleStarted frames the fight as a trainer battle (named challenger + possessive VS line)', () => {
-    const { steps } = expandEvent('BattleStarted',
+  describe('the trainer intro', () => {
+    const TRAINER = {
+      title: 'Trainer Brook', picture: { src: '/brook.png' },
+      wantsToFight: 'Trainer Brook wants to fight!', sentOut: 'Trainer Brook sent out {POKEMON}!',
+    };
+    const start = (ctx: Partial<ExpandContext>) => expandEvent('BattleStarted',
       { playerName: 'BULBASAUR', playerId: 1, enemyName: 'ONIX', enemyId: 2, enemySpeciesId: 95, enemyLevel: 30 },
-      { playerId: 1, encounterIndex: 2, bossTrainerName: 'Brook', isBossBattle: true });
-    expect(logLines(steps)).toEqual(['Trainer Brook wants to battle!', "BULBASAUR VS Trainer Brook's ONIX"]);
+      { playerId: 1, encounterIndex: 2, ...ctx }).steps ?? [];
+    const beats = (steps: Step[]) => steps.map(s =>
+      s.kind === 'dispatch' ? (s.action.type === 'LOG' ? s.action.message : s.action.type)
+        : s.kind === 'emit' ? s.command.type : s.kind);
+
+    it('shows the trainer, sends them off, then brings in the Pokémon', () => {
+      expect(beats(start({ trainer: TRAINER }))).toEqual([
+        'BATTLE_STARTED', 'TRAINER_ENTERED', 'Trainer Brook wants to fight!', 'showTrainer', 'waitOrSkip',
+        'dismissTrainer', 'wait', 'TRAINER_LEFT', 'Trainer Brook sent out ONIX!',
+        "BULBASAUR VS Trainer Brook's ONIX", 'spawnEnemy', 'wait',
+      ]);
+    });
+
+    it('is absent from a wild fight', () => {
+      expect(beats(start({ trainer: null }))).toEqual([
+        'BATTLE_STARTED', 'A new challenger approaches!', 'BULBASAUR VS ONIX', 'spawnEnemy', 'wait',
+      ]);
+    });
+
+    it('does not replay when a refresh re-enters the fight', () => {
+      expect(beats(start({ trainer: TRAINER, encounterIndex: 1 }))).toEqual([
+        'BATTLE_STARTED', "BULBASAUR VS Trainer Brook's ONIX", 'awaitEntry',
+      ]);
+    });
+
+    it.each([
+      ['a key press', () => Object.assign(new Event('keydown'), { repeat: false }), 0],
+      ['a click', () => new Event('pointerdown'), 0],
+      ['a held key, which is no new press', () => Object.assign(new Event('keydown'), { repeat: true }), 1500],
+    ])('ends on %s', async (_, press, ms) => {
+      vi.useFakeTimers();
+      const view = new EventTarget();
+      vi.stubGlobal('window', view);
+      try {
+        const seen: string[] = [];
+        createTimelineRunner(a => seen.push(a.type)).enqueue([{ kind: 'waitOrSkip', ms: 1500 }]);
+        view.dispatchEvent(press());
+        if (ms > 0) {
+          await vi.advanceTimersByTimeAsync(ms - 1);
+          expect(seen).not.toContain('ANIMATING_DONE');
+        }
+        await vi.advanceTimersByTimeAsync(ms > 0 ? 1 : 0);
+        expect(seen).toContain('ANIMATING_DONE');
+      } finally {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+      }
+    });
   });
 
   it('BiomeNodePlanRevealed feeds the ladder its seeded node plan (no battle-log line)', () => {
@@ -619,14 +671,10 @@ describe('expandEvent — control plane vs timeline', () => {
     ]);
   });
 
-  it('frames the last battle of a course with its Leader', () => {
-    const ctx = { playerId: 1, bossTrainerName: 'Brock', bossIsLeader: true, isBossBattle: true, biomeName: 'Pewter Gym' };
+  it('names the Leader in the last stop\'s banner', () => {
+    const ctx = { playerId: 1, bossTrainerName: 'Brock', bossIsLeader: true, biomeName: 'Pewter Gym' };
     expect(logLines(expandEvent('RunNodeEntered', { kind: 'BossBattle' }, ctx).steps))
       .toEqual(['Leader Brock awaits you in Pewter Gym!']);
-    const started = expandEvent('BattleStarted', {
-      playerName: 'SQUIRTLE', playerId: 1, playerSpeciesId: 7, enemyName: 'ONIX', enemyId: 9, enemySpeciesId: 95, enemyLevel: 14,
-    }, ctx);
-    expect(logLines(started.steps)).toContain("SQUIRTLE VS Leader Brock's ONIX");
   });
 
   it('RunEnded with a beaten boss is a win', () => {

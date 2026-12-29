@@ -30,6 +30,7 @@ dotnet run --project PokeApiConnector
 | `creaturegame.Web/wwwroot/sprites/{front,back}/{id}.png` | Battle sprites |
 | `creaturegame.Web/wwwroot/sprites/items/{id}.png` | Item sprites |
 | `creaturegame.Web/wwwroot/sprites/story/{oak,red}.png` | The Story intro's people |
+| `creaturegame.Web/wwwroot/sprites/story/trainers/*.png` | Trainer classes and Leaders for the trainer intro |
 | `creaturegame.Web/wwwroot/audio/cries/{id}.ogg` | Legacy 8-bit cries |
 
 **Re-running is safe** — every step is idempotent (DB upserts by ID; asset downloads
@@ -74,7 +75,7 @@ Ten sequential steps:
 6. **Seed game availability** — `GameAvailabilitySeeder.SeedGen1Async()`.
 7. **Download sprites** — `SpriteDownloader.DownloadAllAsync()`.
 8. **Download item sprites** — `ItemSpriteDownloader.DownloadAllAsync()` (§4.4).
-9. **Download Story pictures** — `StorySpriteDownloader.DownloadAllAsync()`: Oak and Red from pret/pokered, pinned to one commit.
+9. **Download Story pictures** — `StorySpriteDownloader.DownloadAllAsync()`: Oak, Red and the trainers from pret/pokered, pinned to one commit.
 10. **Download cries** — `CryDownloader.DownloadAllAsync()`.
 
 Steps 2 and 3 follow the same **index-then-detail** shape: hit the *generation* endpoint
@@ -312,7 +313,7 @@ an OGG is missing. `ItemSpriteDownloader` follows the same idempotent pattern fo
 reads its source URL from each `Item.SpriteUrl` already stored by the item import (§4.5) rather
 than a fixed ID template — no extra fetch needed.
 
-`StorySpriteDownloader` fetches the Story intro's two people from pret/pokered at a pinned commit, not from PokeAPI, and
+`StorySpriteDownloader` fetches the Story intro's two people, 25 trainer classes and the 8 Leaders from pret/pokered at a pinned commit, not from PokeAPI, and
 skips a file that is already there (`SPRITE_PRESENTATION.md` §1.1).
 
 ---

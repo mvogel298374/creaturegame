@@ -1,5 +1,6 @@
 import mitt from 'mitt';
 import { E2E } from '../testEnv';
+import type { TrainerPicture } from '../generations/presentation';
 
 type BridgeEvents = {
   // React → Phaser
@@ -15,6 +16,9 @@ type BridgeEvents = {
   playLevelUpSound: void;
   // A new wild enemy for the next encounter in the chain — load + slide in the sprite.
   spawnEnemy: { enemySpeciesId: number };
+  // A trainer takes the foe's spot before their Pokémon comes in; dismissTrainer sends them off.
+  showTrainer: { picture: TrainerPicture | null };
+  dismissTrainer: void;
   // Transform (Ditto/Mew): morph the named side's sprite to the copied species (player → back sprite,
   // enemy → front sprite).
   transformSprite: { side: 'player' | 'enemy'; speciesId: number };

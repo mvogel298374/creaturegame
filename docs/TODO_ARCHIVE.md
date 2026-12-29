@@ -103,6 +103,78 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Trainer intro before a fight ✅ DONE (2026-12-29)
+
+The entry as approved:
+
+- [x] **Trainer intro before a fight (M, ~100k tokens; asked by Mo, 2026-12-29).** Before a trainer fight, a quick picture
+  of the trainer, in the style of Oak's, with "… wants to fight!", as in Gen 1. Today it is only a log line
+  ("Trainer Quill wants to battle!"), and an Elite gets "An Elite trainer blocks the path!".
+  **DoR:** ✅ Ready.
+  - **Intent and acceptance:** the trainer stands in the foe's spot with the line in the battle log, then slides off to the
+    right, and "… sent out ONIX!" brings in the Pokémon. Wild fights stay as they are. With reduced motion the picture
+    simply appears and goes. A missing picture holds nothing up. A page refresh mid-fight doesn't play it again.
+  - **Which fights** (ruling by Mo, 2026-12-29): every trainer fight, so Elites, bosses and Leaders, in Story and Sandbox.
+    It is a picture and text only, so Sandbox's rules, odds and foes don't change.
+  - **Which picture and name** (ruling by Mo, 2026-12-29): an Elite goes by a trainer class that fits the place's main type
+    ("BUG CATCHER wants to fight!"). A Leader has their own portrait and name. A boss keeps its invented name ("Trainer
+    Quill wants to fight!"), and each invented name gets a hand-picked picture that generally fits it, from its type's list:
+
+    | Type | Pictures | Type | Pictures |
+    |:--|:--|:--|:--|
+    | Normal | Youngster, Lass, Gentleman | Flying | Bird Keeper, Jr. Trainer♀ |
+    | Fire | Burglar, Super Nerd, Cooltrainer♀ | Psychic | Psychic, Channeler |
+    | Water | Swimmer, Fisher, Sailor, Jr. Trainer♀ | Bug | Bug Catcher, Lass |
+    | Electric | Rocker, Engineer, Cooltrainer♀ | Rock | Hiker, PokéManiac, Cooltrainer♀ |
+    | Grass | Lass, Beauty, Cooltrainer♂ | Ghost | Channeler, Gentleman |
+    | Ice | Cooltrainer♂, Cooltrainer♀ | Dragon | Tamer, Cooltrainer♂, Cooltrainer♀ |
+    | Fighting | Blackbelt, Cue Ball, Cooltrainer♀ | Any other | Cooltrainer♂, Cooltrainer♀, Gambler |
+    | Poison | Juggler, Tamer, Beauty | Ground | Hiker, Tamer, Cooltrainer♀ |
+  - **How it ends** (ruling by Mo, 2026-12-29): by itself after about 1.5 seconds, and a key or click skips it. Gen 1 waits
+    for a button press.
+  - **Design:** steps in the client's `BattleStarted` timeline, plus a `BattleScene` command to show the trainer and slide
+    them off. A boss's picture follows from its name (`bossTrainer.ts`) and an Elite's class from the map and the stop, so a
+    refresh gives the same one. A run always opens on a wild fight, so the first-encounter entry animation isn't touched.
+  - **Seam:** the pictures, class names and lines are the generation's, in its presentation registry (`presentation.ts`)
+    beside Oak's.
+  - **Gen 1 source:** pokered `data/text/text_2.asm` (`_TrainerWantsToFightText`, `_TrainerSentOutText`),
+    `data/trainers/pic_pointers_money.asm`, `engine/battle/core.asm` (`EnemySendOutFirstMon`, `SlideTrainerPicOffScreen`)
+    and `gfx/trainers/` (56×56 greys, like Oak's).
+  - **Data vs runtime:** `StorySpriteDownloader` fetches the pictures, and the client shows them. No database, engine or
+    wire change.
+  - **Quirk to test:** the order: picture and "wants to fight!", then "sent out", then the Pokémon; a wild fight has none
+    of it; the same stop always gives the same trainer; every invented name has a picture.
+    "E2E:" `encounter-map.spec.ts`, `reconnect.spec.ts`.
+  - **Dependencies:** none. Step 4 of Story's road (§4.8) then reuses the Leader portraits; step 3 (trainer teams) reuses
+    the "sent out" line.
+
+As built (design: `SPRITE_PRESENTATION.md` → *The trainer intro*):
+- `battle/trainer.ts` picks who waits at the stop, `generations/gen1Trainers.ts` holds Gen 1's classes, bosses, Leaders and
+  lines behind `trainers` in the presentation registry, `battle/trainerPicture.ts` clears the picture's white surround, and
+  `BattleScene.showTrainer` / `dismissTrainer` slide it in and out. The foe's nameplate is hidden meanwhile.
+- `StorySpriteDownloader` fetches 25 trainer classes and the 8 Leaders from pokered.
+- The `bossNodeActive` flag became the tracked stop plus the run's generation (`battle/eventIntake.ts`).
+- One deviation from the acceptance: a missing picture still waits the 1.5 s (waived).
+
+Reviews (both run at Mo's request). Fixed after them: a window resize during the intro; a reducer test for the hidden
+nameplate; a new game resets the stop and the generation; a Leader's title comes from the generation's list.
+
+Rulings (Mo, 2026-12-29):
+- Waived: a page refresh between two fights skips the next trainer's intro (the VS line still names them); a missing picture
+  keeps the 1.5 s wait; `missingTypeAssets` doesn't cover trainer classes and no test ties the picture names to the
+  importer's list (both until a second generation is added).
+- Kept: the trainer slides in from the right (Gen 1: from the left); the titles "Leader Brock" and "Trainer Quill"; the Elite
+  and boss banners and the VS line beside the new lines.
+- Exception to `MoDirectives/testing.md` rule 5 for `BattleScene.test.ts` only: Phaser is replaced by a stand-in.
+
+Verification:
+- Format and Rider lint pass; .NET, typecheck and Vitest pass; E2E `encounter-map` and `reconnect` pass on the final code.
+- Seen in a muted browser: a boss and an Elite in Sandbox, a key press skipping the intro, a resize during it, a missing
+  picture, reduced motion.
+- Not seen in a browser: a Leader's intro, and the final Super Nerd outline fix (checked on the image file).
+
+---
+
 ## §4.8 Test a page refresh in Story ✅ DONE (2026-12-29)
 
 Test only; no product code changed and no app bug found. The road's other steps stay in `TODO.md` §4.8.

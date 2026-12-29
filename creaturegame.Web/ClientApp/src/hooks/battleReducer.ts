@@ -140,6 +140,7 @@ export interface BattleState {
   enemyStatus: string;
   enemySpeciesId: number;
   enemyLevel: number;
+  trainerOnField: boolean;
   moves: MoveInfo[];
   // A failed item use re-prompts the same turn; the bag reopens (Gen 1 BagWasSelected) until a choice or turn end.
   reopenBag: boolean;
@@ -218,6 +219,7 @@ export const initialState: BattleState = {
   enemyStatus: 'None',
   enemySpeciesId: 0,
   enemyLevel: 0,
+  trainerOnField: false,
   moves: [],
   reopenBag: false,
   fightContinuesLock: false,
@@ -280,7 +282,12 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         enemyHp: 1,
         enemyMaxHp: 1,
         enemyStatus: 'None',
+        trainerOnField: false,
       };
+    case 'TRAINER_ENTERED':
+      return { ...state, trainerOnField: true };
+    case 'TRAINER_LEFT':
+      return { ...state, trainerOnField: false };
     case 'TURN_STARTED':
       return {
         ...state,

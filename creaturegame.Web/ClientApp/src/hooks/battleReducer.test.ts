@@ -17,6 +17,20 @@ const ready = (over: Partial<BattleState> = {}): BattleState => ({
   ...over,
 });
 
+describe('battleReducer — the trainer intro', () => {
+  const started: Action = {
+    type: 'BATTLE_STARTED', playerName: 'PIKACHU', playerId: 1, playerSpeciesId: 25,
+    enemyName: 'ONIX', enemyId: 3, enemySpeciesId: 95, enemyLevel: 14,
+  };
+
+  it('hides the foe\'s nameplate only while the trainer is on the field', () => {
+    const entered = battleReducer(battleReducer(ready(), started), { type: 'TRAINER_ENTERED' });
+    expect(entered.trainerOnField).toBe(true);
+    expect(battleReducer(entered, { type: 'TRAINER_LEFT' }).trainerOnField).toBe(false);
+    expect(battleReducer(entered, started).trainerOnField).toBe(false);
+  });
+});
+
 describe('battleReducer — id-routed updates', () => {
   it('routes UPDATE_HP to the matching side by creature id', () => {
     const s = ready();

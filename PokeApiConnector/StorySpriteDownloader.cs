@@ -1,14 +1,52 @@
 namespace PokeApiConnector;
 
-/// <summary>Downloads the Story intro's people into <c>wwwroot/sprites/story</c> (DATA_IMPORT.md §3).</summary>
+/// <summary>Downloads the Story intro's people and the trainers into <c>wwwroot/sprites/story</c> (DATA_IMPORT.md §3).</summary>
 public static class StorySpriteDownloader
 {
     private const string PokeredCommit = "fb444ff0ae97dd6f020243b053e8ac42eb5878a5";
+
+    private static readonly string[] Trainers =
+    [
+        "beauty",
+        "birdkeeper",
+        "blackbelt",
+        "blaine",
+        "brock",
+        "bugcatcher",
+        "burglar",
+        "channeler",
+        "cooltrainerf",
+        "cooltrainerm",
+        "cueball",
+        "engineer",
+        "erika",
+        "fisher",
+        "gambler",
+        "gentleman",
+        "giovanni",
+        "hiker",
+        "jr.trainerf",
+        "juggler",
+        "koga",
+        "lass",
+        "lt.surge",
+        "misty",
+        "pokemaniac",
+        "psychic",
+        "rocker",
+        "sabrina",
+        "sailor",
+        "supernerd",
+        "swimmer",
+        "tamer",
+        "youngster",
+    ];
 
     private static readonly (string Source, string FileName)[] Pictures =
     [
         ("gfx/trainers/prof.oak.png", "oak.png"),
         ("gfx/player/red.png", "red.png"),
+        .. Trainers.Select(name => ($"gfx/trainers/{name}.png", $"trainers/{name}.png")),
     ];
 
     // Returns the number of pictures that failed to download.
@@ -21,7 +59,7 @@ public static class StorySpriteDownloader
             "sprites",
             "story"
         );
-        Directory.CreateDirectory(dir);
+        Directory.CreateDirectory(Path.Combine(dir, "trainers"));
 
         int failed = 0;
         foreach (var (source, fileName) in Pictures)

@@ -7,6 +7,7 @@ import { hasBossNamePool } from '../battle/bossTrainer';
 import type { StatBlock } from '../battle/timeline';
 import { hasTypeIcon } from '../pages/mapGlyphs';
 import { statusTag } from '../utils/format';
+import { GEN1_TRAINERS } from './gen1Trainers';
 
 export interface LevelUpRow {
   stat: keyof StatBlock;
@@ -60,6 +61,30 @@ export interface ProfessorScript {
   received: string;
 }
 
+export interface TrainerPicture {
+  src: string;
+  /** Pixels [x, y] missing from the figure's outline. */
+  gaps?: readonly (readonly [number, number])[];
+}
+
+export interface TrainerFigure {
+  name: string;
+  picture: TrainerPicture;
+}
+
+/** Who stands for each trainer fight. `{TRAINER}` and `{POKEMON}` are filled in. */
+export interface TrainerCast {
+  classesByType: Readonly<Record<string, readonly TrainerFigure[]>>;
+  /** For a place whose type has no list. */
+  otherClasses: readonly TrainerFigure[];
+  /** Keyed by the invented name (bossTrainer.ts). */
+  bosses: Readonly<Record<string, TrainerFigure>>;
+  /** Keyed by the server's Leader name. */
+  leaders: Readonly<Record<string, TrainerFigure>>;
+  wantsToFight: string;
+  sentOut: string;
+}
+
 export interface GenerationPresentation {
   /** The wire id, matching the server's Generation enum member name. */
   id: string;
@@ -69,6 +94,7 @@ export interface GenerationPresentation {
   statusReplacesLevel: boolean;
   statusScreen: StatusScreen;
   professor: ProfessorScript;
+  trainers: TrainerCast;
 }
 
 const OAK: StoryPicture = { src: '/sprites/story/oak.png', alt: 'OAK', enter: 'fade', ink: true };
@@ -145,6 +171,7 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
       energetic: 'This POKéMON is really energetic!',
       received: '{PLAYER} received a {POKEMON}!',
     },
+    trainers: GEN1_TRAINERS,
   },
 };
 

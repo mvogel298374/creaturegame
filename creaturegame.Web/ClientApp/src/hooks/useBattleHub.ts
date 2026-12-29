@@ -48,8 +48,14 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
 
   useEffect(() => {
     if (!gameId) return;
-    // A new gameId is a new run: its replay trackers and boss inputs start over.
-    intakeRef.current = { ...intakeRef.current, tracker: FRESH_INTAKE.tracker, bossArrival: FRESH_INTAKE.bossArrival };
+    // A new gameId is a new run: its replay trackers, stop, generation and boss inputs start over.
+    intakeRef.current = {
+      ...intakeRef.current,
+      tracker: FRESH_INTAKE.tracker,
+      bossArrival: FRESH_INTAKE.bossArrival,
+      stop: FRESH_INTAKE.stop,
+      generation: FRESH_INTAKE.generation,
+    };
     // Guards the connect-failure handler below against React.StrictMode's dev-only double-invoke: it mounts
     // this effect, tears it down, then mounts it again, all before the throwaway first connection's start()
     // has resolved — so that connection's stop()-induced rejection must not fire the resume-failed bounce (it

@@ -234,27 +234,29 @@ export function BattleScreen() {
             ⚙
           </button>
         </div>
-        <div
-          className={`nameplate nameplate--enemy${devModeOn ? ' nameplate--inspectable' : ''}`}
-          {...(devModeOn && {
-            role: 'button',
-            tabIndex: 0,
-            title: 'Dev mode: inspect enemy',
-            onClick: () => setEnemyOverviewOpen(true),
-            onKeyDown: (e: React.KeyboardEvent) => {
-              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEnemyOverviewOpen(true); }
-            },
-          })}
-        >
-          <div className="nameplate-row">
-            <span className="nameplate-name">{enemyName}</span>
-            {enemyStatusInSlot
-              ? <StatusBadge status={state.enemyStatus} />
-              : <span className="nameplate-level">Lv{enemyLevel}</span>}
+        {!state.trainerOnField && (
+          <div
+            className={`nameplate nameplate--enemy${devModeOn ? ' nameplate--inspectable' : ''}`}
+            {...(devModeOn && {
+              role: 'button',
+              tabIndex: 0,
+              title: 'Dev mode: inspect enemy',
+              onClick: () => setEnemyOverviewOpen(true),
+              onKeyDown: (e: React.KeyboardEvent) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEnemyOverviewOpen(true); }
+              },
+            })}
+          >
+            <div className="nameplate-row">
+              <span className="nameplate-name">{enemyName}</span>
+              {enemyStatusInSlot
+                ? <StatusBadge status={state.enemyStatus} />
+                : <span className="nameplate-level">Lv{enemyLevel}</span>}
+            </div>
+            <HpBar hp={enemyHp} maxHp={enemyMaxHp} />
+            {!enemyStatusInSlot && <StatusBadge status={state.enemyStatus} />}
           </div>
-          <HpBar hp={enemyHp} maxHp={enemyMaxHp} />
-          {!enemyStatusInSlot && <StatusBadge status={state.enemyStatus} />}
-        </div>
+        )}
 
         {state.enemySpeciesId > 0 && (
           <BattleCanvas

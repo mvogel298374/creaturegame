@@ -108,6 +108,21 @@ describe('a reconnect replay rebuilds the screen', () => {
     expect(vsLines(state)).toHaveLength(1);
   });
 
+  it('a refresh mid-Elite names the same trainer as the live fight', () => {
+    const plan = ['WildBattle', 'EliteBattle', 'BossBattle'];
+    const battle: [string, Payload] = ['BattleStarted', { ...MID_BOSS_REPLAY[4][1] }];
+    const place: [string, Payload][] = [MID_BOSS_REPLAY[0], MID_BOSS_REPLAY[1], ['BiomeNodePlanRevealed', { nodeKinds: plan }]];
+    const live = receiveAll(FRESH, [
+      ...place, ['RunNodeEntered', { kind: 'WildBattle' }], ['RunNodeEntered', { kind: 'EliteBattle' }], battle,
+    ]);
+    const refreshed = receiveAll(FRESH, [
+      ...place, ['RunMapSnapshot', { routePath: ['woods', 'marsh'], nodesEntered: 2, restReached: false, currentNodeKind: 'EliteBattle' }], battle,
+    ]);
+
+    expect(vsLines(live.state)[0]).toMatch(/^CHARIZARD VS (JUGGLER|TAMER|BEAUTY)'s MUK$/);
+    expect(vsLines(refreshed.state)).toEqual(vsLines(live.state));
+  });
+
   it('a snapshot before any node is entered leaves the pin off the ladder', () => {
     const { state } = receiveAll(FRESH, [
       ['BiomeEntered', { biomeId: 'woods', biomeName: 'Woods', types: ['Grass'] }],

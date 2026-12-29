@@ -50,7 +50,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 8 | Battle presentation | `BattleScene`, the event wire | Trainer intro · Move animations · Sprite FX · Text feel |
+| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2c to 6) · Progressive difficulty · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
@@ -62,7 +62,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
-| **Trainer intro before a fight** (§4.5) | M | ✅ | Needs the trainer pictures downloaded, like Oak's. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -243,46 +242,6 @@ each). Their seam and data-vs-runtime lines are already written in the text.
 
 ### 4.5 Presentation polish
 
-- [ ] **Trainer intro before a fight (M, ~100k tokens; asked by Mo, 2026-12-29).** Before a trainer fight, a quick picture
-  of the trainer, in the style of Oak's, with "… wants to fight!", as in Gen 1. Today it is only a log line
-  ("Trainer Quill wants to battle!"), and an Elite gets "An Elite trainer blocks the path!".
-  **DoR:** ✅ Ready.
-  - **Intent and acceptance:** the trainer stands in the foe's spot with the line in the battle log, then slides off to the
-    right, and "… sent out ONIX!" brings in the Pokémon. Wild fights stay as they are. With reduced motion the picture
-    simply appears and goes. A missing picture holds nothing up. A page refresh mid-fight doesn't play it again.
-  - **Which fights** (ruling by Mo, 2026-12-29): every trainer fight, so Elites, bosses and Leaders, in Story and Sandbox.
-    It is a picture and text only, so Sandbox's rules, odds and foes don't change.
-  - **Which picture and name** (ruling by Mo, 2026-12-29): an Elite goes by a trainer class that fits the place's main type
-    ("BUG CATCHER wants to fight!"). A Leader has their own portrait and name. A boss keeps its invented name ("Trainer
-    Quill wants to fight!"), and each invented name gets a hand-picked picture that generally fits it, from its type's list:
-
-    | Type | Pictures | Type | Pictures |
-    |:--|:--|:--|:--|
-    | Normal | Youngster, Lass, Gentleman | Flying | Bird Keeper, Jr. Trainer♀ |
-    | Fire | Burglar, Super Nerd, Cooltrainer♀ | Psychic | Psychic, Channeler |
-    | Water | Swimmer, Fisher, Sailor, Jr. Trainer♀ | Bug | Bug Catcher, Lass |
-    | Electric | Rocker, Engineer, Cooltrainer♀ | Rock | Hiker, PokéManiac, Cooltrainer♀ |
-    | Grass | Lass, Beauty, Cooltrainer♂ | Ghost | Channeler, Gentleman |
-    | Ice | Cooltrainer♂, Cooltrainer♀ | Dragon | Tamer, Cooltrainer♂, Cooltrainer♀ |
-    | Fighting | Blackbelt, Cue Ball, Cooltrainer♀ | Any other | Cooltrainer♂, Cooltrainer♀, Gambler |
-    | Poison | Juggler, Tamer, Beauty | Ground | Hiker, Tamer, Cooltrainer♀ |
-  - **How it ends** (ruling by Mo, 2026-12-29): by itself after about 1.5 seconds, and a key or click skips it. Gen 1 waits
-    for a button press.
-  - **Design:** steps in the client's `BattleStarted` timeline, plus a `BattleScene` command to show the trainer and slide
-    them off. A boss's picture follows from its name (`bossTrainer.ts`) and an Elite's class from the map and the stop, so a
-    refresh gives the same one. A run always opens on a wild fight, so the first-encounter entry animation isn't touched.
-  - **Seam:** the pictures, class names and lines are the generation's, in its presentation registry (`presentation.ts`)
-    beside Oak's.
-  - **Gen 1 source:** pokered `data/text/text_2.asm` (`_TrainerWantsToFightText`, `_TrainerSentOutText`),
-    `data/trainers/pic_pointers_money.asm`, `engine/battle/core.asm` (`EnemySendOutFirstMon`, `SlideTrainerPicOffScreen`)
-    and `gfx/trainers/` (56×56 greys, like Oak's).
-  - **Data vs runtime:** `StorySpriteDownloader` fetches the pictures, and the client shows them. No database, engine or
-    wire change.
-  - **Quirk to test:** the order: picture and "wants to fight!", then "sent out", then the Pokémon; a wild fight has none
-    of it; the same stop always gives the same trainer; every invented name has a picture.
-    "E2E:" `encounter-map.spec.ts`, `reconnect.spec.ts`.
-  - **Dependencies:** none. Step 4 of Story's road (§4.8) then reuses the Leader portraits; step 3 (trainer teams) reuses
-    the "sent out" line.
 - [ ] **Move-specific attack animations (grouped, not per-move).** Today every move plays one generic lunge + a
   type-neutral white tint + `playDamageShake`. Map each move to one of ≈5–7 families keyed off data we already
   have (`DamageType`, `AttackType`) plus a few special cases: physical contact (the current lunge), projectile/ranged
@@ -432,10 +391,10 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
   - *To settle:* when the next Pokémon comes in and what the player may do then, trainer names and messages, XP per Pokémon, prize
     money, how the screen shows the foe's remaining team, whether Leaders use items.
   - **Gen 1 source:** pokered `engine/battle/core.asm`, `data/trainers/`. **Data vs runtime:** engine, wire and client.
-  - **Dependencies:** step 2b (done).
+  - **Dependencies:** step 2b (done). The next Pokémon's "… sent out X!" line reuses the trainer intro's (`trainers.sentOut`).
 - [ ] **Step 4: badges and map** (M, *provisional-pending-`/plan`*, ~120k tokens). **DoR:** ✗ gaps **1, 2, 6**.
-  - **Intent:** a badge case, gym markers on the map, and Leader portraits (downloaded by *Trainer intro before a
-    fight*, §4.5, if that is done first).
+  - **Intent:** a badge case, gym markers on the map, and Leader portraits. All eight are already downloaded and listed
+    by the generation (`gen1Trainers.ts`; `TODO_ARCHIVE.md` → *§4.5 Trainer intro before a fight*).
   - **Data vs runtime:** run state, wire, client and the importer's asset download. **Dependencies:** step 2b (done).
 - [ ] **Step 5: badge effects** (S–M, *provisional-pending-`/plan`*, ~80k tokens). **DoR:** ✗ gaps **1, 2, 3, 6**.
   - **Intent:** Gen 1's badge stat boosts for the player's Pokémon, each described on its badge in the case.
@@ -654,6 +613,12 @@ recommendation, and what it unblocks.
 - **Story's gym** (rulings by Mo, 2026-12-29): a double knockout against the Leader still asks who leads next, because the run will
   go on past the gym later; a trainer's Pokémon can never be caught with a ball and a Leader is a trainer like any other, so the gym
   needs no rule of its own. Record: `TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 2b: build leg 1*.
+- **Trainer intro** (rulings by Mo, 2026-12-29): the trainer slides in from the right, though Gen 1's come from the left;
+  the titles read "Leader Brock" and "Trainer Quill"; the Elite and boss banners and the VS line stay beside the new lines.
+  Waived: a page refresh between two fights skips the next trainer's intro (the VS line still names them), and a missing
+  picture keeps the 1.5 s wait. Waived until a second generation is added: `missingTypeAssets` not covering trainer classes,
+  and no test tying the picture names to the importer's list. `BattleScene.test.ts` alone may stand in for Phaser, an
+  exception to `MoDirectives/testing.md` rule 5. Record: `TODO_ARCHIVE.md` → *§4.5 Trainer intro before a fight*.
 - **Player name** (rulings by Mo, 2026-12-28): names and nicknames keep their typed case; the Gen 1 character set and a
   pasted name losing letters to leading spaces are waived; after SKIP the answer goes to the balls with no reply from Oak;
   Escape does nothing at the name question; no preset names. Record: `TODO_ARCHIVE.md` → *§4.3 Player name*.

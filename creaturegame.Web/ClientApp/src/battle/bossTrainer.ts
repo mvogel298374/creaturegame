@@ -13,7 +13,7 @@ import { parseLandName, parseRegionBiomes } from './regionMap';
 // from the server's RunPresentationRevealed roster; this table only says which of them have a themed name
 // pool. A rostered type missing here degrades to the GENERIC pool, and presentation.ts's
 // missingTypeAssets check reports the gap against the delivered roster.
-const NAMES_BY_TYPE: Record<string, string[]> = {
+export const NAMES_BY_TYPE: Record<string, string[]> = {
   Normal: ['Tamsin', 'Barrett', 'Dax', 'Rhea', 'Cole', 'Perrin'],
   Fire: ['Scorch', 'Cinder', 'Ember', 'Ignatia', 'Pyra', 'Ashlin'],
   Water: ['Brook', 'Finn', 'Wade', 'Nerissa', 'Coral', 'Tidus'],
@@ -31,7 +31,7 @@ const NAMES_BY_TYPE: Record<string, string[]> = {
   Dragon: ['Drago', 'Tiamat', 'Draken', 'Wyverna', 'Ryu', 'Vesper'],
 };
 
-const GENERIC = ['Marsh', 'Quill', 'Sable', 'Vale', 'Rex', 'Nova'];
+export const GENERIC = ['Marsh', 'Quill', 'Sable', 'Vale', 'Rex', 'Nova'];
 
 // Whether a type has a themed boss-name pool — the inventory-membership question presentation.ts's
 // roster-coverage check asks. Separate from bossTrainerName so the check doesn't have to infer coverage
@@ -41,7 +41,7 @@ export function hasBossNamePool(type: string): boolean {
 }
 
 // djb2 — a small, stable string hash. Deterministic across runs/machines (no locale/order surprises).
-function hashString(s: string): number {
+export function hashString(s: string): number {
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
   return h >>> 0;
@@ -56,13 +56,6 @@ export function bossTrainerName(
   const pool = (primaryType && NAMES_BY_TYPE[primaryType]) || GENERIC;
   const seed = `${biomeId}|${nodePlan.join(',')}`;
   return pool[hashString(seed) % pool.length];
-}
-
-// Whether the next BattleStarted gets the boss framing (RECONNECT_RESILIENCE.md R1d-d for the snapshot case).
-export function nextBossNodeActive(eventType: string, payload: Record<string, unknown>, current: boolean): boolean {
-  if (eventType === 'RunNodeEntered') return payload.kind === 'BossBattle';
-  if (eventType === 'RunMapSnapshot') return payload.currentNodeKind === 'BossBattle';
-  return current;
 }
 
 export interface BossMap {

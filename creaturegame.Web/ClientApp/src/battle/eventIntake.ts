@@ -3,9 +3,9 @@ import {
   isReplayOfKnownState, afterAcceptedEvent, afterPromptAnswered, afterPromptRestored, type ReplayView,
 } from './replayDedupe';
 import { nextPlayerId } from './playerIdentity';
-import {
-  arrivalBoss, nextBossArrival, nextBossNodeActive, NO_BOSS_ARRIVAL, type BossArrival,
-} from './bossTrainer';
+import { arrivalBoss, nextBossArrival, NO_BOSS_ARRIVAL, type BossArrival } from './bossTrainer';
+import { nextStop, NO_STOP, trainerAt, type Stop } from './trainer';
+import { presentationFor } from '../generations/presentation';
 import type { PromptKey } from '../hooks/battleReducer';
 
 // useBattleHub's per-event bookkeeping, pure so Vitest drives the real sequence (RECONNECT_RESILIENCE.md R1d-d).
@@ -13,7 +13,8 @@ export interface Intake {
   tracker: Omit<ReplayView, 'enemyId'>;
   playerId: number;
   encounterIndex: number;
-  bossNodeActive: boolean;
+  stop: Stop;
+  generation: string | null;
   bossArrival: BossArrival;
 }
 
@@ -21,7 +22,8 @@ export const FRESH_INTAKE: Intake = {
   tracker: { arrivedBiomeId: null, planBiomeId: null, openPrompt: null },
   playerId: 0,
   encounterIndex: 0,
-  bossNodeActive: false,
+  stop: NO_STOP,
+  generation: null,
   bossArrival: NO_BOSS_ARRIVAL,
 };
 
@@ -40,7 +42,8 @@ export function intakeEvent(
     // Retargeted BEFORE the event expands, so the newly-named creature's own moves are sided correctly.
     playerId: nextPlayerId(eventType, payload, intake.playerId),
     encounterIndex: intake.encounterIndex + (eventType === 'BattleStarted' ? 1 : 0),
-    bossNodeActive: nextBossNodeActive(eventType, payload, intake.bossNodeActive),
+    stop: nextStop(eventType, payload, intake.stop),
+    generation: eventType === 'RunPresentationRevealed' ? payload.generation as string : intake.generation,
     bossArrival: nextBossArrival(eventType, payload, intake.bossArrival),
   };
   const boss = arrivalBoss(next.bossArrival);
@@ -49,7 +52,7 @@ export function intakeEvent(
     encounterIndex: next.encounterIndex,
     bossTrainerName: boss.name,
     bossIsLeader: boss.isLeader,
-    isBossBattle: next.bossNodeActive,
+    trainer: trainerAt(next.bossArrival, next.stop, presentationFor(next.generation).trainers),
     biomeName: next.bossArrival.biomeName,
   });
   return { intake: next, expansion };

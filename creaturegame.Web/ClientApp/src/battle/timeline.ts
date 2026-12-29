@@ -3,7 +3,8 @@ import type { MoveInfo } from '../types/BattleEvents';
 import { bridge } from './PhaserBridge';
 import { formatMoveName, formatDamageRange } from '../utils/format';
 import { formatItemName } from './bag';
-import { bossTitle } from './bossTrainer';
+import type { Trainer } from './trainer';
+import type { TrainerPicture } from '../generations/presentation';
 import { parseLandName, parseRegionBiomes, type RegionBiome } from './regionMap';
 import { E2E } from '../testEnv';
 import type { BattleState, PromptKey } from '../hooks/battleReducer';
@@ -134,6 +135,9 @@ export interface ShopOfferItem {
 export type Action =
   | { type: 'BATTLE_STARTED'; playerName: string; playerId: number; playerSpeciesId: number; enemyName: string; enemyId: number; enemySpeciesId: number; enemyLevel: number }
   | { type: 'TURN_STARTED'; turnNumber: number; playerName: string; playerId: number; enemyName: string; enemyId: number; playerHp: number; playerMaxHp: number; playerStatus: string; playerXpThisLevel: number; playerXpToNextLevel: number; enemyHp: number; enemyMaxHp: number; enemyStatus: string; moves: MoveInfo[]; canSwitch: boolean; fightContinuesLock: boolean }
+  // A trainer stands in the foe's spot, so the foe's nameplate stays hidden.
+  | { type: 'TRAINER_ENTERED' }
+  | { type: 'TRAINER_LEFT' }
   | { type: 'TURN_ENDED' }
   | { type: 'PLAYER_CHOSE' }
   | { type: 'ITEM_USE_FAILED' }
@@ -264,6 +268,8 @@ export type BridgeCommand =
   | { type: 'playStatusSound' }
   | { type: 'playLevelUpSound' }
   | { type: 'spawnEnemy'; enemySpeciesId: number }
+  | { type: 'showTrainer'; picture: TrainerPicture | null }
+  | { type: 'dismissTrainer' }
   | { type: 'transformSprite'; side: Side; speciesId: number }
   | { type: 'resetPlayerSprite' }
   // Forced faint-switch (Stage 3): swap the player sprite to the incoming creature's species and make it the new
@@ -276,6 +282,8 @@ export type Step =
   | { kind: 'dispatch'; action: Action }
   | { kind: 'emit'; command: BridgeCommand }
   | { kind: 'wait'; ms: number }
+  // Cut short by a key press or a click.
+  | { kind: 'waitOrSkip'; ms: number }
   | { kind: 'awaitAnim'; timeoutMs?: number }
   | { kind: 'awaitEntry' }
   | { kind: 'awaitEvolutionScreen' };
@@ -294,13 +302,12 @@ export interface ExpandContext {
   // for tests; treated as the first encounter when absent.
   encounterIndex?: number;
   // The current biome's themed gate-boss trainer name (from bossTrainer.ts — same derivation the map ladder
-  // uses, so the two never disagree). Set by useBattleHub; used to frame the Boss node's banner + VS line as
+  // uses, so the two never disagree). Set by useBattleHub; used to frame the Boss node's banner as
   // a trainer battle. Absent → the generic boss wording.
   bossTrainerName?: string;
   bossIsLeader?: boolean;
-  // True only for the BattleStarted / RunNodeEntered of a Boss node, so the trainer framing applies to the
-  // boss fight and nothing else.
-  isBossBattle?: boolean;
+  // Who the player fights at this stop; null or absent for a wild fight.
+  trainer?: Trainer | null;
   // The current biome's display name (the one the player picked on the map) — used to title the boss banner
   // ("<Biome> boss Trainer <Name> looms ahead!"). Set by useBattleHub.
   biomeName?: string;
@@ -328,6 +335,8 @@ const anim = (timeoutMs?: number): Step =>
 const EVOLUTION_WAIT_MS = 6000;
 // Longer than the evolution screen can run, sprite load cap included.
 export const EVOLUTION_SCREEN_WAIT_MS = 8000;
+const TRAINER_INTRO_MS = 1500;
+export const TRAINER_SLIDE_MS = 250;
 const log  = (message: string, tone?: LogTone): Action => ({ type: 'LOG', message, tone });
 
 // ── Text helpers (pure) ──────────────────────────────────────────────────────
@@ -477,12 +486,8 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         enemySpeciesId,
         enemyLevel: payload.enemyLevel as number,
       };
-      // A Boss node frames the fight as a trainer battle: the VS line credits the enemy to the gate-boss
-      // trainer, and the challenger line announces the trainer by name.
-      const boss = ctx.isBossBattle && ctx.bossTrainerName
-        ? bossTitle({ name: ctx.bossTrainerName, isLeader: !!ctx.bossIsLeader })
-        : null;
-      const vsLine = boss ? `${pName} VS ${boss}'s ${eName}` : `${pName} VS ${eName}`;
+      const { trainer } = ctx;
+      const vsLine = trainer ? `${pName} VS ${trainer.title}'s ${eName}` : `${pName} VS ${eName}`;
       // First encounter: the scene's create() plays the entry animation. Subsequent encounters: tell the
       // scene to load + slide in the new enemy sprite (the canvas is never remounted).
       if ((ctx.encounterIndex ?? 1) <= 1) {
@@ -492,13 +497,23 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       // previous BattleEnded. The run loop emits this only after any interleaved instance (e.g. a Poké Center
       // recovery) is fully resolved, so "a new challenger approaches" can never jump ahead of an unfinished
       // between-battle step.
-      const challenger = boss ? `${boss} wants to battle!` : 'A new challenger approaches!';
-      return { steps: [
-        d(started),
-        d(log(challenger, boss ? 'event' : undefined)),
+      const sendOut = [
         d(log(vsLine)),
         emit({ type: 'spawnEnemy', enemySpeciesId }),
         w(450), // let the new enemy slide in before the first turn's prompt
+      ];
+      if (!trainer) return { steps: [d(started), d(log('A new challenger approaches!')), ...sendOut] };
+      return { steps: [
+        d(started), // before the intro, so a replay that lands during it is recognised (replayDedupe.ts)
+        d({ type: 'TRAINER_ENTERED' }),
+        d(log(trainer.wantsToFight, 'event')),
+        emit({ type: 'showTrainer', picture: trainer.picture ?? null }),
+        { kind: 'waitOrSkip', ms: TRAINER_INTRO_MS },
+        emit({ type: 'dismissTrainer' }),
+        w(TRAINER_SLIDE_MS),
+        d({ type: 'TRAINER_LEFT' }),
+        d(log(trainer.sentOut.replace('{POKEMON}', eName))),
+        ...sendOut,
       ] };
     }
 
@@ -1529,6 +1544,21 @@ function waitForBridge(
   });
 }
 
+function waitOrSkip(ms: number): Promise<void> {
+  return new Promise<void>(resolve => {
+    const finish = () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', finish, true);
+      resolve();
+    };
+    const onKey = (e: KeyboardEvent) => { if (!e.repeat) finish(); };
+    const timer = setTimeout(finish, E2E ? Math.min(ms, 12) : ms);
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', finish, true);
+  });
+}
+
 function emitCommand(c: BridgeCommand): void {
   switch (c.type) {
     case 'playMoveAnimation':  bridge.emit('playMoveAnimation', { attackerSide: c.attackerSide, targetSide: c.targetSide }); break;
@@ -1540,6 +1570,8 @@ function emitCommand(c: BridgeCommand): void {
     case 'playStatusSound':    bridge.emit('playStatusSound', undefined); break;
     case 'playLevelUpSound':   bridge.emit('playLevelUpSound', undefined); break;
     case 'spawnEnemy':         bridge.emit('spawnEnemy', { enemySpeciesId: c.enemySpeciesId }); break;
+    case 'showTrainer':        bridge.emit('showTrainer', { picture: c.picture }); break;
+    case 'dismissTrainer':     bridge.emit('dismissTrainer', undefined); break;
     case 'transformSprite':    bridge.emit('transformSprite', { side: c.side, speciesId: c.speciesId }); break;
     case 'resetPlayerSprite':  bridge.emit('resetPlayerSprite', undefined); break;
     case 'swapPlayerCreature': bridge.emit('swapPlayerCreature', { speciesId: c.speciesId }); break;
@@ -1554,6 +1586,7 @@ async function execStep(step: Step, dispatch: Dispatch): Promise<void> {
     case 'dispatch':  dispatch(step.action); return;
     case 'emit':      emitCommand(step.command); return;
     case 'wait':      await delay(step.ms); return;
+    case 'waitOrSkip': await waitOrSkip(step.ms); return;
     case 'awaitAnim': await waitForBridge('animationComplete', E2E ? undefined : step.timeoutMs); return;
     // Covers the lazy Phaser load plus the 2.6 s send-out before the first turn's menu unlocks.
     case 'awaitEntry': await waitForBridge('entryComplete', E2E ? 1500 : 6000); return;

@@ -17,9 +17,10 @@ const NO_PICTURE = { src: '', alt: '', enter: 'fade' as const };
 const NO_PROFESSOR = {
   name: '', portrait: NO_PICTURE, playerPortrait: NO_PICTURE, intro: [], askName: '', legend: [], lab: [], choose: '', offers: {}, energetic: '', received: '',
 };
+const NO_TRAINERS = { classesByType: {}, otherClasses: [], bosses: {}, leaders: {}, wantsToFight: '', sentOut: '' };
 const ALT_REGISTRY: Record<string, GenerationPresentation> = {
-  One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR },
-  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [], statusReplacesLevel: false, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR },
+  One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR, trainers: NO_TRAINERS },
+  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [], statusReplacesLevel: false, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR, trainers: NO_TRAINERS },
 };
 
 // A fake document root: the applied attribute is observable without a DOM.
