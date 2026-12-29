@@ -50,9 +50,9 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
+| 8 | Battle presentation | `BattleScene`, the event wire | Trainer intro · Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2c to 6) · Progressive difficulty · EXP cap at level 100 |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic · CHECK POKEMON bar switch |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) · Story page-refresh test |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
@@ -64,6 +64,8 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | **Test a page refresh in Story** (§4.8) | S | ✅ | Leg 1 is in, so it can start. |
 | **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
+| **CHECK POKEMON: compare the bars with all species or the same one** (§4.5) | S | ✅ | The bars stop counting EVs in both views. |
+| **Trainer intro before a fight** (§4.5) | M | ✅ | Needs the trainer pictures downloaded, like Oak's. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -265,6 +267,69 @@ each). Their seam and data-vs-runtime lines are already written in the text.
 
 ### 4.5 Presentation polish
 
+- [ ] **CHECK POKEMON: compare the stat bars with all species or the same one (S; asked by Mo, 2026-12-29).** The bars
+  rank a stat among all 151 species, so a Pidgey sits left of the middle whatever its DVs are. A switch on the STATS page
+  adds a second view: the same bars against other Pokémon of its own species.
+  **DoR:** ✅ Ready.
+  - **Intent and acceptance:** a two-way switch by the bars, VS ALL (the default, today's comparison
+    without EVs) and VS SAME SPECIES. It changes only the bars and their screen-reader text; values, DVs, EVs and BASE
+    TOTAL stay. The choice holds across party members and pages until the screen closes. It also works on Dev Mode's
+    enemy sheet.
+  - **Design:** the same-species view ranks the stat against that species at the same level with each possible DV once
+    (0–15 in Gen 1, all equally likely in an ordinary roll), using the existing `StatRanks.Rank`. `StatRow` carries both
+    ranks, so switching needs no request. At low levels many DVs give the same stat, so the bars move in coarse steps.
+  - **The bars never count EVs, in either view** (ruling by Mo, 2026-12-29: they make it confusing). Every rank is computed
+    from the base stat, DV and level alone. That changes today's VS ALL bars, which count the Pokémon's own EVs. The number
+    beside the bar is still the real stat, EVs included.
+  - **Seam:** the range of individual values joins `IStatCalculator`, beside `AverageDv`. The switch's labels are UI text.
+  - **Gen 1 source:** none needed for the bars, which Gen 1 doesn't have; the stat formula and DV range are already in
+    `Gen1StatCalculator`.
+  - **Data vs runtime:** engine (`StatRanks`), `PlayerOverviewDto` and client; no importer change.
+  - **Quirk to test:** a Lv9 Pidgey with Attack DV 0 ranks below the middle of its own species and one with DV 15 above it;
+    a strong species with poor DVs is above the middle in VS ALL and below it in VS SAME SPECIES; adding EVs moves
+    neither rank (`Of_CountsTheCreaturesOwnTraining_WhichTheComparisonLeavesOut` pins the old rule and is replaced;
+    `GENERATION_SEAMS.md` → *Stat ranks* states it too). "E2E:" `overview.spec.ts`, with a case for the switch.
+  - **Dependencies:** none. It shares `PlayerOverviewDto` with *CHECK POKEMON during Transform, Conversion or Mimic* (§4.3).
+- [ ] **Trainer intro before a fight (M, ~100k tokens; asked by Mo, 2026-12-29).** Before a trainer fight, a quick picture
+  of the trainer, in the style of Oak's, with "… wants to fight!", as in Gen 1. Today it is only a log line
+  ("Trainer Quill wants to battle!"), and an Elite gets "An Elite trainer blocks the path!".
+  **DoR:** ✅ Ready.
+  - **Intent and acceptance:** the trainer stands in the foe's spot with the line in the battle log, then slides off to the
+    right, and "… sent out ONIX!" brings in the Pokémon. Wild fights stay as they are. With reduced motion the picture
+    simply appears and goes. A missing picture holds nothing up. A page refresh mid-fight doesn't play it again.
+  - **Which fights** (ruling by Mo, 2026-12-29): every trainer fight, so Elites, bosses and Leaders, in Story and Sandbox.
+    It is a picture and text only, so Sandbox's rules, odds and foes don't change.
+  - **Which picture and name** (ruling by Mo, 2026-12-29): an Elite goes by a trainer class that fits the place's main type
+    ("BUG CATCHER wants to fight!"). A Leader has their own portrait and name. A boss keeps its invented name ("Trainer
+    Quill wants to fight!"), and each invented name gets a hand-picked picture that generally fits it, from its type's list:
+
+    | Type | Pictures | Type | Pictures |
+    |:--|:--|:--|:--|
+    | Normal | Youngster, Lass, Gentleman | Flying | Bird Keeper, Jr. Trainer♀ |
+    | Fire | Burglar, Super Nerd, Cooltrainer♀ | Psychic | Psychic, Channeler |
+    | Water | Swimmer, Fisher, Sailor, Jr. Trainer♀ | Bug | Bug Catcher, Lass |
+    | Electric | Rocker, Engineer, Cooltrainer♀ | Rock | Hiker, PokéManiac, Cooltrainer♀ |
+    | Grass | Lass, Beauty, Cooltrainer♂ | Ghost | Channeler, Gentleman |
+    | Ice | Cooltrainer♂, Cooltrainer♀ | Dragon | Tamer, Cooltrainer♂, Cooltrainer♀ |
+    | Fighting | Blackbelt, Cue Ball, Cooltrainer♀ | Any other | Cooltrainer♂, Cooltrainer♀, Gambler |
+    | Poison | Juggler, Tamer, Beauty | Ground | Hiker, Tamer, Cooltrainer♀ |
+  - **How it ends** (ruling by Mo, 2026-12-29): by itself after about 1.5 seconds, and a key or click skips it. Gen 1 waits
+    for a button press.
+  - **Design:** steps in the client's `BattleStarted` timeline, plus a `BattleScene` command to show the trainer and slide
+    them off. A boss's picture follows from its name (`bossTrainer.ts`) and an Elite's class from the map and the stop, so a
+    refresh gives the same one. A run always opens on a wild fight, so the first-encounter entry animation isn't touched.
+  - **Seam:** the pictures, class names and lines are the generation's, in its presentation registry (`presentation.ts`)
+    beside Oak's.
+  - **Gen 1 source:** pokered `data/text/text_2.asm` (`_TrainerWantsToFightText`, `_TrainerSentOutText`),
+    `data/trainers/pic_pointers_money.asm`, `engine/battle/core.asm` (`EnemySendOutFirstMon`, `SlideTrainerPicOffScreen`)
+    and `gfx/trainers/` (56×56 greys, like Oak's).
+  - **Data vs runtime:** `StorySpriteDownloader` fetches the pictures, and the client shows them. No database, engine or
+    wire change.
+  - **Quirk to test:** the order: picture and "wants to fight!", then "sent out", then the Pokémon; a wild fight has none
+    of it; the same stop always gives the same trainer; every invented name has a picture.
+    "E2E:" `encounter-map.spec.ts`, `reconnect.spec.ts`.
+  - **Dependencies:** none. Step 4 of Story's road (§4.8) then reuses the Leader portraits; step 3 (trainer teams) reuses
+    the "sent out" line.
 - [ ] **Move-specific attack animations (grouped, not per-move).** Today every move plays one generic lunge + a
   type-neutral white tint + `playDamageShake`. Map each move to one of ≈5–7 families keyed off data we already
   have (`DamageType`, `AttackType`) plus a few special cases: physical contact (the current lunge), projectile/ranged
@@ -421,7 +486,8 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
   - **Gen 1 source:** pokered `engine/battle/core.asm`, `data/trainers/`. **Data vs runtime:** engine, wire and client.
   - **Dependencies:** step 2b (done).
 - [ ] **Step 4: badges and map** (M, *provisional-pending-`/plan`*, ~120k tokens). **DoR:** ✗ gaps **1, 2, 6**.
-  - **Intent:** a badge case, gym markers on the map, and Leader portraits downloaded from pokered like Oak's.
+  - **Intent:** a badge case, gym markers on the map, and Leader portraits (downloaded by *Trainer intro before a
+    fight*, §4.5, if that is done first).
   - **Data vs runtime:** run state, wire, client and the importer's asset download. **Dependencies:** step 2b (done).
 - [ ] **Step 5: badge effects** (S–M, *provisional-pending-`/plan`*, ~80k tokens). **DoR:** ✗ gaps **1, 2, 3, 6**.
   - **Intent:** Gen 1's badge stat boosts for the player's Pokémon, each described on its badge in the case.
