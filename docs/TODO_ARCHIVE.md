@@ -103,6 +103,30 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Test a page refresh in Story ✅ DONE (2026-12-29)
+
+Test only; no product code changed and no app bug found. The road's other steps stay in `TODO.md` §4.8.
+
+The entry as approved:
+
+- [x] **Test a page refresh in Story** (S). **DoR:** ✅ Ready.
+  - **Intent + acceptance:** the `reconnect` spec also refreshes a Story run mid-place, and the map, place name and pin come back. Nothing
+    is known to be broken. **Design:** one case in the existing spec.
+  - **Gen-variable surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** test only.
+  - **Quirk to test:** the refresh itself. **E2E:** `reconnect`. **Dependencies:** step 2b (done).
+
+As built:
+- `reconnect.spec.ts`, "a refresh mid-place in Story brings back the map, the place name and the pin": a Story run through Oak's lab,
+  walked over seeds until a second battle in the place. The pinned Run Map must read the same after a reload: ladder pin, leg name,
+  place name, and every town marker's name, position, visited and current state.
+
+Verification:
+- Typecheck and Vitest pass. E2E `reconnect` passes; its first run failed in the new case's own setup (a SKIP click that Oak's lab
+  doesn't show), the click was removed and the one allowed re-run passed.
+- The review chain does not apply (test only).
+
+---
+
 ## §3.1 Ether and Elixir during Transform or Mimic ✅ DONE (2026-12-29)
 
 The entry as approved, with the acceptance line as reworded after review:

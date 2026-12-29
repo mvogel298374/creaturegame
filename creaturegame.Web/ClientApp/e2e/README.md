@@ -82,7 +82,8 @@ Revisit only if a backend test hook makes the state forceable.
   and Settings stays on top of a run prompt or the game-over overlay that arrives after it; the pinned Run Map traps Tab, and
   Escape under a prompt leaves the map open.
 - `reconnect` — a refresh with the reward choice open replays the modal, and once it is picked a refresh does
-  not bring it back (R1d-a); a refresh mid-biome keeps the ladder pin on the node in progress (R1d-d). Both in
+  not bring it back (R1d-a); a refresh mid-biome keeps the ladder pin on the node in progress (R1d-d), and in
+  Story also the map and the place name. All in
   `docs/RECONNECT_RESILIENCE.md`.
 - `voluntary-switch` — the SWITCH turn-action: greyed while the starter is alone, a **dismissable** picker
   (BACK spends no turn, the creature already out is a disabled `· OUT` card), and a swap mid-battle.

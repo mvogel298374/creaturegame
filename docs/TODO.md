@@ -53,7 +53,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | 8 | Battle presentation | `BattleScene`, the event wire | Trainer intro · Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2c to 6) · Progressive difficulty · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
-| 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) · Story page-refresh test |
+| 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
 
@@ -61,7 +61,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
-| **Test a page refresh in Story** (§4.8) | S | ✅ | Leg 1 is in, so it can start. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 | **Trainer intro before a fight** (§4.5) | M | ✅ | Needs the trainer pictures downloaded, like Oak's. |
 
@@ -419,11 +418,6 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
 - The rival, who waits on Route 22 in Gen 1, comes with step 6.
 - Beating a built leg's Leader ends the run as a win in development, and none of this is deployed until more legs exist (Mo, 2026-12-29).
 
-- [ ] **Test a page refresh in Story** (S). **DoR:** ✅ Ready.
-  - **Intent + acceptance:** the `reconnect` spec also refreshes a Story run mid-place, and the map, place name and pin come back. Nothing
-    is known to be broken. **Design:** one case in the existing spec.
-  - **Gen-variable surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** test only.
-  - **Quirk to test:** the refresh itself. **E2E:** `reconnect`. **Dependencies:** step 2b (done).
 - [ ] **Step 2c: legs 2 to 8** (L, *provisional-pending-`/plan`*). **DoR:** ✗ gaps **1, 2, 4, 6**.
   - **Intent:** the same pattern for the other seven legs, planned with Mo one leg at a time, next Route 3, Mt. Moon, Route 4, Routes 24
     and 25. Each Leader uses only their strongest Pokémon until step 3.

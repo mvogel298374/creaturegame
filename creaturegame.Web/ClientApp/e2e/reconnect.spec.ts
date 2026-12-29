@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
   startBattle, attackUntilShowing, answerRunPromptIfPresent, fightButton, playCurrentRunUntil, logLines, chooseMove,
+  answerNicknameIfPresent,
 } from './helpers';
 
 // R1d-a (docs/RECONNECT_RESILIENCE.md); a win's drop is a roll, so walk seeds as reward-drop.spec does.
@@ -13,16 +14,38 @@ async function reachTheNextTurn(page: Page) {
   }).toPass({ timeout: 30_000 });
 }
 
-// The pinned map covers the controls, so it is opened only to read the pin and closed by its own button.
-async function readLadderPin(page: Page): Promise<number> {
+// The pinned map covers the controls, so it is opened only to be read and closed by its own button.
+async function readMap(page: Page) {
   const ladder = page.locator('.ladder-node');
   await expect(ladder).toHaveCount(0, { timeout: 10_000 }); // outlasts an auto-peek
   await page.getByRole('button', { name: 'Toggle route map' }).click();
   await expect(ladder.first()).toBeVisible();
   const pin = await ladder.evaluateAll(nodes => nodes.findIndex(n => n.classList.contains('ladder-node--current')));
+  const [land, place] = await page.locator('.map-brand .encounter-map-biome').allTextContents();
+  const towns = await page.locator('.town-map-town').evaluateAll(nodes => nodes.map(n => ({
+    label: n.getAttribute('aria-label'),
+    at: [(n as HTMLElement).style.left, (n as HTMLElement).style.top],
+    visited: n.querySelector('.town-map-marker--open') !== null,
+  })));
   await page.getByRole('button', { name: 'Close map' }).click();
   await expect(ladder).toHaveCount(0, { timeout: 10_000 });
-  return pin;
+  return { pin, land, place, towns };
+}
+
+const readLadderPin = async (page: Page) => (await readMap(page)).pin;
+
+async function startStory(page: Page, seed: number) {
+  await page.goto(`/story?e2e=1&seed=${seed}`);
+  await page.getByRole('button', { name: /SKIP/ }).click();
+  await expect(page.getByLabel('Your name')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.locator('.story-ball').first().click();
+  await page.getByRole('button', { name: 'YES', exact: true }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.locator('.nickname-modal')).toBeVisible();
+  await answerNicknameIfPresent(page);
+  await page.locator('.town-map-town--offered').first().click({ timeout: 15_000 });
 }
 
 const battlesStarted = async (page: Page) => (await logLines(page)).filter(l => / VS /.test(l)).length;
@@ -69,6 +92,30 @@ test.describe('Reconnect restores the route map (R1d-d)', () => {
     await expect(fightButton(page)).toBeEnabled({ timeout: 20_000 });
     await expect(takenOverPanel(page)).toHaveCount(0);
     expect(await readLadderPin(page)).toBe(before);
+  });
+
+  test('a refresh mid-place in Story brings back the map, the place name and the pin', async ({ page }) => {
+    test.setTimeout(150_000);
+    let reached = false;
+    for (const seed of SEEDS) {
+      await startStory(page, seed);
+      reached = await playCurrentRunUntil(
+        page,
+        async p => (await battlesStarted(p)) >= 2 && (await fightButton(p).isEnabled().catch(() => false)),
+        { drafts: 'decline' },
+      );
+      if (reached) break;
+    }
+    expect(reached, 'no seeded Story run reached a second battle').toBe(true);
+    const before = await readMap(page);
+    expect(before.pin).toBeGreaterThanOrEqual(1);
+    expect(before.land).toBe('Pallet Town to Pewter City');
+    expect(before.towns.map(t => t.label)).toContain(`${before.place} (current)`);
+
+    await page.reload();
+    await expect(fightButton(page)).toBeEnabled({ timeout: 20_000 });
+    await expect(takenOverPanel(page)).toHaveCount(0);
+    expect(await readMap(page)).toEqual(before);
   });
 });
 
