@@ -103,6 +103,25 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §5 Game mode on the Continue button ✅ DONE (2026-12-29)
+
+*Asked by Mo, 2026-12-29 (S); wording confirmed and go-ahead given the same day.*
+
+**Was.** The Title Screen's Continue button named the lead and its level but not whether the run was Story or Sandbox.
+
+**DoR as built.**
+- 1 Acceptance: the button reads `▶ CONTINUE STORY — PIKACHU (Lv 12)` or `▶ CONTINUE SANDBOX — …`.
+- 2 Design: `continueLabel` (`activeGame.ts`) adds the mode's label from `GAME_MODES`, through `labelFor` (`gameMode.ts`). The saved run
+  already holds its mode; a run saved before modes existed reads as Sandbox (`savedGameMode`).
+- 3 Gen-variable surface: none (out of battle). 4 Gen 1 source: n/a; browser resume and the modes are ours. 5 Data vs runtime: client only.
+- 6 Quirk tested: the label for each mode, with and without a saved lead, and a save without a mode (`activeGame.test.ts`). "E2E:" none.
+- 7 Dependencies: none.
+
+**Verification.** Typecheck and Vitest pass. The Story label was seen in a muted browser at 1280x800 with a hand-made saved run; the
+Sandbox label was not seen in a browser. The .NET suite was not run (no .NET file changed). No G3 reviews: a label only, not logic-heavy.
+
+---
+
 ## §4.5 Bigger trainer intro with its own text box ✅ DONE (2026-12-29)
 
 The entry as approved:

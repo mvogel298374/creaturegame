@@ -58,20 +58,32 @@ describe('the Continue label', () => {
 
   it('shows the starter until a party snapshot arrives', () => {
     updateSavedLead('abc123', []);
-    expect(label()).toBe('▶ CONTINUE — BULBASAUR (Lv 50)');
+    expect(label()).toBe('▶ CONTINUE STORY — BULBASAUR (Lv 50)');
+  });
+
+  it('names Sandbox for a Sandbox run, with and without a saved lead', () => {
+    saveActiveGame({ gameId: 'abc123', species, level: 50, generation: 'One', mode: 'Sandbox' });
+    expect(label()).toBe('▶ CONTINUE SANDBOX — BULBASAUR (Lv 50)');
+    updateSavedLead('abc123', [member('Sparky', 33, true)]);
+    expect(label()).toBe('▶ CONTINUE SANDBOX — Sparky (Lv 33)');
+  });
+
+  it('names Sandbox for a run saved before modes existed', () => {
+    localStorage.setItem(KEY, JSON.stringify({ gameId: 'abc123', species, level: 50, generation: 'One' }));
+    expect(label()).toBe('▶ CONTINUE SANDBOX — BULBASAUR (Lv 50)');
   });
 
   it("shows the lead's nickname and level, not party slot 1's", () => {
     updateSavedLead('abc123', [member('IVYSAUR', 51, false), member('Sparky', 33, true)]);
-    expect(label()).toBe('▶ CONTINUE — Sparky (Lv 33)');
+    expect(label()).toBe('▶ CONTINUE STORY — Sparky (Lv 33)');
   });
 
   it('follows a level-up that keeps the name and an evolution that keeps the level', () => {
     updateSavedLead('abc123', [member('BULBASAUR', 50, true)]);
     updateSavedLead('abc123', [member('BULBASAUR', 51, true)]);
-    expect(label()).toBe('▶ CONTINUE — BULBASAUR (Lv 51)');
+    expect(label()).toBe('▶ CONTINUE STORY — BULBASAUR (Lv 51)');
     updateSavedLead('abc123', [member('IVYSAUR', 51, true)]);
-    expect(label()).toBe('▶ CONTINUE — IVYSAUR (Lv 51)');
+    expect(label()).toBe('▶ CONTINUE STORY — IVYSAUR (Lv 51)');
   });
 
   it('keeps the fields a refresh falls back to', () => {
@@ -103,7 +115,7 @@ describe('the Continue label', () => {
     'falls back to the starter on a malformed saved lead: %j',
     lead => {
       localStorage.setItem(KEY, JSON.stringify({ gameId: 'abc123', species, level: 50, generation: 'One', lead }));
-      expect(label()).toBe('▶ CONTINUE — BULBASAUR (Lv 50)');
+      expect(label()).toBe('▶ CONTINUE SANDBOX — BULBASAUR (Lv 50)');
     },
   );
 });

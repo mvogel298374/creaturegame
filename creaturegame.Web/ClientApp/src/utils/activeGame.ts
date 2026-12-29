@@ -2,7 +2,7 @@
 
 import type { PartyMember } from '../battle/timeline';
 import type { Species } from '../types/Species';
-import { savedGameMode, type GameMode } from './gameMode';
+import { labelFor, savedGameMode, type GameMode } from './gameMode';
 
 export type SavedLead = Pick<PartyMember, 'name' | 'level'>;
 
@@ -61,9 +61,9 @@ export function updateSavedLead(gameId: string, party: readonly PartyMember[]): 
   saveActiveGame({ ...game, lead: { name: lead.name, level: lead.level } });
 }
 
-export function continueLabel({ lead, species, level }: ActiveGame): string {
+export function continueLabel({ mode, lead, species, level }: ActiveGame): string {
   const shown = lead ?? { name: species.name.toUpperCase(), level };
-  return `▶ CONTINUE — ${shown.name} (Lv ${shown.level})`;
+  return `▶ CONTINUE ${labelFor(mode)} — ${shown.name} (Lv ${shown.level})`;
 }
 
 export function clearActiveGame(): void {

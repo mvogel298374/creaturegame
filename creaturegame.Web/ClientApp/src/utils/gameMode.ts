@@ -21,3 +21,7 @@ export function savedGameMode(value: unknown): GameMode {
 export function startPathFor(mode: GameMode): string {
   return GAME_MODES.find(m => m.id === mode)!.startPath;
 }
+
+export function labelFor(mode: GameMode): string {
+  return GAME_MODES.find(m => m.id === mode)!.label;
+}

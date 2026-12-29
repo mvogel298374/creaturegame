@@ -731,9 +731,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Refreshing, closing/reopening the tab, or reloading a bookmarked `/battle` URL during a run does not lose it:
   the client persists the active run's `gameId`/species/level/generation/mode to `localStorage` on run start, and
   the page reattaches to the same server-side run on reload.
-- The Title Screen shows a `▶ CONTINUE — {name} (Lv {level})` button whenever a persisted run exists, alongside
-  NEW GAME. It names the run's current lead (its nickname if it has one) as of the last party update the client
-  played; a run saved without one shows its starter's species and level.
+- The Title Screen shows a `▶ CONTINUE STORY — {name} (Lv {level})` button (or `CONTINUE SANDBOX`, by the run's mode)
+  whenever a persisted run exists, alongside NEW GAME. It names the run's current lead (its nickname if it has one) as of
+  the last party update the client played; a run saved without one shows its starter's species and level.
 - A reconnect during an active run restores full interactivity within the server's 60-second reconnect grace
   window — battle state (enemy/player sprite, HP, move list) when mid-fight, plus the Town Map overlay and the
   current biome's encounter ladder, each re-sent from whatever the server still has live.
