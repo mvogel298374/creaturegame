@@ -3,7 +3,6 @@
 // ItemCategory enum name as a string.
 
 import type { PartyMember } from './timeline';
-import { overviewSlotUrl } from './overviewPicker';
 
 // The engine's ItemTarget: whom the item may be used on.
 export type ItemTarget = 'ActiveCreature' | 'LivingMember' | 'FaintedMember' | 'AnyMember' | 'Foe';
@@ -40,23 +39,6 @@ export function needsPartyTarget(item: Pick<BagItem, 'target'>): boolean {
 export function canTarget(item: Pick<BagItem, 'target'>, member: Pick<PartyMember, 'hp'>): boolean {
   if (item.target === 'AnyMember') return true;
   return item.target === 'FaintedMember' ? member.hp <= 0 : member.hp > 0;
-}
-
-// For a single-move PP restore (Ether/Max Ether) once a party member is picked: where to read THEIR moveset
-// from. The bag menu only ever loads the active creature's moves up front, so picking the active creature can
-// reuse that; picking anyone else needs a fresh fetch of their own moveset. Pure so Vitest can pin the
-// branching without a DOM harness (the same reason overviewSlotUrl in overviewPicker.ts is pure).
-export type MoveSource = { kind: 'inline' } | { kind: 'fetch'; url: string };
-
-export function moveSourceForPartyPick(
-  gameId: string,
-  party: PartyMember[],
-  partySlot: number
-): MoveSource {
-  const activeSlot = party.findIndex(m => m.isLead);
-  return partySlot === activeSlot
-    ? { kind: 'inline' }
-    : { kind: 'fetch', url: overviewSlotUrl(gameId, party, partySlot) };
 }
 
 // Item names arrive as lowercase, hyphenated slugs ("super-potion", "x-attack"); the UI is uppercase

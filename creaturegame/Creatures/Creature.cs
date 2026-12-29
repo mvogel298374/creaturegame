@@ -264,6 +264,27 @@ public class Creature
         Battle.MimicSwaps = [];
     }
 
+    /// <summary>Sets the PP of the creature's own move in a slot, under any Transform or Mimic copy.</summary>
+    internal void SetOwnPp(int index, int pp)
+    {
+        var slot = (Battle.OriginalIdentity?.MoveSet ?? MoveSet)[index];
+        if (Battle.MimicSwaps.Any(s => s.Slot == slot && s.OriginalPp is not null))
+            Battle.MimicSwaps =
+            [
+                .. Battle.MimicSwaps.Select(s => s.Slot == slot ? s with { OriginalPp = pp } : s),
+            ];
+        else
+            slot.PowerPointsCurrent = pp;
+    }
+
+    /// <summary>Gives each slot in battle its own move's PP, 0 where there is none; GENERATION_SEAMS.md §2.</summary>
+    internal void OverwriteCopiedPp()
+    {
+        var own = CreatureSheet.Party(this).Moves;
+        for (var i = 0; i < MoveSet.Count; i++)
+            MoveSet[i].PowerPointsCurrent = i < own.Count ? own[i].Pp : 0;
+    }
+
     /// <summary>
     /// Captures the creature's pre-mutation identity (types, the four non-HP battle stats, SpeciesId,
     /// and the current moveset wrappers) so Transform / Conversion can be undone at battle end. Taken

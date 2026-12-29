@@ -27,8 +27,8 @@ import type { Species } from '../types/Species';
 import type { MoveInfo } from '../types/BattleEvents';
 import { formatMoveName, formatDamageRange, statusTag } from '../utils/format';
 import { friendlyFetchError } from '../utils/fetchError';
-import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarget, moveSourceForPartyPick, formatItemName } from '../battle/bag';
-import type { PlayerOverview } from '../types/PlayerOverview';
+import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarget, formatItemName } from '../battle/bag';
+import { loadOwnMoves } from '../battle/ownMoves';
 import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
 import { savedGameMode, startPathFor } from '../utils/gameMode';
 import { LevelUpPanels } from '../components/LevelUpPanels';
@@ -347,7 +347,6 @@ export function BattleScreen() {
             <BagMenu
               gameId={gameId}
               gold={state.gold}
-              moves={state.moves}
               party={state.party}
               onUse={handleUseItem}
               onBack={() => setControlView('menu')}
@@ -1070,10 +1069,9 @@ function PartyTargetPicker({ item, party, onPick, onBack }: {
   );
 }
 
-function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
+function BagMenu({ gameId, gold, party, onUse, onBack }: {
   gameId: string | null;
   gold: number;
-  moves: MoveInfo[];
   party: PartyMember[];
   onUse: (itemId: number, targetMoveSlot: number | null, targetPartySlot: number | null) => void;
   onBack: () => void;
@@ -1082,11 +1080,11 @@ function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
   const [error, setError] = useState<string | null>(null);
   // When set, we're picking which party member to use the item on instead of the item list.
   const [partyTarget, setPartyTarget] = useState<BagItem | null>(null);
-  // When set, the party member is chosen and we're picking which of THEIR moves to refill (Ether/Max Ether
-  // only) — `moves` is that member's own moveset (the already-loaded active-creature prop, or fetched fresh
-  // for a bench pick, since the bag menu only ever loads the active creature's moves up front).
+  // The picked member's own moves, for choosing which one an Ether refills.
   const [ppTarget, setPpTarget] = useState<{ item: BagItem; partySlot: number; moves: PpSlotMove[] } | null>(null);
   const [moveFetchError, setMoveFetchError] = useState<string | null>(null);
+  // Only the newest pick's response may open the move picker.
+  const moveRequest = useRef(0);
 
   useEffect(() => {
     if (!gameId) { setError('No active game.'); return; }
@@ -1104,18 +1102,17 @@ function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
   };
 
   const handlePartyPick = (item: BagItem, partySlot: number) => {
-    setPartyTarget(null);
-    if (!needsMoveTarget(item)) { onUse(item.id, null, partySlot); return; }
+    if (!needsMoveTarget(item)) { setPartyTarget(null); onUse(item.id, null, partySlot); return; }
     // Unreachable in practice — the bag/party lists above only ever render once `gameId` resolved the initial
     // fetch — but surface it rather than silently dropping the pick if it somehow is null.
-    if (!gameId) { setMoveFetchError('No active game.'); return; }
+    if (!gameId) { setPartyTarget(null); setMoveFetchError('No active game.'); return; }
 
-    const source = moveSourceForPartyPick(gameId, party, partySlot);
-    if (source.kind === 'inline') { setPpTarget({ item, partySlot, moves }); return; }
-    fetch(source.url)
-      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then((d: PlayerOverview) => setPpTarget({ item, partySlot, moves: d.moves }))
-      .catch(e => setMoveFetchError(friendlyFetchError(e)));
+    const request = ++moveRequest.current;
+    void loadOwnMoves(gameId, party, partySlot, {
+      cancelled: () => request !== moveRequest.current,
+      onLoaded: moves => { setPpTarget({ item, partySlot, moves }); setPartyTarget(null); },
+      onError: message => { setMoveFetchError(message); setPartyTarget(null); },
+    });
   };
 
   if (moveFetchError) {
@@ -1144,7 +1141,7 @@ function BagMenu({ gameId, gold, moves, party, onUse, onBack }: {
         item={partyTarget}
         party={party}
         onPick={slot => handlePartyPick(partyTarget, slot)}
-        onBack={() => setPartyTarget(null)}
+        onBack={() => { moveRequest.current++; setPartyTarget(null); }}
       />
     );
   }

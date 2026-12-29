@@ -506,8 +506,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
   the foe neither chooses nor moves. A refresh or reconnect at that moment shows the action menu. Design →
   `GENERATION_SEAMS.md` (`FailedItemUseSpendsTurn`); history → `TODO_ARCHIVE.md` → *A failed item use spends no turn*
   and *Reopen the bag after a failed item use*.
-- Ether/Elixir on a benched member reads and restores PP against *that member's own* moveset, not the active
-  creature's.
+- Ether/Elixir lists and refills the picked member's *own* moves, up to their own maximum, even while it is transformed or
+  using a Mimic copy. As in Gen 1, the refill also sets the PP in battle: a transformed Pokémon's copied moves take its own
+  moves' PP, and those it has no move for drop to 0.
 - Full Restore on a full-HP creature with a major status (burn, freeze, paralysis, poison, sleep) cures the status
   and is consumed, with no HP-gain line; with no status it is refused and not consumed. A Potion at full HP is
   refused even when the target has a status. Confusion alone does not count as a status to cure.
@@ -530,7 +531,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Design detail → `GENERATION_SEAMS.md` §2 (Item targets) and §5.0.2 (why X-items are the exception), `ARCHITECTURE.md` §2.11, `STATE_MODEL.md` §2 (status cure clears both halves). History →
   `TODO_ARCHIVE.md` → *In-Battle Item Party-Targeting — items other than Revive can target any living party
   member*; *Repo-sweep R1 — curing a status didn't clear `CarriedStatus`*; *Psychic's Special-drop chance + Full Restore on a
-  statused full-HP creature*; *X Accuracy — Gen 1 "skip the accuracy check" flag*.
+  statused full-HP creature*; *X Accuracy — Gen 1 "skip the accuracy check" flag*; *§3.1 Ether and Elixir during
+  Transform or Mimic*.
 
 ### TM/HM — Move-Teach Rewards
 - A reward-choice card can offer a **move a party member could legally learn** (a real Gen 1 TM-learnable move

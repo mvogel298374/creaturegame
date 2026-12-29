@@ -1048,6 +1048,189 @@ public class ItemActionBattleTests
         Assert.Empty(em.Of<PpRestored>());
     }
 
+    private static Item PpItem(bool allMoves = false) =>
+        new()
+        {
+            Id = 38,
+            Name = allMoves ? "elixir" : "ether",
+            Category = ItemCategory.PpRestore,
+            PpRestoreAmount = 10,
+            RestoresPpAllMoves = allMoves,
+        };
+
+    // Copies on turn 1, uses the PP item for the given number of turns, then attacks; records battle PP after each item.
+    private sealed class CopyThenItemInput(Item item, int uses, int moveSlot) : IBattleInput
+    {
+        private int _turn;
+
+        public List<int[]> PpAfterItem { get; } = [];
+
+        public Task<PokemonAttack> ChooseMoveAsync(TurnContext context) =>
+            Task.FromResult(context.Attacker.MoveSet.First(m => m.PowerPointsCurrent > 0));
+
+        public Task<TurnChoice> ChooseTurnActionAsync(TurnContext context)
+        {
+            var turn = _turn++;
+            if (turn > 1 && turn <= uses + 1)
+                PpAfterItem.Add([.. context.Attacker.MoveSet.Select(m => m.PowerPointsCurrent)]);
+            return Task.FromResult<TurnChoice>(
+                turn > 0 && turn <= uses
+                    ? new ItemTurnChoice(item, TargetMoveSlot: moveSlot)
+                    : new MoveTurnChoice(
+                        context.Attacker.MoveSet.First(m => m.PowerPointsCurrent > 0)
+                    )
+            );
+        }
+    }
+
+    private static async Task<(
+        Creature User,
+        RecordingEmitter Events,
+        List<int[]> PpAfterItem,
+        Bag Bag
+    )> UsePpItemOnACopierAsync(
+        MoveEffect copies,
+        Item item,
+        int uses,
+        IBattleRules? rules = null,
+        bool refillsASecondOwnMove = false
+    )
+    {
+        var user = TestCreatures.Make("Copier", hp: 9999, speed: 200, attack: 999);
+        user.AddAttack(
+            new Attack
+            {
+                Id = 1,
+                Name = "copy",
+                BaseDamage = 0,
+                Effect = copies,
+                PowerPointsMax = 10,
+            }
+        );
+        if (refillsASecondOwnMove)
+        {
+            var second = Tackle();
+            second.Id = 9;
+            second.Name = "second";
+            user.AddAttack(second);
+            user.MoveSet[1].PowerPointsCurrent = 3;
+        }
+        var foe = TestCreatures.Make("Foe", hp: 30, speed: 1, attack: 1, defense: 1);
+        foreach (var id in new[] { 2, 3 })
+        {
+            var tackle = Tackle();
+            tackle.Id = id;
+            foe.AddAttack(tackle);
+        }
+        var bag = new Bag();
+        bag.Add(item.Id, 3);
+        var input = new CopyThenItemInput(item, uses, refillsASecondOwnMove ? 1 : 0);
+
+        var em = await RunAsync(input, bag, user, foe, rules: rules);
+        return (user, em, input.PpAfterItem, bag);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APpItemWhileTransformed_RefillsTheOwnMoveAndOverwritesTheCopiedPp(
+        bool allMoves
+    )
+    {
+        var (ditto, em, after, _) = await UsePpItemOnACopierAsync(
+            MoveEffect.Transform,
+            PpItem(allMoves),
+            uses: 1
+        );
+
+        Assert.Equal("copy", em.Of<PpRestored>().Single().MoveName);
+        Assert.Equal([10, 0], after.Single());
+        var own = Assert.Single(ditto.MoveSet);
+        Assert.Equal(("copy", 10), (own.Base.Name, own.PowerPointsCurrent));
+    }
+
+    [Fact]
+    public async Task AnEtherOnTheSecondOwnMoveWhileTransformed_GivesEachCopiedSlotItsOwnSlotsPp()
+    {
+        var (user, em, after, _) = await UsePpItemOnACopierAsync(
+            MoveEffect.Transform,
+            PpItem(),
+            uses: 1,
+            refillsASecondOwnMove: true
+        );
+
+        Assert.Equal("second", em.Of<PpRestored>().Single().MoveName);
+        Assert.Equal([9, 13], after.Single());
+        Assert.Equal([9, 13], user.MoveSet.Select(m => m.PowerPointsCurrent));
+    }
+
+    [Fact]
+    public async Task APpItemWhileTransformed_IsRefusedWhenTheOwnMovesAreFull()
+    {
+        var (_, em, after, bag) = await UsePpItemOnACopierAsync(
+            MoveEffect.Transform,
+            PpItem(),
+            uses: 2
+        );
+
+        Assert.Single(em.Of<ItemUsed>());
+        Assert.Single(em.Of<ItemUseFailed>());
+        Assert.Equal(2, bag.Count(38));
+        Assert.Equal([10, 0], after[^1]);
+    }
+
+    [Fact]
+    public async Task UnderRulesKeepingCopiedPp_APpItemWhileTransformedRefillsOnlyTheOwnMove()
+    {
+        var (ditto, _, after, _) = await UsePpItemOnACopierAsync(
+            MoveEffect.Transform,
+            PpItem(),
+            uses: 1,
+            rules: new CopyingMoveRules { PpItemOverwrites = false }
+        );
+
+        Assert.Equal([5, 5], after.Single());
+        Assert.Equal(10, Assert.Single(ditto.MoveSet).PowerPointsCurrent);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APpItemOnAMimicCopy_StopsAtMimicsOwnMaximumDuringAndAfterTheBattle(
+        bool allMoves
+    )
+    {
+        var (user, em, after, _) = await UsePpItemOnACopierAsync(
+            MoveEffect.Mimic,
+            PpItem(allMoves),
+            uses: 1
+        );
+
+        Assert.Equal("copy", em.Of<PpRestored>().Single().MoveName);
+        Assert.Equal([10], after.Single());
+        var own = Assert.Single(user.MoveSet);
+        Assert.Equal(("copy", 9), (own.Base.Name, own.PowerPointsCurrent));
+    }
+
+    [Theory]
+    [InlineData(true, 10)]
+    [InlineData(false, 5)]
+    public async Task UnderRulesGivingAMimicCopyItsOwnPp_APpItemRefillsMimic(
+        bool overwrites,
+        int copyPp
+    )
+    {
+        var (user, _, after, _) = await UsePpItemOnACopierAsync(
+            MoveEffect.Mimic,
+            PpItem(),
+            uses: 1,
+            rules: new CopyingMoveRules { MimicPp = 5, PpItemOverwrites = overwrites }
+        );
+
+        Assert.Equal([copyPp], after.Single());
+        Assert.Equal(10, Assert.Single(user.MoveSet).PowerPointsCurrent);
+    }
+
     private sealed class RulesWhereAFailedItemSpendsTheTurn()
         : DelegatingBattleRules(new SeededRandomSource(1))
     {

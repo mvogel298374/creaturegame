@@ -5,7 +5,6 @@ import {
   needsMoveTarget,
   needsPartyTarget,
   canTarget,
-  moveSourceForPartyPick,
   formatItemName,
   groupBagItems,
 } from './bag';
@@ -82,21 +81,6 @@ describe('canTarget', () => {
   ] as const)('%s offers a living member: %s, a fainted one: %s', (target, living, fainted) => {
     expect(canTarget({ target }, up)).toBe(living);
     expect(canTarget({ target }, down)).toBe(fainted);
-  });
-});
-
-describe('moveSourceForPartyPick', () => {
-  it('reuses the already-loaded moveset when the pick IS the active creature', () => {
-    const party = [member({ name: 'BENCH' }), member({ name: 'LEAD', isLead: true })];
-    expect(moveSourceForPartyPick('game-1', party, 1)).toEqual({ kind: 'inline' });
-  });
-
-  it('fetches that member\'s own overview when the pick is a bench member', () => {
-    const party = [member({ name: 'BENCH' }), member({ name: 'LEAD', isLead: true })];
-    expect(moveSourceForPartyPick('game-1', party, 0)).toEqual({
-      kind: 'fetch',
-      url: '/api/game/game-1/player/0',
-    });
   });
 });
 

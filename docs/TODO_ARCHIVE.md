@@ -103,6 +103,61 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 Ether and Elixir during Transform or Mimic ✅ DONE (2026-12-29)
+
+The entry as approved, with the acceptance line as reworded after review:
+
+Size S, ✅ Ready, approved and greenlit by Mo 2026-12-29. Found by
+`requirements-review` on CHECK POKEMON during Transform. A PP item refills the copied moves: a Mimic user ends the battle
+with MIMIC above its maximum (28/10 in a probe), and a transformed Ditto's TRANSFORM is never refilled.
+- **Intent + acceptance:** a PP item refills the Pokémon's own moves, up to their own maximum, and battle PP then follows
+  Gen 1. The refill lasts after the battle, and an own move never ends above its maximum (a copied move can read above its
+  own during the battle, as in Gen 1). If its own moves are full, the item is refused and kept.
+- **Design:** `PpRestoreItemEffect` works on the creature's own moves (`CreatureSheet.Party`), then a rule decides whether
+  their PP overwrites the PP in battle. The move picker always loads the picked member's own moves.
+- **Gen-variable surface:** new `IBattleRules.PpItemOverwritesCopiedPp`. Gen 1 `true`: all four slots are copied, so a
+  transformed Pokémon's copied moves take its own moves' PP and the slots it has no move for drop to 0 (kept on Mo's
+  ruling). Gen 2 `false`: nothing while transformed, and a Mimic slot no longer matches its own move. That a PP item
+  refills the Pokémon's own moves stays inline: Gen 1 and Gen 2 agree (waived by Mo 2026-12-29).
+- **Gen 1 source:** pokered `engine/items/item_effects.asm` (`ItemUsePPRestore`, `.afterRestoringPP`),
+  `engine/battle/core.asm` (`MoveSelectionMenu`, `.relearnmenu`), `engine/battle/decrement_pp.asm`. pokecrystal
+  `engine/items/item_effects.asm` (`BattleRestorePP`).
+- **Data vs runtime:** runtime only, engine and frontend.
+- **Quirk to test:** full battles: a transformed Ditto with an Ether and an Elixir (the first copied move takes TRANSFORM's
+  PP, the others drop to 0, TRANSFORM stays refilled after the battle); a Mimic user capped at MIMIC's PP during and after;
+  a refusal when its own moves are full; the other rule value. **E2E:** none.
+- **Dependencies:** none.
+
+**As built (2026-12-29).**
+
+- `PpRestoreItemEffect` refills the own moves (`CreatureSheet.Party`) up to their own maximum. `Creature.SetOwnPp` writes
+  under a Transform or Mimic copy, so the refill lasts after the battle; `Creature.OverwriteCopiedPp` then gives each slot in
+  battle its own move's PP, or 0 where there is none, when `IBattleRules.PpItemOverwritesCopiedPp` says so. A copied move can
+  read above its own maximum (10/5) until the battle ends. Design: `GENERATION_SEAMS.md` §2, `STATE_MODEL.md` §2,
+  `GEN_DIFFERENCES.md`.
+- The Ether move picker always lists the picked member's own moves. The party picker stays up until they load, and backing
+  out cancels the request. The loading lives in `ClientApp/src/battle/ownMoves.ts`, which replaces `moveSourceForPartyPick`
+  in `bag.ts`.
+
+**Rulings by Mo (2026-12-29).** Gen 1's PP wipe is kept. "A PP item refills the own moves" stays inline, waived because Gen 1
+and Gen 2 agree.
+
+**Reviews and checks.** `requirements-review`, five findings: the acceptance wording on copied moves above their maximum,
+reworded; a two-own-moves test, added; the inline own-move refill, waived; the item list flashing while the picker loaded,
+fixed; a `STATE_MODEL.md` note, added. `pr-review`: PR-READY, no blockers. The picker's loading had no test, so it moved into
+`ownMoves.ts` with tests (Mo's decision, who also ruled out a second `pr-review`); a two-line comment was shortened. One
+advisory, no action: with `PpItemOverwritesCopiedPp` false and `MimicCopyPp` null a Mimic copy's PP would still be refilled,
+and no real generation combines them. Format, Rider lint, the .NET suite, tsc and Vitest pass. The new tests were shown to
+fail when the behaviour is broken, except the two-own-moves test, which was not checked that way. E2E: none per the entry,
+not run. Checked in a muted browser with Ditto (the picker before and while transformed, backing out, a failed request, the
+fight menu after the Ether), using temporary Ethers in the starting bag, removed again. Not tried in a browser: a benched
+pick, or Mimic.
+
+**Primary sources.** pokered `engine/items/item_effects.asm` (`ItemUsePPRestore`), `engine/battle/core.asm`
+(`MoveSelectionMenu`), `engine/battle/decrement_pp.asm`; pokecrystal `engine/items/item_effects.asm` (`BattleRestorePP`).
+
+---
+
 ## §4.3 CHECK POKEMON during Transform, Conversion or Mimic ✅ DONE (2026-12-29)
 
 The entry as approved:

@@ -21,6 +21,7 @@ public sealed class CopyingMoveRules : NoVarianceNoCritHitRules
     public bool? TransformLiftsDisable { get; init; }
     public MimicPick? MimicPicks { get; init; }
     public int? MimicPp { get; init; }
+    public bool? PpItemOverwrites { get; init; }
     public bool? MimicFailsOnKnown { get; init; }
     public MimicSlot? MimicWrites { get; init; }
     public TwoTurnTurn? TwoTurnRecordedOn { get; init; }
@@ -53,6 +54,9 @@ public sealed class CopyingMoveRules : NoVarianceNoCritHitRules
         MimicPicks ?? base.MimicPickFor(side);
 
     public override int? MimicCopyPp => MimicPp ?? base.MimicCopyPp;
+
+    public override bool PpItemOverwritesCopiedPp =>
+        PpItemOverwrites ?? base.PpItemOverwritesCopiedPp;
 
     public override bool MimicFailsOnKnownMove => MimicFailsOnKnown ?? base.MimicFailsOnKnownMove;
 

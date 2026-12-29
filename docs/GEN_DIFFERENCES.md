@@ -660,6 +660,12 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **PP items work on a fainted Pokémon**: `ItemUsePPRestore` never reads the HP (pokered
   `engine/items/item_effects.asm:1954-2128`; Gen 2 the same, pokecrystal `:2287-2470`), so a member can be refilled and
   then revived. Every other medicine but a Revive needs a living one. Seam: `IBattleRules.ItemTargetFor`.
+- **A PP item refills the Pokémon's own moves, then overwrites its battle PP**: `ItemUsePPRestore` lists and refills the
+  party moves, then copies all four party PP over `wBattleMonPP` (pokered `engine/items/item_effects.asm`,
+  `.afterRestoringPP`). A transformed Ditto's TRANSFORM is refilled, its first copied move takes TRANSFORM's PP and the
+  others drop to 0. The copied PP ignores the copied move's maximum, so a copied Hyper Beam can read 10/5 until the battle
+  ends. A Mimic copy stops at MIMIC's 10 PP. Gen 2 leaves a transformed Pokémon's battle PP alone and updates
+  only slots whose move still matches (pokecrystal `BattleRestorePP`). Seam: `IBattleRules.PpItemOverwritesCopiedPp`.
 - **No item cures confusion**; Gen 2's Full Heal and Full Restore do, on the active creature (pokecrystal
   `engine/items/item_effects.asm:1395-1467`). Seam: `IBattleRules.CureAllItemCuresConfusion`.
 - **A Master Ball always catches, and no ball works on a trainer's Pokémon**: `ItemUseBall` skips the catch roll for it

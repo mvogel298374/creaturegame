@@ -745,6 +745,9 @@ public interface IBattleRules
     /// <summary>Whether a healing, cure or PP item that would do nothing is refused instead of spent.</summary>
     bool NoEffectMedicineRefused { get; }
 
+    /// <summary>Whether a PP item's refill overwrites the PP of copied moves. See GENERATION_SEAMS.md §2 (PP items on copied moves).</summary>
+    bool PpItemOverwritesCopiedPp { get; }
+
     /// <summary>Whether <paramref name="item"/> clears <paramref name="status"/>; false for None.</summary>
     bool CureItemClears(Item item, StatusCondition status);
 

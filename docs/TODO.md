@@ -635,6 +635,9 @@ recommendation, and what it unblocks.
   and cover only moves usable now (2026-12-29). Just after a page refresh, that sheet can briefly show the copied move's
   range in Dev Mode; it corrects itself and is left as is (2026-12-29). Record: `TODO_ARCHIVE.md` → *§4.3 CHECK POKEMON
   during Transform, Conversion or Mimic*.
+- **Ether and Elixir during Transform or Mimic** (rulings by Mo, 2026-12-29): Gen 1's PP wipe is kept, so a transformed
+  Pokémon's copied moves can drop to 0 PP after a PP item; that a PP item refills the Pokémon's own moves stays inline with no
+  seam, since Gen 1 and Gen 2 agree (waived). Record: `TODO_ARCHIVE.md` → *§3.1 Ether and Elixir during Transform or Mimic*.
 - **Tidy look** (rulings by Mo, 2026-12-27): no dot texture except on the map's terrain; the corner notches stay, the
   prompts and the battle log keep the heavy double frame and their size, and the BAG keeps its layout. Record:
   `TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel style*, *step 2: battle screen*, *step 3: prompts*, *step 4: title,

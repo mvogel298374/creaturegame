@@ -165,6 +165,8 @@ species, stats and moves from `OriginalIdentity` and `MimicSwaps`, or the live o
 screen loads the party data (pokered `core.asm`, `PLAYER_PARTY_DATA`). A slot holding a Mimic copy shows its original
 move with the slot's own PP. CHECK POKEMON uses it; HP and status stay live. `Live` gives the battle copy, for the Dev
 Mode foe sheet. Nothing is restored early, so the battle never notices.
+A PP item is the one thing that writes under a copy: `Creature.SetOwnPp` changes the own move's PP in the `OriginalIdentity`
+moveset, or `MimicSwap.OriginalPp` when the copy has its own PP (`GENERATION_SEAMS.md` §2, PP items on copied moves).
 
 **End-of-battle effects are party-wide, not lead-only (invariant, 2026-07-18).** A switched-in creature *is* the
 active creature — there is no second-class participant (user ruling 2026-07-15). Two end-of-battle effects act on

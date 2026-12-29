@@ -178,6 +178,8 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual bool NoEffectMedicineRefused => _inner.NoEffectMedicineRefused;
 
+    public virtual bool PpItemOverwritesCopiedPp => _inner.PpItemOverwritesCopiedPp;
+
     public virtual bool CureItemClears(Item item, StatusCondition status) =>
         _inner.CureItemClears(item, status);
 

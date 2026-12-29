@@ -175,55 +175,56 @@ public sealed class StatusCureItemEffect : IItemEffect
     public void Apply(ItemEffectContext ctx) => StatusCures.Apply(ctx, alsoHealedHp: false);
 }
 
-/// <summary>Ether / Max Ether (one move) and Elixir / Max Elixir (all moves) — restore PP.</summary>
+/// <summary>Ether / Max Ether (one move) and Elixir / Max Elixir (all moves) — restore the target's own moves' PP.</summary>
 public sealed class PpRestoreItemEffect : IItemEffect
 {
     public ItemCategory Category => ItemCategory.PpRestore;
 
     public bool CanApply(ItemEffectContext ctx)
     {
-        var target = ctx.ResolvedTarget;
-        if (!ctx.TargetAllowed || target.MoveSet.Count == 0)
+        var own = CreatureSheet.Party(ctx.ResolvedTarget).Moves;
+        if (!ctx.TargetAllowed || own.Count == 0)
             return false;
         if (ctx.Item.RestoresPpAllMoves)
-            return target.MoveSet.Any(HasRoom) || !ctx.Rules.NoEffectMedicineRefused;
+            return own.Any(HasRoom) || !ctx.Rules.NoEffectMedicineRefused;
 
         return ctx.TargetMoveSlot is { } slot
             && slot >= 0
-            && slot < target.MoveSet.Count
-            && (HasRoom(target.MoveSet[slot]) || !ctx.Rules.NoEffectMedicineRefused);
+            && slot < own.Count
+            && (HasRoom(own[slot]) || !ctx.Rules.NoEffectMedicineRefused);
     }
 
-    private static bool HasRoom(PokemonAttack move) =>
-        move.PowerPointsCurrent < move.Base.PowerPointsMax;
+    private static bool HasRoom(SheetMove own) => own.Pp < own.Move.PowerPointsMax;
 
     public void Apply(ItemEffectContext ctx)
     {
         var target = ctx.ResolvedTarget;
-        if (ctx.Item.RestoresPpAllMoves)
-        {
-            foreach (var move in target.MoveSet)
-                RestoreMove(ctx, target, move);
-        }
-        else if (ctx.TargetMoveSlot is { } slot)
-        {
-            RestoreMove(ctx, target, target.MoveSet[slot]);
-        }
+        var own = CreatureSheet.Party(target).Moves;
+        var restored = false;
+        for (var i = 0; i < own.Count; i++)
+            if (ctx.Item.RestoresPpAllMoves || i == ctx.TargetMoveSlot)
+                restored |= RestoreMove(ctx, target, own[i], i);
+
+        if (restored && ctx.Rules.PpItemOverwritesCopiedPp)
+            target.OverwriteCopiedPp();
     }
 
-    private static void RestoreMove(ItemEffectContext ctx, Creature target, PokemonAttack move)
+    private static bool RestoreMove(
+        ItemEffectContext ctx,
+        Creature target,
+        SheetMove own,
+        int index
+    )
     {
-        if (!HasRoom(move))
-            return;
-        move.PowerPointsCurrent = ctx.Item.RestoresAllPp
-            ? move.Base.PowerPointsMax
-            : Math.Min(
-                move.Base.PowerPointsMax,
-                move.PowerPointsCurrent + (ctx.Item.PpRestoreAmount ?? 0)
-            );
-        ctx.Emitter?.Emit(
-            new PpRestored(target.Name, target.Id, move.Base.Name ?? "", move.PowerPointsCurrent)
-        );
+        if (!HasRoom(own))
+            return false;
+        var max = own.Move.PowerPointsMax;
+        var pp = ctx.Item.RestoresAllPp
+            ? max
+            : Math.Min(max, own.Pp + (ctx.Item.PpRestoreAmount ?? 0));
+        target.SetOwnPp(index, pp);
+        ctx.Emitter?.Emit(new PpRestored(target.Name, target.Id, own.Move.Name ?? "", pp));
+        return true;
     }
 }
 

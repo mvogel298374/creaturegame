@@ -638,6 +638,9 @@ public sealed class Gen1BattleRules : IBattleRules
     // pokered item_effects.asm:1186-1188, :2120-2128.
     public bool NoEffectMedicineRefused => true;
 
+    // pokered item_effects.asm ItemUsePPRestore .afterRestoringPP copies all four party PP to wBattleMonPP.
+    public bool PpItemOverwritesCopiedPp => true;
+
     // pokered item_effects.asm:868-891: Toxic sits on the poison bit, so an Antidote clears it.
     public bool CureItemClears(Item item, StatusCondition status) =>
         status != StatusCondition.None

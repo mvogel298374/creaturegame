@@ -516,6 +516,8 @@ internal static class TestAltProfile
 
         public override bool NoEffectMedicineRefused => false;
 
+        public override bool PpItemOverwritesCopiedPp => false;
+
         public override bool CureItemClears(Item item, StatusCondition status) =>
             status != StatusCondition.BadPoison && base.CureItemClears(item, status);
 
