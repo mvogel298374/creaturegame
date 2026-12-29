@@ -1,30 +1,28 @@
 import { Modal } from './Modal';
 import './BattleEndedOverlay.css';
 
-// Run-scoped game-over screen for the Endless Battle Chain: shown once the player's creature faints and the
-// run ends (driven by the terminal RunEnded event → phase 'ended'). Not a per-battle overlay — a win is just
-// an intermission in the chain, so this only appears at the run's true end. Summarises the run (creature,
-// battles won, final level) over a greyed faint sprite and offers PLAY AGAIN (a fresh starter pick) or QUIT.
-export function BattleEndedOverlay({ creatureName, speciesId, battlesWon, finalLevel, onPlayAgain, onQuit }: {
+// The run's end screen: lost, or won when a final boss was beaten.
+export function BattleEndedOverlay({ creatureName, speciesId, battlesWon, finalLevel, beatenBoss, onPlayAgain, onQuit }: {
   creatureName: string;
   speciesId: number;
   battlesWon: number;
   finalLevel: number;
+  beatenBoss: string | null;
   onPlayAgain: () => void;
   onQuit: () => void;
 }) {
   return (
-    <Modal label="Game over" dismiss="blocking" card="battle-end-modal" overlay="battle-end-overlay">
-      <p className="battle-end-title">GAME OVER</p>
+    <Modal label={beatenBoss ? 'Run won' : 'Game over'} dismiss="blocking" card="battle-end-modal" overlay="battle-end-overlay">
+      <p className="battle-end-title">{beatenBoss ? `YOU BEAT ${beatenBoss.toUpperCase()}!` : 'GAME OVER'}</p>
       <div className="battle-end-sprite-wrap">
         <img
-          className="battle-end-sprite"
+          className={`battle-end-sprite${beatenBoss ? ' battle-end-sprite--won' : ''}`}
           src={`/sprites/front/${speciesId}.png`}
           alt={creatureName}
           draggable={false}
         />
       </div>
-      <p className="battle-end-sub">{creatureName} fainted.</p>
+      <p className="battle-end-sub">{creatureName} {beatenBoss ? 'won the final battle!' : 'fainted.'}</p>
       <table className="battle-end-stats">
         <tbody>
           <tr>

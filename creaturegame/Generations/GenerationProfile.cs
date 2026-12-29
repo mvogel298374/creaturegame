@@ -129,6 +129,9 @@ public sealed record GenerationProfile
     /// <summary>The professor's starters, offered by the Story mode.</summary>
     public required StarterRoster Starters { get; init; }
 
+    /// <summary>The path a Story run follows.</summary>
+    public required StoryFlow Story { get; init; }
+
     /// <summary>This generation's HM move ids, excluded from move-teach rewards (GENERATION_PROFILE.md §2.1).</summary>
     public required IReadOnlySet<int> HmMoveIds { get; init; }
 

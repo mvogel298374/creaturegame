@@ -139,6 +139,7 @@ public class WebEventContractTests
         "BiomeName",
         "ScreenName",
         "ToSpeciesName",
+        "LandName",
     };
 
     // One creature named twice — before and after a rename (evolution) — shares a single id rather than a
@@ -1328,6 +1329,32 @@ public class WebEventContractTests
         Assert.Equal("WildBattle", kinds[0].GetString());
         Assert.Equal("Shop", kinds[1].GetString());
         Assert.Equal("BossBattle", kinds[2].GetString());
+    }
+
+    [Fact]
+    public void ACoursesLandLeaderAndBeatenBoss_ReachTheClient()
+    {
+        static JsonElement Payload(BattleEvent evt) =>
+            JsonDocument
+                .Parse(JsonSerializer.Serialize(SignalRBattleEventEmitter.MapEvent(evt).payload))
+                .RootElement;
+
+        var map = Payload(
+            new RegionMapRevealed(
+                3,
+                3,
+                [new RegionMapBiome("gym", "Gym", [DamageType.Rock], [], 1, 1, "Brock")],
+                [],
+                "Pallet Town to Pewter City"
+            )
+        );
+        var won = Payload(new RunEnded(9, 14, "CHARMANDER", 1, "Brock"));
+        var lost = Payload(new RunEnded(9, 14, "CHARMANDER", 1));
+
+        Assert.Equal("Pallet Town to Pewter City", map.GetProperty("LandName").GetString());
+        Assert.Equal("Brock", map.GetProperty("Biomes")[0].GetProperty("LeaderName").GetString());
+        Assert.Equal("Brock", won.GetProperty("BeatenBoss").GetString());
+        Assert.Equal(JsonValueKind.Null, lost.GetProperty("BeatenBoss").ValueKind);
     }
 
     /// <summary>Value-level guard for the <see cref="RegionMapRevealed"/> projection: each

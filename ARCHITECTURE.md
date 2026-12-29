@@ -489,8 +489,10 @@ Each entry: **Decision · Why · Where it lives.**
 
 ### 2.14 Game modes (what a run's rules are, beside generation and difficulty)
 - **Decision:** a run has a `GameMode`, Story or Sandbox. `GameModes.For(mode)` gives its `GameModeDefinition`: today the
-  starter rule and the allowed difficulties. The mode owns the *rules of a run*; the generation owns the *content*. So Story's
+  starter rule, the allowed difficulties and the route rule. The mode owns the *rules of a run*; the generation owns the *content*. So Story's
   starter rule reads the trio and level off `GenerationProfile.Starters`, and Sandbox takes any species at level 5 to 100.
+- **The route rule** rolls a Story run's route off `GenerationProfile.Story`, on the run's own random source, and returns null for Sandbox
+  without drawing a number. The session keeps the route; the run loop gets its `RunCourse`, and foes come from its places (`ENCOUNTER_DESIGN.md` §10).
 - **How it grows:** a feature that differs by mode adds a part to `GameModeDefinition` when something reads it. Code reads the
   part and never branches on the mode. The registry is in the web layer: `RunDirector` and the battle engine receive the
   resulting policies and never learn the mode.
@@ -508,7 +510,7 @@ Each entry: **Decision · Why · Where it lives.**
   server's cut is the one that counts; `utils/playerName.ts` only previews it in Oak's lines.
   The default and the maximum length come from `GET /api/game/player-naming`, so the client holds no copy. It isn't in the saved run.
 - **Where:** `Web/Battle/GameMode.cs`, `Web/Controllers/GameController.cs`, `GET /api/species/starters`, the client files
-  above and `utils/startRun.ts` (the start request both modes share). Guarded by `GameModeTests`, `storySteps.test.ts`,
+  above and `utils/startRun.ts` (the start request both modes share). Guarded by `GameModeTests`, `StoryRunTests`, `StoryRouteTests`, `storySteps.test.ts`,
   `gameMode.test.ts`, `startRun.test.ts` and the `story-start` spec. **Open work → `TODO.md` §4.8.**
 
 ---

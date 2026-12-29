@@ -275,6 +275,7 @@ public sealed class SignalRBattleEventEmitter(
                     e.FinalLevel,
                     e.FinalCreatureName,
                     e.FinalCreatureId,
+                    e.BeatenBoss,
                 }
             ),
             RecoveryOffered e => (
@@ -334,6 +335,7 @@ public sealed class SignalRBattleEventEmitter(
                         b.Neighbours,
                         b.X,
                         b.Y,
+                        b.LeaderName,
                     }),
                     Routes = e.Routes.Select(r => new
                     {
@@ -341,6 +343,7 @@ public sealed class SignalRBattleEventEmitter(
                         r.ToBiomeId,
                         Cells = r.Cells.Select(c => new { c.X, c.Y }),
                     }),
+                    e.LandName,
                 }
             ),
             RunPresentationRevealed e => (

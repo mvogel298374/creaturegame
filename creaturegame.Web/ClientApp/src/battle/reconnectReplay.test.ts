@@ -17,13 +17,26 @@ const FRESH: Client = { state: initialState, intake: FRESH_INTAKE };
 function receive(client: Client, [eventType, payload]: [string, Payload]): Client {
   const taken = intakeEvent(client.intake, eventType, payload, {
     enemyId: client.state.enemyId,
-    biomeName: client.state.mapBiomeName,
   });
   if (!taken) return client;
   let state = client.state;
   for (const action of taken.expansion.now ?? []) state = battleReducer(state, action);
   for (const step of taken.expansion.steps ?? []) if (step.kind === 'dispatch') state = battleReducer(state, step.action);
   return { state, intake: taken.intake };
+}
+
+// A burst arrives whole before any of its steps play, so the screen still shows the place before.
+function receiveBurst(client: Client, events: [string, Payload][]): string[] {
+  let intake = client.intake;
+  const lines: string[] = [];
+  for (const [eventType, payload] of events) {
+    const taken = intakeEvent(intake, eventType, payload, { enemyId: client.state.enemyId });
+    if (!taken) continue;
+    intake = taken.intake;
+    for (const step of taken.expansion.steps ?? [])
+      if (step.kind === 'dispatch' && step.action.type === 'LOG') lines.push(step.action.message);
+  }
+  return lines;
 }
 
 const receiveAll = (client: Client, events: [string, Payload][]) => events.reduce(receive, client);
@@ -49,6 +62,29 @@ const MID_BOSS_REPLAY: [string, Payload][] = [
 ];
 
 const vsLines = (state: BattleState) => state.log.map(l => l.message).filter(m => m.includes(' VS '));
+
+describe('a burst that enters a gym', () => {
+  it('names the gym in the banner while the screen still shows the last place', () => {
+    const forest = receiveAll(FRESH, [
+      ['RegionMapRevealed', {
+        width: 9, height: 7, routes: [], landName: 'Pallet Town to Pewter City',
+        biomes: [
+          { id: 'forest', name: 'Viridian Forest', types: ['Bug'], neighbours: ['gym'], x: 1, y: 1 },
+          { id: 'gym', name: 'Pewter Gym', types: ['Rock'], neighbours: [], x: 5, y: 1, leaderName: 'Brock' },
+        ],
+      }],
+      ['BiomeEntered', { biomeId: 'forest', biomeName: 'Viridian Forest', types: ['Bug'] }],
+    ]);
+
+    const lines = receiveBurst(forest, [
+      ['BiomeEntered', { biomeId: 'gym', biomeName: 'Pewter Gym', types: ['Rock'] }],
+      ['BiomeNodePlanRevealed', { nodeKinds: ['BossBattle'] }],
+      ['RunNodeEntered', { kind: 'BossBattle' }],
+    ]);
+
+    expect(lines).toContain('Leader Brock awaits you in Pewter Gym!');
+  });
+});
 
 describe('a reconnect replay rebuilds the screen', () => {
   it('a refresh mid-boss restores the trail, the pin, the lead and the trainer framing the ladder shows', () => {

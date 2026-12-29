@@ -201,8 +201,7 @@ public sealed class EncounterFactory(
 
         await using var pokemonCtx = await pokemonFactory.CreateDbContextAsync();
 
-        // The fought-only pool (ENCOUNTER_DESIGN.md §4); the enemy supplier never spawns the player's own
-        // species, so it can't leak in here.
+        // The fought-only pool (ENCOUNTER_DESIGN.md §4).
         var foughtIds = ctx.FoughtSpecies.ToHashSet();
         var pool = await profile
             .ContentScope.Species(pokemonCtx.Species.AsNoTracking())
@@ -531,18 +530,11 @@ public sealed class EncounterFactory(
             PickByBst(pool, spec.TargetBst, source, biome)
             ?? throw new InvalidOperationException("No species available to build an encounter.");
 
-        // TmEnhanced and Optimal both draw from level-up AND TM/HM (Machine) moves — the species-legal pool
-        // Optimal now shares with TmEnhanced (ENCOUNTER_DESIGN.md §3.5); base tiers use level-up only.
-        var allowedMethods = spec.Moves
-            is MoveSelectionStrategy.TmEnhanced
-                or MoveSelectionStrategy.Optimal
-            ? new[] { LearnMethod.LevelUp, LearnMethod.Machine }
-            : new[] { LearnMethod.LevelUp };
         var learnsets = await LoadLearnsetsAsync(
             pokemonCtx,
             profile,
             enemySpecies.Id,
-            allowedMethods
+            LearnMethodsFor(spec.Moves)
         );
 
         return BuildCreature(
@@ -555,6 +547,99 @@ public sealed class EncounterFactory(
             profile,
             spec.Dvs,
             spec.MoveCount
+        );
+    }
+
+    // ENCOUNTER_DESIGN.md §3.5.
+    private static LearnMethod[] LearnMethodsFor(MoveSelectionStrategy moves) =>
+        moves is MoveSelectionStrategy.TmEnhanced or MoveSelectionStrategy.Optimal
+            ? [LearnMethod.LevelUp, LearnMethod.Machine]
+            : [LearnMethod.LevelUp];
+
+    /// <summary>Builds the foe of a Story stop: the gym's Leader, or one from the place's own list.</summary>
+    internal async Task<Creature> CreateStoryFoeAsync(
+        StoryRoute route,
+        BiomeDefinition stop,
+        EncounterTier tier,
+        IReadOnlyList<Attack> allMoves,
+        GenerationProfile profile,
+        IRandomSource rng
+    )
+    {
+        if (route.IsGym(stop))
+            return await CreateLeaderAsync(route.Leg.Gym.Leader, allMoves, profile, rng);
+
+        var foe = StoryFoe.Pick(route, stop, tier, rng);
+        return await BuildNamedAsync(
+            foe.SpeciesId,
+            foe.Level,
+            foe.Moves,
+            allMoves,
+            profile,
+            rng,
+            foe.Dvs
+        );
+    }
+
+    private async Task<Creature> CreateLeaderAsync(
+        StoryLeader leader,
+        IReadOnlyList<Attack> allMoves,
+        GenerationProfile profile,
+        IRandomSource rng
+    )
+    {
+        var creature = await BuildNamedAsync(
+            leader.SpeciesId,
+            leader.Level,
+            MoveSelectionStrategy.CanonicalLatest,
+            allMoves,
+            profile,
+            rng,
+            fixedDvs: leader.Dvs
+        );
+        var signature = allMoves.First(m => m.Id == leader.SignatureMoveId);
+        if (leader.SignatureSlot < creature.MoveSet.Count)
+            creature.ReplaceMove(leader.SignatureSlot, signature);
+        else
+            creature.AddAttack(signature);
+        return creature;
+    }
+
+    private async Task<Creature> BuildNamedAsync(
+        int speciesId,
+        int level,
+        MoveSelectionStrategy moves,
+        IReadOnlyList<Attack> allMoves,
+        GenerationProfile profile,
+        IRandomSource rng,
+        DvQuality dvs = DvQuality.Average,
+        TrainerDvs? fixedDvs = null
+    )
+    {
+        await using var pokemonCtx = await pokemonFactory.CreateDbContextAsync();
+        var species =
+            await profile
+                .ContentScope.Species(pokemonCtx.Species.AsNoTracking())
+                .FirstOrDefaultAsync(s => s.Id == speciesId)
+            ?? throw new InvalidOperationException(
+                $"The story names species {speciesId}, not in pokemon.db."
+            );
+        var learnsets = await LoadLearnsetsAsync(
+            pokemonCtx,
+            profile,
+            speciesId,
+            LearnMethodsFor(moves)
+        );
+        return BuildCreature(
+            species,
+            learnsets,
+            allMoves,
+            level,
+            moves,
+            rng,
+            profile,
+            dvs,
+            fixedDvs: fixedDvs
         );
     }
 
@@ -629,10 +714,7 @@ public sealed class EncounterFactory(
         return rng.Next(min, max + 1); // Next's upper bound is exclusive → +1 makes max inclusive
     }
 
-    /// <param name="profile">The run's generation profile — source of the <see cref="IStatCalculator"/> seam.
-    /// <b>Required, deliberately un-defaulted</b>, everywhere on this path: a <c>?? Gen1…</c> fallback would let
-    /// a forgotten thread compile, pass every test, and silently run Gen 1 stat math
-    /// (<c>docs/GENERATION_PROFILE.md</c> §4.2).</param>
+    // The profile never falls back to Gen 1: GENERATION_PROFILE.md §4.2.
     private static Creature BuildCreature(
         PokemonSpecies species,
         IReadOnlyList<PokemonLearnset> learnsets,
@@ -642,7 +724,8 @@ public sealed class EncounterFactory(
         IRandomSource rng,
         GenerationProfile profile,
         DvQuality dvQuality = DvQuality.Average,
-        int maxMoves = LearnsetMoveSelector.MaxMoves
+        int maxMoves = LearnsetMoveSelector.MaxMoves,
+        TrainerDvs? fixedDvs = null
     )
     {
         // Re-seat the stat calculator on the run's seeded source and re-roll DVs at the requested quality, so a
@@ -650,7 +733,16 @@ public sealed class EncounterFactory(
         // precisely so it can be seeded per run).
         var creature = new Creature(species.Name.ToUpper()) { Level = level };
         creature.StatCalculator = profile.BuildStatCalculator(rng);
-        creature.StatCalculator.RandomiseDvs(creature, dvQuality);
+        if (fixedDvs is null)
+            creature.StatCalculator.RandomiseDvs(creature, dvQuality);
+        else
+            (
+                creature.DvHP,
+                creature.DvAttack,
+                creature.DvDefense,
+                creature.DvSpeed,
+                creature.DvSpecial
+            ) = (fixedDvs.Hp, fixedDvs.Attack, fixedDvs.Defense, fixedDvs.Speed, fixedDvs.Special);
         creature.InitializeFromSpecies(species);
         creature.Experience = creature.CalculateExperienceForLevel(level);
 

@@ -44,6 +44,9 @@ public sealed record RunDirectorOptions
     /// chain to biome traversal (<c>ENCOUNTER_DESIGN.md §7</c>).</summary>
     public IReadOnlyList<BiomeDefinition>? PlayableBiomes { get; init; }
 
+    /// <summary>A route with an end, over <see cref="PlayableBiomes"/>. Null = the run goes on until it is lost.</summary>
+    public RunCourse? Course { get; init; }
+
     /// <summary>Lower bound of a biome's randomised route length, rolled per biome on entry.</summary>
     public int MinEventsPerBiome { get; init; } = 4;
 

@@ -120,6 +120,14 @@ export function dilateLand(
   return land;
 }
 
+/** A course's map: land out to the padded edge, since it is a stretch of a bigger country. */
+export function mainlandCells(width: number, height: number, padding: number): Set<string> {
+  const land = new Set<string>();
+  for (let x = -padding; x < width + padding; x++)
+    for (let y = -padding; y < height + padding; y++) land.add(cellKey(x, y));
+  return land;
+}
+
 const ORTHOGONAL_STEPS: readonly [number, number][] = [
   [0, -1],
   [0, 1],

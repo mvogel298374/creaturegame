@@ -1,6 +1,30 @@
 // Pure helpers for the region-map overlay's travelled-route rendering, kept out of the component so the
 // edge-highlight logic is unit-testable without a DOM.
 
+export interface RegionBiome {
+  id: string;
+  name: string;
+  types: string[];
+  neighbours: string[];
+  x: number;
+  y: number;
+  leaderName?: string;
+}
+
+export const parseRegionBiomes = (payload: Record<string, unknown>): RegionBiome[] =>
+  ((payload.biomes as Array<Record<string, unknown>>) ?? []).map(b => ({
+    id: b.id as string,
+    name: b.name as string,
+    types: (b.types as string[]) ?? [],
+    neighbours: (b.neighbours as string[]) ?? [],
+    x: b.x as number,
+    y: b.y as number,
+    leaderName: (b.leaderName as string | null) ?? undefined,
+  }));
+
+export const parseLandName = (payload: Record<string, unknown>): string | null =>
+  (payload.landName as string | null) ?? null;
+
 // A stable *unordered* key for the edge between two biome ids, so a↔b and b↔a collapse to one key.
 export function regionEdgeKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;

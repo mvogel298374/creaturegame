@@ -192,8 +192,8 @@ The sections below are the design record; the as-built list is `TODO_ARCHIVE.md`
     the run emits the next one at once, so a stale old-lead turn is replayable only for that instant — accepted.
   - **Boss framing after a refresh (user, 2026-10-27).** A refresh re-enters the fight, so the replayed boss
     `BattleStarted` takes the first-encounter branch: the "VS Trainer X's …" line, not "Trainer X wants to
-    battle!" — the same as a non-boss refresh skipping "A new challenger approaches!". The trainer name comes from
-    the boss inputs in **arrival order** (`nextBossArrival` / `arrivalBossName`, `bossTrainer.ts`), not from reducer
+    battle!" — the same as a non-boss refresh skipping "A new challenger approaches!". The trainer and place names come from
+    the boss inputs in **arrival order** (`nextBossArrival` / `arrivalBoss`, `bossTrainer.ts`), not from reducer
     state, which lags the queue mid-replay; so the VS line always matches the ladder. The hook's per-event
     bookkeeping (dedupe, player id, encounter count, boss flag and inputs, `expandEvent`) is one pure function,
     `battle/eventIntake.ts`, which `reconnectReplay.test.ts` drives through whole replays.

@@ -549,15 +549,15 @@ describe('expandEvent — control plane vs timeline', () => {
 
   it('a Boss node names its trainer in the banner, titled by the picked biome, when one is known', () => {
     const { steps } = expandEvent('RunNodeEntered', { kind: 'BossBattle' },
-      { playerId: 1, bossTrainerName: 'Misty', isBossBattle: true, biomeName: 'Cerulean Cove' });
-    expect(logLines(steps)).toEqual(['Cerulean Cove boss Trainer Misty looms ahead!']);
+      { playerId: 1, bossTrainerName: 'Brook', isBossBattle: true, biomeName: 'Cerulean Cove' });
+    expect(logLines(steps)).toEqual(['Cerulean Cove boss Trainer Brook looms ahead!']);
   });
 
   it('a Boss BattleStarted frames the fight as a trainer battle (named challenger + possessive VS line)', () => {
     const { steps } = expandEvent('BattleStarted',
       { playerName: 'BULBASAUR', playerId: 1, enemyName: 'ONIX', enemyId: 2, enemySpeciesId: 95, enemyLevel: 30 },
-      { playerId: 1, encounterIndex: 2, bossTrainerName: 'Misty', isBossBattle: true });
-    expect(logLines(steps)).toEqual(['Trainer Misty wants to battle!', "BULBASAUR VS Trainer Misty's ONIX"]);
+      { playerId: 1, encounterIndex: 2, bossTrainerName: 'Brook', isBossBattle: true });
+    expect(logLines(steps)).toEqual(['Trainer Brook wants to battle!', "BULBASAUR VS Trainer Brook's ONIX"]);
   });
 
   it('BiomeNodePlanRevealed feeds the ladder its seeded node plan (no battle-log line)', () => {
@@ -603,9 +603,38 @@ describe('expandEvent — control plane vs timeline', () => {
         routes: [
           { fromBiomeId: 'a', toBiomeId: 'b', cells: [{ x: 1, y: 2 }, { x: 2, y: 2 }, { x: 3, y: 2 }, { x: 3, y: 4 }] },
         ],
+        landName: null,
       },
     ]);
     expect(logLines(steps)).toEqual([]);
+  });
+
+  it('RegionMapRevealed carries a course\'s land and its Leader', () => {
+    const { steps } = expandEvent('RegionMapRevealed', {
+      width: 3, height: 3, routes: [], landName: 'Pallet Town to Pewter City',
+      biomes: [{ id: 'gym', name: 'Pewter Gym', types: ['Rock'], neighbours: [], x: 1, y: 1, leaderName: 'Brock' }],
+    }, CTX);
+    expect(dispatched(steps)).toMatchObject([
+      { landName: 'Pallet Town to Pewter City', biomes: [{ id: 'gym', leaderName: 'Brock' }] },
+    ]);
+  });
+
+  it('frames the last battle of a course with its Leader', () => {
+    const ctx = { playerId: 1, bossTrainerName: 'Brock', bossIsLeader: true, isBossBattle: true, biomeName: 'Pewter Gym' };
+    expect(logLines(expandEvent('RunNodeEntered', { kind: 'BossBattle' }, ctx).steps))
+      .toEqual(['Leader Brock awaits you in Pewter Gym!']);
+    const started = expandEvent('BattleStarted', {
+      playerName: 'SQUIRTLE', playerId: 1, playerSpeciesId: 7, enemyName: 'ONIX', enemyId: 9, enemySpeciesId: 95, enemyLevel: 14,
+    }, ctx);
+    expect(logLines(started.steps)).toContain("SQUIRTLE VS Leader Brock's ONIX");
+  });
+
+  it('RunEnded with a beaten boss is a win', () => {
+    const { steps } = expandEvent('RunEnded', {
+      battlesWon: 9, finalLevel: 15, finalCreatureName: 'SQUIRTLE', finalCreatureId: 1, beatenBoss: 'Brock',
+    }, CTX);
+    expect(logLines(steps)).toEqual(['You beat Brock! Run over — 9 wins, reached level 15.']);
+    expect(dispatched(steps)).toContainEqual({ type: 'RUN_ENDED', battlesWon: 9, finalLevel: 15, beatenBoss: 'Brock' });
   });
 
   it('RecoveryOffered puts the map pin on the synthesized Poké Center (Rest) cap, absolutely', () => {

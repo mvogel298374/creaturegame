@@ -714,7 +714,8 @@ nothing in the game reads it.
   half as much; the base stat target climbs from 240 in leg 1 to 400 in leg 8, times 1.1 for an Elite and 1.2 for a boss.
 - Today's 18 themed biomes stand in for the real places, so leg 1 can hold a Gastly or a Cubone, which Gen 1 never has that early.
 
-**`--rules today`** plays the current Story rules over the same number of places, without gyms.
+**`--rules today`** plays Sandbox's rules, which Story used until leg 1 was built (§10), over the same number of places, without gyms.
+"Today" in the results below means those rules.
 
 **The simulated player** uses the foe AI's move choice at full intelligence, heals below 35% HP, cures status, takes every Pokémon until the
 party is full, learns a move when it is stronger, leads with its highest level, picks the place its lead hits hardest, and switches only
@@ -741,8 +742,9 @@ when its lead can't hurt the foe. A person plays better, so the results are a lo
 
 ### 9.1 Leg 1 on its own lists  *(2026-12-29 — `--rules leg1`)*
 
-`--rules leg1` plays leg 1 as planned in `TODO.md` §4.8: eight named spots of Route 1, Route 22, Route 2 and Viridian Forest, each with
-its Gen 1 Pokémon, then Brock's Onix. It runs 2, 3 and 4 places unless `--places` names one; `--boss` sets the last place's boss level.
+`--rules leg1` plays the game's own leg 1 (§10), then reports it. It runs 2, 3 and 4 places unless `--places` names one; `--boss` sets
+the last place's boss level. The numbers below come from the copy the tool held before the leg was built. The game's own leg, on the same
+seeds but with its dice in another order, lands within 6 points of them.
 - Wild foes come from the ten slots of pokered `data/wild/maps/`, weighted by `data/wild/probabilities.asm`, Red and Blue half each.
 - Stops, odds, rewards and shops are Sandbox's. An Elite is one Pokémon from the place's list, 1 to 3 levels higher.
 - The first step offers the two Route 1 spots and the last the two Viridian Forest spots. Between them, three places means one step with
@@ -764,3 +766,46 @@ the ruled 20 / 60 / 20% chance:
 - The best level at Brock is about 14, 15 and 16 to 17; his Onix is 14. At least 94% of the runs that reach him win.
 - **Rulings (Mo, 2026-12-29):** the last boss stays at 12, the lengths are 20 / 60 / 20%, and the stops are Sandbox's. An earlier run with
   special odds per place, and with lower last bosses, is in `TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 2a: simulate leg 1*.
+
+---
+
+## 10. Story's legs  *(✅ leg 1, 2026-12-29)*
+
+A Story run follows the generation's path instead of wandering an island. The path is data on the profile (`GenerationProfile.Story`), so
+another generation brings its own. Sandbox has no path and runs exactly as before.
+
+**The data.** `StoryFlow` holds legs. A `StoryLeg` has opening, middle and closing places, the odds of each length, the first and last boss
+level and a `StoryGym`. A `StoryPlace` has its shown types, its wild slots (species, level, weight) and a short boss list. Gen 1's leg is
+`Gen1StoryFlow`: wild slots from pokered `data/wild/maps/`, weights from `data/wild/probabilities.asm`, Red and Blue half each.
+
+**One run's roll.** `StoryRoute.Roll` picks 2, 3 or 4 places at 20 / 60 / 20%, shuffles the middle places and deals them into steps, never
+repeating one: three on offer when there is one middle step, two each when there are two. Each place leads only to the next step, and the
+last step leads to the gym, so the normal route choice moves the run forward and can't turn back.
+
+**The map** (`CourseLayoutGenerator`) has one column per step, left to right, places at least two rows apart, on random rows. All paths
+between two columns share one upright road at a random spot, so they may overlap. The island generator isn't used because it places biomes
+freely and joins neighbours both ways. The client draws land out to the edge, with no coast (`mainlandCells`), and titles the map with the
+leg's name.
+
+**The run loop** gets a `RunCourse` (land name, opening, final place, final boss, layout) in its options. Null is Sandbox: no other code runs
+and no extra number is drawn, so its seeds keep their runs. With a course the first choice offers only the opening, and the final place is a
+single boss stop without reward or boss catch. Winning it sets `RunState.CourseBeaten`, which ends the run before a Poké Center, and
+`RunEnded.BeatenBoss` names the Leader.
+
+**Who waits where** (`StoryFoe.Pick`, `EncounterFactory.CreateStoryFoeAsync`):
+
+| Stop | Pokémon | Level | Build |
+|:--|:--|:--|:--|
+| Wild | a wild slot by weight | the slot's | as Sandbox's standard wild foe |
+| Elite | a wild slot by weight | the slot's, plus 1 to 3 | as Sandbox's Elite |
+| Place boss | one of the place's boss list | evenly from 7 to 12 over the steps | as Sandbox's boss |
+| Gym | the Leader's strongest | the Leader's | last four level-up moves with the signature move in its slot, trainer DVs (Attack 9, the rest 8) |
+
+- The list is the whole rule: no evolution floor (§3.8), so Kakuna and Metapod appear below level 7 as in Gen 1, and the player's own species
+  can appear. Drafts are Sandbox's: they keep the floor and scale to the lead, not to the place.
+- A double knockout against the Leader is a win when a party member still stands, and the player picks the next lead as usual, since the run
+  will go on past the gym once more legs exist (Mo, 2026-12-29). With nobody left it is a loss.
+- A trainer's Pokémon can never be caught with a ball, and a Leader is a trainer like any other, so the gym needs no rule of its own (Mo, 2026-12-29).
+- Trainer DVs: pokered `engine/battle/core.asm`. Team and signature move: `data/trainers/parties.asm` and `special_moves.asm`.
+- A place's boss trainer has an invented name, picked on the client from the map alone, so a refresh gives the same one and no two places of
+  a leg share it (`bossAt`, `bossTrainer.ts`). The gym shows its real Leader. No real Leader, Elite Four member or champion is in the name lists.

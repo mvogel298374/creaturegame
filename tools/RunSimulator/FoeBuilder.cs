@@ -15,10 +15,7 @@ internal sealed class FoeBuilder(IReadOnlyList<PokemonLearnset> learnsets)
 
     public static async Task<FoeBuilder> CreateAsync()
     {
-        var ids = Road
-            .Legs.Select(l => l.Leader.SpeciesId)
-            .Concat(LegOne.Spots.SelectMany(s => s.Everyone))
-            .ToHashSet();
+        var ids = Road.Legs.Select(l => l.Leader.SpeciesId).ToHashSet();
         int generation = (int)Gen1Profile.Instance.Generation;
         await using var ctx = new PokemonDbContext();
         return new FoeBuilder(
@@ -45,30 +42,6 @@ internal sealed class FoeBuilder(IReadOnlyList<PokemonLearnset> learnsets)
         else
             moves.Add(signature);
         foreach (var move in moves)
-            creature.AddAttack(move);
-        return creature;
-    }
-
-    /// <summary>The tier's own DVs and moves, as in the game's archetypes.</summary>
-    public Creature Foe(
-        int speciesId,
-        int level,
-        EncounterTier tier,
-        RunSetup setup,
-        IRandomSource rng
-    )
-    {
-        var (dvs, strategy) = tier switch
-        {
-            EncounterTier.Boss => (DvQuality.Perfect, MoveSelectionStrategy.Optimal),
-            EncounterTier.Elite => (DvQuality.High, MoveSelectionStrategy.TmEnhanced),
-            _ => (DvQuality.Average, MoveSelectionStrategy.WeightedSmart),
-        };
-        var creature = Blank(speciesId, level, setup, rng, out var species);
-        creature.StatCalculator.RandomiseDvs(creature, dvs);
-        creature.InitializeFromSpecies(species);
-        creature.Experience = creature.CalculateExperienceForLevel(level);
-        foreach (var move in Moves(species, level, strategy, setup, rng))
             creature.AddAttack(move);
         return creature;
     }

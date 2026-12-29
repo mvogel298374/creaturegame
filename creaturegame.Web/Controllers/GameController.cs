@@ -72,6 +72,7 @@ public class GameController(GameSessionManager sessionManager, EncounterFactory 
                     RunTrainer.For(profile, seed, req.PlayerName),
                     setup.AllSpecies
                 ),
+                modeRules.Route.RouteFor(profile, rng),
                 // The manager honours these only under Dev Mode.
                 forceDraft: req.ForceDraft == true,
                 startWithMasterBall: req.MasterBall == true,

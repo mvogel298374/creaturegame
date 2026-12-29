@@ -15,7 +15,7 @@
 
 ### 1.1 The Game Loop (the run)
 The **game loop** is the spine of a run: an ordered sequence of **events** `e₁ … eₙ` played one at a time, each
-to completion, until the run ends (the player creature faints today; other terminators later).
+to completion, until the run ends (the player has no creature left, or a Story run beats its final boss: `ENCOUNTER_DESIGN.md` §10).
 
 The loop has one defining property:
 

@@ -22,12 +22,14 @@ public sealed class RunDirector
     private readonly int _maxEventsPerBiome;
     private readonly bool _biomeModeActive;
     private readonly IReadOnlyList<BiomeDefinition> _playableBiomes;
+    private readonly RunCourse? _course;
     private readonly Wallet? _wallet;
     private readonly int _minShopBudget;
     private readonly Func<int, IRandomSource, IReadOnlyList<RunNodeKind>> _nodePlanFactory;
     private readonly IRunEvent _battleEvent;
     private readonly IRunEvent _eliteEvent;
     private readonly IRunEvent _bossEvent;
+    private readonly IRunEvent _finalBossEvent;
     private readonly IRunEvent _recoveryEvent;
     private readonly IRunEvent _biomeChoiceEvent;
     private readonly IRunEvent _leadChoiceEvent;
@@ -65,6 +67,7 @@ public sealed class RunDirector
         // director runs the legacy endless chain (no route choices), so tests/uses without biomes are unchanged.
         _biomeModeActive = o.PlayableBiomes is { Count: > 0 };
         _playableBiomes = o.PlayableBiomes ?? [];
+        _course = o.Course;
         _wallet = o.Wallet;
         _minShopBudget = Math.Max(0, o.MinShopBudget);
 
@@ -97,7 +100,7 @@ public sealed class RunDirector
             ? async (Creature foe, IRandomSource rng) => Identified(ids, await caughtFoe(foe, rng))
             : (Func<Creature, IRandomSource, Task<Creature?>>?)null;
 
-        BattleRunEvent Battle(EncounterTier tier) =>
+        BattleRunEvent Battle(EncounterTier tier, bool final = false) =>
             new(
                 identifiedEnemySupplier,
                 tier,
@@ -107,18 +110,24 @@ public sealed class RunDirector
                 o.Rules,
                 o.PlayerBag,
                 o.Wallet,
-                rewardSupplier,
+                final ? (_, _) => RewardChoice.None : rewardSupplier,
                 o.RunRules,
                 draftSupplier,
-                bossCatchSupplier,
+                final ? null : bossCatchSupplier,
                 caughtFoeSupplier
             );
         _battleEvent = Battle(EncounterTier.Normal);
         _eliteEvent = Battle(EncounterTier.Elite);
         _bossEvent = Battle(EncounterTier.Boss);
+        _finalBossEvent = Battle(EncounterTier.Boss, final: true);
 
         _recoveryEvent = new RecoveryRunEvent();
-        _biomeChoiceEvent = new BiomeChoiceEvent(_playableBiomes, o.BiomeOptionCount, typeChart);
+        _biomeChoiceEvent = new BiomeChoiceEvent(
+            _playableBiomes,
+            o.BiomeOptionCount,
+            typeChart,
+            _course?.Opening
+        );
         _leadChoiceEvent = new LeadChoiceEvent();
 
         // Interaction nodes (ENCOUNTER_DESIGN.md §5): Shop rolls run-scaled stock and runs a spend-gold buy
@@ -162,16 +171,17 @@ public sealed class RunDirector
         // filtered to the playable subset so the client never references a biome it wasn't sent.
         if (_biomeModeActive)
         {
-            // Computed exactly once per island, here — the earliest point the run's shared RNG sequence can lay
-            // it out — and cached on _state.IslandLayout (never recomputed; that would shift every later draw).
-            _state.IslandLayout = IslandLayoutGenerator.Generate(
-                _playableBiomes,
-                _rng ?? SystemRandomSource.Instance
-            );
+            // Computed once: a second layout would shift every later draw.
+            _state.IslandLayout =
+                _course?.Layout
+                ?? IslandLayoutGenerator.Generate(
+                    _playableBiomes,
+                    _rng ?? SystemRandomSource.Instance
+                );
             _emitter?.Emit(BuildRegionMap());
         }
 
-        while (_state.Player.IsAlive())
+        while (_state.Player.IsAlive() && !_state.CourseBeaten)
         {
             var next = ChooseNextEvent(_state);
             var outcome = await next.RunAsync(ctx);
@@ -183,7 +193,8 @@ public sealed class RunDirector
                 _state.BattlesWon,
                 _state.Player.Level,
                 _state.Player.Name,
-                _state.Player.Id
+                _state.Player.Id,
+                _state.CourseBeaten ? _course?.FinalBossName : null
             )
         );
     }
@@ -224,7 +235,7 @@ public sealed class RunDirector
         {
             RunNodeKind.WildBattle => _battleEvent,
             RunNodeKind.EliteBattle => _eliteEvent,
-            RunNodeKind.BossBattle => _bossEvent,
+            RunNodeKind.BossBattle => AtCourseEnd(_state) ? _finalBossEvent : _bossEvent,
             RunNodeKind.Shop => _shopEvent,
             RunNodeKind.Treasure => _treasureEvent,
             RunNodeKind.Mystery => _mysteryEvent,
@@ -232,6 +243,16 @@ public sealed class RunDirector
             // wild battle (which would mask the missing arm). Caught at the first test run.
             _ => throw new InvalidOperationException($"No run event mapped for RunNodeKind {kind}"),
         };
+
+    private bool AtCourseEnd(RunState s) =>
+        _course is not null && s.CurrentBiome?.Id == _course.Final.Id;
+
+    private IReadOnlyList<RunNodeKind> RollNodePlan()
+    {
+        var planRng = _rng ?? SystemRandomSource.Instance;
+        int length = planRng.Next(_minEventsPerBiome, _maxEventsPerBiome + 1); // +1 → max inclusive
+        return GateShopsByBudget(_nodePlanFactory(length, planRng));
+    }
 
     // Folds an outcome back into run state, the only channel from a (player-influenced) outcome to future
     // sequencing. A battle event already advanced BattlesWon / CarriedStatus itself, and a loss is read by the
@@ -247,12 +268,7 @@ public sealed class RunDirector
                 // A fresh biome starts with an empty fought-only pool — the themed draft only ever offers
                 // species faced in the biome you're currently in (ENCOUNTER_DESIGN.md §4).
                 s.FoughtSpeciesInBiome.Clear();
-                // Roll this biome's length (4–6 by default), then lay out its route now (seeded → reproducible):
-                // interior nodes then the Boss apex. Both the length and the node mix draw from the run RNG, so
-                // the same seed reproduces the same biome size and contents.
-                var planRng = _rng ?? SystemRandomSource.Instance;
-                int length = planRng.Next(_minEventsPerBiome, _maxEventsPerBiome + 1); // +1 → max inclusive
-                s.BiomeNodePlan = GateShopsByBudget(_nodePlanFactory(length, planRng));
+                s.BiomeNodePlan = AtCourseEnd(s) ? [RunNodeKind.BossBattle] : RollNodePlan();
                 s.NeedsBiomeChoice = false;
                 // Reveal the rolled ladder so the encounter map can draw this biome's nodes ahead of time. Pure
                 // presentation — the plan is already fixed for the biome, so emitting it changes no sequencing.
@@ -262,6 +278,7 @@ public sealed class RunDirector
                 break;
             case BattleOutcome { Won: true }:
                 s.RunDepth++; // progression depth (= BattlesWon in legacy; biome mode adds interaction nodes too)
+                s.CourseBeaten = AtCourseEnd(s);
                 if (_biomeModeActive)
                     s.EventsInCurrentBiome++; // node resolved → advance the biome (Poké Center caps the plan)
                 break;
@@ -322,11 +339,13 @@ public sealed class RunDirector
                         b.Types,
                         b.Neighbours.Where(playableIds.Contains).ToList(),
                         pos.X,
-                        pos.Y
+                        pos.Y,
+                        b.Id == _course?.Final.Id ? _course.FinalBossName : null
                     );
                 })
                 .ToList(),
-            layout.Routes
+            layout.Routes,
+            _course?.LandName
         );
     }
 

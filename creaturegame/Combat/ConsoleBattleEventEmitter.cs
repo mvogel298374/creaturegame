@@ -478,6 +478,10 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine($"{e.CreatureName} did not learn {e.MoveName}.");
                 break;
 
+            case RunEnded { BeatenBoss: { } boss } e:
+                Console.WriteLine($"You beat {boss} after {e.BattlesWon} win(s)!");
+                break;
+
             case RunEnded e:
                 Console.WriteLine(
                     $"Run over — {e.FinalCreatureName} fainted after {e.BattlesWon} win(s), reaching level {e.FinalLevel}."

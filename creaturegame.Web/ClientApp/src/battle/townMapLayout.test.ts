@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coreLandCells, dilateLand, fillInteriorPockets, coastSides, scatterFor, biomeCaptionStatus, islandName } from './townMapLayout';
+import { coreLandCells, mainlandCells, dilateLand, fillInteriorPockets, coastSides, scatterFor, biomeCaptionStatus, islandName } from './townMapLayout';
 
 describe('coreLandCells', () => {
   it('is the union of every biome cell and every route cell', () => {
@@ -12,6 +12,15 @@ describe('coreLandCells', () => {
 
   it('is empty for no biomes and no routes', () => {
     expect(coreLandCells([], []).size).toBe(0);
+  });
+});
+
+describe('mainlandCells', () => {
+  it('is land out to the padded edge, so a course has no coast of its own', () => {
+    const land = mainlandCells(3, 2, 1);
+    expect(land.size).toBe(5 * 4);
+    expect(land.has('-1,-1')).toBe(true);
+    expect(land.has('3,2')).toBe(true);
   });
 });
 

@@ -68,13 +68,13 @@ public record TurnEnded : BattleEvent;
 
 public record BattleEnded(string WinnerName, int WinnerId) : BattleEvent;
 
-/// <summary>The endless battle chain ended — the player's creature fainted. Carries the run summary for
-/// the game-over screen. Emitted once, after the final <see cref="BattleEnded"/>.</summary>
+/// <summary>The run is over, with its summary; <see cref="BeatenBoss"/> names the final boss of a won run.</summary>
 public record RunEnded(
     int BattlesWon,
     int FinalLevel,
     string FinalCreatureName,
-    int FinalCreatureId
+    int FinalCreatureId,
+    string? BeatenBoss = null
 ) : BattleEvent;
 
 /// <summary>A roguelite "Poké Center" recovery is offered between encounters (after a set number of wins).
@@ -135,7 +135,9 @@ public record RegionMapRevealed(
     int Width,
     int Height,
     IReadOnlyList<RegionMapBiome> Biomes,
-    IReadOnlyList<IslandRoute> Routes
+    IReadOnlyList<IslandRoute> Routes,
+    // A course's stretch of land; null = an island.
+    string? LandName = null
 ) : BattleEvent;
 
 /// <summary>One biome node on the region map: stable id, display name, type theme (for the waypoint colour), the
@@ -149,7 +151,9 @@ public record RegionMapBiome(
     IReadOnlyList<DamageType> Types,
     IReadOnlyList<string> Neighbours,
     int X,
-    int Y
+    int Y,
+    // The Leader waiting there; null = the client makes a boss name up.
+    string? LeaderName = null
 );
 
 /// <summary>The run's presentation identity: the generation it is played under (the profile id, e.g.

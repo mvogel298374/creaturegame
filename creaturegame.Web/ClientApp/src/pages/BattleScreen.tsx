@@ -17,11 +17,12 @@ import {
   parseCellKey,
   biomeCaptionStatus,
   islandName,
+  mainlandCells,
   TOWN_MAP_DILATION,
   TOWN_MAP_RENDER_PADDING,
 } from '../battle/townMapLayout';
 import { powerPill } from '../battle/movePower';
-import { bossTrainerName } from '../battle/bossTrainer';
+import { bossAt, bossTitle } from '../battle/bossTrainer';
 import type { Species } from '../types/Species';
 import type { MoveInfo } from '../types/BattleEvents';
 import { formatMoveName, formatDamageRange, statusTag } from '../utils/format';
@@ -298,6 +299,7 @@ export function BattleScreen() {
             height={state.regionHeight}
             biomes={state.regionBiomes}
             routes={state.regionRoutes}
+            landName={state.regionLandName}
             routePath={state.routePath}
             currentId={state.currentBiomeId}
             biomeName={state.mapBiomeName}
@@ -390,6 +392,7 @@ export function BattleScreen() {
           height={state.regionHeight}
           biomes={state.regionBiomes}
           routes={state.regionRoutes}
+          landName={state.regionLandName}
           routePath={state.routePath}
           currentId={state.currentBiomeId}
           options={state.biomeChoice.options}
@@ -435,6 +438,7 @@ export function BattleScreen() {
           speciesId={state.playerSpeciesId || (playerSpecies?.id ?? 1)}
           battlesWon={state.battlesWon}
           finalLevel={state.playerLevel}
+          beatenBoss={state.beatenBoss}
           onPlayAgain={() => nav(startPathFor(mode))}
           onQuit={() => nav('/')}
         />
@@ -465,11 +469,11 @@ const LADDER_NODE_META: Record<string, { label: string; sub: string }> = {
 };
 
 // The encounter-map ladder: the current biome's route as a vertical Slay-the-Spire-style path — one node per
-// revealed RunNodeKind (the Boss its apex), capped by a synthesized Poké Center 'Rest' (not a plan node — see
-// ENCOUNTER_DESIGN.md §5). The pin marks the node in progress; earlier nodes read done, later upcoming. CSS
+// revealed RunNodeKind (the Boss its apex), capped by a synthesized Poké Center 'Rest' unless the boss ends the run
+// (ENCOUNTER_DESIGN.md §5, §10). The pin marks the node in progress; earlier nodes read done, later upcoming. CSS
 // column-reverse puts node 0 at the bottom so the player climbs upward to the apex. Presentation only.
-function NodeLadder({ nodePlan, pin, bossSub }: { nodePlan: string[]; pin: number; bossSub?: string }) {
-  const nodes = [...nodePlan, 'Rest'];
+function NodeLadder({ nodePlan, pin, bossSub, endsRun }: { nodePlan: string[]; pin: number; bossSub?: string; endsRun: boolean }) {
+  const nodes = endsRun ? nodePlan : [...nodePlan, 'Rest'];
   return (
     <ol className="ladder">
       {nodes.map((kind, i) => {
@@ -500,14 +504,15 @@ function NodeLadder({ nodePlan, pin, bossSub }: { nodePlan: string[]; pin: numbe
 // visited or current — a bouncing chevron over the current one, dotted routes for untravelled edges and a
 // thick solid line for travelled ones (the wire's own per-edge cell path, not re-derived here), and a synthesized
 // landmass (see TOWN_MAP_DILATION) with a coastline and sparse scatter terrain around the sparse server data so
-// it reads as an island, not a bare path over open water. When `onChoose` is supplied, the biomes in
+// it reads as an island, or as a stretch of land on a Story leg (ENCOUNTER_DESIGN.md §10). When `onChoose` is supplied, the biomes in
 // `offeredIds` become clickable route picks (the map-based route choice); otherwise it's a read-only overview.
 // Hovering/focusing a town updates the caption band below the map — there are no floating per-tile labels.
-function TownMapGrid({ width, height, biomes, routes, routePath, currentId, offeredIds, onChoose }: {
+function TownMapGrid({ width, height, biomes, routes, landName, routePath, currentId, offeredIds, onChoose }: {
   width: number;
   height: number;
   biomes: RegionBiome[];
   routes: RegionRoute[];
+  landName: string | null;
   routePath: string[];
   currentId: string;
   offeredIds: ReadonlySet<string>;
@@ -520,13 +525,14 @@ function TownMapGrid({ width, height, biomes, routes, routePath, currentId, offe
   // Kept above the early-return guard below (rules of hooks: every hook must run on every render).
   const { core, land } = useMemo(() => {
     const c = coreLandCells(biomes, routes); // exactly what the server generated — biome + route cells
+    if (landName) return { core: c, land: mainlandCells(width, height, TOWN_MAP_RENDER_PADDING) };
     const dilated = dilateLand(c, width, height, TOWN_MAP_DILATION); // synthesized fuller landmass
     // The sparse graph can leave a gap wider than TOWN_MAP_DILATION between two nearby-but-unconnected path
     // segments (the server's own node spacing is wider than the dilation radius), which dilation alone can
     // enclose without bridging — a small lake in the middle of the island. The user explicitly never wants
     // interior water (2026-08-19), so this closes any such pocket after dilation runs.
     return { core: c, land: fillInteriorPockets(dilated, width, height) };
-  }, [biomes, routes, width, height]);
+  }, [biomes, routes, width, height, landName]);
 
   // Legacy chain / not-yet-revealed guard — no grid to draw.
   if (width <= 0 || height <= 0 || biomes.length === 0) return null;
@@ -558,7 +564,7 @@ function TownMapGrid({ width, height, biomes, routes, routePath, currentId, offe
             each its own tile so the coastline trim can be placed per-cell against whatever's actually adjacent. */}
         {[...land].map(key => {
           const { x, y } = parseCellKey(key);
-          const sides = coastSides(land, x, y);
+          const sides = landName ? [] : coastSides(land, x, y);
           const scatter = core.has(key) ? null : scatterFor(x, y); // never decorate a biome/route cell itself
           return (
             <div
@@ -656,11 +662,12 @@ function TownMapGrid({ width, height, biomes, routes, routePath, currentId, offe
 // The pinned/peeked route-map overlay: the whole-run region graph plus, when a biome is active, its node ladder.
 // Toggled by the MAP button and auto-peeked at each ladder change. Read-only (no route pick here — that happens
 // in the RouteChoiceMap when the run offers a choice).
-function RunMapPanel({ width, height, biomes, routes, routePath, currentId, biomeName, nodePlan, pin, pinned, onClose }: {
+function RunMapPanel({ width, height, biomes, routes, landName, routePath, currentId, biomeName, nodePlan, pin, pinned, onClose }: {
   width: number;
   height: number;
   biomes: RegionBiome[];
   routes: RegionRoute[];
+  landName: string | null;
   routePath: string[];
   currentId: string;
   biomeName: string;
@@ -675,12 +682,11 @@ function RunMapPanel({ width, height, biomes, routes, routePath, currentId, biom
 
   // The biome boss's themed trainer name (stable per biome visit — see bossTrainer.ts), used for the Boss
   // node's ladder sub-label in place of the behind-the-curtain "Region gate".
-  const primaryType = biomes.find(b => b.id === currentId)?.types[0];
-  const bossSub = `Trainer ${bossTrainerName(currentId, primaryType, nodePlan)}`;
+  const boss = bossAt({ landName, biomes }, currentId, nodePlan);
+  const bossSub = bossTitle(boss);
 
-  // A flavour name for the run's island — deterministic from the biome id set (no server seed threaded to the
-  // client), so it's stable across re-renders/reconnects for the same run. See townMapLayout.ts's islandName.
-  const island = islandName(biomes.map(b => b.id));
+  // A leg has its own name; an island's is made up from its biome ids (townMapLayout.ts).
+  const mapName = landName ?? islandName(biomes.map(b => b.id));
 
   // Compact corner peek (auto-shown at each ladder change): the current biome's ladder only — the full graph
   // belongs to the pinned full-screen view, so the peek stays small and unobtrusive.
@@ -690,7 +696,7 @@ function RunMapPanel({ width, height, biomes, routes, routePath, currentId, biom
         <div className="encounter-map-head">
           <span className="encounter-map-biome">{biomeName || 'Region map'}</span>
         </div>
-        {nodePlan.length > 0 && <NodeLadder nodePlan={nodePlan} pin={pin} bossSub={bossSub} />}
+        {nodePlan.length > 0 && <NodeLadder nodePlan={nodePlan} pin={pin} bossSub={bossSub} endsRun={boss.isLeader} />}
       </div>
     );
   }
@@ -710,7 +716,7 @@ function RunMapPanel({ width, height, biomes, routes, routePath, currentId, biom
       <div className="map-topbar">
         <div className="map-brand">
           <h2 className="map-title">Run Map</h2>
-          <span className="encounter-map-biome">{island}</span>
+          <span className="encounter-map-biome">{mapName}</span>
           <span className="encounter-map-biome">{biomeName || 'Region map'}</span>
         </div>
         <button className="encounter-map-close" onClick={onClose} aria-label="Close map">×</button>
@@ -722,6 +728,7 @@ function RunMapPanel({ width, height, biomes, routes, routePath, currentId, biom
             height={height}
             biomes={biomes}
             routes={routes}
+            landName={landName}
             routePath={routePath}
             currentId={currentId}
             offeredIds={EMPTY_ID_SET}
@@ -731,7 +738,7 @@ function RunMapPanel({ width, height, biomes, routes, routePath, currentId, biom
           <aside className="map-ladder-panel">
             <h3 className="map-ladder-head">Encounter Path</h3>
             <div className="map-ladder-biome">{biomeName}</div>
-            <NodeLadder nodePlan={nodePlan} pin={pin} bossSub={bossSub} />
+            <NodeLadder nodePlan={nodePlan} pin={pin} bossSub={bossSub} endsRun={boss.isLeader} />
           </aside>
         )}
       </div>
@@ -747,11 +754,12 @@ function RunMapPanel({ width, height, biomes, routes, routePath, currentId, biom
 // The map-based route choice (replaces the old biome-card modal): a blocking, prominent region map where the
 // offered biomes glow as clickable waypoints. Clicking one charts the route (the backend is blocked awaiting it).
 // The run always offers at least one option, so there is no empty/decline state — it's a required choice.
-function RouteChoiceMap({ width, height, biomes, routes, routePath, currentId, options, onChoose }: {
+function RouteChoiceMap({ width, height, biomes, routes, landName, routePath, currentId, options, onChoose }: {
   width: number;
   height: number;
   biomes: RegionBiome[];
   routes: RegionRoute[];
+  landName: string | null;
   routePath: string[];
   currentId: string;
   options: BiomeOption[];
@@ -764,16 +772,21 @@ function RouteChoiceMap({ width, height, biomes, routes, routePath, currentId, o
   useEffect(() => {
     ref.current?.querySelector<HTMLButtonElement>('.town-map-town--offered')?.focus();
   }, []);
-  const island = islandName(biomes.map(b => b.id));
+  const mapName = landName ?? islandName(biomes.map(b => b.id));
   return (
     <Modal label="Choose your route" dismiss="blocking" card="route-choice-modal" cardRef={ref}>
       <p className="biome-title">Choose your route</p>
-      <p className="biome-sub">You've landed on <b>{island}</b> — click a highlighted biome to chart your path.</p>
+      <p className="biome-sub">
+        {landName
+          ? <><b>{mapName}</b> — click a highlighted place to go there.</>
+          : <>You've landed on <b>{mapName}</b> — click a highlighted biome to chart your path.</>}
+      </p>
       <TownMapGrid
         width={width}
         height={height}
         biomes={biomes}
         routes={routes}
+        landName={landName}
         routePath={routePath}
         currentId={currentId}
         offeredIds={offeredIds}

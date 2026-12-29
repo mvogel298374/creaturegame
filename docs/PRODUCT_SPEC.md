@@ -58,11 +58,16 @@ the linked design doc instead — pull it there and leave only the pointer here.
   ball. After YES and two more lines comes the nickname step, and the run starts with that Pokémon at level 5 on Normal.
 - Oak's talk has pictures on a stage above the text: Oak fades in, a Nidorino slides in and cries, the player's character slides in for the
   name question, and Oak returns behind the table for the lab lines. With reduced motion they, and the Pokémon from the ball, simply appear. A missing picture holds nothing up.
-- **Sandbox:** any species at level 5 to 100, on any difficulty.
+- **Story's road:** a run goes from Route 1 to Pewter Gym over a stretch of land, through 2 to 4 named places: a Route 1 spot, spots of Route 22
+  or Route 2, then a Viridian Forest spot. The player picks among 2 or 3 at each step. Each place has its Gen 1 Pokémon at their Gen 1 levels, and its boss climbs
+  from level 7 to 12. The map is titled with the road's name. Stops, rewards, shops and Poké Centers are Sandbox's.
+- **Pewter Gym** is the last place, with one stop: Leader Brock's level 14 Onix. Brock's Pokémon doesn't join. Beating Brock wins the run ("YOU BEAT BROCK!").
+- **Sandbox:** any species at level 5 to 100, on any difficulty, on an island of biomes without an end.
+- Boss trainers have invented names in both modes; only a gym shows its real Leader.
 - PLAY AGAIN after a run returns to the start of the same mode. There is no rival.
-- Known limit: Story's early enemies are not tuned for a level 5 start yet.
-- Design detail → `ARCHITECTURE.md` §2.14.  History → `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage and portraits* and
-  *step 2: the ball pick*.
+- Known limit: Story ends after the first gym.
+- Design detail → `ARCHITECTURE.md` §2.14, `ENCOUNTER_DESIGN.md` §10.  History → `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage and portraits* and
+  *step 2: the ball pick*, and *§4.8 Road to eight badges, step 2b: build leg 1*.
   Open work → `TODO.md` §4.8.
 
 ### Player name
@@ -437,6 +442,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 ### Evolution-chain level floor on species selection
 - A wild, Elite, Boss, or themed-draft encounter never offers an already-evolved species below the level it
   takes to reach that form — e.g. a Charizard cannot appear below level 36 (the level Charmeleon evolves at).
+- Story's places are the exception: their wild, Elite and boss Pokémon follow the place's Gen 1 list, so Kakuna and Metapod can appear
+  below level 7.
 - A trade-evolved species (no in-run trading exists) uses this roguelite's trade-evolution stand-in level as
   its floor instead.
 - A stone-evolved species' floor follows when its stone is first obtainable in Red/Blue: level 12 for the Moon Stone

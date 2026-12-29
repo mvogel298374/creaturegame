@@ -126,7 +126,8 @@ public sealed class GameSessionManager(
                 encounters.ResolvePlayerEvolutionAsync(p, trigger, session.AllMoves, profile),
             PlayerBag = session.Bag,
             // Non-empty ⇒ biome traversal instead of the legacy endless chain — ENCOUNTER_DESIGN.md §7 Phase 3b-2.
-            PlayableBiomes = session.PlayableBiomes,
+            PlayableBiomes = session.Route?.Stops ?? session.PlayableBiomes,
+            Course = session.Route?.Course,
             Wallet = session.Wallet,
             RewardSupplier = EncounterFactory.BuildRewardSupplier(
                 session.AllItems,
@@ -156,6 +157,36 @@ public sealed class GameSessionManager(
             CaughtFoeSupplier = encounters.BuildCaughtFoeSupplier(session.AllMoves, profile),
         };
 
+    /// <summary>The next foe: from the route's place on a Story run, else scaled to the lead.</summary>
+    internal static Task<Creature> MeetFoeAsync(
+        PendingSession session,
+        GenerationProfile profile,
+        EncounterFactory encounters,
+        Creature lead,
+        int depth,
+        BiomeDefinition? biome,
+        EncounterTier tier
+    ) =>
+        session.Route is { } route && biome is not null
+            ? encounters.CreateStoryFoeAsync(
+                route,
+                biome,
+                tier,
+                session.AllMoves,
+                profile,
+                session.Rng
+            )
+            : encounters.CreateEnemyAsync(
+                lead,
+                session.AllMoves,
+                profile,
+                session.Rng,
+                biome: biome,
+                depth: depth,
+                // Web-layer half of the node-tier intent/mapping split — ENCOUNTER_DESIGN.md §3.1.
+                archetype: EnemyArchetypes.For(tier, session.Rng)
+            );
+
     public string RegisterSession(
         Creature player,
         IReadOnlyList<Attack> allMoves,
@@ -171,6 +202,8 @@ public sealed class GameSessionManager(
         IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
         IReadOnlyList<PokemonEvolution> evolutions,
         OverviewContext overview,
+        // Null = no story to follow, which is Sandbox.
+        StoryRoute? route = null,
         // A request to skip the themed-draft cadence + roll so a run reaches a party of two deterministically.
         // Honoured ONLY when the server's Dev Mode is on — the client can ask, never grant (ARCHITECTURE.md §2.7).
         bool forceDraft = false,
@@ -203,6 +236,7 @@ public sealed class GameSessionManager(
             machineMovesBySpecies,
             evolutions,
             overview,
+            route,
             ForceDraft: forceDraft && devMode?.Enabled == true,
             ForceStone: forceStone && devMode?.Enabled == true
         );
@@ -296,16 +330,7 @@ public sealed class GameSessionManager(
             session.Player,
             async (p, depth, biome, tier) =>
             {
-                var enemy = await encounters.CreateEnemyAsync(
-                    p,
-                    session.AllMoves,
-                    profile,
-                    session.Rng,
-                    biome: biome,
-                    depth: depth,
-                    // Web-layer half of the node-tier intent/mapping split — ENCOUNTER_DESIGN.md §3.1.
-                    archetype: EnemyArchetypes.For(tier, session.Rng)
-                );
+                var enemy = await MeetFoeAsync(session, profile, encounters, p, depth, biome, tier);
                 battle.Enemy = enemy; // for the Dev Mode enemy overview (GetEnemyCreature)
                 return enemy;
             },
@@ -768,6 +793,7 @@ sealed record PendingSession(
     IReadOnlyDictionary<int, IReadOnlyList<int>> MachineMovesBySpecies,
     IReadOnlyList<PokemonEvolution> Evolutions,
     OverviewContext Overview,
+    StoryRoute? Route = null,
     bool ForceDraft = false,
     bool ForceStone = false
 );

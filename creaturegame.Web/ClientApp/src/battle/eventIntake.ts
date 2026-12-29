@@ -4,7 +4,7 @@ import {
 } from './replayDedupe';
 import { nextPlayerId } from './playerIdentity';
 import {
-  arrivalBossName, nextBossArrival, nextBossNodeActive, NO_BOSS_ARRIVAL, type BossArrival,
+  arrivalBoss, nextBossArrival, nextBossNodeActive, NO_BOSS_ARRIVAL, type BossArrival,
 } from './bossTrainer';
 import type { PromptKey } from '../hooks/battleReducer';
 
@@ -30,7 +30,7 @@ export function intakeEvent(
   intake: Intake,
   eventType: string,
   payload: Payload,
-  screen: { enemyId: number; biomeName: string },
+  screen: { enemyId: number },
 ): { intake: Intake; expansion: Expansion } | null {
   const replayView = { ...intake.tracker, enemyId: screen.enemyId };
   if (isReplayOfKnownState(eventType, payload, replayView)) return null;
@@ -43,12 +43,14 @@ export function intakeEvent(
     bossNodeActive: nextBossNodeActive(eventType, payload, intake.bossNodeActive),
     bossArrival: nextBossArrival(eventType, payload, intake.bossArrival),
   };
+  const boss = arrivalBoss(next.bossArrival);
   const expansion = expandEvent(eventType, payload, {
     playerId: next.playerId,
     encounterIndex: next.encounterIndex,
-    bossTrainerName: arrivalBossName(next.bossArrival),
+    bossTrainerName: boss.name,
+    bossIsLeader: boss.isLeader,
     isBossBattle: next.bossNodeActive,
-    biomeName: screen.biomeName,
+    biomeName: next.bossArrival.biomeName,
   });
   return { intake: next, expansion };
 }

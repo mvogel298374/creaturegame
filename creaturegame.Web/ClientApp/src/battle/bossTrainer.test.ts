@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bossTrainerName, nextBossNodeActive } from './bossTrainer';
+import { bossAt, bossTitle, bossTrainerName, nextBossNodeActive } from './bossTrainer';
 
 describe('bossTrainerName — themed gate-boss name', () => {
   it('is deterministic for the same biome + node plan (so the ladder does not flicker)', () => {
@@ -9,7 +9,7 @@ describe('bossTrainerName — themed gate-boss name', () => {
   });
 
   it('draws the name from the biome primary type pool', () => {
-    const firePool = ['Blaine', 'Cinder', 'Ember', 'Ignatia', 'Pyra', 'Ashlin'];
+    const firePool = ['Scorch', 'Cinder', 'Ember', 'Ignatia', 'Pyra', 'Ashlin'];
     const name = bossTrainerName('any-fire-biome', 'Fire', ['BossBattle']);
     expect(firePool).toContain(name);
   });
@@ -30,9 +30,45 @@ describe('bossTrainerName — themed gate-boss name', () => {
   });
 
   it('falls back to the generic pool for an unknown / missing type', () => {
-    const generic = ['Blue', 'Trace', 'Silver', 'Vale', 'Rex', 'Nova'];
+    const generic = ['Marsh', 'Quill', 'Sable', 'Vale', 'Rex', 'Nova'];
     expect(generic).toContain(bossTrainerName('mystery-zone', undefined, ['BossBattle']));
     expect(generic).toContain(bossTrainerName('mystery-zone', 'Steel', ['BossBattle'])); // no Gen-1 Steel pool
+  });
+});
+
+describe('bossAt — who waits at the end of a place', () => {
+  const leg = (shift: number) => ({
+    landName: 'Pallet Town to Pewter City',
+    biomes: [
+      ...['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id, i) => ({ id, types: ['Normal'], x: i, y: shift })),
+      { id: 'gym', types: ['Rock'], x: 9, y: shift, leaderName: 'Brock' },
+    ],
+  });
+  const plan = ['WildBattle', 'BossBattle'];
+  const names = (shift: number) =>
+    leg(shift).biomes.slice(0, -1).map(b => bossAt(leg(shift), b.id, plan).name);
+
+  it('never gives two places of a leg the same name, even past one type pool', () => {
+    for (let shift = 0; shift < 50; shift++) expect(new Set(names(shift)).size).toBe(8);
+  });
+
+  it('keeps a leg\'s names for the whole run and varies them between runs', () => {
+    expect(names(1)).toEqual(names(1));
+    expect(bossAt(leg(1), 'c', []).name).toBe(names(1)[2]);
+    expect(new Set([0, 1, 2, 3, 4, 5].map(s => names(s).join())).size).toBeGreaterThan(1);
+  });
+
+  it('gives the gym its real Leader', () => {
+    const boss = bossAt(leg(0), 'gym', ['BossBattle']);
+    expect(boss).toEqual({ name: 'Brock', isLeader: true });
+    expect(bossTitle(boss)).toBe('Leader Brock');
+  });
+
+  it('leaves an island\'s names to the biome and its plan', () => {
+    const island = { landName: null, biomes: leg(0).biomes.slice(0, -1) };
+    const boss = bossAt(island, 'c', plan);
+    expect(boss).toEqual({ name: bossTrainerName('c', 'Normal', plan), isLeader: false });
+    expect(bossTitle(boss)).toBe(`Trainer ${boss.name}`);
   });
 });
 

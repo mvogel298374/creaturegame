@@ -86,7 +86,6 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
       // A replay of state the client already holds is skipped (a blip, not a refresh) — see replayDedupe.ts.
       const taken = intakeEvent(intakeRef.current, eventType, payload, {
         enemyId: stateRef.current.enemyId,
-        biomeName: stateRef.current.mapBiomeName,
       });
       if (!taken) return;
       intakeRef.current = taken.intake;

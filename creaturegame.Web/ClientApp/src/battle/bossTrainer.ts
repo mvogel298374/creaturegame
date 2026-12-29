@@ -1,3 +1,5 @@
+import { parseLandName, parseRegionBiomes } from './regionMap';
+
 // A themed "gate boss" trainer name for a biome's Boss node, so the encounter-map ladder reads
 // "Boss / Trainer <Name>" instead of the behind-the-curtain "Region gate".
 //
@@ -12,24 +14,24 @@
 // pool. A rostered type missing here degrades to the GENERIC pool, and presentation.ts's
 // missingTypeAssets check reports the gap against the delivered roster.
 const NAMES_BY_TYPE: Record<string, string[]> = {
-  Normal: ['Whitney', 'Norman', 'Dax', 'Rhea', 'Cole', 'Perrin'],
-  Fire: ['Blaine', 'Cinder', 'Ember', 'Ignatia', 'Pyra', 'Ashlin'],
-  Water: ['Misty', 'Marlon', 'Wade', 'Nerissa', 'Coral', 'Tidus'],
-  Electric: ['Surge', 'Volt', 'Elektra', 'Sparx', 'Dynamo', 'Voltaire'],
-  Grass: ['Erika', 'Fern', 'Bramble', 'Thorn', 'Willow', 'Verdi'],
-  Ice: ['Pryce', 'Frost', 'Glacia', 'Icarus', 'Neve', 'Boreal'],
-  Fighting: ['Bruno', 'Chuck', 'Maylene', 'Kaito', 'Brawn', 'Ryker'],
-  Poison: ['Koga', 'Janine', 'Venn', 'Toxa', 'Morrow', 'Bane'],
-  Ground: ['Giovanni', 'Bertha', 'Dune', 'Terra', 'Clay', 'Quarrick'],
-  Flying: ['Falkner', 'Skyla', 'Gale', 'Aero', 'Zephyra', 'Cirrus'],
-  Psychic: ['Sabrina', 'Will', 'Mesmer', 'Kismet', 'Oracle', 'Solace'],
-  Bug: ['Bugsy', 'Aria', 'Weevil', 'Mantid', 'Chryssa', 'Hollis'],
-  Rock: ['Brock', 'Roxanne', 'Cragg', 'Boulder', 'Sienna', 'Flint'],
-  Ghost: ['Morty', 'Agatha', 'Fenwick', 'Wraith', 'Lumen', 'Shade'],
-  Dragon: ['Lance', 'Clair', 'Draken', 'Wyverna', 'Ryu', 'Vesper'],
+  Normal: ['Tamsin', 'Barrett', 'Dax', 'Rhea', 'Cole', 'Perrin'],
+  Fire: ['Scorch', 'Cinder', 'Ember', 'Ignatia', 'Pyra', 'Ashlin'],
+  Water: ['Brook', 'Finn', 'Wade', 'Nerissa', 'Coral', 'Tidus'],
+  Electric: ['Ampere', 'Volt', 'Elektra', 'Sparx', 'Dynamo', 'Voltaire'],
+  Grass: ['Moss', 'Fern', 'Bramble', 'Thorn', 'Willow', 'Verdi'],
+  Ice: ['Rime', 'Frost', 'Sleet', 'Icarus', 'Neve', 'Boreal'],
+  Fighting: ['Bram', 'Knox', 'Tora', 'Kaito', 'Brawn', 'Ryker'],
+  Poison: ['Nox', 'Vesna', 'Venn', 'Toxa', 'Morrow', 'Bane'],
+  Ground: ['Sandor', 'Marl', 'Dune', 'Terra', 'Loam', 'Quarrick'],
+  Flying: ['Swift', 'Wren', 'Gale', 'Aero', 'Zephyra', 'Cirrus'],
+  Psychic: ['Mirren', 'Enigma', 'Mesmer', 'Kismet', 'Oracle', 'Solace'],
+  Bug: ['Cricket', 'Aria', 'Weevil', 'Mantid', 'Chryssa', 'Hollis'],
+  Rock: ['Slate', 'Garnet', 'Cragg', 'Boulder', 'Sienna', 'Basalt'],
+  Ghost: ['Grimm', 'Hesper', 'Fenwick', 'Wraith', 'Lumen', 'Shade'],
+  Dragon: ['Drago', 'Tiamat', 'Draken', 'Wyverna', 'Ryu', 'Vesper'],
 };
 
-const GENERIC = ['Blue', 'Trace', 'Silver', 'Vale', 'Rex', 'Nova'];
+const GENERIC = ['Marsh', 'Quill', 'Sable', 'Vale', 'Rex', 'Nova'];
 
 // Whether a type has a themed boss-name pool — the inventory-membership question presentation.ts's
 // roster-coverage check asks. Separate from bossTrainerName so the check doesn't have to infer coverage
@@ -63,23 +65,52 @@ export function nextBossNodeActive(eventType: string, payload: Record<string, un
   return current;
 }
 
-// What the boss name derives from, in arrival order: reducer state lags the animation queue (R1d-d).
+export interface BossMap {
+  landName: string | null;
+  biomes: readonly { id: string; types: string[]; x: number; y: number; leaderName?: string }[];
+}
+
+export interface Boss { name: string; isLeader: boolean }
+
+export const bossTitle = ({ name, isLeader }: Boss): string => `${isLeader ? 'Leader' : 'Trainer'} ${name}`;
+
+// No two places of a leg share a name (ENCOUNTER_DESIGN.md §10).
+function legBossName({ biomes }: BossMap, biomeId: string): string | undefined {
+  const run = biomes.map(b => `${b.id}${b.x},${b.y}`).join('|');
+  const taken = new Set<string>();
+  for (const { id, types } of biomes) {
+    const pool = NAMES_BY_TYPE[types[0]] ?? GENERIC;
+    const start = hashString(`${id}|${run}`) % pool.length;
+    const name = [...pool.slice(start), ...pool.slice(0, start), ...GENERIC].find(n => !taken.has(n));
+    if (id === biomeId) return name;
+    if (name) taken.add(name);
+  }
+  return undefined;
+}
+
+export function bossAt(map: BossMap, biomeId: string, nodePlan: readonly string[]): Boss {
+  const biome = map.biomes.find(b => b.id === biomeId);
+  if (biome?.leaderName) return { name: biome.leaderName, isLeader: true };
+  const legName = map.landName ? legBossName(map, biomeId) : undefined;
+  return { name: legName ?? bossTrainerName(biomeId, biome?.types[0], nodePlan), isLeader: false };
+}
+
+// What the boss framing derives from, in arrival order: reducer state lags the animation queue (R1d-d).
 export interface BossArrival {
-  biomeTypes: Record<string, string[]>;
+  map: BossMap;
   biomeId: string;
+  biomeName: string;
   nodePlan: string[];
 }
 
-export const NO_BOSS_ARRIVAL: BossArrival = { biomeTypes: {}, biomeId: '', nodePlan: [] };
+export const NO_BOSS_ARRIVAL: BossArrival = { map: { landName: null, biomes: [] }, biomeId: '', biomeName: '', nodePlan: [] };
 
 export function nextBossArrival(eventType: string, payload: Record<string, unknown>, view: BossArrival): BossArrival {
   switch (eventType) {
-    case 'RegionMapRevealed': {
-      const biomes = (payload.biomes as Array<{ id: string; types?: string[] }>) ?? [];
-      return { ...view, biomeTypes: Object.fromEntries(biomes.map(b => [b.id, b.types ?? []])) };
-    }
+    case 'RegionMapRevealed':
+      return { ...view, map: { landName: parseLandName(payload), biomes: parseRegionBiomes(payload) } };
     case 'BiomeEntered':
-      return { ...view, biomeId: payload.biomeId as string, nodePlan: [] };
+      return { ...view, biomeId: payload.biomeId as string, biomeName: payload.biomeName as string, nodePlan: [] };
     case 'BiomeNodePlanRevealed':
       return { ...view, nodePlan: (payload.nodeKinds as string[]) ?? [] };
     default:
@@ -87,5 +118,4 @@ export function nextBossArrival(eventType: string, payload: Record<string, unkno
   }
 }
 
-export const arrivalBossName = (view: BossArrival): string =>
-  bossTrainerName(view.biomeId, view.biomeTypes[view.biomeId]?.[0], view.nodePlan);
+export const arrivalBoss = (view: BossArrival): Boss => bossAt(view.map, view.biomeId, view.nodePlan);

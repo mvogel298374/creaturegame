@@ -97,6 +97,28 @@ internal static class TestAltProfile
             ),
         ];
 
+    private static StoryFlow AltStory =>
+        new([
+            new StoryLeg(
+                "Alt Coast",
+                Opening: [AltPlace("alt-start", 16)],
+                Middle: [],
+                Closing: [AltPlace("alt-end", 19)],
+                Lengths: [new(2, 1)],
+                FirstBossLevel: 20,
+                LastBossLevel: 30,
+                new StoryGym(
+                    "alt-gym",
+                    "Alt Gym",
+                    [DamageType.Normal],
+                    new StoryLeader("Alta", 1, 40, 1, 0, new TrainerDvs(1, 2, 3, 4, 5))
+                )
+            ),
+        ]);
+
+    private static StoryPlace AltPlace(string id, int speciesId) =>
+        new(id, id, [DamageType.Normal], [new WildSlot(speciesId, 11, 1)], [speciesId]);
+
     public static readonly GenerationProfile Instance = new()
     {
         // Reuses Generation.One as a label because the enum has no second member yet, and adding a fake one to
@@ -121,6 +143,7 @@ internal static class TestAltProfile
         PlayerNaming = new PlayerNaming(AltTrainer.Name, MaxLength: 4),
         RollTrainerId = _ => AltTrainer.Id,
         Starters = new StarterRoster([16, 10, 13], Level: 9),
+        Story = AltStory,
     };
 
     /// <summary>The highest catalog id <see cref="AltContentScope"/> admits. Arbitrary and meaningless — see that

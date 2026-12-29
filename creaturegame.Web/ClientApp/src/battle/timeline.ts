@@ -3,6 +3,8 @@ import type { MoveInfo } from '../types/BattleEvents';
 import { bridge } from './PhaserBridge';
 import { formatMoveName, formatDamageRange } from '../utils/format';
 import { formatItemName } from './bag';
+import { bossTitle } from './bossTrainer';
+import { parseLandName, parseRegionBiomes, type RegionBiome } from './regionMap';
 import { E2E } from '../testEnv';
 import type { BattleState, PromptKey } from '../hooks/battleReducer';
 
@@ -28,10 +30,7 @@ export interface StatBlock { maxHp: number; attack: number; defense: number; spe
 // One biome offered on the map screen: stable id, display name, and 1–3 theme types (for the card's badges).
 export interface BiomeOption { id: string; name: string; types: string[] }
 
-// One biome node on the Town Map: id, name, type theme, the playable-subset neighbour ids (edges to draw), and
-// its procedurally laid-out grid cell (Stage 4c — supersedes the old authored 0–100 percent mapX/mapY). Matches
-// RegionMapRevealed's wire projection.
-export interface RegionBiome { id: string; name: string; types: string[]; neighbours: string[]; x: number; y: number }
+export type { RegionBiome } from './regionMap';
 
 // One grid cell along a route's collision-free orthogonal path (IslandLayoutGenerator's output, ridden verbatim
 // onto the wire — GridPoint).
@@ -138,7 +137,7 @@ export type Action =
   | { type: 'TURN_ENDED' }
   | { type: 'PLAYER_CHOSE' }
   | { type: 'ITEM_USE_FAILED' }
-  | { type: 'RUN_ENDED'; battlesWon: number; finalLevel: number }
+  | { type: 'RUN_ENDED'; battlesWon: number; finalLevel: number; beatenBoss?: string }
   | { type: 'LOG'; message: string; tone?: LogTone }
   | { type: 'UPDATE_HP'; id: number; hp: number }
   | { type: 'UPDATE_STATUS'; id: number; status: string }
@@ -243,7 +242,7 @@ export type Action =
   | { type: 'RUN_PRESENTATION'; generation: string; typeRoster: string[] }
   // Town Map (whole run): the playable biome graph laid out on the procedurally-generated grid, revealed once
   // at run start (Stage 4c) — grid canvas size, each biome's cell, and each edge's collision-free route path.
-  | { type: 'REGION_MAP_REVEALED'; width: number; height: number; biomes: RegionBiome[]; routes: RegionRoute[] }
+  | { type: 'REGION_MAP_REVEALED'; width: number; height: number; biomes: RegionBiome[]; routes: RegionRoute[]; landName: string | null }
   // Encounter-map ladder (current biome): title the biome (+ trace the route by id), reveal its seeded node
   // plan, and advance the pin one node at a time. A presentation view over the run — the sequence stays
   // logic-driven (one MAP_NODE_ENTERED per RunNodeEntered, incl. the wild nodes that carry no banner).
@@ -298,6 +297,7 @@ export interface ExpandContext {
   // uses, so the two never disagree). Set by useBattleHub; used to frame the Boss node's banner + VS line as
   // a trainer battle. Absent → the generic boss wording.
   bossTrainerName?: string;
+  bossIsLeader?: boolean;
   // True only for the BattleStarted / RunNodeEntered of a Boss node, so the trainer framing applies to the
   // boss fight and nothing else.
   isBossBattle?: boolean;
@@ -372,7 +372,8 @@ function statusClearedMsg(name: string, wasStatus: string): string {
 // Banner line for a route node (RunNodeEntered). Kinds are the RunNodeKind names the backend emits.
 // A Boss node names its themed trainer when one is known (bossName), titled by the biome the player picked
 // ("<Biome> boss Trainer <Name> looms ahead!"), else the generic wording.
-function runNodeBannerMsg(kind: string, bossName?: string, biomeName?: string): string {
+function runNodeBannerMsg(kind: string, bossName?: string, biomeName?: string, isLeader = false): string {
+  if (isLeader && bossName) return `Leader ${bossName} awaits you in ${biomeName || 'the gym'}!`;
   switch (kind) {
     case 'EliteBattle': return 'An Elite trainer blocks the path!';
     case 'BossBattle':  return bossName ? `${biomeName || 'The biome'} boss Trainer ${bossName} looms ahead!` : 'The biome boss looms ahead!';
@@ -478,8 +479,10 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       };
       // A Boss node frames the fight as a trainer battle: the VS line credits the enemy to the gate-boss
       // trainer, and the challenger line announces the trainer by name.
-      const boss = ctx.isBossBattle && ctx.bossTrainerName ? ctx.bossTrainerName : null;
-      const vsLine = boss ? `${pName} VS Trainer ${boss}'s ${eName}` : `${pName} VS ${eName}`;
+      const boss = ctx.isBossBattle && ctx.bossTrainerName
+        ? bossTitle({ name: ctx.bossTrainerName, isLeader: !!ctx.bossIsLeader })
+        : null;
+      const vsLine = boss ? `${pName} VS ${boss}'s ${eName}` : `${pName} VS ${eName}`;
       // First encounter: the scene's create() plays the entry animation. Subsequent encounters: tell the
       // scene to load + slide in the new enemy sprite (the canvas is never remounted).
       if ((ctx.encounterIndex ?? 1) <= 1) {
@@ -489,7 +492,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       // previous BattleEnded. The run loop emits this only after any interleaved instance (e.g. a Poké Center
       // recovery) is fully resolved, so "a new challenger approaches" can never jump ahead of an unfinished
       // between-battle step.
-      const challenger = boss ? `Trainer ${boss} wants to battle!` : 'A new challenger approaches!';
+      const challenger = boss ? `${boss} wants to battle!` : 'A new challenger approaches!';
       return { steps: [
         d(started),
         d(log(challenger, boss ? 'event' : undefined)),
@@ -543,16 +546,17 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'RunEnded': {
-      // Terminal: the player's creature fainted. Flip to the game-over screen after the faint animation
-      // (queued) has drained, and log the run summary.
+      // Terminal: flip to the end screen once the queued animations have drained.
       const battlesWon = payload.battlesWon as number;
       const finalLevel = payload.finalLevel as number;
       const name = payload.finalCreatureName as string;
       const wins = `${battlesWon} win${battlesWon === 1 ? '' : 's'}`;
+      const beatenBoss = (payload.beatenBoss as string | null) ?? undefined;
+      const ending = beatenBoss ? `You beat ${beatenBoss}!` : `${name} fainted!`;
       return { steps: [
         w(400),
-        d(log(`${name} fainted! Run over — ${wins}, reached level ${finalLevel}.`)),
-        d({ type: 'RUN_ENDED', battlesWon, finalLevel }),
+        d(log(`${ending} Run over — ${wins}, reached level ${finalLevel}.`)),
+        d({ type: 'RUN_ENDED', battlesWon, finalLevel, beatenBoss }),
       ] };
     }
 
@@ -623,14 +627,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
 
     case 'RegionMapRevealed': {
       // The Town Map grid, sent once at run start — feed it to the map overlay (no battle-log line).
-      const biomes: RegionBiome[] = ((payload.biomes as Array<Record<string, unknown>>) ?? []).map(b => ({
-        id: b.id as string,
-        name: b.name as string,
-        types: (b.types as string[]) ?? [],
-        neighbours: (b.neighbours as string[]) ?? [],
-        x: b.x as number,
-        y: b.y as number,
-      }));
+      const biomes = parseRegionBiomes(payload);
       const routes: RegionRoute[] = ((payload.routes as Array<Record<string, unknown>>) ?? []).map(r => ({
         fromBiomeId: r.fromBiomeId as string,
         toBiomeId: r.toBiomeId as string,
@@ -647,6 +644,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
             height: (payload.height as number) ?? 0,
             biomes,
             routes,
+            landName: parseLandName(payload),
           }),
         ],
       };
@@ -832,7 +830,8 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       const advance = d({ type: 'MAP_NODE_ENTERED' });
       if (kind === 'WildBattle') return { steps: [advance] };
       const bossName = kind === 'BossBattle' ? ctx.bossTrainerName : undefined;
-      return { steps: [advance, w(200), d(log(runNodeBannerMsg(kind, bossName, ctx.biomeName), 'event')), w(300)] };
+      const banner = runNodeBannerMsg(kind, bossName, ctx.biomeName, ctx.bossIsLeader);
+      return { steps: [advance, w(200), d(log(banner, 'event')), w(300)] };
     }
 
     // ── Turn events: sequenced through the animation timeline ──────────────────

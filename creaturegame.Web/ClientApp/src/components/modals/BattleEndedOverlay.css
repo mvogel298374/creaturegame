@@ -45,6 +45,7 @@
   filter: grayscale(1) brightness(0.7);
   opacity: 0.85;
 }
+.battle-end-sprite--won { filter: none; opacity: 1; }
 
 .battle-end-sub {
   font-size: var(--fs-sm);

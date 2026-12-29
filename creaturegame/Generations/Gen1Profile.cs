@@ -72,6 +72,7 @@ public static class Gen1Profile
         HmMoveIds = Gen1HmMoveIds,
         // pokered OaksLab.asm: Charmander, Squirtle, Bulbasaur.
         Starters = new StarterRoster([4, 7, 1], Level: 5),
+        Story = Gen1StoryFlow.Instance,
         // pokered PLAYERNAME1 (Red); PLAYER_NAME_LENGTH is 8 with the terminator.
         PlayerNaming = new PlayerNaming("RED", MaxLength: 7),
         // pokered InitPlayerData2's two random bytes.

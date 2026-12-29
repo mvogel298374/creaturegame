@@ -157,6 +157,9 @@ public sealed class RunState
     /// class's own note on why presentation state that outlives a single read still belongs on <c>RunState</c>.
     /// </summary>
     public IslandLayout? IslandLayout { get; set; }
+
+    /// <summary>True once the <see cref="RunCourse"/>'s final battle is won, which ends the run.</summary>
+    public bool CourseBeaten { get; set; }
 }
 
 /// <summary>

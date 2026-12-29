@@ -51,7 +51,7 @@ describe('evolution morph target', () => {
     let intake = FRESH_INTAKE;
     const morphs: number[] = [];
     for (const [type, payload] of events) {
-      const step = intakeEvent(intake, type, payload, { enemyId: 0, biomeName: '' });
+      const step = intakeEvent(intake, type, payload, { enemyId: 0 });
       if (!step) continue;
       intake = step.intake;
       for (const s of step.expansion.steps ?? [])

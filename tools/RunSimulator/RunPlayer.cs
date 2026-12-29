@@ -70,6 +70,7 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
         var profile = Gen1Profile.Instance;
         var rng = new SeededRandomSource(seed);
         var setup = await SetupAsync(starterId, rng);
+        var route = options.Rules == LevelRules.LegOne ? LegOneCourse.Roll(options, rng) : null;
         var session = new PendingSession(
             setup.Player,
             setup.AllMoves,
@@ -84,7 +85,8 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
             default,
             setup.MachineMovesBySpecies,
             setup.Evolutions,
-            new OverviewContext(RunTrainer.For(profile, seed), setup.AllSpecies)
+            new OverviewContext(RunTrainer.For(profile, seed), setup.AllSpecies),
+            route
         );
 
         var party = new Party(setup.Player);
@@ -97,10 +99,9 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
             profile.TypeChart
         );
         var courseSetup = new CourseSetup(encounters, foes, setup, party, player, rng, options);
-        Course course =
-            options.Rules == LevelRules.LegOne
-                ? new LegOneCourse(courseSetup)
-                : new RoadCourse(courseSetup);
+        Course course = route is null
+            ? new RoadCourse(courseSetup)
+            : new LegOneCourse(courseSetup, route);
         var baseOptions = GameSessionManager.BuildRunOptions(
             session,
             profile,
@@ -139,6 +140,8 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
         try
         {
             await director.RunAsync();
+            if (director.State.CourseBeaten)
+                end = RunEnd.Finished;
         }
         catch (CourseFinishedException)
         {

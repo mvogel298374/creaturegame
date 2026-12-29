@@ -148,6 +148,7 @@ export interface BattleState {
   // Whether a voluntary SWITCH is offered this turn (from TurnStarted; server-computed). Drives the SWITCH
   // action button's enabled state. False between turns / when no party.
   canSwitch: boolean;
+  beatenBoss: string | null; // the final boss of a won run
   battlesWon: number;
   levelUps: LevelUpPanel[];
   moveReplacement: MoveReplacementPrompt | null;
@@ -185,6 +186,7 @@ export interface BattleState {
   regionHeight: number;
   regionBiomes: RegionBiome[];
   regionRoutes: RegionRoute[];
+  regionLandName: string | null; // null = an island
   routePath: string[];
   currentBiomeId: string;
   // The run's presentation identity (Generation Profile Stage 4a), from the server's RunPresentationRevealed
@@ -220,6 +222,7 @@ export const initialState: BattleState = {
   reopenBag: false,
   fightContinuesLock: false,
   canSwitch: false,
+  beatenBoss: null,
   battlesWon: 0,
   levelUps: [],
   moveReplacement: null,
@@ -247,6 +250,7 @@ export const initialState: BattleState = {
   regionHeight: 0,
   regionBiomes: [],
   regionRoutes: [],
+  regionLandName: null,
   routePath: [],
   currentBiomeId: '',
   generation: '',
@@ -316,8 +320,13 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
     case 'TURN_ENDED':
       return { ...state, phase: 'battling', reopenBag: false };
     case 'RUN_ENDED':
-      // Terminal — the player fainted. Show the game-over screen with the run summary.
-      return { ...state, phase: 'ended', battlesWon: action.battlesWon, playerLevel: action.finalLevel };
+      return {
+        ...state,
+        phase: 'ended',
+        battlesWon: action.battlesWon,
+        playerLevel: action.finalLevel,
+        beatenBoss: action.beatenBoss ?? null,
+      };
     case 'LOG': {
       const last = state.log[state.log.length - 1];
       const log = [...state.log, { id: (last?.id ?? 0) + 1, message: action.message, tone: action.tone }];
@@ -533,6 +542,7 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         regionHeight: action.height,
         regionBiomes: action.biomes,
         regionRoutes: action.routes,
+        regionLandName: action.landName,
       };
     case 'MAP_BIOME_ENTERED':
       // Entered a biome — title the ladder, clear the previous plan until this biome's is revealed, mark it

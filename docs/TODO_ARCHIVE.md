@@ -103,6 +103,92 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Road to eight badges, step 2b: build leg 1 ✅ DONE (2026-12-29)
+
+A Story run now follows Gen 1's leg 1, Pallet Town to Brock, as data on `GenerationProfile.Story`. Steps 2c to 6 and the shared
+design stay in `TODO.md` §4.8. Design: `ENCOUNTER_DESIGN.md` §10 (also `ARCHITECTURE.md` §2.14, `GENERATION_PROFILE.md` §2.1).
+
+The plan as approved:
+
+**Leg 1, Pallet Town to Brock** (planned with Mo, approved 2026-12-29; the pattern for the other legs):
+- *Why the biomes change:* today's types mostly fit the real routes, but their Pokémon don't. Share of a route's Gen 1 encounters the best
+  biome's types cover, and how many of that biome's early Pokémon (level 6 or lower) live there: Route 1, Meadow Trail 100%, 2 of 15;
+  Route 22, Meadow Trail 55%, 2 of 15; Route 2, Verdant Glade 100%, 4 of 24; Viridian Forest, Whispering Woods 95%, 2 of 11.
+- *A place has its own Pokémon list,* with Gen 1's levels and odds, Red's and Blue's combined. Wild battles use only that list. The types
+  stay for the badges, colours and matchup hints. Entered by hand from pokered `data/wild/maps/`; no data import.
+- *A route splits into named spots* (Mo), so a leg has enough places for its 2 to 4 picks and their levels. Spots of a route share
+  its list and differ only in name and boss. The names, two of them Mo's examples and the rest drafts:
+
+  | Spot | Pokémon (levels) | Boss |
+  |:--|:--|:--|
+  | Route 1 - Tall Grass | Pidgey, Rattata (2-5) | Pidgey or Rattata |
+  | Route 1 - Ledges | same | Pidgey or Rattata |
+  | Route 22 - Behind the Tree (Mo) | Rattata, Nidoran♂, Nidoran♀, Spearow (2-5) | Nidoran♂ or Nidoran♀ |
+  | Route 22 - By the Pond | same | Spearow |
+  | Route 2 - Brush (Mo) | Pidgey, Rattata, Weedle, Caterpie (2-5) | Weedle or Caterpie |
+  | Route 2 - City Edge | same | Pidgey |
+  | Viridian Forest - Undergrowth | Weedle, Caterpie, Kakuna, Metapod, Pikachu (3-6) | Butterfree or Beedrill |
+  | Viridian Forest - Deep Woods | same | Pikachu |
+
+- *Order:* a Route 1 spot first and a Viridian Forest spot last, with 0 to 2 steps between them drawn from the Route 22 and Route 2
+  spots. Each step offers 2 or 3. Then Pewter Gym: Brock's Onix at 14, with Geodude once step 3 exists.
+- *Stops are Sandbox's* (Mo, 2026-12-29): the same kinds, odds, rewards, shop stock and Poké Center. No special odds, items or trainers per
+  place; items and trainers needn't be 100% accurate. An Elite is a trainer with one Pokémon from the place's list, 1 to 3 levels higher.
+- *Length* (Mo, 2026-12-29): 2, 3 or 4 places with a 20 / 60 / 20% chance, rolled from the run's seed. Set for leg 1; the other legs'
+  odds are settled with each leg.
+- *Bosses* climb from level 7 to 12 and may join, as today. Mo kept 12 after seeing step 2a's numbers. With Sandbox's
+  stops, about 90 / 76 / 81% of the automatic runs reach Brock (Charmander / Squirtle / Bulbasaur). That replaces the 80% target.
+- *Kakuna and Metapod* appear below level 7, as in Gen 1: a listed Pokémon never goes through the evolution floor's filter (`ENCOUNTER_DESIGN.md` §3.8).
+- *The rival* waits on Route 22 in Gen 1; ours comes with step 6. *Beating Brock* ends the run as a win in development, and none of this
+  is deployed until more legs exist.
+
+The entry as approved (one Gen 1 source path corrected: the signature moves are in `data/trainers/special_moves.asm`, not
+`data/moves/`):
+
+- [x] **Step 2b: build leg 1** (L, ~130k tokens, plus ~200k for the reviews and `docs-cleanup`). **DoR:** ✅ Ready (plan approved by Mo
+  2026-12-29). First part done: the simulation with Sandbox's stops, 90 / 76 / 81% reaching Brock (`ENCOUNTER_DESIGN.md` §9.1).
+  - **Intent + acceptance:** a Story run plays like Sandbox, through leg 1's places with their own Pokémon, and beating Brock ends the run
+    as a win. Refreshing the page works as in Sandbox, with the same map and stop messages. The same seed still gives the same Sandbox run.
+  - **Design:**
+    - *The map* stays random per run but is no island: land with paths, from a Route 1 end to Pewter Gym, with the places of each step
+      between them. The existing screens are reused.
+    - *Pewter Gym* is the last place, with one stop. Brock's Pokémon never joins.
+    - *The run loop* is shared. Story swaps two parts: which places come next, and how a foe is picked (from the place's list, at its
+      levels). So the evolution floor needs no exemption; drafts keep it. The player's own species may appear as a foe in Story.
+    - *The end screen* gets a win version, "YOU BEAT BROCK!", with today's numbers and buttons.
+    - *Boss names* stay made up. Real Leaders and Elite Four members leave the lists, in Sandbox too, and two places of a leg never
+      share a name.
+    - *The simulator* then plays the game's own leg 1 instead of a copy.
+  - **Gen-variable surface:** the flow (legs, places, lists, Leaders) on `GenerationProfile`; no battle rule changes. **Gen 1 source:**
+    pokered `data/wild/maps/`, `data/wild/probabilities.asm`, `data/trainers/parties.asm`, `data/trainers/special_moves.asm`.
+  - **Data vs runtime:** runtime, server and client; no import.
+  - **Quirk to test:** a place only yields its listed Pokémon at their levels, Kakuna and Metapod below 7 included. **E2E:** `story-start`,
+    `encounter-map`. **Dependencies:** step 2a (done).
+
+As built:
+- The flow is `StoryFlow` (Gen 1's in `Gen1StoryFlow`), a run's roll is `StoryRoute`, the mode decides through `IRouteRule`, and
+  `RunDirector` takes a `RunCourse` (null is Sandbox). The map is laid out by `CourseLayoutGenerator`.
+- Real Leader, Elite Four and rival names left the invented boss-name lists, in Sandbox too; "Trace" and "Silver" were replaced.
+- The simulator plays the game's own leg 1 instead of its copy (`LegOneCourse`). Its `--rules today` report (Sandbox's loop, 60 runs)
+  was byte-identical before and after. `--rules leg1` on the game's own leg is within 6 points of the old copy (3 places, reaching
+  Brock: 90 / 82 / 77%).
+- Bug found and fixed: the gym banner named the previous place, because it read lagging screen state.
+
+Rulings (Mo, 2026-12-29), on the build:
+- A double knockout against Brock still asks who leads next: fine, because the run will go on past the gym later.
+- A trainer's Pokémon can never be caught with a ball, and a Leader is a trainer like any other, so no extra rule.
+- The Leader's Gen 1 data shape is deferred to step 3.
+- "Trace" and "Silver" are replaced in the name lists.
+- Tests added for Onix's exact moves, Kakuna and Metapod knowing Harden, Viridian Forest's odds, and Story's foe strength matching
+  Sandbox's tiers.
+
+Verification:
+- `requirements-review` and `pr-review` ran; all findings were ruled on.
+- E2E `story-start` and `encounter-map` pass.
+- No browser run has reached Brock by play; the gym and win screens were checked by feeding the page the server's messages.
+
+---
+
 ## §4.8 Road to eight badges, step 2a: simulate leg 1 ✅ DONE (2026-12-29)
 
 Size S-M (~50k tokens). Ready: the leg 1 plan was approved by Mo 2026-12-29. That plan (spots, lists, odds, bosses), its rulings

@@ -1,3 +1,4 @@
+using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.Generations;
 
@@ -16,6 +17,26 @@ public sealed record GameModeDefinition
     public required IStarterRule Starter { get; init; }
 
     public required IReadOnlySet<Difficulty> Difficulties { get; init; }
+
+    public required IRouteRule Route { get; init; }
+}
+
+/// <summary>Whether a mode's runs follow the generation's story.</summary>
+public interface IRouteRule
+{
+    /// <summary>This run's route, or null when the run wanders its own map without an end.</summary>
+    StoryRoute? RouteFor(GenerationProfile profile, IRandomSource rng);
+}
+
+internal sealed class OpenRouteRule : IRouteRule
+{
+    public StoryRoute? RouteFor(GenerationProfile profile, IRandomSource rng) => null;
+}
+
+internal sealed class StoryRouteRule : IRouteRule
+{
+    public StoryRoute RouteFor(GenerationProfile profile, IRandomSource rng) =>
+        StoryRoute.Roll(profile.Story.Legs[0], profile.Region, rng);
 }
 
 /// <summary>Which starters a mode accepts, and at what level.</summary>
@@ -58,11 +79,13 @@ public static class GameModes
             {
                 Starter = new ProfessorStarterRule(),
                 Difficulties = new HashSet<Difficulty> { Difficulty.Normal },
+                Route = new StoryRouteRule(),
             },
             [GameMode.Sandbox] = new()
             {
                 Starter = new OpenStarterRule(),
                 Difficulties = Enum.GetValues<Difficulty>().ToHashSet(),
+                Route = new OpenRouteRule(),
             },
         };
 

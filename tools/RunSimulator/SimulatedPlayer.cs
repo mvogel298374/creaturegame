@@ -92,15 +92,15 @@ internal sealed class SimulatedPlayer(
         * (move.NeverMisses ? 1.0 : move.Accuracy / 100.0);
 
     public Task<string> ChooseBiomeAsync(BiomeChoiceContext context) =>
-        Task.FromResult(PickByTypes(context.Options, o => o.Types).Id);
-
-    public Spot PickSpot(IReadOnlyList<Spot> offered) => PickByTypes(offered, s => s.Types);
-
-    private T PickByTypes<T>(IReadOnlyList<T> offered, Func<T, IReadOnlyList<DamageType>> types) =>
-        offered
-            .OrderByDescending(o => types(o).Average(type => BestHit(party.Lead, type, null)))
-            .ThenBy(_ => rng.Next(1000))
-            .First();
+        Task.FromResult(
+            context
+                .Options.OrderByDescending(o =>
+                    o.Types.Average(type => BestHit(party.Lead, type, null))
+                )
+                .ThenBy(_ => rng.Next(1000))
+                .First()
+                .Id
+        );
 
     public Task<int> ChooseRewardAsync(RewardChoiceContext context) =>
         Task.FromResult(

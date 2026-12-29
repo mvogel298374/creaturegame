@@ -364,6 +364,13 @@ describe('battleReducer — phase transitions', () => {
     expect(next.phase).toBe('ended');
     expect(next.battlesWon).toBe(5);
     expect(next.playerLevel).toBe(23);
+    expect(next.beatenBoss).toBeNull();
+  });
+
+  it('RUN_ENDED keeps the boss a won run beat', () => {
+    const next = battleReducer(
+      ready({ phase: 'battling' }), { type: 'RUN_ENDED', battlesWon: 9, finalLevel: 15, beatenBoss: 'Brock' });
+    expect(next.beatenBoss).toBe('Brock');
   });
 });
 
@@ -445,7 +452,7 @@ describe('battleReducer — encounter-map ladder', () => {
     ];
     const next = battleReducer(
       ready(),
-      { type: 'REGION_MAP_REVEALED', width: 8, height: 6, biomes, routes },
+      { type: 'REGION_MAP_REVEALED', width: 8, height: 6, biomes, routes, landName: null },
     );
     expect(next.regionWidth).toBe(8);
     expect(next.regionHeight).toBe(6);

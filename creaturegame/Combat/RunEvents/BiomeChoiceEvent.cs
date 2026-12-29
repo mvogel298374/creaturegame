@@ -18,7 +18,8 @@ namespace creaturegame.Combat;
 internal sealed class BiomeChoiceEvent(
     IReadOnlyList<BiomeDefinition> playable,
     int optionCount,
-    ITypeChart typeChart
+    ITypeChart typeChart,
+    IReadOnlyList<BiomeDefinition>? opening = null
 ) : IRunEvent
 {
     private readonly Dictionary<string, BiomeDefinition> _byId = playable.ToDictionary(b => b.Id);
@@ -41,9 +42,7 @@ internal sealed class BiomeChoiceEvent(
         return new BiomeChoiceOutcome(chosen);
     }
 
-    // The biomes to offer: at run start (no current biome) any playable biome; otherwise the current biome's
-    // playable neighbours (charting a route through the authored graph). A dead-end with no playable neighbours
-    // falls back to the whole playable set so the run never stalls. Up to optionCount, sampled on the run RNG.
+    // A dead end falls back to every playable biome, so the run never stalls.
     private IReadOnlyList<BiomeDefinition> PickOptions(
         BiomeDefinition? current,
         Creature player,
@@ -52,7 +51,7 @@ internal sealed class BiomeChoiceEvent(
     {
         var r = rng ?? SystemRandomSource.Instance;
         IReadOnlyList<BiomeDefinition> pool = current is null
-            ? playable
+            ? opening ?? playable
             : current.Neighbours.Where(_byId.ContainsKey).Select(id => _byId[id]).ToList();
         if (pool.Count == 0)
             pool = playable;
