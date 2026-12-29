@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2 to 6) · Progressive difficulty · EXP cap at level 100 |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2b to 6) · Progressive difficulty · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -74,7 +74,8 @@ The inline-rules groups (B through H) are all archived.
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Story road 2: legs, places and levels** (§4.8) | L | ✗ 1, 2, 4, 6 | Waits on your targets, set from the simulation's numbers; unblocks 3 to 6. |
+| **Story road 2b: build leg 1** (§4.8) | L | ✗ 2, 6 | Needs its design pass. |
+| **Story road 2c: legs 2 to 8** (§4.8) | L | ✗ 1, 2, 4, 6 | One leg at a time, after 2b is played. |
 | **Story road 3: trainer teams** (§4.8) | L | ✗ 1, 2, 3, 4, 6 | The largest engine change. |
 | **Story road 4: badges and map** (§4.8) | M | ✗ 1, 2, 6 | |
 | **Story road 5: badge effects** (§4.8) | S–M | ✗ 1, 2, 3, 6 | |
@@ -357,9 +358,10 @@ Oak's lab*; current design: `ARCHITECTURE.md` §2.14). Step 3 (Story's early gam
 
 Requested and approved by Mo 2026-12-29. A Story run follows Gen 1's path: places, eight gyms and a light frame of story, about a
 tenth of the games' story beats. Stops, rewards, drafts and shops stay as they are, and Sandbox doesn't change. Six steps, each its
-own greenlight and commit; token costs are rough guesses. Replaces "Story's early game", whose problem moves into step 2. Step 1,
-the simulation, is done (`TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 1: simulate the road*; assumptions and results:
-`ENCOUNTER_DESIGN.md` §9).
+own greenlight and commit; token costs are rough guesses. Replaces "Story's early game", whose problem moves into step 2,
+since split into 2a, 2b and 2c. Done: step 1, the simulation of the road (`TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 1:
+simulate the road*), and step 2a, the simulation of leg 1 (*step 2a: simulate leg 1*). Assumptions and results: `ENCOUNTER_DESIGN.md`
+§9.
 
 **Rulings (Mo, 2026-12-29):**
 - *Gym order* is always Gen 1's.
@@ -369,17 +371,17 @@ the simulation, is done (`TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step
   without touching the original data; that tuning comes later.
 - *The rival* is an ordinary trainer with a team, with no system of his own.
 - *Badge effects* are included, and the player can discover what each badge does from a description.
-- *Wild Pokémon* follow the place's type theme. On a crazy mismatch we change the theme or the place.
+- *Wild Pokémon* come from the place's own Gen 1 list. This replaces the first idea, following the type theme, which fits badly (leg 1 below).
 - *A leg is several places,* 2 to 4 before each gym. Build it like that first, and let the simulation show whether it works.
 - *The boss at the end of an ordinary place* stays today's strong random Pokémon, which may offer to join.
 - *A Leader's Pokémon never joins:* the badge is the reward.
 - *After the eighth badge* the run ends as a win, with a short screen of the badges and the team, until the League exists.
 
 **Design shared by the steps:**
-- *Leg:* 2 to 4 places, rolled from the run's seed, then the gym. Each leg has a pool of about 4 to 6 real places. The player picks
+- *Leg:* 2 to 4 places, rolled from the run's seed, then the gym. Each leg has a pool of about 6 to 8 places, real routes split into named spots. The player picks
   one of 2 or 3, clears it, heals, and picks again until the gym opens. Example, leg 1: Route 1, Route 22, Route 2 and Viridian
   Forest, then Brock.
-- *Place:* today's biome under a real name, with a type theme, 4 to 6 stops and a boss. Only the gym has a Leader.
+- *Place:* a named spot of a real route, with its own Gen 1 Pokémon list, types for show, 4 to 6 stops and a boss. Only the gym has a Leader.
 - *Levels follow the path,* not the lead's level, and climb through a leg towards its Leader. Sandbox keeps scaling to the lead.
 - *Length:* about 120 stops (8 legs, 3 places, 5 stops), from 64 to 192 at the extremes. Too long means fewer stops per place first.
 - *Seam:* the flow is generation content on `GenerationProfile`; `GameModeDefinition` decides whether a run follows it. The engine and
@@ -388,24 +390,60 @@ the simulation, is done (`TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step
 - *Not planned:* HMs, key items, backtracking, walking around towns, side quests. *Later, once the gyms work:* the League, the
   Champion, the Hall of Fame.
 
-- [ ] **Step 2: legs, places and levels** (L, *provisional-pending-`/plan`*, ~250k tokens). **DoR:** ✗ gaps **1, 2, 4, 6**, all waiting on
-  Mo setting targets from the numbers in `ENCOUNTER_DESIGN.md` §9.
-  - **Intent:** the flow as Gen 1 content, the leg structure, the climb in levels, and a win after the eighth gym. Each Leader uses
-    only their strongest Pokémon until step 3.
-  - *To settle:* the target levels and stops; the XP pace in Story; each leg's places and themes; how the encounter map shows a leg;
-    whether Story offers Easy, Normal and Hard; an interim win screen.
-  - **Gen-variable surface:** the flow on `GenerationProfile`. **Data vs runtime:** runtime, server and client.
-  - **E2E (drafted):** `story-start`, `encounter-map`. **Dependencies:** step 1 (met, 2026-12-29).
+**Leg 1, Pallet Town to Brock** (planned with Mo, approved 2026-12-29; the pattern for the other legs):
+- *Why the biomes change:* today's types mostly fit the real routes, but their Pokémon don't. Share of a route's Gen 1 encounters the best
+  biome's types cover, and how many of that biome's early Pokémon (level 6 or lower) live there: Route 1, Meadow Trail 100%, 2 of 15;
+  Route 22, Meadow Trail 55%, 2 of 15; Route 2, Verdant Glade 100%, 4 of 24; Viridian Forest, Whispering Woods 95%, 2 of 11.
+- *A place has its own Pokémon list,* with Gen 1's levels and odds, Red's and Blue's combined. Wild battles use only that list. The types
+  stay for the badges, colours and matchup hints. Entered by hand from pokered `data/wild/maps/`; no data import.
+- *A route splits into named spots* (Mo), so a leg has enough places for its 2 to 4 picks and their levels. Spots of a route share
+  its list and differ in name and event odds. The names, two of them Mo's examples and the rest drafts:
+
+  | Spot | Pokémon (levels) | Events that stand out | Boss |
+  |:--|:--|:--|:--|
+  | Route 1 - Tall Grass | Pidgey, Rattata (2-5) | mostly wild battles | Pidgey or Rattata |
+  | Route 1 - Ledges | same | Mystery: the youngster with a free Potion | Pidgey or Rattata |
+  | Route 22 - Behind the Tree (Mo) | Rattata, Nidoran♂, Nidoran♀, Spearow (2-5) | Treasure more likely | Nidoran♂ or Nidoran♀ |
+  | Route 22 - By the Pond | same | mostly wild battles | Spearow |
+  | Route 2 - Brush (Mo) | Pidgey, Rattata, Weedle, Caterpie (2-5) | mostly wild battles | Weedle or Caterpie |
+  | Route 2 - City Edge | same | Shop more likely, stocked like Viridian's Mart | Pidgey |
+  | Viridian Forest - Undergrowth | Weedle, Caterpie, Kakuna, Metapod, Pikachu (3-6) | Elites: Bug Catchers, levels 6-9 | Butterfree or Beedrill |
+  | Viridian Forest - Deep Woods | same | Treasure: Potion or Antidote; Elites as above | Pikachu |
+
+- *Order:* a Route 1 spot first and a Viridian Forest spot last, with 0 to 2 picks between them from the spots not yet visited. Each
+  pick offers 2 or 3. Then Pewter Gym: Brock's Onix at 14, with Geodude once step 3 exists.
+- *Events* keep today's names and rules. A place only sets its own odds and items.
+- *Length* (Mo, 2026-12-29): 2, 3 or 4 places with a 20 / 60 / 20% chance, rolled from the run's seed. Set for leg 1; the other legs'
+  odds are settled with each leg.
+- *Bosses* climb from level 7 to 12 and may join, as today. Mo kept 12 after seeing step 2a's numbers (`ENCOUNTER_DESIGN.md` §9.1): with
+  the odds above, about 87 / 68 / 75% of the automatic runs reach Brock (Charmander / Squirtle / Bulbasaur). That replaces the 80% target.
+- *Kakuna and Metapod* appear below level 7, as in Gen 1: a listed Pokémon is exempt from the evolution floor (`ENCOUNTER_DESIGN.md` §3.8).
+- *The rival* waits on Route 22 in Gen 1; ours comes with step 6. *Beating Brock* ends the run as a win in development, and none of this
+  is deployed until more legs exist.
+
+- [ ] **Step 2b: build leg 1** (L, *provisional-pending-`/plan`*, ~150k tokens). **DoR:** ✗ gaps **2, 6**: the points to settle below.
+  - **Intent + acceptance:** a Story run plays leg 1 as designed above, levels follow the path, and beating Brock ends the run as a win.
+    Sandbox keeps today's biomes and rules.
+  - *To settle:* how the encounter map shows spots of one route; the interim win screen; where the exemption from the evolution floor sits.
+  - **Gen-variable surface:** the flow (legs, places, lists, Leaders) on `GenerationProfile`. **Gen 1 source:** pokered `data/wild/maps/`, `data/wild/probabilities.asm`,
+    `data/trainers/parties.asm`, `data/items/marts.asm`, `data/maps/objects/`.
+  - **Data vs runtime:** runtime, server and client. **E2E (drafted):** `story-start`, `encounter-map`. **Dependencies:** step 2a (done).
+- [ ] **Step 2c: legs 2 to 8** (L, *provisional-pending-`/plan`*). **DoR:** ✗ gaps **1, 2, 4, 6**.
+  - **Intent:** the same pattern for the other seven legs, planned with Mo one leg at a time, next Route 3, Mt. Moon, Route 4, Routes 24
+    and 25. Each Leader uses only their strongest Pokémon until step 3.
+  - *To settle:* the target levels and stops; the XP pace in Story (the lead outgrows the later gyms, `ENCOUNTER_DESIGN.md` §9); each
+    leg's places; whether Story offers Easy, Normal and Hard.
+  - **Dependencies:** step 2b, played by Mo.
 - [ ] **Step 3: trainer teams** (L, *provisional-pending-`/plan`*, ~300k tokens). **DoR:** ✗ gaps **1, 2, 3, 4, 6**.
   - **Intent:** a fight against a trainer with more than one Pokémon, then the full Leader teams. The largest engine change: a battle has
     one foe today (`Battle`, `BattleRunEvent`).
   - *To settle:* when the next Pokémon comes in and what the player may do then, trainer names and messages, XP per Pokémon, prize
     money, how the screen shows the foe's remaining team, whether Leaders use items.
   - **Gen 1 source:** pokered `engine/battle/core.asm`, `data/trainers/`. **Data vs runtime:** engine, wire and client.
-  - **Dependencies:** step 2.
+  - **Dependencies:** step 2b.
 - [ ] **Step 4: badges and map** (M, *provisional-pending-`/plan`*, ~120k tokens). **DoR:** ✗ gaps **1, 2, 6**.
   - **Intent:** a badge case, gym markers on the map, and Leader portraits downloaded from pokered like Oak's.
-  - **Data vs runtime:** run state, wire, client and the importer's asset download. **Dependencies:** step 2.
+  - **Data vs runtime:** run state, wire, client and the importer's asset download. **Dependencies:** step 2b.
 - [ ] **Step 5: badge effects** (S–M, *provisional-pending-`/plan`*, ~80k tokens). **DoR:** ✗ gaps **1, 2, 3, 6**.
   - **Intent:** Gen 1's badge stat boosts for the player's Pokémon, each described on its badge in the case.
   - *To settle:* which of Gen 1's boost quirks to copy (`GEN_DIFFERENCES.md`, "Badge boosts"), and the seam member.
@@ -416,7 +454,7 @@ the simulation, is done (`TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step
     picked: Mt. Moon (Team Rocket after fossils), S.S. Anne (the rival's fight), Celadon (the Rocket hideout), Pokémon Tower (Marowak's
     ghost), Silph Co. (Rocket takes over), Viridian Gym (Giovanni is Rocket's boss).
   - **Gen-variable surface:** the script and pictures are the generation's. **Data vs runtime:** wire and client, plus the rival's team.
-  - **Dependencies:** step 3 for the rival's fight; the scenes need only step 2.
+  - **Dependencies:** step 3 for the rival's fight; the scenes need only step 2b.
 
 ---
 

@@ -103,6 +103,41 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Road to eight badges, step 2a: simulate leg 1 ✅ DONE (2026-12-29)
+
+Size S-M (~50k tokens). Ready: the leg 1 plan was approved by Mo 2026-12-29. That plan (spots, lists, odds, bosses), its rulings
+and steps 2b and 2c stay in `TODO.md` §4.8. Results: `ENCOUNTER_DESIGN.md` §9.1.
+
+The entry as approved:
+
+- **Intent + acceptance:** `tools/RunSimulator` plays leg 1 with the spots, lists, odds and bosses above, for 2, 3 and 4 places, and reports
+  level, party size and losses per spot. Target: about 80% of the automatic runs reach Brock with each starter (50 to 77% with the
+  stand-in biomes). If it misses, bring the numbers and a proposed change to Mo.
+- **Design:** the leg lives in the tool only, as data; wild foes are built from the list instead of by base stats.
+- **Gen-variable surface:** none new. **Gen 1 source:** pokered `data/wild/maps/`, `data/wild/probabilities.asm`,
+  `data/trainers/parties.asm`, `data/items/marts.asm`, `data/maps/objects/`.
+- **Data vs runtime:** neither; a developer tool.
+- **Quirk to test:** a spot only ever yields Pokémon from its own list, at that list's levels; the same seeds give the same report.
+  **E2E:** none. **Dependencies:** step 1 (done).
+
+As built:
+- `tools/RunSimulator` gained `--rules leg1` and `--boss N`. New files: `Course.cs`, `FoeBuilder.cs`, `LegOne.cs` (the spots),
+  `LegOneReport.cs`; `RunPlayer.cs` now plays a `Course`. The default report is byte for byte unchanged.
+- **Target missed:** with the planned level 12 boss, the share of runs reaching Brock (Charmander / Squirtle / Bulbasaur) was
+  70 / 37 / 62% with 2 places, 91 / 70 / 75% with 3 and 93 / 94 / 87% with 4.
+- **Rulings (Mo, 2026-12-29):** the last boss stays at level 12, and leg 1 has 2, 3 or 4 places with a 20 / 60 / 20% chance,
+  about 87 / 68 / 75% weighted. That replaces the 80% target.
+- Nothing in the game changed and nothing a player can see.
+
+Verification:
+- CSharpier passes. Rider lint: no errors or warnings after one fix. The .NET suite passes.
+- `RunSimulatorTests` added cases: the same seeds give the same report, each spot yields only its own Pokémon at their levels,
+  and only spots with trainers lay out Elites.
+- Frontend suites not run (no frontend change). E2E: none (per the entry).
+- `requirements-review` and `pr-review` were not run: G3 does not apply (a developer tool and tests).
+
+---
+
 ## §4.8 Road to eight badges, step 1: simulate the road ✅ DONE (2026-12-29)
 
 Requested and approved by Mo 2026-12-29; greenlit and confirmed the same day. Size M (~100k tokens). The road's rulings and

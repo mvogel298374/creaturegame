@@ -738,3 +738,31 @@ when its lead can't hurt the foe. A person plays better, so the results are a lo
 - **The lead outgrows the road:** about 16 levels above Giovanni's best with 3 places.
 - **Levels jump in Gen 1's own data:** the Leader's level goes from 29 (Erika) to 43 (Koga), and leg 5's bosses show it.
 - A Pokémon out of PP can't hurt a Ghost, since Struggle is a Normal move in Gen 1. A lone starter has no way around that.
+
+### 9.1 Leg 1 on its own lists  *(2026-12-29 — `--rules leg1`)*
+
+`--rules leg1` plays leg 1 as planned in `TODO.md` §4.8: eight named spots of Route 1, Route 22, Route 2 and Viridian Forest, each with
+its Gen 1 Pokémon, then Brock's Onix. It runs 2, 3 and 4 places unless `--places` names one; `--boss` sets the last place's boss level.
+- Wild foes come from the ten slots of pokered `data/wild/maps/`, weighted by `data/wild/probabilities.asm`, Red and Blue half each. Elites
+  are Viridian Forest's Bug Catchers, one Pokémon at a time. The other routes have no trainers in Gen 1 and so no Elites.
+- *Our own guesses:* the event odds. Middle stops are 90% wild; a spot's special event gets about 25%, and Elites get 35% in the
+  Undergrowth and 20% in the Deep Woods. Bosses climb evenly from level 7 to `--boss`.
+
+Runs that reach Brock, 200 per starter and length, seeds 1 to 200 (Charmander / Squirtle / Bulbasaur):
+
+| Last boss's level | 2 places | 3 places | 4 places |
+|--:|:--|:--|:--|
+| 12 (as planned) | 70 / 37 / 62% | 91 / 70 / 75% | 93 / 94 / 87% |
+| 11 | 86 / 47 / 69% | 93 / 77 / 78% | 93 / 95 / 87% |
+| 10 | 89 / 54 / 71% | 93 / 85 / 85% | 93 / 95 / 92% |
+| 9 | 91 / 76 / 80% | 93 / 93 / 90% | 93 / 96 / 92% |
+
+- **The real lists fix the opening:** wild battles, the main killer with the stand-in biomes, now end about 1% of the runs or fewer.
+- **Bosses decide the leg.** Pikachu stops Squirtle, and Butterfree or Beedrill stops Bulbasaur.
+- **Two places give too little time to grow:** a party of 2 to 3 at the last boss, against 3 to 4 with three places.
+- The best level at Brock is 13 to 14 with two places, about 15 with three and 16 with four; Brock's Onix is 14. At least 95% of the runs that
+  reach him with three or four places win.
+- The party at Brock averages 2.6, 3.4 and 4.2 Pokémon with 2, 3 and 4 places, the starter included, counting only the runs that got there.
+- Butterfree and Beedrill evolve at 10, so a last boss below that breaks Gen 1's own rule.
+- **Ruling (Mo, 2026-12-29):** the last boss stays at 12, and leg 1 has 2, 3 or 4 places with a 20 / 60 / 20% chance. Weighting the first
+  row that way gives 87 / 68 / 75%.

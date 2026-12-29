@@ -11,13 +11,15 @@ internal enum LevelRules
 {
     Road,
     Today,
+    LegOne,
 }
 
 internal sealed record SimulationOptions(
     LevelRules Rules,
     int PlacesPerLeg = 3,
     int StopsPerPlace = 5,
-    double XpFactor = 1.0
+    double XpFactor = 1.0,
+    int TopBossLevel = 12
 );
 
 internal enum RunEnd
@@ -28,10 +30,10 @@ internal enum RunEnd
 }
 
 /// <summary>The party as it stood when a leg's places were done, before its gym.</summary>
-internal sealed record LegArrival(int LeadLevel, double PartyLevel, int PartySize);
+internal sealed record Arrival(int LeadLevel, double PartyLevel, int PartySize);
 
 internal sealed record RunResult(
-    IReadOnlyList<LegArrival> Arrivals,
+    IReadOnlyList<Arrival> Arrivals,
     int LegsBeaten,
     RunEnd End,
     string EndedAt,
@@ -39,36 +41,21 @@ internal sealed record RunResult(
 );
 
 /// <summary>Plays one seeded run on the real director, factory and engine.</summary>
-internal sealed class RunPlayer(
-    EncounterFactory encounters,
-    IReadOnlyList<PokemonLearnset> learnsets
-)
+internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
 {
-    private const int TrainerAttackDv = 9;
-    private const int TrainerOtherDv = 8;
-
-    public static async Task<RunPlayer> CreateAsync()
-    {
-        await using var ctx = new PokemonDbContext();
-        var leaderIds = Road.Legs.Select(l => l.Leader.SpeciesId).ToList();
-        int generation = (int)Gen1Profile.Instance.Generation;
-        var rows = await ctx
-            .Learnsets.AsNoTracking()
-            .Where(l =>
-                leaderIds.Contains(l.SpeciesId)
-                && l.Generation == generation
-                && l.Method == LearnMethod.LevelUp
-            )
-            .ToListAsync();
-        return new RunPlayer(
+    public static async Task<RunPlayer> CreateAsync() =>
+        new(
             new EncounterFactory(
                 new Contexts<PokemonDbContext>(() => new()),
                 new Contexts<MovesDbContext>(() => new()),
                 new Contexts<ItemsDbContext>(() => new())
             ),
-            rows
+            await FoeBuilder.CreateAsync()
         );
-    }
+
+    internal FoeBuilder Foes => foes;
+
+    internal EncounterFactory Encounters => encounters;
 
     internal async Task<RunSetup> SetupAsync(int starterId, IRandomSource rng) =>
         await encounters.CreatePlayerSetupAsync(
@@ -102,62 +89,37 @@ internal sealed class RunPlayer(
 
         var party = new Party(setup.Player);
         var stops = new StopCounter();
-        var walk = new Walk(party, options);
-        var baseOptions = GameSessionManager.BuildRunOptions(
-            session,
-            profile,
-            encounters,
+        var player = new SimulatedPlayer(
+            setup.AllItems,
+            setup.Bag,
             party,
-            stops
+            new SeededRandomSource(unchecked(seed * 31 + 7)),
+            profile.TypeChart
+        );
+        var courseSetup = new CourseSetup(encounters, foes, setup, party, player, rng, options);
+        Course course =
+            options.Rules == LevelRules.LegOne
+                ? new LegOneCourse(courseSetup)
+                : new RoadCourse(courseSetup);
+        var baseOptions = course.Adjust(
+            GameSessionManager.BuildRunOptions(session, profile, encounters, party, stops)
         );
         var normal = GameSessionManager.RunRulesFor(Difficulty.Normal);
         var bossCatch = baseOptions.BossCatchSupplier!;
         var director = new RunDirector(
             setup.Player,
-            async (lead, depth, biome, tier) =>
-            {
-                walk.Tier = tier;
-                if (walk.AtGym)
-                    return BuildLeader(Road.Legs[walk.Leg].Leader, setup, rng);
-                var archetype = EnemyArchetypes.For(tier, rng);
-                if (options.Rules == LevelRules.Road)
-                    archetype = new RoadArchetype(
-                        walk.Leg,
-                        walk.Place,
-                        options.PlacesPerLeg,
-                        tier,
-                        archetype
-                    );
-                return await encounters.CreateEnemyAsync(
-                    lead,
-                    setup.AllMoves,
-                    profile,
-                    rng,
-                    biome,
-                    depth,
-                    archetype
-                );
-            },
+            course.MeetAsync,
             profile.TypeChart,
-            new SimulatedPlayer(
-                setup.AllItems,
-                setup.Bag,
-                party,
-                new SeededRandomSource(unchecked(seed * 31 + 7)),
-                profile.TypeChart
-            ),
+            player,
             new AiBattleInput(profile.BuildAi(rng)),
             setup.AllMoves,
             baseOptions with
             {
                 MinEventsPerBiome = options.StopsPerPlace,
                 MaxEventsPerBiome = options.StopsPerPlace,
-                NodePlanFactory = (length, planRng) =>
-                    walk.Enter()
-                        ? [RunNodeKind.BossBattle]
-                        : RunDirector.DefaultNodePlan(length, planRng),
+                NodePlanFactory = course.Enter,
                 BossCatchSupplier = (ctx, r) =>
-                    walk.AtGym ? Task.FromResult<Creature?>(null) : bossCatch(ctx, r),
+                    course.AtGym ? Task.FromResult<Creature?>(null) : bossCatch(ctx, r),
                 RunRules = new RunRules
                 {
                     XpMultiplierEarly = normal.XpMultiplierEarly * options.XpFactor,
@@ -174,105 +136,27 @@ internal sealed class RunPlayer(
         {
             await director.RunAsync();
         }
-        catch (RoadFinishedException)
+        catch (CourseFinishedException)
         {
             end = RunEnd.Finished;
         }
         catch (StuckBattleException e)
         {
             end = RunEnd.Stuck;
-            stuck = $"seed {seed}, {walk.Where}: {e.Message}";
+            stuck = $"seed {seed}, {course.Where}: {e.Message}";
         }
         return new RunResult(
-            walk.Arrivals,
-            walk.LegsBeaten,
+            course.Arrivals,
+            course.LegsBeaten,
             end,
             end switch
             {
                 RunEnd.Finished => "",
                 RunEnd.Stuck => stuck,
-                _ => walk.Where,
+                _ => course.Where,
             },
             stops.Stops
         );
-    }
-
-    /// <summary>The Leader's strongest Pokémon: last four level-up moves, the signature move in slot three.</summary>
-    internal Creature BuildLeader(Leader leader, RunSetup setup, IRandomSource rng)
-    {
-        var species = setup.AllSpecies.First(s => s.Id == leader.SpeciesId);
-        var creature = new Creature(species.Name.ToUpperInvariant())
-        {
-            Level = leader.Level,
-            DvHP = TrainerOtherDv,
-            DvAttack = TrainerAttackDv,
-            DvDefense = TrainerOtherDv,
-            DvSpecial = TrainerOtherDv,
-            DvSpeed = TrainerOtherDv,
-            StatCalculator = Gen1Profile.Instance.BuildStatCalculator(rng),
-        };
-        creature.InitializeFromSpecies(species);
-        creature.Experience = creature.CalculateExperienceForLevel(leader.Level);
-
-        var moves = LearnsetMoveSelector
-            .SelectWithFallback(
-                MoveSelectionStrategy.CanonicalLatest,
-                learnsets.Where(l => l.SpeciesId == species.Id).ToList(),
-                setup.AllMoves,
-                leader.Level,
-                species.Type1,
-                species.Type2,
-                machineFloor: null,
-                rng
-            )
-            .ToList();
-        var signature = setup.AllMoves.First(m => m.Id == leader.SignatureMoveId);
-        if (moves.Count > 2)
-            moves[2] = signature;
-        else
-            moves.Add(signature);
-        foreach (var move in moves)
-            creature.AddAttack(move);
-        return creature;
-    }
-
-    private sealed class Walk(Party party, SimulationOptions options)
-    {
-        private readonly int _visitsPerLeg =
-            options.PlacesPerLeg + (options.Rules == LevelRules.Road ? 1 : 0);
-        private int _visit = -1;
-
-        public List<LegArrival> Arrivals { get; } = [];
-        public EncounterTier Tier { get; set; }
-        public int LegsBeaten { get; private set; }
-        public int Leg => _visit / _visitsPerLeg;
-        public int Place => _visit % _visitsPerLeg;
-        public bool AtGym => options.Rules == LevelRules.Road && Place == options.PlacesPerLeg;
-
-        public string Where =>
-            AtGym ? $"leg {Leg + 1} {Road.Legs[Leg].Leader.Name}"
-            : Tier == EncounterTier.Boss ? $"leg {Leg + 1} place boss"
-            : Tier == EncounterTier.Elite ? $"leg {Leg + 1} elite"
-            : $"leg {Leg + 1} wild";
-
-        public bool Enter()
-        {
-            _visit++;
-            bool newLeg = _visit > 0 && Place == 0;
-            if (AtGym || (options.Rules == LevelRules.Today && newLeg))
-                Arrivals.Add(
-                    new(
-                        party.Members.Max(m => m.Level),
-                        party.Members.Average(m => m.Level),
-                        party.Count
-                    )
-                );
-            if (newLeg)
-                LegsBeaten++;
-            if (LegsBeaten == Road.Legs.Count)
-                throw new RoadFinishedException();
-            return AtGym;
-        }
     }
 
     private sealed class StopCounter : IBattleEventEmitter
@@ -285,8 +169,6 @@ internal sealed class RunPlayer(
                 Stops++;
         }
     }
-
-    private sealed class RoadFinishedException : Exception;
 
     private sealed class Contexts<T>(Func<T> create) : IDbContextFactory<T>
         where T : DbContext

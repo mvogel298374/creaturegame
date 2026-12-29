@@ -7,7 +7,7 @@ namespace RunSimulator;
 /// <summary>Plays the batch in parallel and prints it; the same options and seeds give the same text.</summary>
 internal static class Report
 {
-    private static readonly IReadOnlyDictionary<int, string> StarterNames = new Dictionary<
+    public static readonly IReadOnlyDictionary<int, string> StarterNames = new Dictionary<
         int,
         string
     >
@@ -32,19 +32,31 @@ internal static class Report
         );
         foreach (int starter in Gen1Profile.Instance.Starters.SpeciesIds)
         {
-            var results = new RunResult[runs];
-            await Parallel.ForAsync(
-                0,
-                runs,
-                new ParallelOptions
-                {
-                    MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 4),
-                },
-                async (i, _) => results[i] = await player.PlayAsync(starter, firstSeed + i, options)
-            );
+            var results = await PlayAllAsync(player, starter, options, runs, firstSeed);
             Append(text, StarterNames.GetValueOrDefault(starter, $"#{starter}"), results, options);
         }
         return text.ToString();
+    }
+
+    public static async Task<RunResult[]> PlayAllAsync(
+        RunPlayer player,
+        int starter,
+        SimulationOptions options,
+        int runs,
+        int firstSeed
+    )
+    {
+        var results = new RunResult[runs];
+        await Parallel.ForAsync(
+            0,
+            runs,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 4),
+            },
+            async (i, _) => results[i] = await player.PlayAsync(starter, firstSeed + i, options)
+        );
+        return results;
     }
 
     private static void Append(
@@ -102,12 +114,12 @@ internal static class Report
             text.AppendLine($"Stuck at {r.EndedAt}");
     }
 
-    private static int At(List<int> sorted, double fraction) =>
+    public static int At(List<int> sorted, double fraction) =>
         sorted[(int)Math.Round((sorted.Count - 1) * fraction)];
 
-    private static string Share(int part, int whole) =>
+    public static string Share(int part, int whole) =>
         whole == 0 ? "" : Text($"{100.0 * part / whole:0}%");
 
-    private static string Text(FormattableString value) =>
+    public static string Text(FormattableString value) =>
         value.ToString(CultureInfo.InvariantCulture);
 }
