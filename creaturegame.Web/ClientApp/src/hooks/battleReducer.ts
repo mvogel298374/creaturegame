@@ -268,9 +268,7 @@ export const LOG_CAP = 1000;
 export function battleReducer(state: BattleState, action: Action): BattleState {
   switch (action.type) {
     case 'BATTLE_STARTED':
-      // Reset the enemy nameplate for the incoming foe (the previous one fainted at 0 HP) — the next
-      // TurnStarted fills in its real HP. enemyMaxHp: 1 makes BattleScreen show the estimate-full bar
-      // during the slide-in rather than the old enemy's empty bar.
+      // enemyMaxHp 1 = not known yet: FoeHpBar draws a full bar until TurnStarted brings the real HP.
       return {
         ...state,
         phase: 'waiting',

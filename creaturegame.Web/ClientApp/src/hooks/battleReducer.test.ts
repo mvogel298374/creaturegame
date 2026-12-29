@@ -271,7 +271,7 @@ describe('battleReducer — shop', () => {
 
 describe('battleReducer — phase transitions', () => {
   it('BATTLE_STARTED resets the enemy nameplate for the incoming foe', () => {
-    // The previous foe fainted at 0 HP; the new one must show a full estimate bar during slide-in
+    // The previous foe fainted at 0 HP; the new one must show a full bar during slide-in
     // (enemyHp/enemyMaxHp = 1), not the old empty bar, until the next TURN_STARTED fills real values.
     const s = ready({ enemyHp: 0, enemyStatus: 'Poison' });
     const next = battleReducer(s, {

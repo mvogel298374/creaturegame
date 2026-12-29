@@ -31,6 +31,7 @@ import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarg
 import { loadOwnMoves } from '../battle/ownMoves';
 import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
 import { LevelUpPanels } from '../components/LevelUpPanels';
+import { FoeHpBar, HpBar } from '../components/HpBar';
 import { PartyStrip } from '../components/PartyStrip';
 import { Modal } from '../components/modals/Modal';
 import { BattleEndedOverlay } from '../components/modals/BattleEndedOverlay';
@@ -186,8 +187,6 @@ export function BattleScreen() {
   const playerMaxHp = state.playerMaxHp > 1 ? state.playerMaxHp
     : (playerSpecies ? estimateHp(playerSpecies.baseHp) : 100);
   const playerHp    = state.playerMaxHp > 1 ? state.playerHp : playerMaxHp;
-  const enemyMaxHp  = state.enemyMaxHp  > 1 ? state.enemyMaxHp  : estimateHp(39);
-  const enemyHp     = state.enemyMaxHp  > 1 ? state.enemyHp     : enemyMaxHp;
 
   const playerName  = state.playerName || (playerSpecies?.name.toUpperCase() ?? 'PLAYER');
   const enemyName   = state.enemyName  || '???';
@@ -251,7 +250,7 @@ export function BattleScreen() {
                 ? <StatusBadge status={state.enemyStatus} />
                 : <span className="nameplate-level">Lv{enemyLevel}</span>}
             </div>
-            <HpBar hp={enemyHp} maxHp={enemyMaxHp} />
+            <FoeHpBar hp={state.enemyHp} maxHp={state.enemyMaxHp} devMode={devModeOn} />
             {!enemyStatusInSlot && <StatusBadge status={state.enemyStatus} />}
           </div>
         )}
@@ -821,24 +820,6 @@ function DropHover({ drop }: { drop: DropToast }) {
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
-
-function HpBar({ hp, maxHp, showNumbers = false }: {
-  hp: number; maxHp: number; showNumbers?: boolean;
-}) {
-  const pct   = maxHp > 0 ? Math.max(0, Math.min(100, (hp / maxHp) * 100)) : 0;
-  const state = pct > 50 ? 'high' : pct > 25 ? 'mid' : 'low';
-  return (
-    <div className="hp-row">
-      <span className="bar-label">HP</span>
-      <div className="bar-track">
-        <div className={`bar-fill bar-fill--${state}`} style={{ width: `${pct}%` }} />
-      </div>
-      {showNumbers && (
-        <span className="hp-numbers">{hp}<span className="hp-sep">/</span>{maxHp}</span>
-      )}
-    </div>
-  );
-}
 
 function XpBar({ xp, xpToNext }: { xp: number; xpToNext: number }) {
   const pct = xpToNext > 0 ? Math.max(0, Math.min(100, (xp / xpToNext) * 100)) : 0;

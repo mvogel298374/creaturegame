@@ -1,5 +1,4 @@
-// The HP-bar colour band, shared by every place that draws a party member's health (the field strip, the
-// lead choice, the forced switch-in). Mirrors the thresholds HpBar uses for the main nameplates.
+// The HP-bar colour band, shared by every HP bar.
 export function hpState(hp: number, maxHp: number): 'high' | 'mid' | 'low' {
   const pct = maxHp > 0 ? (hp / maxHp) * 100 : 0;
   return pct > 50 ? 'high' : pct > 25 ? 'mid' : 'low';

@@ -705,6 +705,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   Development environment and off in Production. Every dev endpoint returns 404 when it is off.
 - `GET /api/dev/status` reports `{ enabled }`; the Settings panel shows a "Dev mode" toggle only when the server
   reports enabled. The choice persists per browser (default off), and a "DEV" badge shows in the HUD while on.
+- With dev mode on, the enemy nameplate shows the foe's HP as numbers (`83/120`) beside the bar, from each foe's first turn on.
 - With dev mode on, clicking/tapping the enemy nameplate in battle opens a read-only CHECK POKEMON sheet for the
   foe (species, level, HP, stats, DVs, Stat-Exp, status, moves + PP, and a STAGES line on the STATS page listing each non-zero stat stage; no party
   picker, EXP, ID No. or OT) via `GET /api/dev/{gameId}/enemy` (404 if no enemy is active yet). Unlike your own sheet, it shows
@@ -725,7 +726,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
   the client reconnects as after a network blip; with dev mode off it throws a `HubException`. The browser offers it
   only to the E2E suite (`window.__cgHub`).
 - Design detail / rationale → `TODO_ARCHIVE.md` → *Dev Mode* (no separate design doc); `DropConnection` →
-  `RECONNECT_RESILIENCE.md` R1d-f and `TODO_ARCHIVE.md` → *§2 R1d-f*.  History → same entries.
+  `RECONNECT_RESILIENCE.md` R1d-f and `TODO_ARCHIVE.md` → *§2 R1d-f*; foe HP numbers → `TODO_ARCHIVE.md` →
+  *§4.6 Dev Mode shows the foe's HP numbers*.  History → same entries.
 
 ### Session resume (refresh/reopen survival)
 - Refreshing, closing/reopening the tab, or reloading a bookmarked `/battle` URL during a run does not lose it:

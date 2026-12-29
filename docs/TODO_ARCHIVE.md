@@ -103,6 +103,25 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.6 Dev Mode shows the foe's HP numbers ✅ DONE (2026-12-29)
+
+*(S; asked by Mo, 2026-12-29; entry confirmed and go-ahead given the same day)*
+
+**Was.** The foe's nameplate showed only an HP bar, as in Gen 1; the numbers needed a click through to its sheet.
+
+**Now.** With Dev Mode on, the foe's nameplate shows its HP as "83/120" beside the bar, like the player's, and it follows the bar. With Dev
+Mode off, the nameplate is unchanged. The bar is a full placeholder until a turn reports the foe's real HP, and no number shows until then.
+
+**Built.** Client only. `HpBar` moved out of `BattleScreen.tsx` into `components/HpBar.tsx` and uses the `utils/hp.ts` helpers instead of its
+own copy of the thresholds. `FoeHpBar` there holds the rule. No generation-variable surface (display only). **Gen 1 source:** Gen 1 hides
+the foe's HP numbers, so normal play stays as it is.
+
+**Verified.** Typecheck and Vitest pass (`components/HpBar.test.ts`: numbers with Dev Mode on, none with it off, none before the first
+turn). Seen in a muted browser at 1280×800: no numbers before the first turn, 101/101, then 71/101 after a hit for 30; none with Dev Mode
+off. "E2E:" none. No .NET file changed, so the .NET suite was not run. No G3 reviews: display only.
+
+---
+
 ## §5 PLAY AGAIN goes to the mode choice ✅ DONE (2026-12-29)
 
 *(S; asked by Mo, 2026-12-29: "after a loss, we should go back to choosing a gamemode"; confirmed for a loss and a win the same day)*
