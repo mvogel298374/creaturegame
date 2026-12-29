@@ -374,7 +374,8 @@ simulate the road*), and step 2a, the simulation of leg 1 (*step 2a: simulate le
 - *Badge effects* are included, and the player can discover what each badge does from a description.
 - *Wild Pokémon* come from the place's own Gen 1 list. This replaces the first idea, following the type theme, which fits badly (leg 1 below).
 - *A leg is several places,* 2 to 4 before each gym. Build it like that first, and let the simulation show whether it works.
-- *The boss at the end of an ordinary place* stays today's strong random Pokémon, which may offer to join.
+- *The boss at the end of an ordinary place* is a strong Pokémon from that place's short boss list, and may offer to join. This replaces
+  the first ruling, any strong Pokémon at random, which could bring in one that doesn't belong on the route.
 - *A Leader's Pokémon never joins:* the badge is the reward.
 - *After the eighth badge* the run ends as a win, with a short screen of the badges and the team, until the League exists.
 
