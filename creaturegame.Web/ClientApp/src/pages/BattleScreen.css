@@ -890,6 +890,33 @@
 }
 
 /* ── Loot drop hover (transient reward popup) ── */
+/* Left of the trainer, who stands at 68% of the width and is about half the field tall (BattleScene trainerScale). */
+.trainer-line-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  container-type: size;
+  pointer-events: none;
+}
+.trainer-line {
+  position: absolute;
+  top: 30%;
+  right: calc(32cqw + 28cqh + 1.5rem);
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: min(18em, 68cqw - 28cqh - 2.5rem);
+  margin: 0;
+  padding: var(--sp-md) var(--sp-lg);
+  background: var(--clr-bg-deep);
+  border: 2px solid var(--clr-text);
+  font-size: clamp(1.1rem, 5.5cqh, 2.25rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+/* The box takes the hover's spot. */
+.battle-field:has(.trainer-line) .drop-hover { top: 66%; }
+
 /* Floated over the field on a battle drop, then auto-removed by BattleScreen's DROP_TOAST_MS timer. The
    animation duration is kept in sync with that constant so it fades out just as the element unmounts.
    pointer-events:none so it never blocks the menu/canvas beneath it. */

@@ -64,12 +64,14 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - **Pewter Gym** is the last place, with one stop: Leader Brock's level 14 Onix. Brock's Pokémon doesn't join. Beating Brock wins the run ("YOU BEAT BROCK!").
 - **Sandbox:** any species at level 5 to 100, on any difficulty, on an island of biomes without an end.
 - Boss trainers have invented names in both modes; only a gym shows its real Leader.
-- **Trainer intro:** before an Elite, a boss or a Leader, in both modes, a Gen 1 picture of the trainer slides in with "… wants to fight!" and leaves after
-  1.5 seconds, or at a key press or click. Then "… sent out ONIX!" brings in the Pokémon. An Elite goes by a trainer class that fits the place's type (BUG CATCHER).
+- **Trainer intro:** before an Elite, a boss or a Leader, in both modes, a big Gen 1 picture of the trainer slides in beside a box
+  saying "… wants to fight!" and leaves after 2.5 seconds, or at a key press or click. Then the box says "… sent out ONIX!" as the
+  Pokémon comes in. An Elite goes by a trainer class that fits the place's type (BUG CATCHER).
 - PLAY AGAIN after a run returns to the start of the same mode. There is no rival.
 - Known limit: Story ends after the first gym.
 - Design detail → `ARCHITECTURE.md` §2.14, `ENCOUNTER_DESIGN.md` §10.  History → `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage and portraits* and
-  *step 2: the ball pick*, *§4.8 Road to eight badges, step 2b: build leg 1*, and *§4.5 Trainer intro before a fight*
+  *step 2: the ball pick*, *§4.8 Road to eight badges, step 2b: build leg 1*, *§4.5 Trainer intro before a fight* and
+  *§4.5 Bigger trainer intro with its own text box*
   (design: `SPRITE_PRESENTATION.md` → *The trainer intro*).
   Open work → `TODO.md` §4.8.
 

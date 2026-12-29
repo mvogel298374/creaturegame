@@ -24,10 +24,18 @@ describe('battleReducer — the trainer intro', () => {
   };
 
   it('hides the foe\'s nameplate only while the trainer is on the field', () => {
-    const entered = battleReducer(battleReducer(ready(), started), { type: 'TRAINER_ENTERED' });
+    const entered = battleReducer(battleReducer(ready(), started), { type: 'TRAINER_ENTERED', line: 'wants' });
     expect(entered.trainerOnField).toBe(true);
-    expect(battleReducer(entered, { type: 'TRAINER_LEFT' }).trainerOnField).toBe(false);
+    expect(battleReducer(entered, { type: 'TRAINER_LEFT', line: 'sent out' }).trainerOnField).toBe(false);
     expect(battleReducer(entered, started).trainerOnField).toBe(false);
+  });
+
+  it('shows the box from the trainer\'s first line until it is closed or the next fight starts', () => {
+    const entered = battleReducer(battleReducer(ready(), started), { type: 'TRAINER_ENTERED', line: 'wants' });
+    const left = battleReducer(entered, { type: 'TRAINER_LEFT', line: 'sent out' });
+    expect([entered.trainerLine, left.trainerLine]).toEqual(['wants', 'sent out']);
+    expect(battleReducer(left, { type: 'TRAINER_LINE_CLOSED' }).trainerLine).toBeNull();
+    expect(battleReducer(left, started).trainerLine).toBeNull();
   });
 });
 

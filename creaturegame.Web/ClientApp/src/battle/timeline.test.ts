@@ -571,8 +571,13 @@ describe('expandEvent — control plane vs timeline', () => {
       expect(beats(start({ trainer: TRAINER }))).toEqual([
         'BATTLE_STARTED', 'TRAINER_ENTERED', 'Trainer Brook wants to fight!', 'showTrainer', 'waitOrSkip',
         'dismissTrainer', 'wait', 'TRAINER_LEFT', 'Trainer Brook sent out ONIX!',
-        "BULBASAUR VS Trainer Brook's ONIX", 'spawnEnemy', 'wait',
+        "BULBASAUR VS Trainer Brook's ONIX", 'spawnEnemy', 'wait', 'waitOrSkip', 'TRAINER_LINE_CLOSED',
       ]);
+    });
+
+    it('puts the log\'s two lines in the box beside the trainer', () => {
+      const lines = dispatched(start({ trainer: TRAINER })).flatMap(a => ('line' in a ? [a.line] : []));
+      expect(lines).toEqual(['Trainer Brook wants to fight!', 'Trainer Brook sent out ONIX!']);
     });
 
     it('is absent from a wild fight', () => {

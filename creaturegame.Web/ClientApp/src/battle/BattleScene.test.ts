@@ -44,7 +44,7 @@ vi.mock('phaser', () => {
 import { BattleScene } from './BattleScene';
 import { bridge } from './PhaserBridge';
 
-interface FakeSprite { x: number; y: number; key: string; visible: boolean; destroyed: boolean }
+interface FakeSprite { scale: number; x: number; y: number; key: string; visible: boolean; destroyed: boolean }
 interface FakeScene {
   sprites: FakeSprite[];
   running: { targets: unknown; x?: number; onComplete?: () => void }[];
@@ -103,9 +103,13 @@ describe('the trainer on screen', () => {
     expect(slide()!.x).toBeCloseTo(1000 * REST);
 
     const leaving = trainer()!;
+    const size = leaving.scale * 56;
+    expect(size / scene.scale.height).toBeGreaterThan(0.4);
+    expect(size / scene.scale.height).toBeLessThan(0.6);
+    expect(leaving.x - size / 2).toBeGreaterThanOrEqual(1000);
     bridge.emit('dismissTrainer', undefined);
     const exit = scene.running.find(t => t.targets === leaving)!;
-    expect(exit.x).toBeGreaterThan(1000);
+    expect(exit.x! - size / 2).toBeGreaterThanOrEqual(1000);
     exit.onComplete!();
     expect(leaving.destroyed).toBe(true);
   });

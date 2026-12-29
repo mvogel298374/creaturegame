@@ -103,6 +103,37 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Bigger trainer intro with its own text box ✅ DONE (2026-12-29)
+
+The entry as approved:
+
+- [x] **Make the trainer intro bigger, with its own text box (S–M, ~60k tokens; asked by Mo, 2026-12-29).** The trainer is only as big as a
+  foe today, and "… wants to fight!" is a line in the battle log. **DoR:** ✅ Ready (approved by Mo with a mock-up, 2026-12-29).
+  - **Intent and acceptance:** the trainer is about half the height of the battlefield. A large framed box beside them says "BEAUTY wants to
+    fight!"; when they leave it changes to "BEAUTY sent out HYPNO!" and closes once the Pokémon is in. The trainer stays 2.5 seconds
+    instead of 1.5, and a key press or click still skips. The log keeps both lines.
+  - **Design:** an element over the battlefield in the prompts' frame style that scales with the window. The slide stays.
+  - **Gen-variable surface:** none new; the lines and pictures are already the generation's. **Gen 1 source:** the lines are unchanged; the
+    size and the box's place are ours (Gen 1 uses its normal text box). **Data vs runtime:** client only.
+  - **Quirk to test:** the right line at each step, gone before the first turn, never in a wild fight. "E2E:" `encounter-map.spec.ts`,
+    `reconnect.spec.ts`. **Dependencies:** none. Layout and styling, so no G3 reviews (confirmed by Mo).
+
+As built (design: `SPRITE_PRESENTATION.md` → *The trainer intro*):
+- `BattleScene.trainerScale` sizes the picture to about half the field in whole steps; it starts and ends fully offstage.
+- A framed box left of the trainer (`.trainer-line`; reducer field `trainerLine`, action `TRAINER_LINE_CLOSED`) shows both
+  lines and closes about 0.7 s after the Pokémon is in; a key press or click skips either wait. The log keeps both lines.
+- The drop hover moves below the box while it is up.
+
+No G3 reviews: layout and styling (confirmed by Mo).
+
+Verification:
+- Typecheck and Vitest pass; E2E `encounter-map` and `reconnect` pass. No .NET file changed, so the .NET suite was not run.
+- Seen in a muted browser: an Elite's whole intro at 1280x800 and 1920x1080, the box gone before FIGHT unlocks, a long line
+  wrapping.
+- Not seen in a browser: the moved drop hover and a Leader's intro.
+
+---
+
 ## §4.5 Trainer intro before a fight ✅ DONE (2026-12-29)
 
 The entry as approved:

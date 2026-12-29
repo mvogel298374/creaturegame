@@ -290,6 +290,12 @@ export function BattleScreen() {
           </div>
         </div>
 
+        {state.trainerLine && (
+          <div className="trainer-line-layer">
+            <p className="trainer-line" role="status">{state.trainerLine}</p>
+          </div>
+        )}
+
         {state.dropToast && <DropHover drop={state.dropToast} />}
 
         {/* Encounter map overlay (biome mode only — the legacy chain has no region graph). Pinned open by the MAP

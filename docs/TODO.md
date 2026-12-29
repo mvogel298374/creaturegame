@@ -616,9 +616,11 @@ recommendation, and what it unblocks.
 - **Trainer intro** (rulings by Mo, 2026-12-29): the trainer slides in from the right, though Gen 1's come from the left;
   the titles read "Leader Brock" and "Trainer Quill"; the Elite and boss banners and the VS line stay beside the new lines.
   Waived: a page refresh between two fights skips the next trainer's intro (the VS line still names them), and a missing
-  picture keeps the 1.5 s wait. Waived until a second generation is added: `missingTypeAssets` not covering trainer classes,
+  picture keeps the intro's wait (2.5 s since the follow-up). Waived until a second generation is added: `missingTypeAssets` not covering trainer classes,
   and no test tying the picture names to the importer's list. `BattleScene.test.ts` alone may stand in for Phaser, an
-  exception to `MoDirectives/testing.md` rule 5. Record: `TODO_ARCHIVE.md` → *§4.5 Trainer intro before a fight*.
+  exception to `MoDirectives/testing.md` rule 5. The follow-up, approved with a mock-up: the trainer is about half the field tall,
+  its lines also show in a box beside it (Gen 1 uses its normal text box), and it stays 2.5 s. Record: `TODO_ARCHIVE.md` →
+  *§4.5 Trainer intro before a fight* and *§4.5 Bigger trainer intro with its own text box*.
 - **Player name** (rulings by Mo, 2026-12-28): names and nicknames keep their typed case; the Gen 1 character set and a
   pasted name losing letters to leading spaces are waived; after SKIP the answer goes to the balls with no reply from Oak;
   Escape does nothing at the name question; no preset names. Record: `TODO_ARCHIVE.md` → *§4.3 Player name*.

@@ -135,9 +135,10 @@ export interface ShopOfferItem {
 export type Action =
   | { type: 'BATTLE_STARTED'; playerName: string; playerId: number; playerSpeciesId: number; enemyName: string; enemyId: number; enemySpeciesId: number; enemyLevel: number }
   | { type: 'TURN_STARTED'; turnNumber: number; playerName: string; playerId: number; enemyName: string; enemyId: number; playerHp: number; playerMaxHp: number; playerStatus: string; playerXpThisLevel: number; playerXpToNextLevel: number; enemyHp: number; enemyMaxHp: number; enemyStatus: string; moves: MoveInfo[]; canSwitch: boolean; fightContinuesLock: boolean }
-  // A trainer stands in the foe's spot, so the foe's nameplate stays hidden.
-  | { type: 'TRAINER_ENTERED' }
-  | { type: 'TRAINER_LEFT' }
+  // A trainer stands in the foe's spot, so the foe's nameplate stays hidden; `line` is what the box beside them says.
+  | { type: 'TRAINER_ENTERED'; line: string }
+  | { type: 'TRAINER_LEFT'; line: string }
+  | { type: 'TRAINER_LINE_CLOSED' }
   | { type: 'TURN_ENDED' }
   | { type: 'PLAYER_CHOSE' }
   | { type: 'ITEM_USE_FAILED' }
@@ -335,7 +336,8 @@ const anim = (timeoutMs?: number): Step =>
 const EVOLUTION_WAIT_MS = 6000;
 // Longer than the evolution screen can run, sprite load cap included.
 export const EVOLUTION_SCREEN_WAIT_MS = 8000;
-const TRAINER_INTRO_MS = 1500;
+const TRAINER_INTRO_MS = 2500;
+const SENT_OUT_LINE_MS = 700;
 export const TRAINER_SLIDE_MS = 250;
 const log  = (message: string, tone?: LogTone): Action => ({ type: 'LOG', message, tone });
 
@@ -503,17 +505,20 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         w(450), // let the new enemy slide in before the first turn's prompt
       ];
       if (!trainer) return { steps: [d(started), d(log('A new challenger approaches!')), ...sendOut] };
+      const sentOut = trainer.sentOut.replace('{POKEMON}', eName);
       return { steps: [
         d(started), // before the intro, so a replay that lands during it is recognised (replayDedupe.ts)
-        d({ type: 'TRAINER_ENTERED' }),
+        d({ type: 'TRAINER_ENTERED', line: trainer.wantsToFight }),
         d(log(trainer.wantsToFight, 'event')),
         emit({ type: 'showTrainer', picture: trainer.picture ?? null }),
         { kind: 'waitOrSkip', ms: TRAINER_INTRO_MS },
         emit({ type: 'dismissTrainer' }),
         w(TRAINER_SLIDE_MS),
-        d({ type: 'TRAINER_LEFT' }),
-        d(log(trainer.sentOut.replace('{POKEMON}', eName))),
+        d({ type: 'TRAINER_LEFT', line: sentOut }),
+        d(log(sentOut)),
         ...sendOut,
+        { kind: 'waitOrSkip', ms: SENT_OUT_LINE_MS },
+        d({ type: 'TRAINER_LINE_CLOSED' }),
       ] };
     }
 

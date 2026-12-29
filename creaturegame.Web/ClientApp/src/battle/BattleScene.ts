@@ -6,6 +6,7 @@ import type { TrainerPicture } from '../generations/presentation';
 import { TRAINER_SLIDE_MS } from './timeline';
 import { loadTrainerPicture } from './trainerPicture';
 
+const TRAINER_PX = 56;
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class BattleScene extends Phaser.Scene {
@@ -434,9 +435,13 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  // A trainer's picture is 56px where a front sprite is 96px; both stand equally tall.
+  // About half the field's height, in whole steps so the pixels stay even.
   private trainerScale() {
-    return (this.layout().enemyScale * 96) / 56;
+    return Math.max(1, Math.round((this.scale.height * 0.5) / TRAINER_PX));
+  }
+
+  private trainerOffstageX() {
+    return this.scale.width + TRAINER_PX * this.trainerScale();
   }
 
   // Loads outside Phaser's loader, so a slow picture can't hold up the foe's sprite.
@@ -454,7 +459,7 @@ export class BattleScene extends Phaser.Scene {
     const still = reducedMotion();
     this.trainerSprite?.destroy();
     this.trainerSprite = this.add
-      .image(still ? enemyRestX : this.scale.width + 120, enemyRestY, src)
+      .image(still ? enemyRestX : this.trainerOffstageX(), enemyRestY, src)
       .setScale(this.trainerScale());
     if (!still)
       this.tweens.add({ targets: this.trainerSprite, x: enemyRestX, duration: TRAINER_SLIDE_MS, ease: 'Cubic.easeOut' });
@@ -472,7 +477,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.tweens.add({
       targets: leaving,
-      x: this.scale.width + 120,
+      x: this.trainerOffstageX(),
       duration: TRAINER_SLIDE_MS,
       ease: 'Cubic.easeIn',
       onComplete: () => leaving.destroy(),

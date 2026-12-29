@@ -138,13 +138,14 @@ battle.
 - *Cry:* `AudioEngine.playCryFile` plays the OGG outside Phaser, at the scene's volume, with the same synth fallback.
 
 **The trainer intro** (`trainer.ts`, `trainerPicture.ts`, `BattleScene.showTrainer` / `dismissTrainer`). Before an Elite, a boss or a
-Leader, in Story and Sandbox, the trainer slides into the foe's spot and "… wants to fight!" appears. After 1.5 s they slide off to the
-right, "… sent out ONIX!" follows and the Pokémon comes in. A wild fight has none of it.
+Leader, in Story and Sandbox, the trainer slides into the foe's spot, about half the field tall, and a framed box beside them
+says "… wants to fight!". After 2.5 s they slide off to the right, the box says "… sent out ONIX!" and the Pokémon comes in. The box closes
+0.7 s later. The log keeps both lines. A wild fight has none of it.
 - *Who it is:* `trainerAt` reads the kind of stop. A boss has its invented name and a hand-picked picture for that name, a Leader the name
   and portrait in the generation's list, and an Elite a trainer class from the list for the place's main type, chosen from the place, its plan and the number of the
   stop. A refresh therefore names the same trainer. Names, pictures and lines are the generation's (`trainers` in `presentation.ts`; Gen 1's
   are `gen1Trainers.ts`).
-- *Skipping:* a new key press or a click ends the wait (`waitOrSkip`); a held key doesn't. Gen 1 waits for a button instead.
+- *Skipping:* a new key press or a click ends either wait (`waitOrSkip`); a held key doesn't. Gen 1 waits for a button instead.
 - *The foe stays secret:* its nameplate is hidden while the trainer stands there (`trainerOnField`). The foe itself is recorded first, so a
   connection drop during the intro is recognised as a replay and doesn't start the fight twice.
 - *A refresh* re-enters the fight as its first encounter, so the intro doesn't play again. A refresh between two fights
@@ -152,8 +153,10 @@ right, "… sent out ONIX!" follows and the Pokémon comes in. A wild fight has 
 - *The picture* is 56×56 greys on opaque white. `clearSurround` clears the white that reaches an edge and keeps the white inside the figure.
   The Super Nerd's outline misses two pixels, listed as `gaps` with the picture, or the shirt would clear too.
 - *Nothing waits for it:* the picture loads outside Phaser's loader. If it is missing or late, the lines run without it. The
-  1.5 s wait stays (waived by Mo, 2026-12-29).
+  2.5 s wait stays (waived by Mo, 2026-12-29).
 - *Resizing* the window ends the slide in and puts the trainer at the new rest spot.
+- *Size and place:* the picture is scaled in whole steps (`trainerScale`), so its pixels stay even. The box sits left of it and scales with
+  the field; the drop hover moves below the box while it is up. Gen 1 uses its normal text box and a foe-sized picture.
 - *Reduced motion:* the picture appears and goes without sliding.
 - *Test:* `BattleScene.test.ts` drives the real scene with a stand-in for Phaser, which needs a browser (exception to the testing rules by
   Mo, 2026-12-29).
