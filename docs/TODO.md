@@ -52,7 +52,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Trainer intro · Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2c to 6) · Progressive difficulty · EXP cap at level 100 |
-| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic · CHECK POKEMON bar switch |
+| 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog · CHECK POKEMON during Transform/Mimic |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) · Story page-refresh test |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
 | 14 | Tooling and docs | `.claude/`, README, hooks | Agent profiles → skills · User docs · Pre-commit hook gaps · Dev Mode next features · Abuse protection |
@@ -64,7 +64,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | **Test a page refresh in Story** (§4.8) | S | ✅ | Leg 1 is in, so it can start. |
 | **CHECK POKEMON during Transform, Conversion or Mimic** (§4.3) | S | ✅ | The sheet shows the battle copy today. |
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
-| **CHECK POKEMON: compare the bars with all species or the same one** (§4.5) | S | ✅ | The bars stop counting EVs in both views. |
 | **Trainer intro before a fight** (§4.5) | M | ✅ | Needs the trainer pictures downloaded, like Oak's. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
@@ -207,7 +206,10 @@ Sage skin, the grid Town Map) are done and archived. The standing 2026-08-04 com
     `Battle.MimicSwaps`, or the live ones when neither is set; `PlayerOverviewDto.From` reads it. Nothing is restored early,
     so the battle is unaffected.
   - **Dev Mode foe sheet:** keeps the live battle values, since it exists to inspect the fight (Gen 1 has no such
-    screen).
+    screen). Its stat bars are the exception: they describe the original Pokémon, as they already do on both sheets
+    (accepted by Mo 2026-12-29, with the mismatch beside the printed values until this item lands).
+  - **BASE TOTAL:** it adds the live base Speed, so under Transform it mixes in the target's; the party sheet uses the
+    original.
   - **Gen-variable surface:** none; Gen 1 and Gen 2 both load the party data. It stays inline as display only (waived
     by Mo 2026-12-27).
   - **Gen 1 source:** pokered `engine/battle/core.asm`, the party menu's STATS choice (`PLAYER_PARTY_DATA` before
@@ -267,29 +269,6 @@ each). Their seam and data-vs-runtime lines are already written in the text.
 
 ### 4.5 Presentation polish
 
-- [ ] **CHECK POKEMON: compare the stat bars with all species or the same one (S; asked by Mo, 2026-12-29).** The bars
-  rank a stat among all 151 species, so a Pidgey sits left of the middle whatever its DVs are. A switch on the STATS page
-  adds a second view: the same bars against other Pokémon of its own species.
-  **DoR:** ✅ Ready.
-  - **Intent and acceptance:** a two-way switch by the bars, VS ALL (the default, today's comparison
-    without EVs) and VS SAME SPECIES. It changes only the bars and their screen-reader text; values, DVs, EVs and BASE
-    TOTAL stay. The choice holds across party members and pages until the screen closes. It also works on Dev Mode's
-    enemy sheet.
-  - **Design:** the same-species view ranks the stat against that species at the same level with each possible DV once
-    (0–15 in Gen 1, all equally likely in an ordinary roll), using the existing `StatRanks.Rank`. `StatRow` carries both
-    ranks, so switching needs no request. At low levels many DVs give the same stat, so the bars move in coarse steps.
-  - **The bars never count EVs, in either view** (ruling by Mo, 2026-12-29: they make it confusing). Every rank is computed
-    from the base stat, DV and level alone. That changes today's VS ALL bars, which count the Pokémon's own EVs. The number
-    beside the bar is still the real stat, EVs included.
-  - **Seam:** the range of individual values joins `IStatCalculator`, beside `AverageDv`. The switch's labels are UI text.
-  - **Gen 1 source:** none needed for the bars, which Gen 1 doesn't have; the stat formula and DV range are already in
-    `Gen1StatCalculator`.
-  - **Data vs runtime:** engine (`StatRanks`), `PlayerOverviewDto` and client; no importer change.
-  - **Quirk to test:** a Lv9 Pidgey with Attack DV 0 ranks below the middle of its own species and one with DV 15 above it;
-    a strong species with poor DVs is above the middle in VS ALL and below it in VS SAME SPECIES; adding EVs moves
-    neither rank (`Of_CountsTheCreaturesOwnTraining_WhichTheComparisonLeavesOut` pins the old rule and is replaced;
-    `GENERATION_SEAMS.md` → *Stat ranks* states it too). "E2E:" `overview.spec.ts`, with a case for the switch.
-  - **Dependencies:** none. It shares `PlayerOverviewDto` with *CHECK POKEMON during Transform, Conversion or Mimic* (§4.3).
 - [ ] **Trainer intro before a fight (M, ~100k tokens; asked by Mo, 2026-12-29).** Before a trainer fight, a quick picture
   of the trainer, in the style of Oak's, with "… wants to fight!", as in Gen 1. Today it is only a log line
   ("Trainer Quill wants to battle!"), and an Elite gets "An Elite trainer blocks the path!".
@@ -672,6 +651,10 @@ recommendation, and what it unblocks.
   as UI text, only the page and stat-row labels are in the registry; DV, EV, base stat total and the move details stay as
   small print, though Gen 1 shows none of them there. Record: `TODO_ARCHIVE.md` → *§4.3 4d+ · CHECK POKEMON: Gen 1 status
   screen*.
+- **CHECK POKEMON stat bars** (rulings by Mo, 2026-12-29): the bars never count EVs, in VS ALL or VS SAME SPECIES, because it
+  makes them confusing; no automated test that the choice holds across party members. Under Transform the bars describe the
+  original Pokémon beside the target's printed values, accepted until *CHECK POKEMON during Transform, Conversion or Mimic*
+  (§4.3) lands. Record: `TODO_ARCHIVE.md` → *§4.5 CHECK POKEMON stat bar switch*.
 - **Tidy look** (rulings by Mo, 2026-12-27): no dot texture except on the map's terrain; the corner notches stay, the
   prompts and the battle log keep the heavy double frame and their size, and the BAG keeps its layout. Record:
   `TODO_ARCHIVE.md` → *§4.3 Tidy look, step 1: shared panel style*, *step 2: battle screen*, *step 3: prompts*, *step 4: title,

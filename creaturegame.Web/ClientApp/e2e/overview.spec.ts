@@ -33,4 +33,30 @@ test.describe('Creature overview (CHECK POKEMON)', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('.overview-panel')).toBeHidden();
   });
+
+  test('VS SAME SPECIES changes only the stat bars, and holds across pages until the screen closes', async ({ page }) => {
+    test.setTimeout(60_000);
+    await startBattle(page, 'MEWTWO');
+    await page.getByRole('button', { name: /CHECK POKEMON/i }).click();
+
+    const vsAll = page.getByRole('button', { name: 'VS ALL', exact: true });
+    const vsSpecies = page.getByRole('button', { name: 'VS SAME SPECIES', exact: true });
+    const bars = page.locator('.overview-rank');
+    const values = page.locator('.overview-stat-row .overview-stat-value');
+    await expect(vsAll).toHaveAttribute('aria-pressed', 'true');
+    await expect(bars.first()).toHaveAttribute('aria-label', 'above the median species');
+    const before = await values.allTextContents();
+
+    await vsSpecies.click();
+    await expect(bars.first()).toHaveAttribute('aria-label', /the median of its own species$/);
+    expect(await values.allTextContents()).toEqual(before);
+
+    await page.locator('.overview-tab', { hasText: 'MOVES' }).click();
+    await page.locator('.overview-tab', { hasText: 'STATS' }).click();
+    await expect(vsSpecies).toHaveAttribute('aria-pressed', 'true');
+
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /CHECK POKEMON/i }).click();
+    await expect(vsAll).toHaveAttribute('aria-pressed', 'true');
+  });
 });

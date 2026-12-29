@@ -1034,7 +1034,8 @@ at greenlight time.
    - **Trainer.** OT and ID No. come from the profile's `PlayerNaming` and `RollTrainerId`, rolled from the run seed on a separate random source
      (`RunTrainer`), so adding it moved none of a seeded run's other rolls. A typed name replaces the default and leaves the
      ID No. alone. They are run state.
-   - **Stat bars** grow from the middle: solid right is above the median species, hollow left is below. Their length is the
+   - **Stat bars** grow from the middle: solid right is above the median, hollow left is below, among all species or within its
+     own (the VS ALL / VS SAME SPECIES switch, kept while the screen is open). Their length is the
      stat's rank (`GENERATION_SEAMS.md` → Stat calculation). Rejected: a bar against the best possible stat, where Chansey's
      250 HP squashes every other bar; a rank bar with a tick; a range line with the middle half boxed; a line per species;
      and a printed percentage.

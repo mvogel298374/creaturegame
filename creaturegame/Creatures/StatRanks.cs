@@ -2,25 +2,48 @@ using creaturegame.DB;
 
 namespace creaturegame.Creatures;
 
-/// <summary>Where each of a creature's stats stands among a set of species; docs/GENERATION_SEAMS.md → Stat calculation.</summary>
+/// <summary>Where each of a creature's stats stands in a comparison, training left out; docs/GENERATION_SEAMS.md → Stat ranks.</summary>
 public sealed record StatRanks(int Hp, int Attack, int Defense, int Special, int Speed)
 {
     public const int Median = 50;
 
-    public static StatRanks Of(Creature creature, IReadOnlyList<PokemonSpecies> species)
+    /// <summary>Against every one of <paramref name="species"/> at the creature's level, with average individual values.</summary>
+    public static StatRanks AmongSpecies(Creature creature, IReadOnlyList<PokemonSpecies> species)
     {
-        var calc = creature.StatCalculator;
-        var stats = creature.Attributes;
-        int HpOf(PokemonSpecies s) => calc.CalculateHP(s.BaseHP, calc.AverageDv, 0, creature.Level);
-        int Other(int baseStat) =>
-            calc.CalculateOtherStat(baseStat, calc.AverageDv, 0, creature.Level);
+        int dv = creature.StatCalculator.AverageDv;
+        return Against(creature, (_, baseOf) => species.Select(s => (baseOf(s), dv)));
+    }
 
+    /// <summary>Against the creature's own species at its level, once for each possible individual value.</summary>
+    public static StatRanks WithinSpecies(Creature creature) =>
+        Against(
+            creature,
+            (ownBase, _) => creature.StatCalculator.PossibleDvs.Select(dv => (ownBase, dv))
+        );
+
+    private static StatRanks Against(
+        Creature c,
+        Func<int, Func<PokemonSpecies, int>, IEnumerable<(int Base, int Dv)>> othersFor
+    )
+    {
+        var calc = c.StatCalculator;
+        int Hp(int baseStat, int dv) => calc.CalculateHP(baseStat, dv, 0, c.Level);
+        int Other(int baseStat, int dv) => calc.CalculateOtherStat(baseStat, dv, 0, c.Level);
+        int RankOf(
+            Func<int, int, int> stat,
+            int ownBase,
+            int ownDv,
+            Func<PokemonSpecies, int> baseOf
+        ) => Rank(stat(ownBase, ownDv), othersFor(ownBase, baseOf).Select(o => stat(o.Base, o.Dv)));
+
+        // Transform overwrites the live base Speed.
+        int ownBaseSpeed = c.Battle.OriginalIdentity?.BaseSpeed ?? c.BaseSpeed;
         return new StatRanks(
-            Rank(stats.MaxHP, species.Select(HpOf)),
-            Rank(stats.Attack, species.Select(s => Other(s.BaseAttack))),
-            Rank(stats.Defense, species.Select(s => Other(s.BaseDefense))),
-            Rank(stats.Special, species.Select(s => Other(s.BaseSpecial))),
-            Rank(stats.Speed, species.Select(s => Other(s.BaseSpeed)))
+            RankOf(Hp, c.BaseHP, c.DvHP, s => s.BaseHP),
+            RankOf(Other, c.BaseAttack, c.DvAttack, s => s.BaseAttack),
+            RankOf(Other, c.BaseDefense, c.DvDefense, s => s.BaseDefense),
+            RankOf(Other, c.BaseSpecial, c.DvSpecial, s => s.BaseSpecial),
+            RankOf(Other, ownBaseSpeed, c.DvSpeed, s => s.BaseSpeed)
         );
     }
 

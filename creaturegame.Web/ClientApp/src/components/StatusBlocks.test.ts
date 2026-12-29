@@ -2,11 +2,11 @@ import { createElement } from 'react';
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StatusPageView } from './StatusBlocks';
-import { levelUpGoal, rankBar } from '../battle/statusScreen';
+import { levelUpGoal, rankBar, type BarComparison } from '../battle/statusScreen';
 import { presentationFor, type StatusScreen } from '../generations/presentation';
 import type { PlayerOverview } from '../types/PlayerOverview';
 
-const row = (label: string, rank: number) => ({ label, value: 87, dv: 11, statExp: 2140, rank });
+const row = (label: string, rank: number, speciesRank = 50) => ({ label, value: 87, dv: 11, statExp: 2140, rank, speciesRank });
 const SHEET: PlayerOverview = {
   name: 'SPROUT', speciesName: 'VENUSAUR', speciesId: 3, level: 42, type1: 'Grass', type2: 'Poison',
   status: 'Poison', hp: 52, maxHp: 134, xpThisLevel: 1240, xpToNextLevel: 5328, experience: 67745,
@@ -16,8 +16,8 @@ const SHEET: PlayerOverview = {
 };
 
 const GEN1 = presentationFor('One').statusScreen;
-const draw = (page: number, d = SHEET, screen: StatusScreen = GEN1, enemy = false) =>
-  renderToStaticMarkup(createElement(StatusPageView, { page: screen.pages[page], screen, d, ranges: null, enemy }));
+const draw = (page: number, d = SHEET, screen: StatusScreen = GEN1, enemy = false, versus: BarComparison = 'all') =>
+  renderToStaticMarkup(createElement(StatusPageView, { page: screen.pages[page], screen, d, ranges: null, enemy, versus, onVersus: () => {} }));
 const inOrder = (html: string, words: string[]) => {
   const at = words.map(w => html.indexOf(w));
   expect(at).not.toContain(-1);
@@ -52,6 +52,28 @@ describe('the Gen 1 status screen', () => {
     const html = draw(0, { ...SHEET, trainer: null, stages: [{ stat: 'Attack', stage: 2 }] }, GEN1, true);
     expect(html).not.toMatch(/EXP POINTS|LEVEL UP|ID№|OT\//);
     expect(html).toContain('Attack +2');
+  });
+});
+
+describe('the stat bar switch', () => {
+  const strongWithPoorDvs = { ...SHEET, stats: [row('ATK', 90, 10)] };
+
+  it('draws the all-species rank under VS ALL and the own-species rank under VS SAME SPECIES', () => {
+    const all = draw(0, strongWithPoorDvs);
+    expect(all).toContain('aria-label="above the median species"');
+    expect(all).toContain('left:50%;width:40%');
+    const own = draw(0, strongWithPoorDvs, GEN1, false, 'species');
+    expect(own).toContain('aria-label="below the median of its own species"');
+    expect(own).toContain('left:10%;width:40%');
+  });
+
+  it('changes nothing but the bars and which button is pressed', () => {
+    const rest = (html: string) => html.replace(/<div class="overview-rank".*?<\/div><\/div>/g, '').replace(/aria-pressed="\w+"/g, '');
+    expect(rest(draw(0, strongWithPoorDvs, GEN1, false, 'species'))).toBe(rest(draw(0, strongWithPoorDvs)));
+  });
+
+  it("is on the foe's sheet too", () => {
+    expect(draw(0, { ...SHEET, trainer: null }, GEN1, true)).toContain('VS SAME SPECIES');
   });
 });
 

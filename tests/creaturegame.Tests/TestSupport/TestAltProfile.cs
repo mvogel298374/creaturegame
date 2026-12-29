@@ -585,6 +585,8 @@ internal static class TestAltProfile
 
         public int AverageDv => SentinelDv;
 
+        public IReadOnlyList<int> PossibleDvs => [SentinelDv];
+
         public void RandomiseDvs(Creature creature, DvQuality quality)
         {
             creature.DvHP = SentinelDv;

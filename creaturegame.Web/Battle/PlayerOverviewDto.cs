@@ -39,14 +39,15 @@ public sealed record PlayerOverviewDto(
     public static PlayerOverviewDto From(Creature c, OverviewContext context)
     {
         var a = c.Attributes;
-        var ranks = StatRanks.Of(c, context.Species);
+        var all = StatRanks.AmongSpecies(c, context.Species);
+        var own = StatRanks.WithinSpecies(c);
         var stats = new List<StatRow>
         {
-            new("HP", a.MaxHP, c.DvHP, c.ExpHP, ranks.Hp),
-            new("ATK", a.Attack, c.DvAttack, c.ExpAttack, ranks.Attack),
-            new("DEF", a.Defense, c.DvDefense, c.ExpDefense, ranks.Defense),
-            new("SPC", a.Special, c.DvSpecial, c.ExpSpecial, ranks.Special),
-            new("SPD", a.Speed, c.DvSpeed, c.ExpSpeed, ranks.Speed),
+            new("HP", a.MaxHP, c.DvHP, c.ExpHP, all.Hp, own.Hp),
+            new("ATK", a.Attack, c.DvAttack, c.ExpAttack, all.Attack, own.Attack),
+            new("DEF", a.Defense, c.DvDefense, c.ExpDefense, all.Defense, own.Defense),
+            new("SPC", a.Special, c.DvSpecial, c.ExpSpecial, all.Special, own.Special),
+            new("SPD", a.Speed, c.DvSpeed, c.ExpSpeed, all.Speed, own.Speed),
         };
         var moves = c.MoveSet.Select(m => MoveRow.From(m.Base, m.PowerPointsCurrent)).ToList();
         return new PlayerOverviewDto(
@@ -70,8 +71,15 @@ public sealed record PlayerOverviewDto(
     }
 }
 
-/// <summary>One Gen 1 stat (HP/ATK/DEF/SPC/SPD): the actual computed value plus its DV (0–15), Stat-Exp and rank (0–100, <see cref="StatRanks"/>).</summary>
-public sealed record StatRow(string Label, int Value, int Dv, int StatExp, int Rank);
+/// <summary>One Gen 1 stat (HP/ATK/DEF/SPC/SPD): the actual computed value plus its DV (0–15), Stat-Exp and ranks (0–100, <see cref="StatRanks"/>).</summary>
+public sealed record StatRow(
+    string Label,
+    int Value,
+    int Dv,
+    int StatExp,
+    int Rank,
+    int SpeciesRank
+);
 
 /// <summary>One battle stat stage (−6 to +6) that isn't zero.</summary>
 public sealed record StageRow(string Stat, int Stage)

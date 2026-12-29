@@ -35,6 +35,8 @@ public sealed class Gen1StatCalculator : IStatCalculator
 
     public int AverageDv => (MaxDv + 1) / 2;
 
+    public IReadOnlyList<int> PossibleDvs { get; } = [.. Enumerable.Range(0, MaxDv + 1)];
+
     // The floor of the "80–100% percentile" band — a top-band DV roll (0.8 × MaxDv = 12, so 12–15). Used by the
     // Superb quality; kept a named constant so the percentile intent is explicit rather than a bare 12.
     private const int TopPercentileFloor = 12;

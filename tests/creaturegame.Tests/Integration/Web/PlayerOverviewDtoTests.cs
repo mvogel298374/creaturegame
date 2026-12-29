@@ -122,15 +122,15 @@ public class PlayerOverviewDtoTests
     public void From_PutsEachStatsOwnRankOnItsRow()
     {
         var c = BuildCharizard();
-        (c.Attributes.MaxHP, c.Attributes.Attack, c.Attributes.Defense) = (999, 1, 999);
-        (c.Attributes.Special, c.Attributes.Speed) = (1, 999);
+        (c.BaseHP, c.BaseAttack, c.BaseDefense, c.BaseSpecial, c.BaseSpeed) = (200, 1, 200, 1, 200);
+        (c.DvHP, c.DvAttack, c.DvDefense, c.DvSpecial, c.DvSpeed) = (0, 15, 0, 15, 0);
         var context = TestOverview.Context with { Species = [TestOverview.Species(1, 60)] };
 
-        var ranks = PlayerOverviewDto
-            .From(c, context)
-            .Stats.ToDictionary(s => s.Label, s => s.Rank);
+        var rows = PlayerOverviewDto.From(c, context).Stats.ToDictionary(s => s.Label);
 
-        Assert.Equal((100, 0, 100), (ranks["HP"], ranks["ATK"], ranks["DEF"]));
-        Assert.Equal((0, 100), (ranks["SPC"], ranks["SPD"]));
+        Assert.Equal((100, 0, 100), (rows["HP"].Rank, rows["ATK"].Rank, rows["DEF"].Rank));
+        Assert.Equal((0, 100), (rows["SPC"].Rank, rows["SPD"].Rank));
+        Assert.All(["HP", "DEF", "SPD"], stat => Assert.InRange(rows[stat].SpeciesRank, 0, 49));
+        Assert.All(["ATK", "SPC"], stat => Assert.InRange(rows[stat].SpeciesRank, 51, 100));
     }
 }

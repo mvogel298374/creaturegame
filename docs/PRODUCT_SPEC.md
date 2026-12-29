@@ -122,8 +122,11 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - STATS shows the sprite facing right, dex number, nickname, level, species name, HP bar and numbers, EXP bar, total EXP
   POINTS, LEVEL UP (EXP left and the next level; "0 to" the current level at 100), STATUS, then HP, ATTACK, DEFENSE, SPEED
   and SPECIAL, TYPE1 / TYPE2, ID No. and OT.
-- Each stat has a bar growing from the middle: solid to the right is better than the median species at that level, hollow
+- Each stat has a bar growing from the middle: solid to the right is better than the median of the chosen comparison, hollow
   to the left is worse. No percentage is printed. DV, EV and base stat total show as small print.
+- A switch above the bars picks the comparison: VS ALL (the default) against every species, or VS SAME SPECIES against its own
+  species at that level, which shows how good its DVs are. EVs never move a bar. The choice holds across pages and party
+  members until the screen closes.
 - MOVES shows a slim header (sprite, nickname, level, HP) over four move rows: name, PP, type, category, power, accuracy
   and description. An empty slot reads "-" and "PP --".
 - OT is the player's name, and every party member shares the run's five-digit ID No., which a repeated run seed reproduces.
@@ -132,7 +135,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
   (bad poison reads PSN), or OK without a status.
 - Under the Gen 1 profile the screen is ink on paper; with no profile applied it keeps the app's dark colours.
 - Design detail → `GENERATION_PROFILE.md` §7.5, `GENERATION_SEAMS.md` (*Stat ranks*).  History → `TODO_ARCHIVE.md` →
-  *§4.3 4d+ · CHECK POKEMON: Gen 1 status screen*, *CHECK POKEMON party-member picker*, *§4.3 4d+ · Status badge words*.
+  *§4.3 4d+ · CHECK POKEMON: Gen 1 status screen*, *CHECK POKEMON party-member picker*, *§4.3 4d+ · Status badge words*,
+  *§4.5 CHECK POKEMON stat bar switch*.
 
 ### Same-named creatures stay distinct in battle
 - When two creatures share a display name (a wild creature vs. the player's same-species creature, a drafted

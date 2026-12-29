@@ -6,6 +6,7 @@ export interface StatRow {
   dv: number;      // 0–15
   statExp: number; // Stat-Exp (the Gen 1 EV analogue), 0–65535
   rank: number;    // 0–100 among all species at this level, 50 = the median
+  speciesRank: number; // the same within its own species
 }
 
 export interface MoveRow {

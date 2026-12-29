@@ -103,6 +103,53 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 CHECK POKEMON stat bar switch ✅ DONE (2026-12-29)
+
+*CHECK POKEMON: compare the stat bars with all species or the same one.* Asked by Mo, 2026-12-29, and greenlit the same day. Size S.
+The bars rank a stat among all 151 species, so a Pidgey sits left of the middle whatever its DVs are. A switch on the STATS page
+adds a second view: the same bars against other Pokémon of its own species.
+
+The entry as approved (DoR ✅ Ready):
+
+- **Intent and acceptance:** a two-way switch by the bars, VS ALL (the default, today's comparison
+  without EVs) and VS SAME SPECIES. It changes only the bars and their screen-reader text; values, DVs, EVs and BASE
+  TOTAL stay. The choice holds across party members and pages until the screen closes. It also works on Dev Mode's
+  enemy sheet.
+- **Design:** the same-species view ranks the stat against that species at the same level with each possible DV once
+  (0–15 in Gen 1, all equally likely in an ordinary roll), using the existing `StatRanks.Rank`. `StatRow` carries both
+  ranks, so switching needs no request. At low levels many DVs give the same stat, so the bars move in coarse steps.
+- **The bars never count EVs, in either view** (ruling by Mo, 2026-12-29: they make it confusing). Every rank is computed
+  from the base stat, DV and level alone. That changes today's VS ALL bars, which count the Pokémon's own EVs. The number
+  beside the bar is still the real stat, EVs included.
+- **Seam:** the range of individual values joins `IStatCalculator`, beside `AverageDv`. The switch's labels are UI text.
+- **Gen 1 source:** none needed for the bars, which Gen 1 doesn't have; the stat formula and DV range are already in
+  `Gen1StatCalculator`.
+- **Data vs runtime:** engine (`StatRanks`), `PlayerOverviewDto` and client; no importer change.
+- **Quirk to test:** a Lv9 Pidgey with Attack DV 0 ranks below the middle of its own species and one with DV 15 above it;
+  a strong species with poor DVs is above the middle in VS ALL and below it in VS SAME SPECIES; adding EVs moves
+  neither rank (`Of_CountsTheCreaturesOwnTraining_WhichTheComparisonLeavesOut` pins the old rule and is replaced;
+  `GENERATION_SEAMS.md` → *Stat ranks* states it too). "E2E:" `overview.spec.ts`, with a case for the switch.
+- **Dependencies:** none. It shares `PlayerOverviewDto` with *CHECK POKEMON during Transform, Conversion or Mimic* (§4.3).
+
+**Built:** `IStatCalculator.PossibleDvs` (Gen 1: 0–15); `StatRanks.Of` replaced by `AmongSpecies` and `WithinSpecies`, both from the
+creature's own base stat, DV and level without Stat Exp; `StatRow.SpeciesRank` on the DTO and client type; the VS ALL / VS SAME
+SPECIES switch in `StatusBlocks.tsx`, its state in `CreatureOverview.tsx`. The test that pinned the old training rule was replaced.
+
+**Verification:** format and Rider lint passed; the .NET suite, `tsc` and Vitest passed; `overview.spec.ts` passed, with its new
+switch case. Seen in the running game at 1440x900 and 1280x720 without scrolling, and VS SAME SPECIES held when switching from
+Mewtwo to Electabuzz. The enemy sheet is covered by a Vitest case and was not opened in a browser.
+
+**Reviews and rulings** (Mo, 2026-12-29):
+- `requirements-review`: under Transform the bars describe the original creature (own base Speed from `OriginalIdentity`) while the
+  printed values are the target's. Accepted until §4.3 *CHECK POKEMON during Transform, Conversion or Mimic* lands; that entry
+  notes it, and that BASE TOTAL mixes in the target's base Speed.
+- `requirements-review`: the automated test for the choice holding across party members was waived. A `PRODUCT_SPEC.md` wording
+  finding was fixed.
+- `pr-review`: PR-READY with one recommendation, a test that both ranks take their DVs from the generation's calculator. Added
+  (`BothRanks_TakeTheirDvsFromTheGenerationsCalculator`) and shown to fail when either value is hardcoded. No second `pr-review`.
+
+---
+
 ## §4.5 Centre the forget-a-move box ✅ DONE (2026-12-29)
 
 Asked by Mo, 2026-12-29: the box sat in the bottom-right corner of the battle screen and belongs in the middle. Approved by Mo the

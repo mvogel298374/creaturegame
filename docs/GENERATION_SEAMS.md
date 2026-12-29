@@ -221,13 +221,20 @@ The formulas that turn base stats + per-individual values into a creature's actu
   one shared Special DV, which becomes two IVs only in Gen 3. The Special split also touches `Attributes` and
   `OffensiveStage` / `DefensiveStage` / `CritStat`.)
 
-**Stat ranks** (`StatRanks`, CHECK POKEMON's bars) go through the same seam. A stat's rank, 0–100, is its place
-among the generation's species (`IContentScope.Species`) at the creature's level. Only the median value ranks 50. Above it,
-51–100 is the share of the above-median species it beats; below it, 0–49 is the same among the below-median ones, a tie
-counting half. A plain percentile was rejected: many species tie at the median at low levels, which put it at 44 for HP at
-level 5. Each species is computed with `AverageDv` and no training: 8 in Gen 1, the mean of 0–15 (7.5) rounded up. The
-creature keeps its own DVs and Stat Exp, so training moves its rank. A rank, not a distance, because base stats have outliers
-(Chansey's 250 HP against a median of 60).
+**Stat ranks** (`StatRanks`, CHECK POKEMON's bars) go through the same seam. A rank, 0–100, is a stat's place in a
+comparison at the creature's level. Only the median value ranks 50. Above it, 51–100 is the share of the above-median values
+it beats; below it, 0–49 is the same among the below-median ones, a tie counting half. A plain percentile was rejected: many
+species tie at the median at low levels, which put it at 44 for HP at level 5. A rank, not a distance, because base stats have
+outliers (Chansey's 250 HP against a median of 60). There are two comparisons:
+
+- **All species** (`AmongSpecies`, VS ALL): every species of the generation (`IContentScope.Species`) with `AverageDv`, 8 in
+  Gen 1, the mean of 0–15 (7.5) rounded up.
+- **Its own species** (`WithinSpecies`, VS SAME SPECIES): that species once with each of `PossibleDvs`, 0–15 in Gen 1, all
+  equally likely in an ordinary roll. At low levels many DVs give the same stat, so these ranks move in coarse steps.
+
+Training never counts, on either side of either comparison (Mo, 2026-12-29: it makes the bars confusing). The creature's
+side is therefore computed from its own base stat, DV and level, not read from its finished stats. While it is transformed
+that includes its own base Speed, which Transform overwrites.
 
 The *awarding* of training is on the seam too — `AwardStatExp(victor, defeated, yieldDivisor)` owns the
 gen-variable **gain rule and cap**: Gen 1 adds the defeated species' **base stats**, each floored by the

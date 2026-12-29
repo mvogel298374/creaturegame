@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { StatusBlockId, StatusPage, StatusScreen } from '../generations/presentation';
 import type { DamageRange } from '../hooks/useDamageRanges';
 import type { PlayerOverview } from '../types/PlayerOverview';
-import { levelUpGoal, rankBar } from '../battle/statusScreen';
+import { levelUpGoal, rankBar, type BarComparison } from '../battle/statusScreen';
 import { formatDamageRange, formatMoveName, formatStage, formatStatus } from '../utils/format';
 import { hpPercent, hpState } from '../utils/hp';
 import { TypeBadge } from './TypeBadge';
@@ -12,6 +12,8 @@ interface BlockProps {
   screen: StatusScreen;
   ranges: DamageRange[] | null;
   enemy: boolean;
+  versus: BarComparison;
+  onVersus: (versus: BarComparison) => void;
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -55,11 +57,16 @@ function Vitals({ d, enemy }: BlockProps) {
   );
 }
 
-function RankBar({ rank }: { rank: number }) {
+const COMPARISONS: { id: BarComparison; label: string; median: string }[] = [
+  { id: 'all', label: 'VS ALL', median: 'the median species' },
+  { id: 'species', label: 'VS SAME SPECIES', median: 'the median of its own species' },
+];
+
+function RankBar({ rank, median }: { rank: number; median: string }) {
   const bar = rankBar(rank);
   const reading = rank === 50 ? 'at' : bar.below ? 'below' : 'above';
   return (
-    <div className="overview-rank" role="img" aria-label={`${reading} the median species`}>
+    <div className="overview-rank" role="img" aria-label={`${reading} ${median}`}>
       <div
         className={`overview-rank-fill ${bar.below ? 'overview-rank-fill--below' : ''}`}
         style={{ left: `${bar.left}%`, width: `${bar.width}%` }}
@@ -68,16 +75,24 @@ function RankBar({ rank }: { rank: number }) {
   );
 }
 
-function Stats({ d, screen }: BlockProps) {
+function Stats({ d, screen, versus, onVersus }: BlockProps) {
+  const { median } = COMPARISONS.find(c => c.id === versus)!;
   return (
     <div className="ui-boxed">
+      <div className="overview-versus" role="group" aria-label="Compare the stat bars">
+        {COMPARISONS.map(c => (
+          <button key={c.id} className="ui-btn" aria-pressed={c.id === versus} onClick={() => onVersus(c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
       {screen.statRows.map(({ stat, label }) => {
         const s = d.stats.find(row => row.label === stat);
         return s && (
           <div className="overview-stat-row" key={stat}>
             <span>{label}</span>
             <span className="overview-stat-value">{s.value}</span>
-            <RankBar rank={s.rank} />
+            <RankBar rank={versus === 'species' ? s.speciesRank : s.rank} median={median} />
             <small>
               <span className="overview-chip--dv">DV {s.dv}</span> · <span className="overview-chip--ev">EV {s.statExp.toLocaleString('en-US')}</span>
             </small>

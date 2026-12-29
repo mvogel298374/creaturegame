@@ -35,6 +35,9 @@ public interface IStatCalculator
     /// <summary>The individual value an ordinary creature has on average; stat ranks compare against it.</summary>
     int AverageDv { get; }
 
+    /// <summary>Every individual value a stat can roll, once each; the same-species stat ranks compare against them.</summary>
+    IReadOnlyList<int> PossibleDvs { get; }
+
     /// <summary>Rolls a creature's individual values in place at <paramref name="quality"/>; the Gen 1 bands are in <c>Gen1StatCalculator</c>.</summary>
     void RandomiseDvs(Creature creature, DvQuality quality);
 

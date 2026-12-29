@@ -24,7 +24,7 @@
 .overview-error, .overview-loading { color: var(--ui-dim); }
 
 .overview-nav { display: flex; align-items: center; gap: 0.6em; }
-.overview-tab[aria-pressed="true"] { color: var(--ui-paper); background: var(--ui-ink); }
+:is(.overview-tab, .overview-versus .ui-btn)[aria-pressed="true"] { color: var(--ui-paper); background: var(--ui-ink); }
 .overview-tabs { display: flex; gap: 0.3em; margin-left: auto; }
 
 .overview-picker { display: flex; gap: 0.3em; }
@@ -57,6 +57,9 @@
 }
 .overview-strip .overview-sprite { width: 5em; height: 5em; }
 .overview-strip-end { margin-left: auto; }
+
+.overview-versus { display: flex; justify-content: flex-end; gap: 0.3em; }
+.overview-versus .ui-btn { font-size: 0.76em; }
 
 .overview-stat-row {
   display: grid;

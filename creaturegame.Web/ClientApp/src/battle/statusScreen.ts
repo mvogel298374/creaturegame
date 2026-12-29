@@ -6,6 +6,8 @@ export function levelUpGoal(d: Pick<PlayerOverview, 'level' | 'xpThisLevel' | 'x
   return { left, level: left === 0 ? d.level : d.level + 1 };
 }
 
+export type BarComparison = 'all' | 'species';
+
 export function rankBar(rank: number): { left: number; width: number; below: boolean } {
   return { left: Math.min(rank, 50), width: Math.abs(rank - 50), below: rank < 50 };
 }

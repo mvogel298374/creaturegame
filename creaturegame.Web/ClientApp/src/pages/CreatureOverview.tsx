@@ -5,6 +5,7 @@ import { useDamageRanges } from '../hooks/useDamageRanges';
 import { friendlyFetchError } from '../utils/fetchError';
 import { playCryFile } from '../battle/AudioEngine';
 import { defaultOverviewSlot, showOverviewPicker, overviewSlotUrl, enemyOverviewUrl } from '../battle/overviewPicker';
+import type { BarComparison } from '../battle/statusScreen';
 import type { StatusScreen } from '../generations/presentation';
 import type { PlayerOverview } from '../types/PlayerOverview';
 import type { PartyMember } from '../hooks/useBattleHub';
@@ -23,6 +24,7 @@ export function CreatureOverview({ gameId, party, screen, onBack, enemy = false 
   const [data, setData]   = useState<PlayerOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage]   = useState(0);
+  const [versus, setVersus] = useState<BarComparison>('all');
   // Dev Mode; an empty party falls back to the active lead, same as the overview endpoint itself.
   const ranges = useDamageRanges(gameId, enemy ? 'enemy' : 'player', enemy || party.length === 0 ? undefined : slot);
 
@@ -80,7 +82,12 @@ export function CreatureOverview({ gameId, party, screen, onBack, enemy = false 
 
       {error && <p className="overview-error">{error}</p>}
       {!error && !data && <p className="overview-loading">Loading…</p>}
-      {data && <StatusPageView page={screen.pages[page]} screen={screen} d={data} ranges={ranges} enemy={enemy} />}
+      {data && (
+        <StatusPageView
+          page={screen.pages[page]} screen={screen} d={data} ranges={ranges} enemy={enemy}
+          versus={versus} onVersus={setVersus}
+        />
+      )}
     </Modal>
   );
 }
