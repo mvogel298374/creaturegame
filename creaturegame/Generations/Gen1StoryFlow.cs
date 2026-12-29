@@ -12,12 +12,26 @@ internal static class Gen1StoryFlow
     private const int Kakuna = 14;
     private const int Beedrill = 15;
     private const int Pidgey = 16;
+    private const int Pidgeotto = 17;
     private const int Rattata = 19;
     private const int Spearow = 21;
+    private const int Ekans = 23;
     private const int Pikachu = 25;
+    private const int Sandshrew = 27;
     private const int NidoranF = 29;
     private const int NidoranM = 32;
+    private const int Clefairy = 35;
+    private const int Jigglypuff = 39;
+    private const int Zubat = 41;
+    private const int Oddish = 43;
+    private const int Paras = 46;
+    private const int Abra = 63;
+    private const int Kadabra = 64;
+    private const int Bellsprout = 69;
+    private const int Geodude = 74;
     private const int Onix = 95;
+    private const int Starmie = 121;
+    private const int BubbleBeam = 61;
     private const int Bide = 117;
 
     // pokered data/wild/probabilities.asm, out of 256.
@@ -87,7 +101,78 @@ internal static class Gen1StoryFlow
         DamageType.Electric,
     ];
 
-    // pokered data/trainers/parties.asm (BrockData) and data/trainers/special_moves.asm (LoneMoves).
+    // pokered data/wild/maps: Route3, MtMoon1F, MtMoonB1F, MtMoonB2F, Route4, Route24 and Route25, Red then Blue.
+    private static readonly IReadOnlyList<WildSlot> Route3 = Slots([
+        (Pidgey, 6),
+        (Spearow, 5),
+        (Pidgey, 7),
+        (Spearow, 6),
+        (Spearow, 7),
+        (Pidgey, 8),
+        (Spearow, 8),
+        (Jigglypuff, 3),
+        (Jigglypuff, 5),
+        (Jigglypuff, 7),
+    ]);
+
+    private static readonly IReadOnlyList<WildSlot> MtMoon1F = Slots([
+        (Zubat, 8),
+        (Zubat, 7),
+        (Zubat, 9),
+        (Geodude, 8),
+        (Zubat, 6),
+        (Zubat, 10),
+        (Geodude, 10),
+        (Paras, 8),
+        (Zubat, 11),
+        (Clefairy, 8),
+    ]);
+
+    private static readonly IReadOnlyList<WildSlot> MtMoonB1F = Slots([
+        (Zubat, 8),
+        (Zubat, 7),
+        (Geodude, 7),
+        (Geodude, 8),
+        (Zubat, 9),
+        (Paras, 10),
+        (Zubat, 10),
+        (Zubat, 11),
+        (Clefairy, 9),
+        (Geodude, 9),
+    ]);
+
+    private static readonly IReadOnlyList<WildSlot> MtMoonB2F = Slots([
+        (Zubat, 9),
+        (Geodude, 9),
+        (Zubat, 10),
+        (Geodude, 10),
+        (Zubat, 11),
+        (Paras, 10),
+        (Paras, 12),
+        (Clefairy, 10),
+        (Zubat, 12),
+        (Clefairy, 12),
+    ]);
+
+    private static readonly IReadOnlyList<WildSlot> Route4 =
+    [
+        .. Slots(Route4For(Ekans)),
+        .. Slots(Route4For(Sandshrew)),
+    ];
+
+    private static readonly IReadOnlyList<WildSlot> Route24 =
+    [
+        .. Slots(Route24For(Weedle, Kakuna, Oddish)),
+        .. Slots(Route24For(Caterpie, Metapod, Bellsprout)),
+    ];
+
+    private static readonly IReadOnlyList<WildSlot> Route25 =
+    [
+        .. Slots(Route25For(Weedle, Kakuna, Oddish, Metapod, Caterpie)),
+        .. Slots(Route25For(Caterpie, Metapod, Bellsprout, Kakuna, Weedle)),
+    ];
+
+    // pokered: BrockData, MistyData, LoneMoves; scripts/*Gym.asm for the TMs.
     private static readonly StoryLeg PalletToPewter = new(
         LandName: "Pallet Town to Pewter City",
         Opening:
@@ -144,12 +229,106 @@ internal static class Gen1StoryFlow
                 Level: 14,
                 SignatureMoveId: Bide,
                 SignatureSlot: 2,
+                MachineMoveId: Bide,
                 Trainer
             )
         )
     );
 
-    public static readonly StoryFlow Instance = new([PalletToPewter]);
+    private static readonly StoryLeg PewterToCerulean = new(
+        LandName: "Pewter City to Cerulean City",
+        Opening:
+        [
+            new(
+                "route-3-grassy-slope",
+                "Route 3 - Grassy Slope",
+                [DamageType.Flying, DamageType.Normal],
+                Route3,
+                [Spearow, Pidgey]
+            ),
+            new(
+                "route-3-trainers-row",
+                "Route 3 - Trainers' Row",
+                [DamageType.Normal, DamageType.Flying],
+                Route3,
+                [Jigglypuff]
+            ),
+        ],
+        Middle:
+        [
+            new(
+                "mt-moon-entrance-cave",
+                "Mt. Moon - Entrance Cave",
+                [DamageType.Rock, DamageType.Ground, DamageType.Poison],
+                MtMoon1F,
+                [Geodude]
+            ),
+            new(
+                "mt-moon-winding-tunnels",
+                "Mt. Moon - Winding Tunnels",
+                [DamageType.Poison, DamageType.Flying, DamageType.Rock],
+                MtMoonB1F,
+                [Zubat]
+            ),
+            new(
+                "mt-moon-mushroom-hollow",
+                "Mt. Moon - Mushroom Hollow",
+                [DamageType.Bug, DamageType.Grass, DamageType.Poison],
+                MtMoonB1F,
+                [Paras]
+            ),
+            new(
+                "mt-moon-fossil-chamber",
+                "Mt. Moon - Fossil Chamber",
+                [DamageType.Normal, DamageType.Rock, DamageType.Poison],
+                MtMoonB2F,
+                [Clefairy]
+            ),
+        ],
+        Closing:
+        [
+            new(
+                "route-4-below-the-mountain",
+                "Route 4 - Below the Mountain",
+                [DamageType.Normal, DamageType.Poison, DamageType.Ground],
+                Route4,
+                [Ekans, Sandshrew]
+            ),
+            new(
+                "route-24-nugget-bridge",
+                "Route 24 - Nugget Bridge",
+                [DamageType.Grass, DamageType.Bug, DamageType.Psychic],
+                Route24,
+                [Oddish, Bellsprout]
+            ),
+            new(
+                "route-25-sea-cottage",
+                "Route 25 - Sea Cottage",
+                [DamageType.Psychic, DamageType.Bug, DamageType.Flying],
+                Route25,
+                [Kadabra, Pidgeotto]
+            ),
+        ],
+        Lengths: [new(2, 20), new(3, 60), new(4, 20)],
+        FirstBossLevel: 14,
+        LastBossLevel: 18,
+        Gym: new(
+            "cerulean-gym",
+            "Cerulean Gym",
+            [DamageType.Water],
+            new StoryLeader(
+                "Misty",
+                Starmie,
+                Level: 21,
+                SignatureMoveId: BubbleBeam,
+                SignatureSlot: 2,
+                MachineMoveId: BubbleBeam,
+                Trainer
+            )
+        )
+    );
+
+    public static readonly StoryFlow Instance = new([PalletToPewter, PewterToCerulean]);
 
     private static (int, int)[] Route22For(int common, int rare) =>
         [
@@ -191,6 +370,54 @@ internal static class Gen1StoryFlow
             (rareBug, 3),
             (Pikachu, 3),
             (Pikachu, 5),
+        ];
+
+    private static (int, int)[] Route4For(int local) =>
+        [
+            (Rattata, 10),
+            (Spearow, 10),
+            (Rattata, 8),
+            (local, 6),
+            (Spearow, 8),
+            (local, 10),
+            (Rattata, 12),
+            (Spearow, 12),
+            (local, 8),
+            (local, 12),
+        ];
+
+    private static (int, int)[] Route24For(int bug, int cocoon, int plant) =>
+        [
+            (bug, 7),
+            (cocoon, 8),
+            (Pidgey, 12),
+            (plant, 12),
+            (plant, 13),
+            (Abra, 10),
+            (plant, 14),
+            (Pidgey, 13),
+            (Abra, 8),
+            (Abra, 12),
+        ];
+
+    private static (int, int)[] Route25For(
+        int bug,
+        int cocoon,
+        int plant,
+        int rareCocoon,
+        int rareBug
+    ) =>
+        [
+            (bug, 8),
+            (cocoon, 9),
+            (Pidgey, 13),
+            (plant, 12),
+            (plant, 13),
+            (Abra, 12),
+            (plant, 14),
+            (Abra, 10),
+            (rareCocoon, 7),
+            (rareBug, 8),
         ];
 
     private static IReadOnlyList<WildSlot> Slots((int Species, int Level)[] slots) =>

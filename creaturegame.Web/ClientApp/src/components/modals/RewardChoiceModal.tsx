@@ -29,8 +29,8 @@ export function RewardChoiceModal({ prompt, onChoose }: {
                   ? 'reward-card reward-card--heal'
                   : option.kind === 'moveTeach'
                     ? 'reward-card reward-card--move-teach'
-                    : option.kind === 'stone'
-                      ? 'reward-card reward-card--move-teach reward-card--stone'
+                    : option.kind === 'stone' || option.kind === 'creature'
+                      ? `reward-card reward-card--move-teach reward-card--${option.kind}`
                       : `reward-card reward-card--item reward-card--${(option.rarity ?? 'Common').toLowerCase()}`
             }
             onClick={() => onChoose(i)}
@@ -61,6 +61,17 @@ export function RewardChoiceModal({ prompt, onChoose }: {
                 <span className="reward-card-icon" aria-hidden="true">◆</span>
                 <span className="reward-card-name">{formatItemName(option.itemName ?? '')}</span>
                 <span className="reward-card-tag">EVOLUTION STONE</span>
+              </>
+            ) : option.kind === 'creature' ? (
+              <>
+                <img
+                  className="reward-card-sprite"
+                  src={`/sprites/front/${option.speciesId}.png`}
+                  alt=""
+                  draggable={false}
+                />
+                <span className="reward-card-name">{option.label}</span>
+                <span className="reward-card-tag">LV {option.level} · JOINS YOU</span>
               </>
             ) : (
               <>

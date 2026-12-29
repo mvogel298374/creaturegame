@@ -24,19 +24,19 @@ public sealed record GameModeDefinition
 /// <summary>Whether a mode's runs follow the generation's story.</summary>
 public interface IRouteRule
 {
-    /// <summary>This run's route, or null when the run wanders its own map without an end.</summary>
-    StoryRoute? RouteFor(GenerationProfile profile, IRandomSource rng);
+    /// <summary>This run's legs in order; none when the run wanders its own map without an end.</summary>
+    IReadOnlyList<StoryRoute> RoutesFor(GenerationProfile profile, IRandomSource rng);
 }
 
 internal sealed class OpenRouteRule : IRouteRule
 {
-    public StoryRoute? RouteFor(GenerationProfile profile, IRandomSource rng) => null;
+    public IReadOnlyList<StoryRoute> RoutesFor(GenerationProfile profile, IRandomSource rng) => [];
 }
 
 internal sealed class StoryRouteRule : IRouteRule
 {
-    public StoryRoute RouteFor(GenerationProfile profile, IRandomSource rng) =>
-        StoryRoute.Roll(profile.Story.Legs[0], profile.Region, rng);
+    public IReadOnlyList<StoryRoute> RoutesFor(GenerationProfile profile, IRandomSource rng) =>
+        StoryRoute.RollAll(profile.Story, profile.Region, rng);
 }
 
 /// <summary>Which starters a mode accepts, and at what level.</summary>

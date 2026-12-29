@@ -103,6 +103,152 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Road to eight badges, step 2c: leg 2, Pewter City to Cerulean City ✅ DONE (2026-12-29)
+
+A Story run now goes on past Brock: a gym reward, a Poké Center, a second map and Misty, whose defeat leads to a Poké Center and then
+wins the run. Legs 3 to 8 and
+steps 3 to 6 stay in `TODO.md` §4.8. Design: `ENCOUNTER_DESIGN.md` §10, §5.1 (the gym reward) and §9.2 (simulation); also
+`ARCHITECTURE.md` §2.14 and `RECONNECT_RESILIENCE.md`.
+
+Greenlit by Mo ("yes, build leg 2 with the gym reward"). The entry as it stood before the build:
+
+- [x] **Step 2c, leg 2: Pewter City to Cerulean City** (L, very roughly 190k tokens, plus 200k for the reviews and `docs-cleanup`). Planned with Mo
+  2026-12-29, who has played leg 1 and is happy with it. **DoR:** ✅ Ready, waiting for Mo's greenlight.
+  - **Intent + acceptance:** beating Brock no longer ends a Story run. The player gets the gym reward and a Poké Center, then a new map for leg 2,
+    and beating Misty ends the run as a win (after a Poké Center: ruling of 2026-12-29 below). A refresh works in leg 2 as in leg 1. The same seed still gives the same Sandbox run.
+  - *Places* (Mo, 2026-12-29). Wild lists are pokered's, Red and Blue half each where they differ:
+
+    | Step | Spot | Pokémon (levels) | Boss |
+    |:--|:--|:--|:--|
+    | First | Route 3 - Grassy Slope | Pidgey, Spearow, Jigglypuff (3-8) | Spearow or Pidgey |
+    | First | Route 3 - Trainers' Row | same | Jigglypuff |
+    | Middle | Mt. Moon - Entrance Cave | 1F: Zubat, Geodude, Paras, Clefairy (6-11) | Geodude |
+    | Middle | Mt. Moon - Winding Tunnels | B1F: the same four (7-11) | Zubat |
+    | Middle | Mt. Moon - Mushroom Hollow | B1F | Paras |
+    | Middle | Mt. Moon - Fossil Chamber | B2F: the same four (9-12) | Clefairy |
+    | Last | Route 4 - Below the Mountain | Rattata, Spearow, Ekans or Sandshrew (6-12) | Ekans or Sandshrew |
+    | Last | Route 24 - Nugget Bridge | Weedle or Caterpie lines, Pidgey, Oddish or Bellsprout, Abra (7-14) | Oddish or Bellsprout |
+    | Last | Route 25 - Sea Cottage | as Route 24, both bug lines (7-14) | Kadabra or Pidgeotto |
+
+    Then Cerulean Gym: Misty's Starmie, level 21, BubbleBeam in the third slot, Gen 1's trainer DVs; her Staryu comes with step 3.
+  - *Length* (Mo): 2, 3 or 4 places at 20 / 60 / 20%, as in leg 1. A run with 2 places skips Mt. Moon, so step 6's scene there needs a fallback.
+  - *Boss levels* (Mo left it to the recommendation): 14 to 18, climbing evenly. These are the top levels of Gen 1's own trainers there: 14 on Route 3, 16 in Mt. Moon, 18
+    on Routes 24 and 25.
+  - *Elites:* leg 1's rule, the wild level plus 1 to 3 (Mo). The simulation shows no difference in how runs end.
+  - *Misty stays as in Gen 1* (Mo): a Charmander player is expected to bring another answer.
+  - *Simulated,* 600 runs per starter through both legs with these settings: after beating Brock, 89 / 99 / 94% reach Misty (Charmander / Squirtle /
+    Bulbasaur) and 47 / 99 / 100% of those beat her (37% for Charmander in the built game, where Onix can join), so 77% of all runs that beat Brock finish leg 2. The best level at Misty is 22 to 23. XP stays as it is.
+  - **Design:**
+    - *Every leg is rolled at the start of the run,* so a foe is looked up by its place and nothing about the route changes mid-run. `RunDirector`
+      takes a list of courses instead of one; an empty list is Sandbox, which draws no extra number.
+    - *Beating a gym that isn't the last* pays the gym reward below and leads to the Poké Center and lead choice. The director then
+      moves to the next course, reveals its map and starts its path empty. Only the last gym ends the run. (It now does so after its Poké Center: ruling below.)
+    - *The gym reward* (pick one of three, Mo 2026-12-29) replaces the boss reward at every gym but the last, which ends the run at once (superseded: the last gym still pays nothing, but a
+      Poké Center follows it, ruling below). It uses today's
+      reward cards, plus a new one for a Pokémon:
+      1. *The Leader's TM* (Brock's is Bide). If nobody in the party can learn it, a TM of the gym's types someone can learn, else any TM
+         someone can learn, else an item. It is taught at once, like today's TM card.
+      2. *The Leader's Pokémon,* 50% of the time, at its own level; a full party gets today's "release which member" step. Otherwise a Rare or
+         Epic item, with the Master Ball's own roll as on any boss.
+      3. *Gold,* twice a boss's bag (a playtest knob).
+    - *Ruled after the fidelity review* (Mo, 2026-12-29): Onix joins without Bide; declining the join forfeits the whole reward; the item card may be
+      Epic more often than a boss's.
+    - *No second join offer at a gym:* the 20% boss offer and the themed draft are off there, since the Pokémon card stands in for them. A gym that shows
+      the Pokémon card resets the Master Ball's catch-up; one that doesn't counts as a boss without an offer.
+    - *Simulated,* taking the Pokémon whenever it is offered, at 0 / 50 / 100%: 89-99% of the runs that beat Brock reach Misty in every case, and
+      on the rough eight-leg road the share that beats all eight moves by at most 6 points. A Charmander run that leads with Onix does worse against
+      Misty (47 / 40 / 32% beat her).
+    - *Stops are Sandbox's* (confirmed by Mo, 2026-12-29): 4 to 6 per place, the first a wild battle, the last the boss, the rest rolled with the same odds.
+      A leg adds only content: names, wild lists, bosses and levels.
+    - *The client* replaces the map and clears the walked path when a new map arrives; a refresh or blip in leg 2 replays only leg 2's map.
+    - *The simulator* plays every built leg in one run (`--rules leg1` becomes `--rules legs`), and its results go into `ENCOUNTER_DESIGN.md` §9.
+  - **Gen-variable surface:** the second leg and each gym's TM are data on `GenerationProfile.Story`; no battle rule changes and nothing branches on the generation or mode.
+  - **Gen 1 source:** pokered `data/wild/maps/` (Route3, MtMoon1F, MtMoonB1F, MtMoonB2F, Route4, Route24, Route25), `data/wild/probabilities.asm`,
+    `data/trainers/parties.asm` (MistyData), `data/trainers/special_moves.asm`, and `scripts/*Gym.asm` for the Leaders' TMs.
+  - **Data vs runtime:** engine, server and client; no import. Misty's portrait is already downloaded.
+  - **Quirk to test:** each spot yields only its listed Pokémon at their levels; Starmie's exact moves and DVs; a full run through Brock into leg 2 and to a win
+    over Misty; the three gym cards, the TM fallback when nobody can learn Bide, Onix joining at level 14, a full party, and no draft or boss offer on top; losing to Misty is a loss; a refresh in leg 2 shows leg 2's map and path only; a Sandbox seed is unchanged.
+    **E2E:** `story-start`, `encounter-map`, `reconnect`.
+  - **Dependencies:** step 2b (done, played by Mo).
+
+As built:
+- Both legs are data in `Gen1StoryFlow`; `StoryLeader` gained `MachineMoveId`. `StoryRoute.RollAll` rolls every leg at the start of a run.
+- `RunDirector` takes a list of `RunCourse`s (empty is Sandbox) and tracks `RunState.CourseIndex` and `LastCourseBeaten`, which is set
+  when the last gym's Poké Center is done, not on the win.
+- The stop list (`NodeLadder`) always ends with the Poké Center; before, it was missing at every gym, Brock's too (found by the second
+  `pr-review`).
+- The gym reward is `RewardCalculator.RollGymChoice`, with a new `CreatureRewardOption` card that opens the usual join offer.
+- A new map drops the server's cached place, ladder and walked path, and the client's; the new map is stored last
+  (`SignalRBattleEventEmitter`), and a tiny reconnect gap remains.
+- The simulator plays every built leg in one run (`--rules legs`; `StoryCourse.cs` replaces `LegOneCourse.cs`, and `LegOneReport.cs` and
+  `--boss` are gone), with one shared default for the places per leg.
+
+Rulings (Mo, 2026-12-29), on the build: Onix joins without Bide; declining the join forfeits the whole reward; the gym item card may be
+Epic more often than a boss's.
+
+Ruling (Mo, 2026-12-29), after the build: "after each leader, we do the pokecenter". Misty included: beating her leads to a Poké Center (heal
+or skip), then the run ends as a win. She still pays no reward and offers no join, and no lead choice or next map follows. This supersedes the
+entry's statements above that the last gym ends the run at once. Test: `TheLastGym_LeadsToAPokeCenter_ThenEndsTheRunAsAWin` (plain, and a
+double knockout that asserts the lead change).
+
+Verification:
+- `requirements-review` and `pr-review` each ran twice on the full diff. A third, narrow `pr-review` covered the fixes that came out of them
+  (the last gym's Poké Center, the stop list, the refresh HP fix, the rare-card gold test) and reported PR-READY; its follow-ups (three stale
+  lines, one test assertion) are done. `requirements-review` was not rerun on those fixes; the changed ending is Mo's own ruling.
+- From the first `pr-review`: comment and doc wording, tests for declining the join and for a mutual knockout at a gym, storing the new map
+  last, and the simulator's shared default. Added on Mo's "add test": `ResolveBestRarity_CountsAPokemonAsRare`.
+- On the final code: CSharpier; Rider lint clean on changed lines; the full .NET and frontend suites; typecheck; E2E `story-start`,
+  `encounter-map` and `reconnect`.
+- Seen in a muted browser: Brock's cards with Onix and with a Master Ball, Onix joining, the Poké Center, the lead choice, leg 2's map, a
+  refresh in leg 2, both gyms' stop lists with the marker moving to the Poké Center, a full run ending in "YOU BEAT MISTY!" after the heal,
+  and the full HP bar without numbers at a run's start.
+
+---
+
+## §5 No fainted lead between places ✅ DONE (2026-12-29)
+
+Greenlit by Mo ("do all five now"). The entry:
+
+- [x] **No fainted lead between places** (S). Found by leg 2's `pr-review`; greenlit by Mo 2026-12-29. **DoR:** ✅ Ready.
+  - **Intent + acceptance:** after skipping the Poké Center with a fainted party member, "Choose your lead" let the player pick it, and the run
+    ended as a loss with healthy members left. A fainted member's card is greyed and can't be clicked, and the server ignores such a pick and keeps the current lead.
+  - **Design:** the card reuses the forced switch-in's fainted look (`SwitchInModal`); `LeadChoiceEvent` treats a fainted pick like an out-of-range one.
+  - **Gen-variable surface:** none, an out-of-battle run choice. **Gen 1 source:** none, the lead choice is the run layer's own. **Data vs runtime:** engine and client.
+  - **Quirk to test:** a fainted pick leaves the lead unchanged and the run goes on; the fainted card is disabled, the others aren't. **E2E:** none.
+  - **Dependencies:** none.
+
+Verification:
+- Checked with the same final run as *step 2c: leg 2* above: CSharpier, Rider lint, the full .NET and frontend suites, typecheck.
+- Seen in a muted browser: greyed "FNT" cards in the lead choice that ignore a click. Tests: `LeadChoiceModal.test.ts`, `RunDirectorLeadChoiceTests`.
+- Covered by the later `requirements-review` and `pr-review` runs on the full diff.
+
+---
+
+## §5 No made-up HP at the start of a run ✅ DONE (2026-12-29)
+
+Greenlit by Mo ("do all five now"). The entry:
+
+- [x] **No made-up HP at the start of a run** (S). Seen in leg 2's browser check; greenlit by Mo 2026-12-29. **DoR:** ✅ Ready.
+  - **Intent + acceptance:** until the first turn the player's bar showed a level 50 estimate, such as 104/104 for a level 5 Squirtle. It now shows a full bar
+    without numbers until the real HP arrives.
+  - **Design:** the rule the foe's bar already has moves into the shared `HpBar`; the estimate is deleted.
+  - **Gen-variable surface:** none, display only. **Gen 1 source:** not applicable. **Data vs runtime:** client only.
+  - **Quirk to test:** no numbers before the first turn, on either bar; the real numbers after. **E2E:** none.
+  - **Dependencies:** none.
+
+As built: the rule moved into `HpBar`, so `FoeHpBar` is gone. The second `requirements-review` then found that a refresh between fights left
+the HP unknown; Mo ruled "fix" (2026-12-29). `PARTY_SET` now fills the nameplate (name, species, level, HP, status) from the lead while no
+battle has named the player (`playerId` 0), and otherwise still never retargets.
+
+Verification:
+- Checked with the same final run as *step 2c: leg 2* above; tests in `HpBar.test.ts` and `battleReducer.test.ts`.
+- Seen in a muted browser: the full bar without numbers at a run's start, and a hurt Pokémon keeping 19/25 HP through a refresh at a reward
+  screen.
+- The `HpBar` change was covered by the later `requirements-review` and `pr-review` runs on the full diff; the refresh fix by the narrow third
+  `pr-review`, not by `requirements-review`.
+
+---
+
 ## §4.6 Dev Mode shows the foe's HP numbers ✅ DONE (2026-12-29)
 
 *(S; asked by Mo, 2026-12-29; entry confirmed and go-ahead given the same day)*

@@ -3,7 +3,7 @@ using creaturegame.Creatures;
 namespace creaturegame.Combat;
 
 /// <summary>
-/// Shared acquisition-offer resolution used by every acquisition channel (themed draft, boss catch and Master Ball):
+/// Shared acquisition-offer resolution used by every acquisition channel (themed draft, boss catch, Master Ball and gym reward):
 /// raise the blocking offer — the client shows the modal, so the player accepts / declines / (on a full party)
 /// picks a member to swap out — then deposit the result into the <see cref="Party"/> and announce it. A
 /// <em>decline</em> (the automated / AI default) is a pure sequencing no-op: the roster is unchanged and only an

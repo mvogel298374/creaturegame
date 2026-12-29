@@ -5,7 +5,9 @@ import type { PromptKey } from '../hooks/battleReducer';
 export interface ReplayView {
   /** The enemy of the battle on screen (reducer state — a replay can never arrive before its original applied). */
   enemyId: number;
-  /** The biome of the last BiomeEntered the hook accepted, or null before any. */
+  /** The places of the last map the hook accepted, or null before any. */
+  mapPlaces: string | null;
+  /** The biome of the last BiomeEntered the hook accepted on this map, or null before any. */
   arrivedBiomeId: string | null;
   /** The biome whose node plan the hook last accepted, or null (reset by each accepted BiomeEntered). */
   planBiomeId: string | null;
@@ -23,12 +25,18 @@ const LOGGED_PROMPTS: Partial<Record<string, PromptKey>> = {
 const loggedPromptKey = (eventType: string) =>
   Object.hasOwn(LOGGED_PROMPTS, eventType) ? LOGGED_PROMPTS[eventType] : undefined;
 
+const placesOf = (payload: Payload): string =>
+  ((payload.biomes as { id: string }[]) ?? []).map(b => b.id).join('|');
+
 export function isReplayOfKnownState(eventType: string, payload: Payload, view: ReplayView): boolean {
   if (loggedPromptKey(eventType)) return view.openPrompt === eventType;
   switch (eventType) {
     // Creature ids are unique per instance (CreatureIdSource), so the same enemy id is the same encounter.
     case 'BattleStarted':
       return view.enemyId !== 0 && payload.enemyId === view.enemyId;
+    // Applying a map clears the place and path drawn on it, so only a different one may land.
+    case 'RegionMapRevealed':
+      return view.mapPlaces === placesOf(payload);
     // A hop always goes to a different biome, so re-entering the one just entered can only be a replay.
     case 'BiomeEntered':
       return view.arrivedBiomeId !== null && payload.biomeId === view.arrivedBiomeId;
@@ -42,6 +50,8 @@ export function isReplayOfKnownState(eventType: string, payload: Payload, view: 
 
 /// Advances the arrival trackers for an event the hook accepted (did not skip).
 export function afterAcceptedEvent(eventType: string, payload: Payload, view: ReplayView): ReplayView {
+  if (eventType === 'RegionMapRevealed')
+    return { ...view, mapPlaces: placesOf(payload), arrivedBiomeId: null, planBiomeId: null };
   if (eventType === 'BiomeEntered') return { ...view, arrivedBiomeId: payload.biomeId as string, planBiomeId: null };
   if (eventType === 'BiomeNodePlanRevealed') return { ...view, planBiomeId: view.arrivedBiomeId };
   if (loggedPromptKey(eventType)) return { ...view, openPrompt: eventType };

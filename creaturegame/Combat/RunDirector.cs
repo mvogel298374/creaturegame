@@ -22,16 +22,17 @@ public sealed class RunDirector
     private readonly int _maxEventsPerBiome;
     private readonly bool _biomeModeActive;
     private readonly IReadOnlyList<BiomeDefinition> _playableBiomes;
-    private readonly RunCourse? _course;
+    private readonly IReadOnlyList<RunCourse> _courses;
     private readonly Wallet? _wallet;
     private readonly int _minShopBudget;
     private readonly Func<int, IRandomSource, IReadOnlyList<RunNodeKind>> _nodePlanFactory;
     private readonly IRunEvent _battleEvent;
     private readonly IRunEvent _eliteEvent;
     private readonly IRunEvent _bossEvent;
+    private readonly IRunEvent _gymEvent;
     private readonly IRunEvent _finalBossEvent;
     private readonly IRunEvent _recoveryEvent;
-    private readonly IRunEvent _biomeChoiceEvent;
+    private readonly IReadOnlyList<IRunEvent> _biomeChoiceEvents;
     private readonly IRunEvent _leadChoiceEvent;
     private readonly IRunEvent _shopEvent;
     private readonly IRunEvent _treasureEvent;
@@ -65,9 +66,9 @@ public sealed class RunDirector
         _nodePlanFactory = o.NodePlanFactory ?? DefaultNodePlan;
         // Biome mode kicks in only when the composition layer supplies a non-empty playable set; otherwise the
         // director runs the legacy endless chain (no route choices), so tests/uses without biomes are unchanged.
-        _biomeModeActive = o.PlayableBiomes is { Count: > 0 };
+        _courses = o.Courses;
+        _biomeModeActive = _courses.Count > 0 || o.PlayableBiomes is { Count: > 0 };
         _playableBiomes = o.PlayableBiomes ?? [];
-        _course = o.Course;
         _wallet = o.Wallet;
         _minShopBudget = Math.Max(0, o.MinShopBudget);
 
@@ -100,7 +101,24 @@ public sealed class RunDirector
             ? async (Creature foe, IRandomSource rng) => Identified(ids, await caughtFoe(foe, rng))
             : (Func<Creature, IRandomSource, Task<Creature?>>?)null;
 
-        BattleRunEvent Battle(EncounterTier tier, bool final = false) =>
+        Task<RewardChoice> OrdinaryReward(Creature foe, RewardContext ctx, IRandomSource rng) =>
+            Task.FromResult(rewardSupplier(ctx, rng));
+
+        async Task<RewardChoice> GymReward(Creature leader, RewardContext ctx, IRandomSource rng)
+        {
+            if (o.GymRewardSupplier is not { } gymReward || _state.CurrentBiome is not { } gym)
+                return RewardChoice.None;
+            var choice = await gymReward(new GymRewardContext(gym, leader, ctx), rng);
+            foreach (var joining in choice.Options.OfType<CreatureRewardOption>())
+                ids.Assign(joining.Creature);
+            return choice;
+        }
+
+        BattleRunEvent Battle(
+            EncounterTier tier,
+            Func<Creature, RewardContext, IRandomSource, Task<RewardChoice>> reward,
+            bool bossMayJoin = true
+        ) =>
             new(
                 identifiedEnemySupplier,
                 tier,
@@ -110,24 +128,31 @@ public sealed class RunDirector
                 o.Rules,
                 o.PlayerBag,
                 o.Wallet,
-                final ? (_, _) => RewardChoice.None : rewardSupplier,
+                reward,
                 o.RunRules,
                 draftSupplier,
-                final ? null : bossCatchSupplier,
+                bossMayJoin ? bossCatchSupplier : null,
                 caughtFoeSupplier
             );
-        _battleEvent = Battle(EncounterTier.Normal);
-        _eliteEvent = Battle(EncounterTier.Elite);
-        _bossEvent = Battle(EncounterTier.Boss);
-        _finalBossEvent = Battle(EncounterTier.Boss, final: true);
+        _battleEvent = Battle(EncounterTier.Normal, OrdinaryReward);
+        _eliteEvent = Battle(EncounterTier.Elite, OrdinaryReward);
+        _bossEvent = Battle(EncounterTier.Boss, OrdinaryReward);
+        _gymEvent = Battle(EncounterTier.Boss, GymReward, bossMayJoin: false);
+        _finalBossEvent = Battle(
+            EncounterTier.Boss,
+            (_, _, _) => Task.FromResult(RewardChoice.None),
+            bossMayJoin: false
+        );
 
         _recoveryEvent = new RecoveryRunEvent();
-        _biomeChoiceEvent = new BiomeChoiceEvent(
-            _playableBiomes,
-            o.BiomeOptionCount,
-            typeChart,
-            _course?.Opening
-        );
+        BiomeChoiceEvent RouteChoice(
+            IReadOnlyList<BiomeDefinition> places,
+            IReadOnlyList<BiomeDefinition>? opening
+        ) => new(places, o.BiomeOptionCount, typeChart, opening);
+        _biomeChoiceEvents =
+            _courses.Count == 0
+                ? [RouteChoice(_playableBiomes, opening: null)]
+                : [.. _courses.Select(c => RouteChoice(c.Stops, c.Opening))];
         _leadChoiceEvent = new LeadChoiceEvent();
 
         // Interaction nodes (ENCOUNTER_DESIGN.md §5): Shop rolls run-scaled stock and runs a spend-gold buy
@@ -166,22 +191,10 @@ public sealed class RunDirector
     {
         var ctx = new RunContext(_state, _emitter, _playerInput, _rng, _checkEvolution);
 
-        // Reveal the whole playable region graph once up front so the client can draw the encounter map (a
-        // presentation signal — the run's route is still charted one BiomeChoice at a time). Neighbours are
-        // filtered to the playable subset so the client never references a biome it wasn't sent.
         if (_biomeModeActive)
-        {
-            // Computed once: a second layout would shift every later draw.
-            _state.IslandLayout =
-                _course?.Layout
-                ?? IslandLayoutGenerator.Generate(
-                    _playableBiomes,
-                    _rng ?? SystemRandomSource.Instance
-                );
-            _emitter?.Emit(BuildRegionMap());
-        }
+            RevealMap();
 
-        while (_state.Player.IsAlive() && !_state.CourseBeaten)
+        while (_state.Player.IsAlive() && !_state.LastCourseBeaten)
         {
             var next = ChooseNextEvent(_state);
             var outcome = await next.RunAsync(ctx);
@@ -194,9 +207,29 @@ public sealed class RunDirector
                 _state.Player.Level,
                 _state.Player.Name,
                 _state.Player.Id,
-                _state.CourseBeaten ? _course?.FinalBossName : null
+                _state.LastCourseBeaten ? Course?.FinalBossName : null
             )
         );
+    }
+
+    private RunCourse? Course => _courses.ElementAtOrDefault(_state.CourseIndex);
+
+    private bool OnLastCourse => _state.CourseIndex == _courses.Count - 1;
+
+    // One layout per map: rolling a second would shift every later draw.
+    private void RevealMap()
+    {
+        _state.IslandLayout =
+            Course?.Layout
+            ?? IslandLayoutGenerator.Generate(_playableBiomes, _rng ?? SystemRandomSource.Instance);
+        _emitter?.Emit(BuildRegionMap());
+    }
+
+    private void StartNextCourse()
+    {
+        _state.CourseIndex++;
+        _state.CurrentBiome = null;
+        RevealMap();
     }
 
     /// <summary>
@@ -216,7 +249,7 @@ public sealed class RunDirector
                 // event clears LeadChoicePending via its outcome). A lone-starter party never sees it.
                 if (s.LeadChoicePending && s.Party.Count > 1)
                     return _leadChoiceEvent;
-                return _biomeChoiceEvent; // run start / post-Center: pick the next biome
+                return _biomeChoiceEvents[s.CourseIndex]; // run start / post-Center: pick the next biome
             }
             if (s.EventsInCurrentBiome >= s.BiomeNodePlan.Count)
                 return _recoveryEvent; // biome's nodes cleared → its Poké Center cap
@@ -235,7 +268,9 @@ public sealed class RunDirector
         {
             RunNodeKind.WildBattle => _battleEvent,
             RunNodeKind.EliteBattle => _eliteEvent,
-            RunNodeKind.BossBattle => AtCourseEnd(_state) ? _finalBossEvent : _bossEvent,
+            RunNodeKind.BossBattle => !AtCourseEnd(_state) ? _bossEvent
+            : OnLastCourse ? _finalBossEvent
+            : _gymEvent,
             RunNodeKind.Shop => _shopEvent,
             RunNodeKind.Treasure => _treasureEvent,
             RunNodeKind.Mystery => _mysteryEvent,
@@ -245,7 +280,7 @@ public sealed class RunDirector
         };
 
     private bool AtCourseEnd(RunState s) =>
-        _course is not null && s.CurrentBiome?.Id == _course.Final.Id;
+        Course is { } course && s.CurrentBiome?.Id == course.Final.Id;
 
     private IReadOnlyList<RunNodeKind> RollNodePlan()
     {
@@ -278,7 +313,6 @@ public sealed class RunDirector
                 break;
             case BattleOutcome { Won: true }:
                 s.RunDepth++; // progression depth (= BattlesWon in legacy; biome mode adds interaction nodes too)
-                s.CourseBeaten = AtCourseEnd(s);
                 if (_biomeModeActive)
                     s.EventsInCurrentBiome++; // node resolved → advance the biome (Poké Center caps the plan)
                 break;
@@ -297,6 +331,7 @@ public sealed class RunDirector
                 break;
             case RecoveryOutcome:
                 s.RecoveriesDone++; // legacy milestone bookkeeping
+                s.LastCourseBeaten = AtCourseEnd(s) && OnLastCourse;
                 if (_biomeModeActive)
                 {
                     // Biome done; keep CurrentBiome so its neighbours are the next options, then re-choose.
@@ -313,23 +348,27 @@ public sealed class RunDirector
                 s.LeadChoicePending = false;
                 break;
         }
+
+        if (AtCourseEnd(s) && s.NeedsBiomeChoice && !s.LeadChoicePending && !s.LastCourseBeaten)
+            StartNextCourse();
     }
 
     // Projects the playable biome subset onto the Town Map grid the client draws: each biome with its type theme,
     // the ids of its neighbours that are *also* in the playable subset (the graph edges), and its cell from the
     // procedurally-generated RunState.IslandLayout (Stage 4c step 2) — never the old authored
     // BiomeDefinition.MapX/MapY. Filtering neighbours to the subset means the client never gets an edge to a
-    // biome it wasn't sent. Only called from RunAsync's biome-mode arm, immediately after _state.IslandLayout is
+    // biome it wasn't sent. Only called from RevealMap, immediately after _state.IslandLayout is
     // computed, so it is always set (never recomputed here — that would draw a second, different layout from the
     // same rng).
     private RegionMapRevealed BuildRegionMap()
     {
         var layout = _state.IslandLayout!;
-        var playableIds = _playableBiomes.Select(b => b.Id).ToHashSet();
+        var places = Course?.Stops ?? _playableBiomes;
+        var playableIds = places.Select(b => b.Id).ToHashSet();
         return new RegionMapRevealed(
             layout.Width,
             layout.Height,
-            _playableBiomes
+            places
                 .Select(b =>
                 {
                     var pos = layout.Positions[b.Id];
@@ -340,12 +379,12 @@ public sealed class RunDirector
                         b.Neighbours.Where(playableIds.Contains).ToList(),
                         pos.X,
                         pos.Y,
-                        b.Id == _course?.Final.Id ? _course.FinalBossName : null
+                        b.Id == Course?.Final.Id ? Course.FinalBossName : null
                     );
                 })
                 .ToList(),
             layout.Routes,
-            _course?.LandName
+            Course?.LandName
         );
     }
 

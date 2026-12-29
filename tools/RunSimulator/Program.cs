@@ -2,12 +2,11 @@ using System.Globalization;
 using RunSimulator;
 
 const string usage =
-    "Usage: RunSimulator [--rules road|today|leg1|both] [--runs 200] [--seed 1] [--places 3] [--stops 5] [--xp 1.0] [--boss 12]";
+    "Usage: RunSimulator [--rules road|today|legs|both] [--runs 200] [--seed 1] [--places 3] [--stops 5] [--xp 1.0]";
 
 string rules = "both";
 int runs = 200;
 int seed = 1;
-int? places = null;
 var options = new SimulationOptions(LevelRules.Road);
 try
 {
@@ -16,7 +15,7 @@ try
         string value = args[i + 1];
         switch (args[i])
         {
-            case "--rules" when value is "road" or "today" or "leg1" or "both":
+            case "--rules" when value is "road" or "today" or "legs" or "both":
                 rules = value;
                 break;
             case "--runs":
@@ -26,7 +25,7 @@ try
                 seed = int.Parse(value, CultureInfo.InvariantCulture);
                 break;
             case "--places":
-                places = Positive(value);
+                options = options with { PlacesPerLeg = Positive(value) };
                 break;
             case "--stops":
                 options = options with { StopsPerPlace = Positive(value) };
@@ -36,9 +35,6 @@ try
                 {
                     XpFactor = double.Parse(value, CultureInfo.InvariantCulture),
                 };
-                break;
-            case "--boss":
-                options = options with { TopBossLevel = Positive(value) };
                 break;
             default:
                 throw new FormatException();
@@ -52,14 +48,13 @@ catch (Exception e) when (e is FormatException or OverflowException or IndexOutO
 }
 
 var player = await RunPlayer.CreateAsync();
-if (rules == "leg1")
+if (rules == "legs")
 {
-    int[] lengths = places is { } only ? [only] : [2, 3, 4];
-    Console.WriteLine(await LegOneReport.BuildAsync(player, options, lengths, runs, seed));
+    options = options with { Rules = LevelRules.Legs };
+    Console.WriteLine(await Report.BuildAsync(player, options, runs, seed));
     return 0;
 }
 
-options = options with { PlacesPerLeg = places ?? options.PlacesPerLeg };
 if (rules != "today")
     Console.WriteLine(await Report.BuildAsync(player, options, runs, seed));
 if (rules != "road")

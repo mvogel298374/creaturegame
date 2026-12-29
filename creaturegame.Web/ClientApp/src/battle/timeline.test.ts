@@ -754,9 +754,9 @@ describe('expandEvent — control plane vs timeline', () => {
       type: 'SHOW_REWARD_CHOICE',
       source: 'Battle',
       options: [
-        { kind: 'item', itemId: 25, itemName: 'hyper-potion', rarity: 'Rare', gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0 },
-        { kind: 'item', itemId: 42, itemName: 'antidote', rarity: 'Common', gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0 },
-        { kind: 'gold', itemId: 0, itemName: null, rarity: null, gold: 60, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0 },
+        { kind: 'item', itemId: 25, itemName: 'hyper-potion', rarity: 'Rare', gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0, speciesId: 0, level: 0 },
+        { kind: 'item', itemId: 42, itemName: 'antidote', rarity: 'Common', gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0, speciesId: 0, level: 0 },
+        { kind: 'gold', itemId: 0, itemName: null, rarity: null, gold: 60, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0, speciesId: 0, level: 0 },
       ],
     });
   });
@@ -774,17 +774,26 @@ describe('expandEvent — control plane vs timeline', () => {
       type: 'SHOW_REWARD_CHOICE',
       source: 'Battle',
       options: [
-        { kind: 'heal', itemId: 0, itemName: null, rarity: null, gold: 0, hpRestore: 24, cureStatus: true, restoreLowPp: false, label: 'Quick Heal', moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0 },
-        { kind: 'gold', itemId: 0, itemName: null, rarity: null, gold: 60, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0 },
+        { kind: 'heal', itemId: 0, itemName: null, rarity: null, gold: 0, hpRestore: 24, cureStatus: true, restoreLowPp: false, label: 'Quick Heal', moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0, speciesId: 0, level: 0 },
+        { kind: 'gold', itemId: 0, itemName: null, rarity: null, gold: 60, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0, speciesId: 0, level: 0 },
       ],
     });
+  });
+
+  it('RewardChoiceOffered parses a Pokémon option (kind "creature") with its species and level', () => {
+    const { steps } = expandEvent('RewardChoiceOffered', {
+      source: 'Battle', options: [{ kind: 'creature', label: 'ONIX', speciesId: 95, level: 14 }],
+    }, CTX);
+    expect(dispatched(steps)).toMatchObject([
+      { type: 'SHOW_REWARD_CHOICE', options: [{ kind: 'creature', label: 'ONIX', speciesId: 95, level: 14 }] },
+    ]);
   });
 
   it('RewardChoiceOffered parses a move-teach option (kind "moveTeach") with its move stats off the wire', () => {
     const { steps } = expandEvent('RewardChoiceOffered', {
       source: 'Battle',
       options: [
-        { kind: 'moveTeach', itemId: 0, itemName: null, rarity: null, gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: 'hyper-beam', power: 150, accuracy: 90, damageType: 'Normal', attackType: 'Special', pp: 5 },
+        { kind: 'moveTeach', itemId: 0, itemName: null, rarity: null, gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: 'hyper-beam', power: 150, accuracy: 90, damageType: 'Normal', attackType: 'Special', pp: 5, speciesId: 0, level: 0 },
         { kind: 'gold', itemId: 0, itemName: null, rarity: null, gold: 60 },
       ],
     }, CTX);
@@ -793,8 +802,8 @@ describe('expandEvent — control plane vs timeline', () => {
       type: 'SHOW_REWARD_CHOICE',
       source: 'Battle',
       options: [
-        { kind: 'moveTeach', itemId: 0, itemName: null, rarity: null, gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: 'hyper-beam', power: 150, accuracy: 90, damageType: 'Normal', attackType: 'Special', pp: 5 },
-        { kind: 'gold', itemId: 0, itemName: null, rarity: null, gold: 60, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0 },
+        { kind: 'moveTeach', itemId: 0, itemName: null, rarity: null, gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: 'hyper-beam', power: 150, accuracy: 90, damageType: 'Normal', attackType: 'Special', pp: 5, speciesId: 0, level: 0 },
+        { kind: 'gold', itemId: 0, itemName: null, rarity: null, gold: 60, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0, speciesId: 0, level: 0 },
       ],
     });
   });

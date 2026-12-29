@@ -11,16 +11,18 @@ internal enum LevelRules
 {
     Road,
     Today,
-    LegOne,
+    Legs,
 }
 
 internal sealed record SimulationOptions(
     LevelRules Rules,
-    int PlacesPerLeg = 3,
+    int? PlacesPerLeg = null,
     int StopsPerPlace = 5,
-    double XpFactor = 1.0,
-    int TopBossLevel = 12
-);
+    double XpFactor = 1.0
+)
+{
+    public const int DefaultPlacesPerLeg = 3;
+}
 
 internal enum RunEnd
 {
@@ -70,7 +72,7 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
         var profile = Gen1Profile.Instance;
         var rng = new SeededRandomSource(seed);
         var setup = await SetupAsync(starterId, rng);
-        var route = options.Rules == LevelRules.LegOne ? LegOneCourse.Roll(options, rng) : null;
+        var routes = options.Rules == LevelRules.Legs ? StoryCourse.Roll(options, rng) : [];
         var session = new PendingSession(
             setup.Player,
             setup.AllMoves,
@@ -86,7 +88,7 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
             setup.MachineMovesBySpecies,
             setup.Evolutions,
             new OverviewContext(RunTrainer.For(profile, seed), setup.AllSpecies),
-            route
+            routes
         );
 
         var party = new Party(setup.Player);
@@ -99,9 +101,8 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
             profile.TypeChart
         );
         var courseSetup = new CourseSetup(encounters, foes, setup, party, player, rng, options);
-        Course course = route is null
-            ? new RoadCourse(courseSetup)
-            : new LegOneCourse(courseSetup, route);
+        Course course =
+            routes.Count == 0 ? new RoadCourse(courseSetup) : new StoryCourse(courseSetup, routes);
         var baseOptions = GameSessionManager.BuildRunOptions(
             session,
             profile,
@@ -140,8 +141,11 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
         try
         {
             await director.RunAsync();
-            if (director.State.CourseBeaten)
+            if (director.State.LastCourseBeaten)
+            {
+                course.LegsBeaten = routes.Count;
                 end = RunEnd.Finished;
+            }
         }
         catch (CourseFinishedException)
         {

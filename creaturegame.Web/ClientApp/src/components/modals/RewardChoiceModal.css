@@ -108,6 +108,7 @@
 .reward-card--move-teach:hover,
 .reward-card--move-teach:focus-visible { box-shadow: 0 0 14px rgba(77, 144, 213, 0.5); }
 .reward-card--move-teach .type-badge { margin: 2px 0; }
+.reward-card-sprite { width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; }
 
 /* Kanto Sage; the card look is in components/ui.css. Rarity is the only colour. */
 [data-generation="gen1"] .reward-card { padding: 17px 9px; }

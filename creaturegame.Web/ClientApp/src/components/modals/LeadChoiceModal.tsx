@@ -16,16 +16,21 @@ export function LeadChoiceModal({ party, onChoose }: {
       <p className="lead-title">Choose your lead</p>
       <p className="lead-sub">Who leads into the next biome?</p>
       <div className="lead-grid">
-        {party.map((m, i) => (
-          <PartyCard
-            key={i}
-            member={m}
-            onClick={() => onChoose(i)}
-            modifier={m.isLead ? 'lead-card--current' : undefined}
-            note={m.isLead ? ' · current' : undefined}
-            current={m.isLead}
-          />
-        ))}
+        {party.map((m, i) => {
+          const fainted = m.hp <= 0;
+          return (
+            <PartyCard
+              key={i}
+              member={m}
+              onClick={() => onChoose(i)}
+              disabled={fainted}
+              modifier={fainted ? 'lead-card--fainted' : m.isLead ? 'lead-card--current' : undefined}
+              note={fainted ? ' · FNT' : m.isLead ? ' · current' : undefined}
+              title={fainted ? `${m.name} has fainted` : undefined}
+              current={m.isLead}
+            />
+          );
+        })}
       </div>
     </Modal>
   );

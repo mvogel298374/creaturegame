@@ -191,6 +191,40 @@ public class RunDirectorLeadChoiceTests
     }
 
     [Fact]
+    public async Task LeadChoice_FaintedPick_KeepsTheCurrentLead_AndTheRunGoesOn()
+    {
+        var alpha = Fighter("Alpha", hp: 300, attack: 999, speed: 100, level: 50);
+        var bravo = Fighter("Bravo", hp: 300, attack: 999, speed: 100, level: 50);
+        bravo.Attributes.HP = 0;
+        var party = new Party(alpha);
+        party.Add(bravo);
+
+        var battlers = new List<string>();
+        var input = new ScriptedInput("tackle").DeclinesRecovery().PicksLead(1);
+        var (runner, recorder) = BuildBoundaryRun(
+            party,
+            alpha,
+            (p, _, _, _) =>
+            {
+                battlers.Add(p.Name);
+                var enemy =
+                    battlers.Count == 1
+                        ? Fighter("Boss1", hp: 1, attack: 1, speed: 1, level: 5)
+                        : Fighter("Boss2", hp: 999, attack: 999, speed: 999, level: 50);
+                enemy.SpeciesBaseExperience = 50;
+                return Task.FromResult(enemy);
+            },
+            input
+        );
+
+        await runner.RunAsync();
+
+        Assert.Single(input.LeadChoicesOffered);
+        Assert.Empty(recorder.Of<LeadChanged>());
+        Assert.Equal(["Alpha", "Alpha"], battlers);
+    }
+
+    [Fact]
     public async Task LeadChoice_OnASwap_KeepsEachCreaturesOwnStatus_NoLeakOntoTheSwitchIn()
     {
         // The multi-creature carry model (STATE_MODEL.md §2): each creature carries its OWN out-of-battle status

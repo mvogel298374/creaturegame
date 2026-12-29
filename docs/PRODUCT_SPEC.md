@@ -58,19 +58,24 @@ the linked design doc instead — pull it there and leave only the pointer here.
   ball. After YES and two more lines comes the nickname step, and the run starts with that Pokémon at level 5 on Normal.
 - Oak's talk has pictures on a stage above the text: Oak fades in, a Nidorino slides in and cries, the player's character slides in for the
   name question, and Oak returns behind the table for the lab lines. With reduced motion they, and the Pokémon from the ball, simply appear. A missing picture holds nothing up.
-- **Story's road:** a run goes from Route 1 to Pewter Gym over a stretch of land, through 2 to 4 named places: a Route 1 spot, spots of Route 22
-  or Route 2, then a Viridian Forest spot. The player picks among 2 or 3 at each step. Each place has its Gen 1 Pokémon at their Gen 1 levels, and its boss climbs
-  from level 7 to 12. The map is titled with the road's name. Stops, rewards, shops and Poké Centers are Sandbox's.
-- **Pewter Gym** is the last place, with one stop: Leader Brock's level 14 Onix. Brock's Pokémon doesn't join. Beating Brock wins the run ("YOU BEAT BROCK!").
+- **Story's road** has two legs, each a stretch of land with its own map, 2 to 4 named places and a gym. The player picks among 2 or 3 places at each
+  step. Each place has its Gen 1 Pokémon at their Gen 1 levels. Stops, rewards, shops and Poké Centers are Sandbox's.
+  - *Pallet Town to Pewter City:* a Route 1 spot, spots of Route 22 or Route 2, then a Viridian Forest spot. Place bosses climb from level 7 to 12.
+  - *Pewter City to Cerulean City:* a Route 3 spot, spots of Mt. Moon, then Route 4, 24 or 25. Place bosses climb from level 14 to 18. A road with only 2
+    places skips Mt. Moon.
+- **A gym** is one stop: Brock's level 14 Onix with Bide, then Misty's level 21 Starmie with BubbleBeam.
+  - *Beating Brock* pays one of three cards: his TM, Bide (or another TM if nobody can learn it); his Onix half the time, otherwise a Rare or Epic
+    item or, at a boss's usual odds, a Master Ball; or a big gold bag. A Poké Center follows, then the map of the next leg.
+  - *Beating Misty* pays nothing; a Poké Center follows, then the run ends as a win ("YOU BEAT MISTY!").
 - **Sandbox:** any species at level 5 to 100, on any difficulty, on an island of biomes without an end.
 - Boss trainers have invented names in both modes; only a gym shows its real Leader.
 - **Trainer intro:** before an Elite, a boss or a Leader, in both modes, a big Gen 1 picture of the trainer slides in beside a box
   saying "… wants to fight!" and leaves after 2.5 seconds, or at a key press or click. Then the box says "… sent out ONIX!" as the
   Pokémon comes in. An Elite goes by a trainer class that fits the place's type (BUG CATCHER).
 - PLAY AGAIN after a run, lost or won, returns to the mode choice. There is no rival.
-- Known limit: Story ends after the first gym.
+- Known limit: Story ends after the second gym.
 - Design detail → `ARCHITECTURE.md` §2.14, `ENCOUNTER_DESIGN.md` §10.  History → `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage and portraits* and
-  *step 2: the ball pick*, *§4.8 Road to eight badges, step 2b: build leg 1*, *§4.5 Trainer intro before a fight*,
+  *step 2: the ball pick*, *§4.8 Road to eight badges, step 2b: build leg 1* and *step 2c: leg 2, Pewter City to Cerulean City*, *§4.5 Trainer intro before a fight*,
   *§4.5 Bigger trainer intro with its own text box* and *§5 PLAY AGAIN goes to the mode choice*
   (design: `SPRITE_PRESENTATION.md` → *The trainer intro*).
   Open work → `TODO.md` §4.8.
@@ -89,7 +94,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   XP bonus*.
 
 ### Nicknaming on acquisition
-- Every acquisition path — the starter pick in either mode, themed draft, boss catch, and Master Ball — prompts the player to enter a
+- Every acquisition path — the starter pick in either mode, themed draft, boss catch, gym reward, and Master Ball — prompts the player to enter a
   nickname (max 10 characters, silently truncated if longer) for the incoming creature; leaving it blank or
   cancelling declines and keeps the species name, matching Gen 1's Y/N nickname prompt. The typed case is kept.
 - CHECK POKEMON shows both the nickname and the species name; the battle nameplate,
@@ -104,8 +109,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ### Master Ball
 - A Boss win can offer a Master Ball as an Epic reward card. The chance starts at about 8%, rises with run depth, and
-  doubles for each beaten boss that didn't offer to join; it resets once a boss offers to join or a Master Ball is
-  offered. Shops never sell it, and no other ball can be obtained.
+  doubles for each beaten boss that didn't offer to join; it resets once a boss offers to join, or a Master Ball or a
+  Leader's Pokémon is offered. Shops never sell it, and no other ball can be obtained.
 - Used from the bag's BALLS group in a plain wild fight it always works: the foe leaves the field without acting, the
   log says "<foe> was caught!", and the add / replace / decline offer opens for a fresh full-HP copy at the foe's
   level. Declining doesn't bring the fight or the ball back.
@@ -632,7 +637,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   dark cards, including the red game-over styling.
 - The forget-a-move box (its list and YES/NO confirm) and Mimic's "Which technique?" box sit in the middle of the battle
   screen, on the same backdrop as the other prompts. History → `TODO_ARCHIVE.md` → *§4.5 Centre the forget-a-move box*.
-- The ACQUISITION offer (themed draft / boss catch / Master Ball), including its "release which member" party-swap picker and
+- The ACQUISITION offer (themed draft / boss catch / gym reward / Master Ball), including its "release which member" party-swap picker and
   release confirmation, wears the same double-line frame under the Gen 1 profile: ink title, dim sub-line, ink
   question, no violet accent. The swap buttons are ink-bordered and invert on hover/focus; the lead (who can't be
   released) is dimmed. Type badges keep their own colours. With no profile applied it keeps its original violet
@@ -646,11 +651,12 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - The roster pickers — the LEAD choice, the forced SWITCH-IN, and the TM-teach target modal, plus the in-battle
   SWITCH menu — render party members as cards. Under the Gen 1 profile the modals
   wear the same double-line frame; the cards are plain and ink-bordered, and invert on hover/focus. The
-  current lead carries an inner ink ring (with its "current"/"OUT" word), fainted members are greyed, and a member
+  current lead carries an inner ink ring (with its "current"/"OUT" word), fainted members are greyed and can't be picked as lead or sent in, and a member
   who can't be chosen (e.g. TM "NOT ABLE") is dimmed and does not invert. The HP bar keeps its green/yellow/red
   thresholds. With no profile applied they keep their original dark sky-accented cards.
 - In the SWITCH menu the cards scroll when they don't all fit and BACK stays in view; at 720px wide and below they
   stand two to a row.
+- History → `TODO_ARCHIVE.md` → *§5 No fainted lead between places*.
 - The ENCOUNTER overlay — the compact corner peek, the pinned full-screen Run Map (RUN MAP title, island/biome
   names, close ×, Town Map, "Encounter Path" ladder, legend) and the node ladder — wears the Gen 1 profile as a
   framed full-screen window (double-line frame, plain ground; the peek is a plain boxed card). Only the map's terrain
@@ -668,6 +674,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   prompt).
 
 ### Battle nameplates, log and move menu
+- Either side's HP bar is full and without numbers until the real HP is known; a refresh between fights brings back your Pokémon's real HP.
 - Under the Gen 1 profile the nameplates are ink-bordered boxes on the fill tone; a status badge replaces the level
   (see the status badge bullets in §2).
 - Under the Gen 1 profile the battle log colours its lines: super effective green, not very effective dimmed, no effect
@@ -676,7 +683,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   effectiveness pill against the current foe, in a 2×2 grid. Under the Gen 1 profile power reads as plain ink (`POW 85`),
   STAB is an outlined tag and the tags are square; at 520px wide and below the moves stack in one column.
 - Design detail → `GENERATION_PROFILE.md` §7.5.  History → `TODO_ARCHIVE.md` → *§4.3 4d+ · Battle HUD and move select:
-  Kanto Sage pass*.
+  Kanto Sage pass* and *§5 No made-up HP at the start of a run*.
 
 ### Party strip
 - Once the party has more than one member, a row above the player's nameplate shows each one's sprite, level and HP bar

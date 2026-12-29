@@ -9,6 +9,7 @@ public class RunSimulatorTests
     [Theory]
     [InlineData(nameof(LevelRules.Road))]
     [InlineData(nameof(LevelRules.Today))]
+    [InlineData(nameof(LevelRules.Legs))]
     public async Task SameSeeds_ReproduceTheReport(string rules)
     {
         var player = await RunPlayer.CreateAsync();
@@ -23,18 +24,6 @@ public class RunSimulatorTests
 
         Assert.Equal(first, second);
         Assert.NotEqual(first, await Report.BuildAsync(player, options, runs: 3, firstSeed: 100));
-    }
-
-    [Fact]
-    public async Task SameSeeds_ReproduceTheLegOneReport()
-    {
-        var player = await RunPlayer.CreateAsync();
-        var options = new SimulationOptions(LevelRules.LegOne);
-
-        string first = await LegOneReport.BuildAsync(player, options, [2, 4], 3, firstSeed: 1);
-        string second = await LegOneReport.BuildAsync(player, options, [2, 4], 3, firstSeed: 1);
-
-        Assert.Equal(first, second);
     }
 
     // pokered data/trainers/parties.asm and special_moves.asm (LoneMoves).

@@ -101,7 +101,7 @@ export const NO_BOSS_ARRIVAL: BossArrival = { map: { landName: null, biomes: [] 
 export function nextBossArrival(eventType: string, payload: Record<string, unknown>, view: BossArrival): BossArrival {
   switch (eventType) {
     case 'RegionMapRevealed':
-      return { ...view, map: { landName: parseLandName(payload), biomes: parseRegionBiomes(payload) } };
+      return { ...NO_BOSS_ARRIVAL, map: { landName: parseLandName(payload), biomes: parseRegionBiomes(payload) } };
     case 'BiomeEntered':
       return { ...view, biomeId: payload.biomeId as string, biomeName: payload.biomeName as string, nodePlan: [] };
     case 'BiomeNodePlanRevealed':

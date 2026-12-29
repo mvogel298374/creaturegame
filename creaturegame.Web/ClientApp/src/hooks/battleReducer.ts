@@ -125,7 +125,7 @@ export interface BattleState {
   // The on-field creatures' identities. HP/status routing keys on these, never on the names above (two creatures
   // can share a display name — ARCHITECTURE.md §2.2). 0 = nobody yet.
   playerId: number;
-  // The on-field lead's species (0 before the first battle) — the canvas mount and the game-over card read it.
+  // The on-field lead's species (0 until a battle or the party snapshot names the lead) — the canvas mount and the game-over card read it.
   playerSpeciesId: number;
   playerHp: number;
   playerMaxHp: number;
@@ -180,10 +180,7 @@ export interface BattleState {
   mapBiomeName: string;
   mapNodePlan: string[];
   mapPin: number;
-  // Town Map (whole run): the playable biome graph laid out on the procedurally-generated grid (revealed once
-  // at run start — Stage 4c), the biome ids in the order entered — *with repeats on a re-visit* so consecutive
-  // pairs are the actual hops walked (the travelled route; node-visited membership is the set of these) — and
-  // the id of the current biome. Empty/zero in the legacy chain (no map).
+  // Town Map, one per run or Story leg: the walked path keeps repeats, so consecutive pairs are the hops taken.
   regionWidth: number;
   regionHeight: number;
   regionBiomes: RegionBiome[];
@@ -268,7 +265,7 @@ export const LOG_CAP = 1000;
 export function battleReducer(state: BattleState, action: Action): BattleState {
   switch (action.type) {
     case 'BATTLE_STARTED':
-      // enemyMaxHp 1 = not known yet: FoeHpBar draws a full bar until TurnStarted brings the real HP.
+      // enemyMaxHp 1 = not known yet: HpBar draws a full bar until TurnStarted brings the real HP.
       return {
         ...state,
         phase: 'waiting',
@@ -455,10 +452,12 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
       // UPDATE_HP/CLEAR_STATUS use), so this only ever refreshes the creature the HUD is already describing and
       // can never retarget onto a different one — including a same-named twin.
       const lead = action.members.find(m => m.isLead);
-      if (!lead || lead.id !== state.playerId) return { ...state, party: action.members };
+      const unknown = state.playerId === 0; // a refresh between fights: no battle has named the player yet
+      if (!lead || (!unknown && lead.id !== state.playerId)) return { ...state, party: action.members };
       return {
         ...state,
         party: action.members,
+        ...(unknown && { playerId: lead.id, playerName: lead.name, playerSpeciesId: lead.speciesId }),
         playerLevel: lead.level,
         playerHp: lead.hp,
         playerMaxHp: lead.maxHp,
@@ -545,7 +544,7 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
       // The run's generation + type roster, echoed by the server on every hub attach (Stage 4a).
       return { ...state, generation: action.generation, typeRoster: action.typeRoster };
     case 'REGION_MAP_REVEALED':
-      // The Town Map grid, revealed once at run start — the map overlay draws its tiles/routes from this.
+      // A new map (run start or the next course): the place, ladder and walked path of the old one go with it.
       return {
         ...state,
         regionWidth: action.width,
@@ -553,6 +552,11 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         regionBiomes: action.biomes,
         regionRoutes: action.routes,
         regionLandName: action.landName,
+        mapBiomeName: initialState.mapBiomeName,
+        mapNodePlan: [],
+        mapPin: -1,
+        currentBiomeId: initialState.currentBiomeId,
+        routePath: [],
       };
     case 'MAP_BIOME_ENTERED':
       // Entered a biome — title the ladder, clear the previous plan until this biome's is revealed, mark it

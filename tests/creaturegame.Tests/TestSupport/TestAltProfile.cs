@@ -111,7 +111,15 @@ internal static class TestAltProfile
                     "alt-gym",
                     "Alt Gym",
                     [DamageType.Normal],
-                    new StoryLeader("Alta", 1, 40, 1, 0, new TrainerDvs(1, 2, 3, 4, 5))
+                    new StoryLeader(
+                        "Alta",
+                        1,
+                        40,
+                        1,
+                        0,
+                        MachineMoveId: 5,
+                        new TrainerDvs(1, 2, 3, 4, 5)
+                    )
                 )
             ),
         ]);

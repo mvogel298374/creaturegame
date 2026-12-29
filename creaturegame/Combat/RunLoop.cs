@@ -151,15 +151,17 @@ public sealed class RunState
     /// playable biome subgraph laid out onto a grid by <see cref="IslandLayoutGenerator"/>. Computed once per
     /// island, at map-selection time, from the run's own shared <see cref="IRandomSource"/> (recomputing later
     /// would shift every later RNG draw — <c>GAME_LOOP.md</c>'s same-seed-same-sequence rule). Null outside
-    /// biome mode. Today set exactly once (there is only ever one island); a future multiple-islands feature
-    /// would reassign it at an island boundary the same way <see cref="CurrentBiome"/> is reassigned at a biome
-    /// boundary — which is why this lives here rather than as a <c>RunDirector</c>-owned field, alongside this
+    /// biome mode. Each <see cref="RunCourse"/> brings its own, the same way <see cref="CurrentBiome"/> is
+    /// reassigned at a biome boundary — which is why this lives here rather than as a <c>RunDirector</c>-owned field, alongside this
     /// class's own note on why presentation state that outlives a single read still belongs on <c>RunState</c>.
     /// </summary>
     public IslandLayout? IslandLayout { get; set; }
 
-    /// <summary>True once the <see cref="RunCourse"/>'s final battle is won, which ends the run.</summary>
-    public bool CourseBeaten { get; set; }
+    /// <summary>Which of the run's courses is being played.</summary>
+    public int CourseIndex { get; set; }
+
+    /// <summary>True once the last <see cref="RunCourse"/>'s final battle is won and its Poké Center is done, which ends the run.</summary>
+    public bool LastCourseBeaten { get; set; }
 }
 
 /// <summary>
@@ -213,6 +215,9 @@ public sealed record MoveTeachRewardOption(Attack Move, IReadOnlyList<bool> Able
 public sealed record StoneRewardOption(int ItemId, string ItemName, IReadOnlyList<bool> AbleBySlot)
     : RewardOption;
 
+/// <summary>A Pokémon option: picking it raises the usual join offer (<c>ENCOUNTER_DESIGN.md</c> §5.1).</summary>
+public sealed record CreatureRewardOption(Creature Creature) : RewardOption;
+
 /// <summary>A "quick heal" option — a potion-style heal applied on the spot to the player's creature, restoring
 /// only the components that currently apply. The magnitude/components are pre-resolved by the web-layer reward
 /// policy (like the other options' amounts), so the core applies them deterministically. Offered
@@ -241,6 +246,9 @@ public sealed record RewardChoice(IReadOnlyList<RewardOption> Options)
 
     public bool IsEmpty => Options.Count == 0;
 }
+
+/// <summary>A beaten course boss: where, who, and the ordinary reward context of the win.</summary>
+public sealed record GymRewardContext(BiomeDefinition Gym, Creature Leader, RewardContext Win);
 
 /// <summary>What a reward roll needs to know about the moment it fires, handed to the injected reward supplier
 /// (same pattern as the enemy supplier). <see cref="Source"/> is the node kind that earned the reward — battle

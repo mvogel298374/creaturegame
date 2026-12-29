@@ -17,7 +17,9 @@
 `BiomeNodePlanRevealed`, `BattleStarted`, `TurnStarted` — plus the one open prompt and the route facts behind the
 `RunMapSnapshot` notice, and `GameSessionManager.ReEstablishClient` replays them
 (after the presentation echo) on **every** (re)connect. While no connection is current, `Send` drops events by
-design. The client skips a replay it already holds (`battle/replayDedupe.ts`, arrival-order refs). Reconnect also
+design. The client skips a replay it already holds (`battle/replayDedupe.ts`, arrival-order refs). A Story leg's new
+map drops the cached biome, plan and walked path on both sides, so a reconnect in leg 2 replays only leg 2; the client
+tells a new map from a replayed one by its place ids. Reconnect also
 calls `CancelAbandon()`, so a reconnected run has no timer left to rescue it; a timer that already fired is
 ignored unless it is still the current one (`OnGraceElapsed`).
 
@@ -36,6 +38,9 @@ bag's party picker empty. A failed pull, a non-OK answer or a network error, is 
 1000 and 2000 ms, six attempts in all, and dropped after the last; teardown stops it. The server-side alternative,
 keeping the session readable until it is in `_active`, was not taken (Mo, 2026-12-09): it touches the first-connect
 claim, and the retry also covers a failed pull after a reconnect.
+
+After a refresh between fights no battle has named the player, so the pulled party also fills the player's nameplate from
+the lead (`PARTY_SET` in `battleReducer.ts`).
 
 ## R1d-a. A refresh — or a blip — while a blocking prompt is open strands the run
 

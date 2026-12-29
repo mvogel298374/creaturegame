@@ -39,6 +39,7 @@ public sealed class StoryRoute
         Stops = [.. places.SelectMany(step => step), gym];
         Course = new RunCourse(
             leg.LandName,
+            Stops,
             places[0],
             gym,
             leg.Gym.Leader.Name,
@@ -54,11 +55,20 @@ public sealed class StoryRoute
 
     public RunCourse Course { get; }
 
+    /// <summary>Every leg of the story, rolled in order.</summary>
+    public static IReadOnlyList<StoryRoute> RollAll(
+        StoryFlow story,
+        Region region,
+        IRandomSource rng
+    ) => [.. story.Legs.Select(leg => Roll(leg, region, rng))];
+
     public static StoryRoute Roll(StoryLeg leg, Region region, IRandomSource rng)
     {
         int places = WeightedPick.From(leg.Lengths, l => l.Weight, rng).Places;
         return new StoryRoute(leg, region, RollSteps(leg, places, rng), rng);
     }
+
+    public bool Includes(BiomeDefinition stop) => IsGym(stop) || _places.ContainsKey(stop.Id);
 
     public StoryPlace PlaceFor(BiomeDefinition stop) => _places[stop.Id].Place;
 

@@ -10,9 +10,11 @@ public class StoryRouteTests
 {
     private static readonly StoryLeg LegOne = Gen1Profile.Instance.Story.Legs[0];
 
-    private static StoryRoute Roll(int seed, int? places = null) =>
+    private static readonly StoryLeg LegTwo = Gen1Profile.Instance.Story.Legs[1];
+
+    private static StoryRoute Roll(int seed, int? places = null, StoryLeg? leg = null) =>
         StoryRoute.Roll(
-            places is { } only ? LegOne with { Lengths = [new(only, 1)] } : LegOne,
+            places is { } only ? (leg ?? LegOne) with { Lengths = [new(only, 1)] } : leg ?? LegOne,
             Region.Kanto,
             new SeededRandomSource(seed)
         );
@@ -37,13 +39,67 @@ public class StoryRouteTests
         }
     }
 
-    [Fact]
-    public void LegOne_HasTwoThreeOrFourPlaces_InTheRuledShares()
+    [Theory]
+    [InlineData(2, new[] { 2, 3 })]
+    [InlineData(3, new[] { 2, 3, 3 })]
+    [InlineData(4, new[] { 2, 2, 2, 3 })]
+    public void LegTwo_StartsOnRouteThree_CrossesMtMoon_AndEndsPastTheMountain(
+        int places,
+        int[] offered
+    )
     {
+        foreach (int seed in Enumerable.Range(1, 50))
+        {
+            var steps = Roll(seed, places, LegTwo).Steps;
+
+            Assert.Equal(offered, steps.Select(s => s.Count));
+            Assert.All(steps[0], s => Assert.StartsWith("Route 3 ", s.Name));
+            Assert.All(
+                steps.Skip(1).SkipLast(1).SelectMany(s => s),
+                s => Assert.StartsWith("Mt. Moon ", s.Name)
+            );
+            Assert.Equal(
+                [
+                    "Route 24 - Nugget Bridge",
+                    "Route 25 - Sea Cottage",
+                    "Route 4 - Below the Mountain",
+                ],
+                steps[^1].Select(s => s.Name).Order(StringComparer.Ordinal)
+            );
+            Assert.Equal(offered.Sum(), steps.SelectMany(s => s).Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public void NoTwoStops_OfTheWholeStory_ShareAnId()
+    {
+        var ids = Gen1Profile
+            .Instance.Story.Legs.SelectMany(l => l.Places.Select(p => p.Id).Append(l.Gym.Id))
+            .ToList();
+
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+    }
+
+    // pokered scripts/PewterGym.asm and CeruleanGym.asm: TM34 Bide and TM11 BubbleBeam.
+    [Fact]
+    public void EachLeader_GivesTheirOwnTm() =>
+        Assert.Equal(
+            [("Brock", 117), ("Misty", 61)],
+            Gen1Profile.Instance.Story.Legs.Select(l =>
+                (l.Gym.Leader.Name, l.Gym.Leader.MachineMoveId)
+            )
+        );
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ALeg_HasTwoThreeOrFourPlaces_InTheRuledShares(int legIndex)
+    {
+        var leg = Gen1Profile.Instance.Story.Legs[legIndex];
         const int runs = 4000;
         var shares = Enumerable
             .Range(0, runs)
-            .GroupBy(seed => Roll(seed).Steps.Count)
+            .GroupBy(seed => Roll(seed, leg: leg).Steps.Count)
             .ToDictionary(g => g.Key, g => (double)g.Count() / runs);
 
         Assert.Equal([2, 3, 4], shares.Keys.Order());
@@ -53,12 +109,15 @@ public class StoryRouteTests
     }
 
     [Theory]
-    [InlineData(2, new[] { 7, 12 })]
-    [InlineData(3, new[] { 7, 10, 12 })]
-    [InlineData(4, new[] { 7, 9, 10, 12 })]
-    public void PlaceBosses_ClimbFromSevenToTwelve(int places, int[] levels)
+    [InlineData(0, 2, new[] { 7, 12 })]
+    [InlineData(0, 3, new[] { 7, 10, 12 })]
+    [InlineData(0, 4, new[] { 7, 9, 10, 12 })]
+    [InlineData(1, 2, new[] { 14, 18 })]
+    [InlineData(1, 3, new[] { 14, 16, 18 })]
+    [InlineData(1, 4, new[] { 14, 15, 17, 18 })]
+    public void PlaceBosses_ClimbThroughEachLeg(int leg, int places, int[] levels)
     {
-        var route = Roll(1, places);
+        var route = Roll(1, places, Gen1Profile.Instance.Story.Legs[leg]);
 
         Assert.Equal(
             levels,
@@ -93,9 +152,10 @@ public class StoryRouteTests
     [Fact]
     public void TheMap_RunsFromLeftToRight_WithAnUnbrokenPathForEveryStepOnward()
     {
+        foreach (var leg in Gen1Profile.Instance.Story.Legs)
         foreach (int seed in Enumerable.Range(1, 200))
         {
-            var route = Roll(seed);
+            var route = Roll(seed, leg: leg);
             var layout = route.Course.Layout;
             var at = layout.Positions;
 
@@ -155,6 +215,25 @@ public class StoryRouteTests
     private const string ForestElite =
         "CATERPIE 4-8, KAKUNA 5-9, METAPOD 5-9, PIKACHU 4-8, WEEDLE 4-8";
 
+    private const string Route3 = "JIGGLYPUFF 3-7, PIDGEY 6-8, SPEAROW 5-8";
+    private const string Route3Elite = "JIGGLYPUFF 4-10, PIDGEY 7-11, SPEAROW 6-11";
+    private const string MtMoon1F = "CLEFAIRY 8-8, GEODUDE 8-10, PARAS 8-8, ZUBAT 6-11";
+    private const string MtMoon1FElite = "CLEFAIRY 9-11, GEODUDE 9-13, PARAS 9-11, ZUBAT 7-14";
+    private const string MtMoonB1F = "CLEFAIRY 9-9, GEODUDE 7-9, PARAS 10-10, ZUBAT 7-11";
+    private const string MtMoonB1FElite = "CLEFAIRY 10-12, GEODUDE 8-12, PARAS 11-13, ZUBAT 8-14";
+    private const string MtMoonB2F = "CLEFAIRY 10-12, GEODUDE 9-10, PARAS 10-12, ZUBAT 9-12";
+    private const string MtMoonB2FElite = "CLEFAIRY 11-15, GEODUDE 10-13, PARAS 11-15, ZUBAT 10-15";
+    private const string Route4 = "EKANS 6-12, RATTATA 8-12, SANDSHREW 6-12, SPEAROW 8-12";
+    private const string Route4Elite = "EKANS 7-15, RATTATA 9-15, SANDSHREW 7-15, SPEAROW 9-15";
+    private const string Route24 =
+        "ABRA 8-12, BELLSPROUT 12-14, CATERPIE 7-7, KAKUNA 8-8, METAPOD 8-8, ODDISH 12-14, PIDGEY 12-13, WEEDLE 7-7";
+    private const string Route24Elite =
+        "ABRA 9-15, BELLSPROUT 13-17, CATERPIE 8-10, KAKUNA 9-11, METAPOD 9-11, ODDISH 13-17, PIDGEY 13-16, WEEDLE 8-10";
+    private const string Route25 =
+        "ABRA 10-12, BELLSPROUT 12-14, CATERPIE 8-8, KAKUNA 7-9, METAPOD 7-9, ODDISH 12-14, PIDGEY 13-13, WEEDLE 8-8";
+    private const string Route25Elite =
+        "ABRA 11-15, BELLSPROUT 13-17, CATERPIE 9-11, KAKUNA 8-12, METAPOD 8-12, ODDISH 13-17, PIDGEY 14-16, WEEDLE 9-11";
+
     private static readonly Dictionary<int, string> Names = new()
     {
         [10] = "CATERPIE",
@@ -164,11 +243,23 @@ public class StoryRouteTests
         [14] = "KAKUNA",
         [15] = "BEEDRILL",
         [16] = "PIDGEY",
+        [17] = "PIDGEOTTO",
         [19] = "RATTATA",
         [21] = "SPEAROW",
+        [23] = "EKANS",
         [25] = "PIKACHU",
+        [27] = "SANDSHREW",
         [29] = "NIDORAN-F",
         [32] = "NIDORAN-M",
+        [35] = "CLEFAIRY",
+        [39] = "JIGGLYPUFF",
+        [41] = "ZUBAT",
+        [43] = "ODDISH",
+        [46] = "PARAS",
+        [63] = "ABRA",
+        [64] = "KADABRA",
+        [69] = "BELLSPROUT",
+        [74] = "GEODUDE",
     };
 
     // pokered data/wild/maps, Red and Blue combined.
@@ -181,6 +272,15 @@ public class StoryRouteTests
     [InlineData("route-2-city-edge", Route2, Route2Elite, "PIDGEY")]
     [InlineData("viridian-forest-undergrowth", Forest, ForestElite, "BEEDRILL, BUTTERFREE")]
     [InlineData("viridian-forest-deep-woods", Forest, ForestElite, "PIKACHU")]
+    [InlineData("route-3-grassy-slope", Route3, Route3Elite, "PIDGEY, SPEAROW")]
+    [InlineData("route-3-trainers-row", Route3, Route3Elite, "JIGGLYPUFF")]
+    [InlineData("mt-moon-entrance-cave", MtMoon1F, MtMoon1FElite, "GEODUDE")]
+    [InlineData("mt-moon-winding-tunnels", MtMoonB1F, MtMoonB1FElite, "ZUBAT")]
+    [InlineData("mt-moon-mushroom-hollow", MtMoonB1F, MtMoonB1FElite, "PARAS")]
+    [InlineData("mt-moon-fossil-chamber", MtMoonB2F, MtMoonB2FElite, "CLEFAIRY")]
+    [InlineData("route-4-below-the-mountain", Route4, Route4Elite, "EKANS, SANDSHREW")]
+    [InlineData("route-24-nugget-bridge", Route24, Route24Elite, "BELLSPROUT, ODDISH")]
+    [InlineData("route-25-sea-cottage", Route25, Route25Elite, "KADABRA, PIDGEOTTO")]
     public void APlace_OnlyYieldsItsOwnPokemonAtTheirOwnLevels(
         string place,
         string wild,
@@ -188,9 +288,10 @@ public class StoryRouteTests
         string bosses
     )
     {
+        var leg = Gen1Profile.Instance.Story.Legs.Single(l => l.Places.Any(p => p.Id == place));
         var route = Enumerable
             .Range(1, 100)
-            .Select(seed => Roll(seed, places: 4))
+            .Select(seed => Roll(seed, places: 4, leg))
             .First(r => r.Stops.Any(s => s.Id == place));
         var stop = route.Stops.First(s => s.Id == place);
         var rng = new SeededRandomSource(1);
@@ -277,13 +378,15 @@ public class StoryRouteTests
     {
         var alt = TestAltProfile.Instance;
 
-        var story = GameModes.For(GameMode.Story).Route.RouteFor(alt, new SeededRandomSource(1));
+        var story = Assert.Single(
+            GameModes.For(GameMode.Story).Route.RoutesFor(alt, new SeededRandomSource(1))
+        );
         var untouched = new SeededRandomSource(1);
-        var sandbox = GameModes.For(GameMode.Sandbox).Route.RouteFor(alt, untouched);
+        var sandbox = GameModes.For(GameMode.Sandbox).Route.RoutesFor(alt, untouched);
 
-        Assert.Equal(["alt-start", "alt-end", "alt-gym"], story!.Stops.Select(s => s.Id));
+        Assert.Equal(["alt-start", "alt-end", "alt-gym"], story.Stops.Select(s => s.Id));
         Assert.Equal("Alta", story.Course.FinalBossName);
-        Assert.Null(sandbox);
+        Assert.Empty(sandbox);
         Assert.Equal(new SeededRandomSource(1).Next(1_000_000), untouched.Next(1_000_000));
     }
 }

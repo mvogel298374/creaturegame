@@ -19,7 +19,7 @@ export interface Intake {
 }
 
 export const FRESH_INTAKE: Intake = {
-  tracker: { arrivedBiomeId: null, planBiomeId: null, openPrompt: null },
+  tracker: { mapPlaces: null, arrivedBiomeId: null, planBiomeId: null, openPrompt: null },
   playerId: 0,
   encounterIndex: 0,
   stop: NO_STOP,
@@ -36,9 +36,9 @@ export function intakeEvent(
 ): { intake: Intake; expansion: Expansion } | null {
   const replayView = { ...intake.tracker, enemyId: screen.enemyId };
   if (isReplayOfKnownState(eventType, payload, replayView)) return null;
-  const { arrivedBiomeId, planBiomeId, openPrompt } = afterAcceptedEvent(eventType, payload, replayView);
+  const { mapPlaces, arrivedBiomeId, planBiomeId, openPrompt } = afterAcceptedEvent(eventType, payload, replayView);
   const next: Intake = {
-    tracker: { arrivedBiomeId, planBiomeId, openPrompt },
+    tracker: { mapPlaces, arrivedBiomeId, planBiomeId, openPrompt },
     // Retargeted BEFORE the event expands, so the newly-named creature's own moves are sided correctly.
     playerId: nextPlayerId(eventType, payload, intake.playerId),
     encounterIndex: intake.encounterIndex + (eventType === 'BattleStarted' ? 1 : 0),

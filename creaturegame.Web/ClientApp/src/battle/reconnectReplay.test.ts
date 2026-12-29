@@ -108,6 +108,40 @@ describe('a reconnect replay rebuilds the screen', () => {
     expect(vsLines(state)).toHaveLength(1);
   });
 
+  const LEG_TWO: [string, Payload][] = [
+    ['RegionMapRevealed', {
+      width: 9, height: 7, routes: [], landName: 'Pewter City to Cerulean City',
+      biomes: [
+        { id: 'slope', name: 'Route 3 - Grassy Slope', types: ['Normal'], neighbours: ['pool'], x: 1, y: 1 },
+        { id: 'pool', name: 'Cerulean Gym', types: ['Water'], neighbours: [], x: 5, y: 1, leaderName: 'Misty' },
+      ],
+    }],
+    ['BiomeEntered', { biomeId: 'slope', biomeName: 'Route 3 - Grassy Slope', types: ['Normal'] }],
+    ['BiomeNodePlanRevealed', { nodeKinds: PLAN }],
+    ['RunMapSnapshot', { routePath: ['slope'], nodesEntered: 1, restReached: false, currentNodeKind: 'WildBattle' }],
+  ];
+
+  it('the next leg\'s map starts with an empty path and no current place', () => {
+    const { state } = receiveAll(FRESH, [...MID_BOSS_REPLAY, LEG_TWO[0]]);
+
+    expect(state.regionLandName).toBe('Pewter City to Cerulean City');
+    expect(state).toMatchObject({ routePath: [], currentBiomeId: '', mapBiomeName: '', mapNodePlan: [], mapPin: -1 });
+  });
+
+  it('a refresh and a blip in leg 2 show leg 2 only', () => {
+    const live = receiveAll(FRESH, [
+      ...MID_BOSS_REPLAY, ...LEG_TWO.slice(0, 3), ['RunNodeEntered', { kind: 'WildBattle' }],
+    ]);
+    const refreshed = receiveAll(FRESH, LEG_TWO);
+    const blipped = receiveAll(live, LEG_TWO);
+
+    for (const { state } of [live, refreshed, blipped])
+      expect(state).toMatchObject({
+        routePath: ['slope'], currentBiomeId: 'slope', mapBiomeName: 'Route 3 - Grassy Slope', mapNodePlan: PLAN, mapPin: 0,
+      });
+    expect(blipped.state.log).toEqual(live.state.log);
+  });
+
   it('a refresh mid-Elite names the same trainer as the live fight', () => {
     const plan = ['WildBattle', 'EliteBattle', 'BossBattle'];
     const battle: [string, Payload] = ['BattleStarted', { ...MID_BOSS_REPLAY[4][1] }];

@@ -34,6 +34,17 @@ internal static class RewardResolution
         if (index < 0 || index >= choice.Options.Count)
             index = 0;
 
+        if (choice.Options[index] is CreatureRewardOption joining)
+        {
+            await AcquisitionResolution.OfferAndDepositAsync(
+                joining.Creature,
+                "GymReward",
+                ctx.State.Party,
+                ctx
+            );
+            return;
+        }
+
         int gold = 0;
         var itemNames = new List<string>();
         var picked = choice.Options[index];

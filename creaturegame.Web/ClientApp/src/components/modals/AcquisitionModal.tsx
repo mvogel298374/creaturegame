@@ -14,10 +14,10 @@ export function acquisitionOnB(phase: Exclude<Phase, 'naming'>): Phase | null {
 }
 
 export function acquisitionTitle(source: string): string {
-  return source === 'ThemedDraft' ? 'A creature wants to join!' : 'Catch!';
+  return source === 'ThemedDraft' || source === 'GymReward' ? 'A creature wants to join!' : 'Catch!';
 }
 
-// Acquisition offer (themed draft / boss catch / Master Ball): a modal to add the offered creature to the party.
+// Acquisition offer (themed draft / boss catch / Master Ball / gym reward): a modal to add the offered creature to the party.
 // With room, it's a simple ACCEPT / DECLINE. When the party is full, ACCEPT opens a "release which member?"
 // step over the benched members (the lead is excluded — a mid-biome lead change is Stage 1d) with a two-step
 // confirm so no creature is released on a single misclick. Either accept path then opens the nickname step

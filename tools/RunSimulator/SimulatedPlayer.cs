@@ -110,6 +110,7 @@ internal sealed class SimulatedPlayer(
     private int Worth(RewardOption option) =>
         option switch
         {
+            CreatureRewardOption => party.IsFull ? 0 : 6,
             StoneRewardOption => 5,
             ItemRewardOption i when CategoryOf(i.ItemId) == ItemCategory.Healing => 4,
             HealRewardOption => 3,

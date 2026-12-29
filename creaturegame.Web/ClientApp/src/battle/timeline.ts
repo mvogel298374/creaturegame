@@ -48,7 +48,7 @@ export type RewardRarity = 'Common' | 'Uncommon' | 'Rare' | 'Epic';
 // an item (kind 'item', with id/name/rarity), a gold bag (kind 'gold', with an amount), or a smart quick heal
 // (kind 'heal', carrying what it will restore). The other fields are zero/null for the branch that doesn't use them.
 export interface RewardOption {
-  kind: 'item' | 'gold' | 'heal' | 'moveTeach' | 'stone';
+  kind: 'item' | 'gold' | 'heal' | 'moveTeach' | 'stone' | 'creature';
   itemId: number;
   itemName: string | null;
   rarity: RewardRarity | null;
@@ -64,6 +64,9 @@ export interface RewardOption {
   damageType: string | null;
   attackType: string | null;
   pp: number;
+  // 'creature' only: the Pokémon on offer, named by `label`. 0 on every other kind.
+  speciesId: number;
+  level: number;
 }
 
 // One party member's row in the move-teach target picker (Gen 1's real "teach to a Pokémon?" screen) — the
@@ -245,8 +248,7 @@ export type Action =
   // The run's presentation identity (generation id + type roster), echoed by the server on every hub
   // attach — first connect and reconnect alike (docs/GENERATION_PROFILE.md §7.2).
   | { type: 'RUN_PRESENTATION'; generation: string; typeRoster: string[] }
-  // Town Map (whole run): the playable biome graph laid out on the procedurally-generated grid, revealed once
-  // at run start (Stage 4c) — grid canvas size, each biome's cell, and each edge's collision-free route path.
+  // Town Map: one per run in Sandbox, one per leg in Story.
   | { type: 'REGION_MAP_REVEALED'; width: number; height: number; biomes: RegionBiome[]; routes: RegionRoute[]; landName: string | null }
   // Encounter-map ladder (current biome): title the biome (+ trace the route by id), reveal its seeded node
   // plan, and advance the pin one node at a time. A presentation view over the run — the sequence stays
@@ -646,7 +648,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       };
 
     case 'RegionMapRevealed': {
-      // The Town Map grid, sent once at run start — feed it to the map overlay (no battle-log line).
+      // The Town Map grid, sent at run start and for each new course — feed it to the map overlay (no battle-log line).
       const biomes = parseRegionBiomes(payload);
       const routes: RegionRoute[] = ((payload.routes as Array<Record<string, unknown>>) ?? []).map(r => ({
         fromBiomeId: r.fromBiomeId as string,
@@ -703,6 +705,8 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         damageType: (o.damageType as string | null) ?? null,
         attackType: (o.attackType as string | null) ?? null,
         pp: (o.pp as number) ?? 0,
+        speciesId: (o.speciesId as number) ?? 0,
+        level: (o.level as number) ?? 0,
       }));
       return { steps: [w(200), d({ type: 'SHOW_REWARD_CHOICE', source: rcSource, options })] };
     }

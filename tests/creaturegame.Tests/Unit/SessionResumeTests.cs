@@ -104,7 +104,7 @@ public class SessionResumeTests
     // on screen" — restarted at initialState. Each event otherwise fires exactly once, to whichever connection
     // was current at the time, so without this a reconnecting client would sit on "Connecting…" forever
     // (verified live in-browser during this feature's build). Three lifetimes, covered separately below:
-    // run-scoped (RegionMapRevealed), biome-scoped (BiomeEntered / BiomeNodePlanRevealed), and battle-scoped
+    // map-scoped (RegionMapRevealed), biome-scoped (BiomeEntered / BiomeNodePlanRevealed), and battle-scoped
     // (BattleStarted / TurnStarted).
 
     private static TurnStarted Turn(int turnNumber) =>
@@ -264,10 +264,8 @@ public class SessionResumeTests
     }
 
     [Fact]
-    public void ReplayLastKnownState_NeverClearsTheRegionMap_ItIsRunScoped()
+    public void ReplayLastKnownState_KeepsTheRegionMap_AcrossBattlesAndBiomes()
     {
-        // RegionMapRevealed fires at most once per run (docs on the event itself) — nothing in a normal run
-        // ever re-emits or should clear it, battle-ending or biome-changing alike.
         var hub = new RecordingHubContext();
         var emitter = new SignalRBattleEventEmitter(hub, () => "conn-1");
 
@@ -283,6 +281,31 @@ public class SessionResumeTests
         Assert.Contains(
             hub.EventsFor("conn-1").Skip(beforeReplay),
             e => e.Type == "RegionMapRevealed"
+        );
+    }
+
+    [Fact]
+    public void ReplayLastKnownState_AfterANewMap_LeavesOutTheOldMapsPlaceAndPath()
+    {
+        var hub = new RecordingHubContext();
+        string[] current = ["conn-1"];
+        var emitter = new SignalRBattleEventEmitter(hub, () => current[0]);
+        emitter.Emit(Region());
+        emitter.Emit(Biome("pewter-gym"));
+        emitter.Emit(NodePlan());
+        emitter.Emit(Region());
+
+        current[0] = "conn-2";
+        emitter.ReplayLastKnownState();
+        Assert.Equal(["RegionMapRevealed"], hub.EventsFor("conn-2").Select(e => e.Type));
+
+        emitter.Emit(Biome("route-3-grassy-slope"));
+        current[0] = "conn-3";
+        emitter.ReplayLastKnownState();
+        var snapshot = hub.EventsFor("conn-3").Single(e => e.Type == "RunMapSnapshot").Payload;
+        Assert.Equal(
+            ["route-3-grassy-slope"],
+            (IReadOnlyList<string>)snapshot.GetType().GetProperty("RoutePath")!.GetValue(snapshot)!
         );
     }
 

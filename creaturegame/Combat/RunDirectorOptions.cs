@@ -44,8 +44,8 @@ public sealed record RunDirectorOptions
     /// chain to biome traversal (<c>ENCOUNTER_DESIGN.md §7</c>).</summary>
     public IReadOnlyList<BiomeDefinition>? PlayableBiomes { get; init; }
 
-    /// <summary>A route with an end, over <see cref="PlayableBiomes"/>. Null = the run goes on until it is lost.</summary>
-    public RunCourse? Course { get; init; }
+    /// <summary>Courses played in order, in place of <see cref="PlayableBiomes"/>. Empty = the run goes on until it is lost.</summary>
+    public IReadOnlyList<RunCourse> Courses { get; init; } = [];
 
     /// <summary>Lower bound of a biome's randomised route length, rolled per biome on entry.</summary>
     public int MinEventsPerBiome { get; init; } = 4;
@@ -67,6 +67,13 @@ public sealed record RunDirectorOptions
     /// <summary>Reward policy (drop rates, rarity curve, item eligibility) — web-layer tuning. Null = every
     /// reward roll is <see cref="RewardChoice.None"/>.</summary>
     public Func<RewardContext, IRandomSource, RewardChoice>? RewardSupplier { get; init; }
+
+    /// <summary>What beating a course's final boss pays when another course follows. Null = nothing.</summary>
+    public Func<
+        GymRewardContext,
+        IRandomSource,
+        Task<RewardChoice>
+    >? GymRewardSupplier { get; init; }
 
     /// <summary>Shop stock policy (which items, run-scaled prices) — web-layer tuning, same class as
     /// <see cref="RewardSupplier"/>. Null = every shop rolls <see cref="ShopOffer.None"/> (a silent banner).</summary>

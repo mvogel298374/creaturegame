@@ -3,6 +3,7 @@ using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.DB;
 using creaturegame.Evolution;
+using creaturegame.Generations;
 using creaturegame.Items;
 
 namespace creaturegame.Web.Battle;
@@ -37,6 +38,10 @@ internal static class RewardCalculator
 
     // Master Ball tuning (§5.1) — provisional balance knob.
     private const double MasterBallBaseChance = 0.07;
+
+    // Gym reward tuning (§5.1) — provisional balance knobs.
+    private const double LeaderJoinChance = 0.5;
+    private const int GymGoldFactor = 2;
 
     // The ordinary loot pool; Revive's Boss-only limit and the Master Ball's own roll are in §5.1.
     private static readonly ItemCategory[] EligibleCategories =
@@ -166,6 +171,75 @@ internal static class RewardCalculator
         }
     }
 
+    internal static bool LeaderOffersToJoin(IRandomSource rng) =>
+        rng.NextDouble() < LeaderJoinChance;
+
+    /// <summary>The pick-one-of-three for beating a gym (<c>ENCOUNTER_DESIGN.md</c> §5.1).</summary>
+    internal static RewardChoice RollGymChoice(
+        RewardContext win,
+        StoryGym gym,
+        Creature? joining,
+        IReadOnlyList<Item> usable,
+        IReadOnlyList<Attack> allMoves,
+        IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
+        Item? masterBall,
+        IRandomSource rng
+    )
+    {
+        var options = new List<RewardOption>();
+        void AddRareItem()
+        {
+            var taken = options.OfType<ItemRewardOption>().Select(o => o.ItemId).ToList();
+            var left = usable.Where(i => !taken.Contains(i.Id)).ToList();
+            var rare = left.Where(i => RarityOf(i) >= RewardRarity.Rare).ToList();
+            var pool = rare.Count > 0 ? rare : left;
+            if (pool.Count == 0)
+                return;
+            var item = WeightedPickByCategory(pool, RunNodeKind.BossBattle, rng);
+            options.Add(new ItemRewardOption(item.Id, item.Name ?? "", RarityOf(item)));
+        }
+
+        if (RollGymMachine(win.Party, gym, allMoves, machineMovesBySpecies, rng) is { } machine)
+            options.Add(machine);
+        else
+            AddRareItem();
+
+        bool ballDrops =
+            joining is null
+            && masterBall is not null
+            && rng.NextDouble() < MasterBallChance(win.Depth, win.BossesWithoutJoinOffer);
+        if (joining is not null)
+            options.Add(new CreatureRewardOption(joining));
+        else if (ballDrops)
+            options.Add(
+                new ItemRewardOption(masterBall!.Id, masterBall.Name ?? "", RarityOf(masterBall))
+            );
+        else
+            AddRareItem();
+
+        int bag = RollGoldBag(BossGoldBase, win.EnemyLevel, ResolveBestRarity(options), rng);
+        options.Add(new GoldRewardOption(GymGoldFactor * bag));
+        return new RewardChoice(options) { OffersMasterBall = ballDrops };
+    }
+
+    // The Leader's own TM, else one of the gym's types, else any the party can use.
+    private static MoveTeachRewardOption? RollGymMachine(
+        Party? party,
+        StoryGym gym,
+        IReadOnlyList<Attack> allMoves,
+        IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
+        IRandomSource rng
+    )
+    {
+        if (party is null)
+            return null;
+        MoveTeachRewardOption? Roll(Func<Attack, bool> wanted) =>
+            RollMoveTeachOption(party, [.. allMoves.Where(wanted)], machineMovesBySpecies, rng);
+        return Roll(m => m.Id == gym.Leader.MachineMoveId)
+            ?? Roll(m => gym.Types.Contains(m.DamageType))
+            ?? Roll(_ => true);
+    }
+
     // Assembles the pick-one-of-N (§5.1); narrows gracefully (one item + gold, or gold-only) if the pool can't
     // yield two distinct items — never an empty choice, since the node already decided to reward.
     private static RewardChoice BuildChoice(
@@ -248,7 +322,7 @@ internal static class RewardCalculator
         return new RewardChoice(options) { OffersMasterBall = masterBall is not null };
     }
 
-    /// <summary>The rarity that scales the gold bag; a move-teach or a stone counts as Rare (<c>ENCOUNTER_DESIGN.md</c> §5.1).</summary>
+    /// <summary>The rarity that scales the gold bag; a move-teach, a stone or a Pokémon counts as Rare (<c>ENCOUNTER_DESIGN.md</c> §5.1).</summary>
     internal static RewardRarity ResolveBestRarity(IReadOnlyList<RewardOption> options)
     {
         var itemRarities = options.OfType<ItemRewardOption>().Select(o => o.Rarity);
@@ -256,9 +330,13 @@ internal static class RewardCalculator
             .OfType<MoveTeachRewardOption>()
             .Select(_ => RewardRarity.Rare);
         var stoneRarities = options.OfType<StoneRewardOption>().Select(_ => RewardRarity.Rare);
+        var creatureRarities = options
+            .OfType<CreatureRewardOption>()
+            .Select(_ => RewardRarity.Rare);
         return itemRarities
             .Concat(moveTeachRarities)
             .Concat(stoneRarities)
+            .Concat(creatureRarities)
             .DefaultIfEmpty(RewardRarity.Common)
             .Max();
     }

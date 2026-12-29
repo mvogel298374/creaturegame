@@ -219,8 +219,8 @@ describe('battleReducer — modal gating', () => {
 
     // Reward choice: the pick-one-of-N modal — set by SHOW_REWARD_CHOICE, cleared when the player picks.
     const rewardOpts = [
-      { kind: 'item' as const, itemId: 25, itemName: 'hyper-potion', rarity: 'Rare' as const, gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0 },
-      { kind: 'gold' as const, itemId: 0, itemName: null, rarity: null, gold: 60, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0 },
+      { kind: 'item' as const, itemId: 25, itemName: 'hyper-potion', rarity: 'Rare' as const, gold: 0, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0, speciesId: 0, level: 0 },
+      { kind: 'gold' as const, itemId: 0, itemName: null, rarity: null, gold: 60, hpRestore: 0, cureStatus: false, restoreLowPp: false, label: null, moveName: null, power: 0, accuracy: 0, damageType: null, attackType: null, pp: 0, speciesId: 0, level: 0 },
     ];
     const reward = battleReducer(ready(), { type: 'SHOW_REWARD_CHOICE', source: 'Battle', options: rewardOpts });
     expect(reward.rewardChoice).toEqual({ source: 'Battle', options: rewardOpts });
@@ -574,6 +574,16 @@ describe('battleReducer — party & acquisition (Phase 4 Stage 1c)', () => {
     expect(next.playerLevel).toBe(13);
     expect(next.playerHp).toBe(34);
     expect(next.playerMaxHp).toBe(40);
+  });
+
+  it('PARTY_SET fills the HUD from the lead after a refresh, before any battle has named the player', () => {
+    const members = [member({ id: 7, name: 'ROCKY', speciesId: 95, level: 14, hp: 9, maxHp: 40, isLead: true })];
+
+    const next = battleReducer(initialState, { type: 'PARTY_SET', members });
+
+    expect(next).toMatchObject({
+      playerId: 7, playerName: 'ROCKY', playerSpeciesId: 95, playerLevel: 14, playerHp: 9, playerMaxHp: 40,
+    });
   });
 
   // …but it must never RETARGET. A snapshot whose lead is someone else (a stale echo, or one arriving before the

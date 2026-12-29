@@ -42,13 +42,14 @@ public sealed record StoryGym(
     StoryLeader Leader
 );
 
-/// <summary>A Leader's Pokémon: its latest level-up moves, with the signature move put in its slot.</summary>
+/// <summary>A Leader's Pokémon, its signature move and the TM they give (<c>ENCOUNTER_DESIGN.md</c> §10).</summary>
 public sealed record StoryLeader(
     string Name,
     int SpeciesId,
     int Level,
     int SignatureMoveId,
     int SignatureSlot,
+    int MachineMoveId,
     TrainerDvs Dvs
 );
 

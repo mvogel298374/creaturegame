@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (steps 2c to 6) · Progressive difficulty · EXP cap at level 100 |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -73,7 +73,7 @@ The inline-rules groups (B through H) are all archived.
 
 | Item | Cost | Ready? | Next step / what it unblocks |
 |:-----|:----:|:-------|:-----------------------------|
-| **Story road 2c: legs 2 to 8** (§4.8) | L | ✗ 1, 2, 4, 6 | One leg at a time, after you've played leg 1. |
+| **Story road 2c: legs 3 to 8** (§4.8) | L | ✗ 1, 2, 4, 6 | One leg at a time, planned with you. |
 | **Story road 3: trainer teams** (§4.8) | L | ✗ 1, 2, 3, 4, 6 | The largest engine change. |
 | **Story road 4: badges and map** (§4.8) | M | ✗ 1, 2, 6 | |
 | **Story road 5: badge effects** (§4.8) | S–M | ✗ 1, 2, 3, 6 | |
@@ -337,7 +337,8 @@ Requested and approved by Mo 2026-12-29. A Story run follows Gen 1's path: place
 tenth of the games' story beats. Stops, rewards, drafts and shops stay as they are, and Sandbox doesn't change apart from its invented boss names (step 2b). Six steps, each its
 own greenlight and commit; token costs are rough guesses. Replaces "Story's early game", whose problem moves into step 2,
 since split into 2a, 2b and 2c. Done: step 1, the simulation of the road (`TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 1:
-simulate the road*), step 2a, the simulation of leg 1 (*step 2a: simulate leg 1*), and step 2b, leg 1 in the game (*step 2b: build leg 1*).
+simulate the road*), step 2a, the simulation of leg 1 (*step 2a: simulate leg 1*), step 2b, leg 1 in the game (*step 2b: build leg 1*), and leg 2 of step 2c,
+with the gym reward (*step 2c: leg 2, Pewter City to Cerulean City*).
 Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built: §10.
 
 **Rulings (Mo, 2026-12-29):**
@@ -352,7 +353,10 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
 - *A leg is several places,* 2 to 4 before each gym. Build it like that first, and let the simulation show whether it works.
 - *The boss at the end of an ordinary place* is a strong Pokémon from that place's short boss list, and may offer to join. This replaces
   the first ruling, any strong Pokémon at random, which could bring in one that doesn't belong on the route.
-- *A Leader's Pokémon never joins:* the badge is the reward.
+- *A Leader's Pokémon can join* through the gym reward below. This replaces the first ruling, that it never joins. A trainer's Pokémon still can't
+  be caught with a ball.
+- *A gym pays its own reward: pick one of three.* The Leader's Gen 1 TM; the Leader's Pokémon half the time, otherwise a rare item; a big gold bag.
+- *Every Leader is followed by a Poké Center,* the run's last one too, and only then does the run end (Mo, 2026-12-29).
 - *After the eighth badge* the run ends as a win, with a short screen of the badges and the team, until the League exists.
 
 **Design shared by the steps:**
@@ -368,21 +372,20 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
 - *Not planned:* HMs, key items, backtracking, walking around towns, side quests. *Later, once the gyms work:* the League, the
   Champion, the Hall of Fame.
 
-**From leg 1, for the other legs** (the plan and its rulings: `TODO_ARCHIVE.md` → *step 2b: build leg 1*; as built:
+**From legs 1 and 2, for the other legs** (the plans and their rulings: `TODO_ARCHIVE.md` → *step 2b: build leg 1* and *step 2c: leg 2*; as built:
 `ENCOUNTER_DESIGN.md` §10):
 - A place has its own Pokémon list, entered by hand from pokered `data/wild/maps/`; a route splits into named spots that share it.
 - Stops are Sandbox's (Mo, 2026-12-29): no special odds, items or trainers per place. An Elite is one Pokémon from the place's list, 1 to 3
   levels higher.
 - Length odds and boss levels are set per leg; leg 1's are 2, 3 or 4 places at 20 / 60 / 20% and bosses from 7 to 12.
 - The rival, who waits on Route 22 in Gen 1, comes with step 6.
-- Beating a built leg's Leader ends the run as a win in development, and none of this is deployed until more legs exist (Mo, 2026-12-29).
+- Beating the last built leg's Leader ends the run as a win in development, after the Poké Center, and none of this is deployed until more legs exist (Mo, 2026-12-29).
 
-- [ ] **Step 2c: legs 2 to 8** (L, *provisional-pending-`/plan`*). **DoR:** ✗ gaps **1, 2, 4, 6**.
-  - **Intent:** the same pattern for the other seven legs, planned with Mo one leg at a time, next Route 3, Mt. Moon, Route 4, Routes 24
-    and 25. Each Leader uses only their strongest Pokémon until step 3.
+- [ ] **Step 2c, legs 3 to 8** (L, *provisional-pending-`/plan`*). **DoR:** ✗ gaps **1, 2, 4, 6**.
+  - **Intent:** the same pattern for the other six legs, planned with Mo one leg at a time. Each Leader uses only their strongest Pokémon until step 3.
   - *To settle:* the target levels and stops; the XP pace in Story (the lead outgrows the later gyms, `ENCOUNTER_DESIGN.md` §9); each
     leg's places; whether Story offers Easy, Normal and Hard.
-  - **Dependencies:** step 2b (done), played by Mo (not yet).
+  - **Dependencies:** step 2c, leg 2 (done).
 - [ ] **Step 3: trainer teams** (L, *provisional-pending-`/plan`*, ~300k tokens). **DoR:** ✗ gaps **1, 2, 3, 4, 6**.
   - **Intent:** a fight against a trainer with more than one Pokémon, then the full Leader teams. The largest engine change: a battle has
     one foe today (`Battle`, `BattleRunEvent`).
@@ -405,6 +408,7 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
   - **Intent:** short scenes of 2 to 4 lines on Oak's stage, always skippable, at a fixed point in their leg whichever places were
     picked: Mt. Moon (Team Rocket after fossils), S.S. Anne (the rival's fight), Celadon (the Rocket hideout), Pokémon Tower (Marowak's
     ghost), Silph Co. (Rocket takes over), Viridian Gym (Giovanni is Rocket's boss).
+  - *From leg 2:* a road with 2 places skips Mt. Moon, so the scene there needs a fallback.
   - **Gen-variable surface:** the script and pictures are the generation's. **Data vs runtime:** wire and client, plus the rival's team.
   - **Dependencies:** step 3 for the rival's fight; the scenes need only step 2b (done).
 

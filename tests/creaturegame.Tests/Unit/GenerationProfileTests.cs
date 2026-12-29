@@ -508,7 +508,8 @@ public class GenerationProfileTests
             DateTimeOffset.UtcNow,
             new Dictionary<int, IReadOnlyList<int>>(),
             [],
-            TestOverview.Context
+            TestOverview.Context,
+            Routes: []
         );
         return GameSessionManager.BuildRunOptions(
             session,

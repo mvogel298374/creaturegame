@@ -2,10 +2,12 @@ using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.DB;
 using creaturegame.Generations;
+using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
 using creaturegame.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using static creaturegame.Tests.TestSupport.TestFighters;
 
 namespace creaturegame.Tests.Integration.Web;
 
@@ -65,14 +67,13 @@ public class StoryRunTests
         );
 
     [Fact]
-    public async Task AStoryRun_FollowsLegOne()
+    public async Task AStoryRun_FollowsEveryBuiltLegInOrder()
     {
         var (session, factory) = await StartAsync("Story");
         var options = OptionsFor(session, factory);
 
-        Assert.Same(session.Route!.Course, options.Course);
-        Assert.Equal(session.Route.Stops, options.PlayableBiomes);
-        Assert.Equal("Pewter Gym", options.Course!.Final.Name);
+        Assert.Equal(session.Routes.Select(r => r.Course), options.Courses);
+        Assert.Equal(["Pewter Gym", "Cerulean Gym"], options.Courses.Select(c => c.Final.Name));
     }
 
     [Fact]
@@ -81,8 +82,8 @@ public class StoryRunTests
         var (session, factory) = await StartAsync("Sandbox");
         var options = OptionsFor(session, factory);
 
-        Assert.Null(session.Route);
-        Assert.Null(options.Course);
+        Assert.Empty(session.Routes);
+        Assert.Empty(options.Courses);
         Assert.Same(session.PlayableBiomes, options.PlayableBiomes);
         Assert.Equal(EncounterFactory.RunBiomeMapSize, options.PlayableBiomes!.Count);
         Assert.All(options.PlayableBiomes, b => Assert.Contains(b, Gen1.BiomeRoster));
@@ -112,7 +113,7 @@ public class StoryRunTests
     {
         var (session, factory) = await StartAsync("Story");
 
-        var onix = await Meet(session, factory, session.Route!.Course.Final, EncounterTier.Boss);
+        var onix = await Meet(session, factory, session.Routes[0].Course.Final, EncounterTier.Boss);
 
         Assert.Equal(("ONIX", 14), (onix.Name, onix.Level));
         Assert.Equal(["tackle", "screech", "bide"], onix.MoveSet.Select(m => m.Base.Name));
@@ -123,11 +124,102 @@ public class StoryRunTests
         Assert.Equal(onix.Attributes.MaxHP, onix.Attributes.HP);
     }
 
+    // pokered MistyData and LoneMoves; the same trainer DVs.
+    [Fact]
+    public async Task Misty_SendsOutHerStarmie_WithBubbleBeamAndTrainerDvs()
+    {
+        var (session, factory) = await StartAsync("Story");
+
+        var starmie = await Meet(
+            session,
+            factory,
+            session.Routes[1].Course.Final,
+            EncounterTier.Boss
+        );
+
+        Assert.Equal(("STARMIE", 21), (starmie.Name, starmie.Level));
+        Assert.Equal(
+            ["tackle", "water-gun", "bubble-beam"],
+            starmie.MoveSet.Select(m => m.Base.Name)
+        );
+        Assert.Equal(
+            (8, 9, 8, 8, 8),
+            (starmie.DvHP, starmie.DvAttack, starmie.DvDefense, starmie.DvSpeed, starmie.DvSpecial)
+        );
+    }
+
+    [Fact]
+    public async Task ARun_GoesFromBrockThroughLegTwo_ToAWinOverMisty()
+    {
+        var (session, factory) = await StartAsync("Story");
+        var events = new RecordingEmitter();
+        var champion = Fighter("Champion", hp: 9999, attack: 999, speed: 999, level: 100);
+        var director = new RunDirector(
+            champion,
+            (lead, depth, biome, tier) =>
+                GameSessionManager.MeetFoeAsync(session, Gen1, factory, lead, depth, biome, tier),
+            Gen1.TypeChart,
+            new ScriptedInput("tackle"),
+            new AiBattleInput(Gen1.BuildAi(session.Rng)),
+            session.AllMoves,
+            GameSessionManager.BuildRunOptions(session, Gen1, factory, new Party(champion), events)
+        );
+
+        await director.RunAsync();
+
+        Assert.Equal(
+            ["Pallet Town to Pewter City", "Pewter City to Cerulean City"],
+            events.Of<RegionMapRevealed>().Select(m => m.LandName)
+        );
+        var entered = events.Of<BiomeEntered>().Select(b => b.BiomeId).ToList();
+        Assert.Contains("pewter-gym", entered);
+        Assert.Equal("cerulean-gym", entered[^1]);
+        Assert.Equal("Misty", Assert.Single(events.Of<RunEnded>()).BeatenBoss);
+    }
+
+    [Fact]
+    public async Task BeatingBrock_OffersHisTmAGoldBag_AndHisOnixHalfTheTime()
+    {
+        var (session, factory) = await StartAsync("Story");
+        var options = OptionsFor(session, factory);
+        var gym = session.Routes[0].Course.Final;
+        var onix = await Meet(session, factory, gym, EncounterTier.Boss);
+        var win = new RewardContext(
+            RunNodeKind.BossBattle,
+            onix.Level,
+            Depth: 15,
+            Party: options.Party
+        );
+        const int offers = 400;
+        int joins = 0;
+
+        for (int i = 0; i < offers; i++)
+        {
+            var cards = (
+                await options.GymRewardSupplier!(new(gym, onix, win), session.Rng)
+            ).Options;
+
+            Assert.Equal(3, cards.Count);
+            Assert.Equal("bide", Assert.IsType<MoveTeachRewardOption>(cards[0]).Move.Name);
+            Assert.IsType<GoldRewardOption>(cards[2]);
+            if (cards[1] is CreatureRewardOption { Creature: var joining })
+            {
+                joins++;
+                Assert.Equal(("ONIX", 14), (joining.Name, joining.Level));
+                Assert.NotSame(onix, joining);
+                Assert.Equal(joining.Attributes.MaxHP, joining.Attributes.HP);
+            }
+            else
+                Assert.True(Assert.IsType<ItemRewardOption>(cards[1]).Rarity >= RewardRarity.Rare);
+        }
+        Assert.InRange(joins, offers * 0.4, offers * 0.6);
+    }
+
     [Fact]
     public async Task TheForest_YieldsCocoonsBelowTheLevelTheyEvolveAt()
     {
         var (session, factory) = await StartAsync("Story");
-        var forest = session.Route!.Stops.First(s => s.Name.StartsWith("Viridian Forest"));
+        var forest = session.Routes[0].Stops.First(s => s.Name.StartsWith("Viridian Forest"));
 
         var met = new List<Creature>();
         for (int i = 0; i < 60; i++)

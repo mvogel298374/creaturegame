@@ -31,7 +31,7 @@ import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarg
 import { loadOwnMoves } from '../battle/ownMoves';
 import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
 import { LevelUpPanels } from '../components/LevelUpPanels';
-import { FoeHpBar, HpBar } from '../components/HpBar';
+import { HpBar } from '../components/HpBar';
 import { PartyStrip } from '../components/PartyStrip';
 import { Modal } from '../components/modals/Modal';
 import { BattleEndedOverlay } from '../components/modals/BattleEndedOverlay';
@@ -58,11 +58,6 @@ import { CreatureOverview } from './CreatureOverview';
 import '../components/buttons.css';
 import '../components/modals/RosterPicker.css';
 import './BattleScreen.css';
-
-// Gen 1 HP estimate at level 50, no DVs/EVs — used until first TurnStarted arrives
-function estimateHp(baseHp: number): number {
-  return Math.floor((baseHp * 2 * 50) / 100) + 60;
-}
 
 type ControlView = 'menu' | 'fight' | 'bag' | 'switch' | 'check';
 
@@ -183,11 +178,6 @@ export function BattleScreen() {
     setControlView('fight');
   };
 
-  // Fall back to estimated values until the first TurnStarted arrives
-  const playerMaxHp = state.playerMaxHp > 1 ? state.playerMaxHp
-    : (playerSpecies ? estimateHp(playerSpecies.baseHp) : 100);
-  const playerHp    = state.playerMaxHp > 1 ? state.playerHp : playerMaxHp;
-
   const playerName  = state.playerName || (playerSpecies?.name.toUpperCase() ?? 'PLAYER');
   const enemyName   = state.enemyName  || '???';
   const enemyLevel  = state.enemyLevel || '?';
@@ -250,7 +240,7 @@ export function BattleScreen() {
                 ? <StatusBadge status={state.enemyStatus} />
                 : <span className="nameplate-level">Lv{enemyLevel}</span>}
             </div>
-            <FoeHpBar hp={state.enemyHp} maxHp={state.enemyMaxHp} devMode={devModeOn} />
+            <HpBar hp={state.enemyHp} maxHp={state.enemyMaxHp} showNumbers={devModeOn} />
             {!enemyStatusInSlot && <StatusBadge status={state.enemyStatus} />}
           </div>
         )}
@@ -281,7 +271,7 @@ export function BattleScreen() {
                 ? <StatusBadge status={state.playerStatus} />
                 : <span className="nameplate-level">Lv{state.playerLevel}</span>}
             </div>
-            <HpBar hp={playerHp} maxHp={playerMaxHp} showNumbers />
+            <HpBar hp={state.playerHp} maxHp={state.playerMaxHp} showNumbers />
             {!playerStatusInSlot && <StatusBadge status={state.playerStatus} />}
             <XpBar xp={state.playerXp} xpToNext={state.playerXpToNext} />
           </div>
@@ -473,11 +463,11 @@ const LADDER_NODE_META: Record<string, { label: string; sub: string }> = {
 };
 
 // The encounter-map ladder: the current biome's route as a vertical Slay-the-Spire-style path — one node per
-// revealed RunNodeKind (the Boss its apex), capped by a synthesized Poké Center 'Rest' unless the boss ends the run
+// revealed RunNodeKind (the Boss its apex), capped by a synthesized Poké Center 'Rest'
 // (ENCOUNTER_DESIGN.md §5, §10). The pin marks the node in progress; earlier nodes read done, later upcoming. CSS
 // column-reverse puts node 0 at the bottom so the player climbs upward to the apex. Presentation only.
-function NodeLadder({ nodePlan, pin, bossSub, endsRun }: { nodePlan: string[]; pin: number; bossSub?: string; endsRun: boolean }) {
-  const nodes = endsRun ? nodePlan : [...nodePlan, 'Rest'];
+function NodeLadder({ nodePlan, pin, bossSub }: { nodePlan: string[]; pin: number; bossSub?: string }) {
+  const nodes = [...nodePlan, 'Rest'];
   return (
     <ol className="ladder">
       {nodes.map((kind, i) => {
@@ -700,7 +690,7 @@ function RunMapPanel({ width, height, biomes, routes, landName, routePath, curre
         <div className="encounter-map-head">
           <span className="encounter-map-biome">{biomeName || 'Region map'}</span>
         </div>
-        {nodePlan.length > 0 && <NodeLadder nodePlan={nodePlan} pin={pin} bossSub={bossSub} endsRun={boss.isLeader} />}
+        {nodePlan.length > 0 && <NodeLadder nodePlan={nodePlan} pin={pin} bossSub={bossSub} />}
       </div>
     );
   }
@@ -742,7 +732,7 @@ function RunMapPanel({ width, height, biomes, routes, landName, routePath, curre
           <aside className="map-ladder-panel">
             <h3 className="map-ladder-head">Encounter Path</h3>
             <div className="map-ladder-biome">{biomeName}</div>
-            <NodeLadder nodePlan={nodePlan} pin={pin} bossSub={bossSub} endsRun={boss.isLeader} />
+            <NodeLadder nodePlan={nodePlan} pin={pin} bossSub={bossSub} />
           </aside>
         )}
       </div>

@@ -270,8 +270,8 @@ Each entry: **Decision · Why · Where it lives.**
     `torndown` flag so an intentional teardown (QUIT, run end, unmount, React StrictMode's dev-only
     double-invoke of this same effect) never fires it.
   - **Replay the state-establishing events a full remount lost.** `SignalRBattleEventEmitter` caches the most
-    recent event in each of three lifetimes as they pass through — run-scoped (`RegionMapRevealed`, set once,
-    never cleared), biome-scoped (`BiomeEntered`/`BiomeNodePlanRevealed`, replaced each new biome), and
+    recent event in each of three lifetimes as they pass through — map-scoped (`RegionMapRevealed`, replaced
+    by the next Story leg's map, which also drops the biome and route below it), biome-scoped (`BiomeEntered`/`BiomeNodePlanRevealed`, replaced each new biome), and
     battle-scoped (`BattleStarted`/`TurnStarted`, cleared on `BattleEnded`/`RunEnded` so a between-encounter
     reconnect doesn't replay a just-finished fight) — each of which otherwise fires exactly once, to whichever
     connection was current at the time. `GameSessionManager.ReEstablishClient` (the reconnect branch's two-call
@@ -491,8 +491,8 @@ Each entry: **Decision · Why · Where it lives.**
 - **Decision:** a run has a `GameMode`, Story or Sandbox. `GameModes.For(mode)` gives its `GameModeDefinition`: today the
   starter rule, the allowed difficulties and the route rule. The mode owns the *rules of a run*; the generation owns the *content*. So Story's
   starter rule reads the trio and level off `GenerationProfile.Starters`, and Sandbox takes any species at level 5 to 100.
-- **The route rule** rolls a Story run's route off `GenerationProfile.Story`, on the run's own random source, and returns null for Sandbox
-  without drawing a number. The session keeps the route; the run loop gets its `RunCourse`, and foes come from its places (`ENCOUNTER_DESIGN.md` §10).
+- **The route rule** rolls every leg of a Story run off `GenerationProfile.Story`, on the run's own random source, and returns an empty list for
+  Sandbox without drawing a number. The session keeps the routes; the run loop gets their `RunCourse`s in order, and foes come from their places (`ENCOUNTER_DESIGN.md` §10).
 - **How it grows:** a feature that differs by mode adds a part to `GameModeDefinition` when something reads it. Code reads the
   part and never branches on the mode. The registry is in the web layer: `RunDirector` and the battle engine receive the
   resulting policies and never learn the mode.

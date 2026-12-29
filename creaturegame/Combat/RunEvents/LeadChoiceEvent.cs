@@ -7,7 +7,7 @@ namespace creaturegame.Combat;
 /// Center, before the route choice — offer the party and let the player pick which member leads into the next
 /// biome. Only reached when the party holds more than one creature (the director gates it). Reassigns
 /// <see cref="Creatures.Party.Lead"/> (⇒ <see cref="RunState.Player"/>) when the pick differs from the current
-/// lead; keeping the current lead (or a stale / out-of-range pick) is a no-op. Automated / AI inputs keep the
+/// lead; keeping the current lead (or a stale, out-of-range or fainted pick) is a no-op. Automated / AI inputs keep the
 /// current lead via the <see cref="IBattleInput.ChooseLeadAsync"/> default, so a headless run never stalls.
 /// <para>Touches nothing in the battle engine — this is a between-biome choice, not in-battle switching. A swap
 /// never touches either creature's <see cref="Creature.CarriedStatus"/>: the outgoing lead keeps whatever it is
@@ -24,9 +24,13 @@ internal sealed class LeadChoiceEvent : IRunEvent
         ctx.Emitter?.Emit(new LeadChoiceOffered(PartyProjection.Snapshot(party)));
         int index = await ctx.PlayerInput.ChooseLeadAsync(new LeadChoiceContext(party));
 
-        // Apply only a real change: an in-range index that isn't already the lead. Keeping the current lead or a
-        // stale / out-of-range pick leaves the roster untouched and emits nothing (a pure no-op).
-        if (index >= 0 && index < party.Count && index != party.LeadIndex)
+        // A fainted lead would end the run.
+        if (
+            index >= 0
+            && index < party.Count
+            && index != party.LeadIndex
+            && party.Members[index].IsAlive()
+        )
         {
             party.SetLead(index); // no status reconciliation needed — see the class doc above
             ctx.Emitter?.Emit(

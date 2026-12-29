@@ -3,9 +3,9 @@ import {
   isReplayOfKnownState, afterAcceptedEvent, afterPromptAnswered, afterPromptRestored, type ReplayView,
 } from './replayDedupe';
 
-const fresh: ReplayView = { enemyId: 0, arrivedBiomeId: null, planBiomeId: null, openPrompt: null };
+const fresh: ReplayView = { enemyId: 0, mapPlaces: null, arrivedBiomeId: null, planBiomeId: null, openPrompt: null };
 const live: ReplayView = {
-  enemyId: 7, arrivedBiomeId: 'phantom-marsh', planBiomeId: 'phantom-marsh', openPrompt: null,
+  enemyId: 7, mapPlaces: 'woods|marsh', arrivedBiomeId: 'phantom-marsh', planBiomeId: 'phantom-marsh', openPrompt: null,
 };
 
 describe('isReplayOfKnownState', () => {
@@ -18,6 +18,13 @@ describe('isReplayOfKnownState', () => {
   it('skips a BattleStarted for the enemy already on screen, but not a new encounter', () => {
     expect(isReplayOfKnownState('BattleStarted', { enemyId: 7 }, live)).toBe(true);
     expect(isReplayOfKnownState('BattleStarted', { enemyId: 8 }, live)).toBe(false);
+  });
+
+  it('skips the map already drawn, but not the next course\'s', () => {
+    const map = (...ids: string[]) => ({ biomes: ids.map(id => ({ id })) });
+    expect(isReplayOfKnownState('RegionMapRevealed', map('woods', 'marsh'), live)).toBe(true);
+    expect(isReplayOfKnownState('RegionMapRevealed', map('slope', 'cave'), live)).toBe(false);
+    expect(isReplayOfKnownState('RegionMapRevealed', map('woods', 'marsh'), fresh)).toBe(false);
   });
 
   it('skips a BiomeEntered for the biome just entered, but not a hop to another (or back to a previous one)', () => {
@@ -39,7 +46,7 @@ describe('isReplayOfKnownState', () => {
 describe('afterAcceptedEvent — the full replay sequence', () => {
   it('lets a genuine hop + plan through even though the previous biome had a plan, then skips their replay', () => {
     // Previous biome A fully set up; a genuine hop to B arrives, then B's plan (state would still show A's plan).
-    let v: ReplayView = { enemyId: 7, arrivedBiomeId: 'a', planBiomeId: 'a', openPrompt: null };
+    let v: ReplayView = { enemyId: 7, mapPlaces: null, arrivedBiomeId: 'a', planBiomeId: 'a', openPrompt: null };
     expect(isReplayOfKnownState('BiomeEntered', { biomeId: 'b' }, v)).toBe(false);
     v = afterAcceptedEvent('BiomeEntered', { biomeId: 'b' }, v);
     expect(isReplayOfKnownState('BiomeNodePlanRevealed', {}, v)).toBe(false);
@@ -50,10 +57,10 @@ describe('afterAcceptedEvent — the full replay sequence', () => {
   });
 
   it('accepts a return to a previously-visited biome (A -> B -> A)', () => {
-    let v: ReplayView = { enemyId: 7, arrivedBiomeId: 'b', planBiomeId: 'b', openPrompt: null };
+    let v: ReplayView = { enemyId: 7, mapPlaces: null, arrivedBiomeId: 'b', planBiomeId: 'b', openPrompt: null };
     expect(isReplayOfKnownState('BiomeEntered', { biomeId: 'a' }, v)).toBe(false);
     v = afterAcceptedEvent('BiomeEntered', { biomeId: 'a' }, v);
-    expect(v).toEqual({ enemyId: 7, arrivedBiomeId: 'a', planBiomeId: null, openPrompt: null });
+    expect(v).toEqual({ enemyId: 7, mapPlaces: null, arrivedBiomeId: 'a', planBiomeId: null, openPrompt: null });
   });
 
   it('leaves the trackers alone for other events', () => {

@@ -4,27 +4,28 @@ using creaturegame.Generations;
 
 namespace RunSimulator;
 
-/// <summary>Plays the game's own leg 1, at a set length and top boss level.</summary>
-internal sealed class LegOneCourse(CourseSetup setup, StoryRoute route) : Course(setup)
+/// <summary>Plays the game's own story legs, at a set length if one is given.</summary>
+internal sealed class StoryCourse(CourseSetup setup, IReadOnlyList<StoryRoute> routes)
+    : Course(setup)
 {
     private BiomeDefinition? _stop;
     private EncounterTier _tier;
 
-    public static StoryRoute Roll(SimulationOptions options, IRandomSource rng)
+    private StoryRoute Route => routes[LegsBeaten];
+
+    public static IReadOnlyList<StoryRoute> Roll(SimulationOptions options, IRandomSource rng)
     {
         var profile = Gen1Profile.Instance;
-        var leg = profile.Story.Legs[0] with
-        {
-            Lengths = [new LegLength(options.PlacesPerLeg, 1)],
-            LastBossLevel = options.TopBossLevel,
-        };
-        return StoryRoute.Roll(leg, profile.Region, rng);
+        var story = profile.Story;
+        if (options.PlacesPerLeg is { } places)
+            story = new([.. story.Legs.Select(l => l with { Lengths = [new(places, 1)] })]);
+        return StoryRoute.RollAll(story, profile.Region, rng);
     }
 
-    public override bool AtGym => _stop is not null && route.IsGym(_stop);
+    public override bool AtGym => _stop is not null && Route.IsGym(_stop);
 
     public override string Where =>
-        AtGym ? route.Leg.Gym.Leader.Name
+        AtGym ? Route.Leg.Gym.Leader.Name
         : _tier == EncounterTier.Boss ? $"{_stop?.Name} boss"
         : _tier == EncounterTier.Elite ? $"{_stop?.Name} elite"
         : $"{_stop?.Name} wild";
@@ -40,10 +41,12 @@ internal sealed class LegOneCourse(CourseSetup setup, StoryRoute route) : Course
     )
     {
         (_stop, _tier) = (biome, tier);
+        while (!Route.Includes(biome!))
+            LegsBeaten++;
         if (AtGym)
             RecordArrival();
         return Setup.Encounters.CreateStoryFoeAsync(
-            route,
+            Route,
             biome!,
             tier,
             Setup.Run.AllMoves,

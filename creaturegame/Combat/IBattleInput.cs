@@ -242,7 +242,7 @@ public sealed record ShopContext(IReadOnlyList<ShopOfferItem> Items, int Balance
 
 /// <summary>Context for an acquisition offer: the <see cref="Offered"/> creature and the current
 /// <see cref="Party"/> (so an interactive input can present the swap-out choice when the roster is full). The
-/// <see cref="Source"/> is the channel label (<c>"ThemedDraft"</c> / <c>"BossCatch"</c> / <c>"MasterBall"</c>).</summary>
+/// <see cref="Source"/> is the channel label (<c>"ThemedDraft"</c> / <c>"BossCatch"</c> / <c>"MasterBall"</c> / <c>"GymReward"</c>).</summary>
 public sealed record AcquisitionContext(Creature Offered, Party Party, string Source);
 
 /// <summary>Context for a between-biome lead choice: the current <see cref="Party"/> (the members to pick from,

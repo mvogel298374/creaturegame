@@ -126,8 +126,8 @@ public sealed class GameSessionManager(
                 encounters.ResolvePlayerEvolutionAsync(p, trigger, session.AllMoves, profile),
             PlayerBag = session.Bag,
             // Non-empty ⇒ biome traversal instead of the legacy endless chain — ENCOUNTER_DESIGN.md §7 Phase 3b-2.
-            PlayableBiomes = session.Route?.Stops ?? session.PlayableBiomes,
-            Course = session.Route?.Course,
+            PlayableBiomes = session.PlayableBiomes,
+            Courses = [.. session.Routes.Select(r => r.Course)],
             Wallet = session.Wallet,
             RewardSupplier = EncounterFactory.BuildRewardSupplier(
                 session.AllItems,
@@ -139,6 +139,13 @@ public sealed class GameSessionManager(
                     profile.EvolutionRules,
                     session.ForceStone
                 )
+            ),
+            GymRewardSupplier = encounters.BuildGymRewardSupplier(
+                session.Routes,
+                session.AllItems,
+                session.AllMoves,
+                session.MachineMovesBySpecies,
+                profile
             ),
             ShopSupplier = EncounterFactory.BuildShopSupplier(session.AllItems),
             // A Shop node needs the wallet to cover the cheapest heal a shop could stock (ENCOUNTER_DESIGN.md §5.1).
@@ -167,7 +174,7 @@ public sealed class GameSessionManager(
         BiomeDefinition? biome,
         EncounterTier tier
     ) =>
-        session.Route is { } route && biome is not null
+        biome is not null && session.Routes.FirstOrDefault(r => r.Includes(biome)) is { } route
             ? encounters.CreateStoryFoeAsync(
                 route,
                 biome,
@@ -202,8 +209,8 @@ public sealed class GameSessionManager(
         IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
         IReadOnlyList<PokemonEvolution> evolutions,
         OverviewContext overview,
-        // Null = no story to follow, which is Sandbox.
-        StoryRoute? route = null,
+        // None = no story to follow, which is Sandbox.
+        IReadOnlyList<StoryRoute>? routes = null,
         // A request to skip the themed-draft cadence + roll so a run reaches a party of two deterministically.
         // Honoured ONLY when the server's Dev Mode is on — the client can ask, never grant (ARCHITECTURE.md §2.7).
         bool forceDraft = false,
@@ -236,7 +243,7 @@ public sealed class GameSessionManager(
             machineMovesBySpecies,
             evolutions,
             overview,
-            route,
+            routes ?? [],
             ForceDraft: forceDraft && devMode?.Enabled == true,
             ForceStone: forceStone && devMode?.Enabled == true
         );
@@ -797,7 +804,7 @@ sealed record PendingSession(
     IReadOnlyDictionary<int, IReadOnlyList<int>> MachineMovesBySpecies,
     IReadOnlyList<PokemonEvolution> Evolutions,
     OverviewContext Overview,
-    StoryRoute? Route = null,
+    IReadOnlyList<StoryRoute> Routes,
     bool ForceDraft = false,
     bool ForceStone = false
 );

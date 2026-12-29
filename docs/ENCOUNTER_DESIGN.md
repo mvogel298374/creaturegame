@@ -443,9 +443,9 @@ quietly reintroduce the bug it fixes:**
 
 ---
 
-## 4. Acquisition — three gated channels, fought-only
+## 4. Acquisition — four gated channels, fought-only
 
-Acquisition is **not** a free in-battle catch. Three channels, each gated on a condition, all bounded by the
+Acquisition is **not** a free in-battle catch. Four channels, each gated on a condition, all bounded by the
 **offer-from-fought-only** guardrail (you can only acquire from species you actually faced in the current
 biome — already on-theme, and impossible to roll something far outside the band you fought):
 
@@ -454,16 +454,17 @@ biome — already on-theme, and impossible to roll something far outside the ban
 | **Boss catch** | after a biome **boss** battle (post-win) | *n%* chance to add **that boss** to the party — a post-win pick-one offer (the boss you just beat), **not** an in-battle ball throw |
 | **Themed draft** | every **3rd** encounter | *n%* chance to pick a creature themed to the current biome, bounded by its fought pool |
 | **Master Ball** | throwing one, a rare Boss drop (§5.1), in a plain wild fight | **that foe**, always: the fight ends at once |
+| **Gym reward** | beating a Story gym that isn't the run's last | *n%* chance that one of the three reward cards (§5.1) is **the Leader's Pokémon** |
 
 - ***n%* values are tunable placeholders.** Concrete rates are an implementation/tuning concern, not this
-  design pass — they get set against the real curve. (Shipped values: boss catch 20%, themed draft cadence-3 × 55%.)
+  design pass — they get set against the real curve. (Shipped values: boss catch 20%, themed draft cadence-3 × 55%, gym reward 50%.)
   A Dev-Mode-only `forceDraft` start flag skips the draft's cadence + roll for E2E (fought-pool guardrail kept) —
   see `ARCHITECTURE.md` §2.7.
 - **Boss catch and themed draft are post-battle offers**, not in-battle catches — they reuse the reward-modal wire end-to-end
   (the `AcquisitionOffered` event with `source` `"BossCatch"` / `"ThemedDraft"`, resolved by
   `AcquisitionResolution`). Boss catch is the biome-apex pickup; the themed draft is the recurring biome-themed
   pick. **At most one acquisition offer per win, routed by tier** — a Boss win boss-catches, every other win
-  themed-drafts (never both). The win's XP/reward is already applied first, so the catch is pure upside.
+  themed-drafts (never both); a gym does neither, as its reward card stands in. The win's XP/reward is already applied first, so the catch is pure upside.
 - **Caught-boss strength** — a caught boss is a fresh party-ready copy of that species at the boss's own level,
   built at **`DvQuality.Superb`** (each DV a 50% chance at the 80–100% band, else an ordinary roll) with a legal
   canonical moveset. It's a strong, earned pickup — notably above an ordinary catch — but deliberately **not** the
@@ -483,8 +484,8 @@ biome — already on-theme, and impossible to roll something far outside the ban
   modelled as trainer-analog tiers (they carry the trainer XP bonus) — so the post-win boss-catch offer is an
   **intentional roguelite liberty**, not the Gen 1 catch rule.
 
-> **Status:** all three channels are **shipped** — themed draft (Phase 4 Stage 1c), boss catch (Phase 4 Stage 2) and
-> the Master Ball (2026-12-20). Full per-stage record in `TODO_ARCHIVE.md` → *Encounter Logic — Phase 4 — Acquisition &
+> **Status:** all four channels are **shipped** — themed draft (Phase 4 Stage 1c), boss catch (Phase 4 Stage 2),
+> the Master Ball (2026-12-20) and the gym reward (2026-12-29). Full per-stage record in `TODO_ARCHIVE.md` → *Encounter Logic — Phase 4 — Acquisition &
 > the Roster*.
 
 ---
@@ -554,7 +555,7 @@ provisional playtest knob):
   didn't offer to join, with no cap below 100%. With no boss joining and five nodes a biome that is about 8, 18, 40,
   88, then 100%.
   - **The catch-up counts from the next boss**, because the reward rolls before the join offer. It resets when a boss
-    offers to join or a Master Ball is offered, whether or not either is taken (`RunState.BossesWithoutJoinOffer`).
+    offers to join, or a Master Ball or a gym's Pokémon card is offered, whether or not it is taken (`RunState.BossesWithoutJoinOffer`).
   - **A hit takes the second item slot**, ahead of move-teach, so the first slot, the one that can carry Revive, keeps
     its odds. It counts as Epic for the gold bag.
   - It never enters the ordinary loot pool, and its price of 0 keeps it out of shops.
@@ -606,6 +607,19 @@ provisional playtest knob):
   (Healing, StatusCure, PpRestore, BattleStatBoost, Revive), plus the Master Ball and the stones through their own rolls above.
   No generation hold-out on top of that filter: which content belongs to the generation is `IContentScope`'s
   question, answered at the catalog and not re-filtered here (`DATA_IMPORT.md` §4.5).
+- **A gym pays its own pick-one-of-three** (Mo, 2026-12-29; `RewardCalculator.RollGymChoice`), at every gym but the last of the run, which pays nothing:
+  1. *The Leader's TM,* from the generation's data (`StoryLeader.MachineMoveId`; Gen 1: pokered `scripts/*Gym.asm`). If no member can learn it, a TM of
+     the gym's types that one can, else any TM that one can, else a Rare or Epic item. It is taught at once, like any move-teach.
+  2. *The Leader's Pokémon,* half the time: a joining copy like a boss catch (§4), at the Leader's level and without the Leader's signature move
+     (Brock's Onix joins without Bide, which is the TM card). The card opens the usual join offer, so a full party releases a member, and declining
+     forfeits the whole reward, as with a stone. Otherwise a Rare or Epic item, or the Master Ball on its usual boss roll.
+  3. *Gold,* twice a boss's bag; a Pokémon or a TM counts as Rare for it.
+  - The 20% boss offer and the themed draft don't run at a gym, since the second card stands in for them. A Pokémon card resets the Master Ball's
+    catch-up, taken or not, as does a Master Ball card; a gym with neither counts as a boss without an offer.
+  - The Rare or Epic item is drawn from both bands together, without a boss's rarity roll, so it is Epic about half the time against a boss's 35%.
+    Mo kept it: a gym may be generous.
+  - The 50% and the factor of two are provisional. *Rejected:* a flat TM-or-Pokémon coin, which leaves nothing to choose, and the 20% join chance on top,
+    which could offer the same Pokémon twice.
 
 Each node is an **`IRunEvent` returning a typed `Outcome`** (the target abstraction in `GAME_LOOP.md §3`). The
 **biome's seeded node plan is walked by `chooseNextEvent` / `EventForNode`** — the *single* owner of sequence —
@@ -614,7 +628,7 @@ so nodes drop in without the loop body changing. `BattleRunner` has graduated in
 
 > **Making the plan visible (Encounter Map, 2026-07-10).** This seeded node plan is now *revealed* to the client
 > so it can draw the biome as a Slay-the-Spire-style ladder — `BiomeNodePlanRevealed` carries the ordered
-> `RunNodeKind`s on biome entry, `RegionMapRevealed` carries the whole playable biome graph at run start, and
+> `RunNodeKind`s on biome entry, `RegionMapRevealed` carries the whole playable biome graph (at run start and for each later Story leg), and
 > `RunNodeEntered` fires per node (incl. `WildBattle`) as the position pin. Presentation only — no change to the
 > plan or its sequencing. Note the **Poké Center cap** after the Boss is a director branch, *not* a `RunNodeKind`
 > in the plan, so it isn't in `BiomeNodePlanRevealed` (the ladder synthesizes it client-side). Design +
@@ -740,15 +754,14 @@ when its lead can't hurt the foe. A person plays better, so the results are a lo
 - **Levels jump in Gen 1's own data:** the Leader's level goes from 29 (Erika) to 43 (Koga), and leg 5's bosses show it.
 - A Pokémon out of PP can't hurt a Ghost, since Struggle is a Normal move in Gen 1. A lone starter has no way around that.
 
-### 9.1 Leg 1 on its own lists  *(2026-12-29 — `--rules leg1`)*
+### 9.1 Leg 1 on its own lists  *(2026-12-29)*
 
-`--rules leg1` plays the game's own leg 1 (§10), then reports it. It runs 2, 3 and 4 places unless `--places` names one; `--boss` sets
-the last place's boss level. The numbers below come from the copy the tool held before the leg was built. The game's own leg, on the same
-seeds but with its dice in another order, lands within 6 points of them.
+The numbers below come from the copy the tool held before the leg was built. The game's own leg, on the same seeds but with its dice in
+another order, lands within 6 points of them.
 - Wild foes come from the ten slots of pokered `data/wild/maps/`, weighted by `data/wild/probabilities.asm`, Red and Blue half each.
 - Stops, odds, rewards and shops are Sandbox's. An Elite is one Pokémon from the place's list, 1 to 3 levels higher.
 - The first step offers the two Route 1 spots and the last the two Viridian Forest spots. Between them, three places means one step with
-  three of the four Route 22 and Route 2 spots, and four places means two steps with two each. Bosses climb evenly from 7 to `--boss`.
+  three of the four Route 22 and Route 2 spots, and four places means two steps with two each. Bosses climb evenly from 7 to 12.
 
 Runs that reach Brock with the last boss at 12, 200 per starter and length, seeds 1 to 200. The last column weights the three lengths by
 the ruled 20 / 60 / 20% chance:
@@ -767,19 +780,47 @@ the ruled 20 / 60 / 20% chance:
 - **Rulings (Mo, 2026-12-29):** the last boss stays at 12, the lengths are 20 / 60 / 20%, and the stops are Sandbox's. An earlier run with
   special odds per place, and with lower last bosses, is in `TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 2a: simulate leg 1*.
 
+### 9.2 Every built leg in one run  *(2026-12-29 — `--rules legs`)*
+
+`--rules legs` plays the game's own legs (§10) one after the other, at their own odds for the lengths unless `--places` sets one. The simulated player takes
+a Leader's Pokémon while the party has room. 600 runs per starter, seeds 2001 to 2600, 5 stops per place:
+
+| Starter | Reach Brock | Beat him, of those | Reach Misty | Beat her, of those | Best level at Misty (10th-90th) | Finish both legs |
+|:--|--:|--:|--:|--:|:--|--:|
+| Charmander | 88% | 98% | 82% | 37% | 22 (20-24) | 30% |
+| Squirtle | 77% | 99% | 76% | 98% | 22 (20-24) | 75% |
+| Bulbasaur | 74% | 100% | 72% | 100% | 22 (20-24) | 72% |
+
+- **Leg 2 is safe up to Misty:** at least 93% of the runs that beat Brock reach her, with 5.6 Pokémon on average.
+- **Misty is the wall for a Charmander player** (Mo: as in Gen 1; bring another answer). The simulated player leads with its highest level whatever the
+  matchup, so a person does better.
+- *The three points below were measured before the build,* on a scratch copy of the simulator, so their figures differ a little from the table's.
+- **The Leader's Pokémon doesn't make the road easier.** On offer never, half the time or always, 89 to 99% of the runs that beat Brock reach Misty, and on
+  the rough eight legs the share that beats all eight moves by at most 6 points. Leading with Onix costs a Charmander run (47, 40 and 32% beat Misty).
+- **Elites one to three levels above the wild list, or close to the boss, end the same share of runs,** so leg 2 keeps leg 1's rule.
+- Place bosses at 14 to 18 rather than 15 to 20: at 20, 78% instead of 89% of the Charmander runs that beat Brock reach Misty.
+
 ---
 
-## 10. Story's legs  *(✅ leg 1, 2026-12-29)*
+## 10. Story's legs  *(✅ legs 1 and 2, 2026-12-29)*
 
 A Story run follows the generation's path instead of wandering an island. The path is data on the profile (`GenerationProfile.Story`), so
 another generation brings its own. Sandbox has no path and runs exactly as before.
 
 **The data.** `StoryFlow` holds legs. A `StoryLeg` has opening, middle and closing places, the odds of each length, the first and last boss
-level and a `StoryGym`. A `StoryPlace` has its shown types, its wild slots (species, level, weight) and a short boss list. Gen 1's leg is
+level and a `StoryGym`. A `StoryPlace` has its shown types, its wild slots (species, level, weight) and a short boss list. Gen 1's legs are in
 `Gen1StoryFlow`: wild slots from pokered `data/wild/maps/`, weights from `data/wild/probabilities.asm`, Red and Blue half each.
 
-**One run's roll.** `StoryRoute.Roll` picks 2, 3 or 4 places at 20 / 60 / 20%, shuffles the middle places and deals them into steps, never
-repeating one: three on offer when there is one middle step, two each when there are two. Each place leads only to the next step, and the
+| Leg | First step | Middle | Last step | Place bosses | Gym |
+|:--|:--|:--|:--|:--|:--|
+| 1 Pallet Town to Pewter City | Route 1 | Route 22, Route 2 | Viridian Forest | 7 to 12 | Brock, Onix 14 |
+| 2 Pewter City to Cerulean City | Route 3 | Mt. Moon | Route 4, Route 24, Route 25 | 14 to 18 | Misty, Starmie 21 |
+
+Leg 2's place bosses match the top levels of Gen 1's own trainers there: 14 on Route 3, 16 in Mt. Moon, 18 on Routes 24 and 25. No two stops of
+the whole story share an id, since a foe is looked up by its place alone. A place's first type picks its Elites' trainer class.
+
+**One run's roll.** `StoryRoute.RollAll` rolls every leg at the start of the run, so nothing about the road changes later. Each roll picks 2, 3 or 4 places at 20 / 60 / 20%, shuffles the middle places and deals them into steps, never
+repeating one: three on offer when there is one middle step, two each when there are two. The ends offer all their places. Each place leads only to the next step, and the
 last step leads to the gym, so the normal route choice moves the run forward and can't turn back.
 
 **The map** (`CourseLayoutGenerator`) has one column per step, left to right, places at least two rows apart, on random rows. All paths
@@ -787,10 +828,15 @@ between two columns share one upright road at a random spot, so they may overlap
 freely and joins neighbours both ways. The client draws land out to the edge, with no coast (`mainlandCells`), and titles the map with the
 leg's name.
 
-**The run loop** gets a `RunCourse` (land name, opening, final place, final boss, layout) in its options. Null is Sandbox: no other code runs
-and no extra number is drawn, so its seeds keep their runs. With a course the first choice offers only the opening, and the final place is a
-single boss stop without reward or boss catch. Winning it sets `RunState.CourseBeaten`, which ends the run before a Poké Center, and
-`RunEnded.BeatenBoss` names the Leader.
+**The run loop** gets a list of `RunCourse`s (land name, stops, opening, final place, final boss, layout) in its options. An empty list is Sandbox: no
+other code runs and no extra number is drawn, so its seeds keep their runs. A course's first choice offers only the opening, and its final place is a
+single boss stop.
+- *A gym that isn't the last* pays the gym reward (§5.1) and leads to the Poké Center and the lead choice. Then `RunState.CourseIndex` moves on, the
+  next map is revealed and its opening is offered.
+- *The last gym* pays nothing, but every Leader is followed by a Poké Center (Mo, 2026-12-29). After it the run ends (`RunState.LastCourseBeaten`), and
+  `RunEnded.BeatenBoss` names the Leader.
+- *A new map starts clean:* the server's replay cache and the client both drop the old place, ladder and walked path. The client skips a replayed map
+  it already shows, because applying it again would wipe them.
 
 **Who waits where** (`StoryFoe.Pick`, `EncounterFactory.CreateStoryFoeAsync`):
 
@@ -798,14 +844,15 @@ single boss stop without reward or boss catch. Winning it sets `RunState.CourseB
 |:--|:--|:--|:--|
 | Wild | a wild slot by weight | the slot's | as Sandbox's standard wild foe |
 | Elite | a wild slot by weight | the slot's, plus 1 to 3 | as Sandbox's Elite |
-| Place boss | one of the place's boss list | evenly from 7 to 12 over the steps | as Sandbox's boss |
+| Place boss | one of the place's boss list | evenly from the leg's first boss level to its last | as Sandbox's boss |
 | Gym | the Leader's strongest | the Leader's | last four level-up moves with the signature move in its slot, trainer DVs (Attack 9, the rest 8) |
 
 - The list is the whole rule: no evolution floor (§3.8), so Kakuna and Metapod appear below level 7 as in Gen 1, and the player's own species
   can appear. Drafts are Sandbox's: they keep the floor and scale to the lead, not to the place.
-- A double knockout against the Leader is a win when a party member still stands, and the player picks the next lead as usual, since the run
-  will go on past the gym once more legs exist (Mo, 2026-12-29). With nobody left it is a loss.
+- A double knockout against the Leader is a win when a party member still stands, and the player picks the next lead as usual, since a
+  Poké Center follows (Mo, 2026-12-29). With nobody left it is a loss.
 - A trainer's Pokémon can never be caught with a ball, and a Leader is a trainer like any other, so the gym needs no rule of its own (Mo, 2026-12-29).
+  It can join through the gym reward (§5.1).
 - Trainer DVs: pokered `engine/battle/core.asm`. Team and signature move: `data/trainers/parties.asm` and `special_moves.asm`.
 - A place's boss trainer has an invented name, picked on the client from the map alone, so a refresh gives the same one and no two places of
   a leg share it (`bossAt`, `bossTrainer.ts`). The gym shows its real Leader. No real Leader, Elite Four member or champion is in the name lists.

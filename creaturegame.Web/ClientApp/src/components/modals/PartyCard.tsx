@@ -5,7 +5,7 @@ import './RosterPicker.css';
 // One selectable party member in a roster picker — the sprite, name, level and an HP read. Shared by the
 // between-biome LeadChoiceModal and the mid-battle SwitchInModal, which offer the same roster for different
 // reasons: `modifier` marks the card's state (current lead / fainted), `note` tails the level line, and
-// `disabled` is what makes a downed member unpickable in the switch-in.
+// `disabled` is what makes a downed member unpickable.
 export function PartyCard({ member, onClick, disabled = false, modifier, note, title, current }: {
   member: PartyMember;
   onClick: () => void;

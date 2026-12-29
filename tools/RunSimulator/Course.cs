@@ -21,7 +21,7 @@ internal abstract class Course(CourseSetup setup)
     protected CourseSetup Setup { get; } = setup;
 
     public List<Arrival> Arrivals { get; } = [];
-    public int LegsBeaten { get; protected set; }
+    public int LegsBeaten { get; set; }
     public abstract bool AtGym { get; }
     public abstract string Where { get; }
 
@@ -50,7 +50,8 @@ internal sealed class CourseFinishedException : Exception;
 internal sealed class RoadCourse(CourseSetup setup) : Course(setup)
 {
     private readonly bool _road = setup.Options.Rules == LevelRules.Road;
-    private readonly int _places = setup.Options.PlacesPerLeg;
+    private readonly int _places =
+        setup.Options.PlacesPerLeg ?? SimulationOptions.DefaultPlacesPerLeg;
     private int _visit = -1;
     private EncounterTier _tier;
 

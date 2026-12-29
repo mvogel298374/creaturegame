@@ -21,7 +21,7 @@ internal sealed class BattleRunEvent(
     IBattleRules? rules,
     Bag? playerBag,
     Wallet? wallet,
-    Func<RewardContext, IRandomSource, RewardChoice> rewardSupplier,
+    Func<Creature, RewardContext, IRandomSource, Task<RewardChoice>> rewardSupplier,
     RunRules? runRules,
     Func<DraftContext, IRandomSource, Task<Creature?>>? draftSupplier,
     Func<BossCatchContext, IRandomSource, Task<Creature?>>? bossCatchSupplier,
@@ -108,7 +108,7 @@ internal sealed class BattleRunEvent(
 
         if (!active.IsAlive() && !(battle.PlayerWon && await PromoteSurvivorAsync(s, ctx, active)))
             return new BattleOutcome(false);
-        bool ballOffered = await GrantBattleRewardAsync(enemy, s, ctx);
+        bool rewardOffersJoin = await GrantBattleRewardAsync(enemy, s, ctx);
 
         await EvolveLevelledAsync(s, active, preLevel, ctx);
 
@@ -122,7 +122,7 @@ internal sealed class BattleRunEvent(
         {
             bool joinOffered = await OfferBossCatchAsync(enemy, s, ctx);
             s.BossesWithoutJoinOffer =
-                joinOffered || ballOffered ? 0 : s.BossesWithoutJoinOffer + 1;
+                joinOffered || rewardOffersJoin ? 0 : s.BossesWithoutJoinOffer + 1;
         }
         else
             await OfferDraftAsync(s, ctx);
@@ -232,13 +232,11 @@ internal sealed class BattleRunEvent(
         return true;
     }
 
-    // Rolls this win's reward and — if anything rolled — offers it as a pick-one-of-N choice (blocking; the
-    // client raises the modal), then applies the chosen option. Silent when nothing was rolled
-    // (RewardChoice.None is the common case for a wild win — a chance at a drop, not a guarantee; a Boss always
-    // rolls). Headless/AI inputs auto-pick option 0, so the chain never stalls.
+    // True when the choice could have brought in a Pokémon, which resets the Master Ball's catch-up (§5.1).
     private async Task<bool> GrantBattleRewardAsync(Creature enemy, RunState s, RunContext ctx)
     {
-        var choice = rewardSupplier(
+        var choice = await rewardSupplier(
+            enemy,
             new RewardContext(
                 NodeKindForTier(tier),
                 enemy.Level,
@@ -250,7 +248,7 @@ internal sealed class BattleRunEvent(
             ctx.Rng ?? SystemRandomSource.Instance
         );
         await RewardResolution.OfferAndApplyAsync(choice, "Battle", wallet, playerBag, ctx);
-        return choice.OffersMasterBall;
+        return choice.OffersMasterBall || choice.Options.Any(o => o is CreatureRewardOption);
     }
 
     private static RunNodeKind NodeKindForTier(EncounterTier tier) =>

@@ -24,7 +24,7 @@ public sealed class SignalRBattleEventEmitter(
     // runs on the SignalR hub thread (a reconnect can land concurrently with a live Emit).
     //
     // The lifetimes:
-    //  - Run-scoped (RegionMapRevealed): set at most once per run, never cleared.
+    //  - Map-scoped (RegionMapRevealed): replaced by the next course's map, which also clears the biome and route.
     //  - Biome-scoped (BiomeEntered, BiomeNodePlanRevealed): replaced by the next biome's; NOT cleared by
     //    BattleEnded/RunEnded — the current biome persists across and after the battles fought in it.
     //  - Battle-scoped (BattleStarted, TurnStarted): cleared on BattleEnded/RunEnded — or CreatureFled, which ends a
@@ -51,7 +51,10 @@ public sealed class SignalRBattleEventEmitter(
         switch (evt)
         {
             case RegionMapRevealed map:
-                _lastRegionMap = map;
+                _lastBiomeEntered = null;
+                _lastBiomeNodePlan = null;
+                _route = null;
+                _lastRegionMap = map; // last, so a replay in between never pairs it with the old place
                 break;
             case BiomeEntered entered:
                 _lastBiomeEntered = entered;
@@ -1068,6 +1071,20 @@ public sealed class SignalRBattleEventEmitter(
                 CureStatus = false,
                 RestoreLowPp = false,
                 Label = (string?)null,
+            },
+            CreatureRewardOption c => new
+            {
+                Kind = "creature",
+                ItemId = 0,
+                ItemName = (string?)null,
+                Rarity = (string?)null,
+                Gold = 0,
+                HpRestore = 0,
+                CureStatus = false,
+                RestoreLowPp = false,
+                Label = (string?)c.Creature.Name,
+                c.Creature.SpeciesId,
+                c.Creature.Level,
             },
             _ => new
             {

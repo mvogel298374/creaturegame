@@ -3,6 +3,7 @@ using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.DB;
 using creaturegame.Evolution;
+using creaturegame.Generations;
 using creaturegame.Items;
 using creaturegame.Web.Battle;
 
@@ -1109,6 +1110,121 @@ public class RewardCalculatorTests
         }
         Assert.True(stones > 0 && teaches > 0);
     }
+
+    private static readonly StoryGym RockGym = new(
+        "gym",
+        "Gym",
+        [DamageType.Rock],
+        new StoryLeader("Leader", 95, 14, 1, 0, MachineMoveId: 117, new TrainerDvs(8, 9, 8, 8, 8))
+    );
+
+    private static RewardChoice GymChoice(
+        int seed,
+        IReadOnlyList<int> machines,
+        Creature? joining = null,
+        int bossesWithoutJoinOffer = 0,
+        IReadOnlyList<Item>? usable = null
+    ) =>
+        RewardCalculator.RollGymChoice(
+            new RewardContext(
+                RunNodeKind.BossBattle,
+                EnemyLevel: 14,
+                Depth: 15,
+                Party: new Party(MakeMember("BULBASAUR", 1, DamageType.Grass)),
+                BossesWithoutJoinOffer: bossesWithoutJoinOffer
+            ),
+            RockGym,
+            joining,
+            usable ?? RewardCalculator.UsableItems(FullCatalog()),
+            [
+                MakeMove(117, "bide", DamageType.Normal, 0),
+                MakeMove(157, "rock-slide", DamageType.Rock, 75),
+                MakeMove(76, "solar-beam", DamageType.Grass, 120),
+            ],
+            new Dictionary<int, IReadOnlyList<int>> { [1] = machines },
+            MasterBall(),
+            new SeededRandomSource(seed)
+        );
+
+    [Theory]
+    [InlineData(new[] { 117, 157, 76 }, "bide")]
+    [InlineData(new[] { 157, 76 }, "rock-slide")]
+    [InlineData(new[] { 76 }, "solar-beam")]
+    public void RollGymChoice_OffersTheLeadersTm_ElseTheGymsType_ElseAnyUsable(
+        int[] machines,
+        string expected
+    )
+    {
+        foreach (int seed in Enumerable.Range(0, 100))
+            Assert.Equal(
+                expected,
+                Assert.IsType<MoveTeachRewardOption>(GymChoice(seed, machines).Options[0]).Move.Name
+            );
+    }
+
+    [Fact]
+    public void RollGymChoice_WithoutAnyUsableTm_OffersTwoDifferentItems()
+    {
+        foreach (int seed in Enumerable.Range(0, 200))
+        {
+            var options = GymChoice(seed, []).Options;
+
+            Assert.Equal(3, options.Count);
+            var items = options.OfType<ItemRewardOption>().Select(i => i.ItemId).ToList();
+            Assert.Equal(2, items.Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public void RollGymChoice_WithoutAnyItem_StillOffersGold()
+    {
+        foreach (int seed in Enumerable.Range(0, 50))
+        {
+            var options = GymChoice(seed, [], usable: []).Options;
+
+            Assert.IsType<GoldRewardOption>(options[^1]);
+            Assert.All(
+                options.SkipLast(1),
+                o => Assert.Equal(MasterBall().Id, Assert.IsType<ItemRewardOption>(o).ItemId)
+            );
+        }
+    }
+
+    [Fact]
+    public void RollGymChoice_TheMasterBallDropsLikeAtABoss_ButNeverBesideThePokemon()
+    {
+        var onix = MakeMember("ONIX", 95, DamageType.Rock);
+        foreach (int seed in Enumerable.Range(0, 50))
+        {
+            Assert.True(GymChoice(seed, [117], bossesWithoutJoinOffer: 50).OffersMasterBall);
+            var withOnix = GymChoice(seed, [117], onix, bossesWithoutJoinOffer: 50);
+            Assert.False(withOnix.OffersMasterBall);
+            Assert.Same(onix, Assert.IsType<CreatureRewardOption>(withOnix.Options[1]).Creature);
+        }
+    }
+
+    [Fact]
+    public void RollGymChoice_PaysTwiceABossesGoldBag()
+    {
+        var onix = MakeMember("ONIX", 95, DamageType.Rock);
+        foreach (int seed in Enumerable.Range(0, 50))
+        {
+            var rng = new SeededRandomSource(seed);
+            rng.NextDouble(); // the TM pick
+            int bossBag = RewardCalculator.RollGoldBag(16, 14, RewardRarity.Rare, rng);
+
+            var gold = GymChoice(seed, [117], onix).Options.OfType<GoldRewardOption>().Single();
+
+            Assert.Equal(2 * bossBag, gold.Gold);
+        }
+    }
+
+    [Fact]
+    public void ResolveBestRarity_CountsAPokemonAsRare() =>
+        Assert.Equal(
+            RewardRarity.Rare,
+            RewardCalculator.ResolveBestRarity([new CreatureRewardOption(new Creature("ONIX"))])
+        );
 
     [Fact]
     public void ResolveBestRarity_CountsAStoneAsRare() =>

@@ -117,7 +117,7 @@ deliverable.
 | **HM move ids** — which Machine-learnset moves are HMs (TM/HM — Move-Teach Rewards, `TODO_ARCHIVE.md`) | ❌ none until `requirements-review` caught it hardcoded as a `RewardCalculator` constant | ✅ `GenerationProfile.HmMoveIds` — `EncounterFactory.LoadMachineLearnsetsAsync` filters the whole-dex Machine learnset through it before the move-teach reward roll ever sees it |
 | **Trainer** — the default player name, its maximum length and the ID No. roll | ❌ none | ✅ `GenerationProfile.PlayerNaming` (2026-12-28; Gen 1: RED and 7, pokered `PLAYER_NAME_LENGTH` being 8 with the terminator) and `RollTrainerId`, rolled once per run by `RunTrainer.For` on its own random source (§7.5, item 4) |
 | **Professor's starters** — the trio and its level | ❌ none: the starter roster was the whole dex | ✅ `GenerationProfile.Starters` (2026-12-27): Gen 1 is Charmander, Squirtle, Bulbasaur at level 5 (pokered `scripts/OaksLab.asm`, `data/maps/objects/OaksLab.asm`). Read by the Story mode; Sandbox still offers the species scope (`ARCHITECTURE.md` §2.14) |
-| **Story's path** — legs, places, wild and boss lists, Leaders | ❌ none | ✅ `GenerationProfile.Story` (2026-12-29): Gen 1 has leg 1, Pallet Town to Brock (`ENCOUNTER_DESIGN.md` §10) |
+| **Story's path** — legs, places, wild and boss lists, Leaders and their TMs | ❌ none | ✅ `GenerationProfile.Story` (2026-12-29): Gen 1 has legs 1 and 2, Pallet Town to Misty (`ENCOUNTER_DESIGN.md` §10) |
 
 ### 2.2 What the profile is **not** — the gen-invariant list
 

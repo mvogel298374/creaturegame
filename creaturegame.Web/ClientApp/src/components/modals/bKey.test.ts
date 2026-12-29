@@ -35,6 +35,7 @@ describe('acquisitionTitle', () => {
     expect(acquisitionTitle('BossCatch')).toBe('Catch!');
     expect(acquisitionTitle('MasterBall')).toBe('Catch!');
     expect(acquisitionTitle('ThemedDraft')).toBe('A creature wants to join!');
+    expect(acquisitionTitle('GymReward')).toBe('A creature wants to join!');
   });
 });
 

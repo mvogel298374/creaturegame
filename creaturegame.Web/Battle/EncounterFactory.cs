@@ -166,6 +166,36 @@ public sealed class EncounterFactory(
             );
     }
 
+    /// <summary>The run's gym reward supplier for <see cref="RunDirector"/> (<c>ENCOUNTER_DESIGN.md</c> §5.1).</summary>
+    internal Func<GymRewardContext, IRandomSource, Task<RewardChoice>> BuildGymRewardSupplier(
+        IReadOnlyList<StoryRoute> routes,
+        IReadOnlyList<Item> allItems,
+        IReadOnlyList<Attack> allMoves,
+        IReadOnlyDictionary<int, IReadOnlyList<int>> machineMovesBySpecies,
+        GenerationProfile profile
+    )
+    {
+        var usable = RewardCalculator.UsableItems(allItems);
+        var masterBall = RewardCalculator.MasterBall(allItems);
+        return async (ctx, rng) =>
+        {
+            var gym = routes.First(r => r.Includes(ctx.Gym)).Leg.Gym;
+            var joining = RewardCalculator.LeaderOffersToJoin(rng)
+                ? await BuildJoiningCopyAsync(ctx.Leader, allMoves, rng, profile)
+                : null;
+            return RewardCalculator.RollGymChoice(
+                ctx.Win,
+                gym,
+                joining,
+                usable,
+                allMoves,
+                machineMovesBySpecies,
+                masterBall,
+                rng
+            );
+        };
+    }
+
     /// <summary>The run's shop supplier for <see cref="RunDirector"/> (Shop node stock/prices) — mirrors
     /// <see cref="BuildRewardSupplier"/>. See <c>GAME_LOOP.md §5</c> Shop row.</summary>
     internal static Func<ShopStockContext, IRandomSource, ShopOffer> BuildShopSupplier(

@@ -122,15 +122,14 @@ public record RunNodeEntered(string Kind) : BattleEvent;
 /// <c>GAME_LOOP.md §4</c>). Follows the <see cref="BiomeEntered"/> for that biome.</summary>
 public record BiomeNodePlanRevealed(IReadOnlyList<string> NodeKinds) : BattleEvent;
 
-/// <summary>Emitted once at the start of a biome-mode run: the whole playable biome subset (the seeded 10-of-18)
+/// <summary>Emitted at the start of a biome-mode run and of each later course: the whole playable biome subset (the seeded 10-of-18)
 /// laid out on the Town Map's rigid grid (<c>docs/TODO.md</c> Stage 4c) so the client can draw it. Each
 /// <see cref="RegionMapBiome"/> carries its id, name, type theme, the ids of its playable neighbours (the graph
 /// edges), and its grid cell — the client wires the overworld map and traces the route through it as
 /// <see cref="BiomeEntered"/> events arrive. <see cref="Routes"/> is the collision-free, cell-by-cell orthogonal
 /// path per edge (<see cref="IslandLayoutGenerator"/>'s output), so the client draws the actual corridor between
 /// two biomes' cells rather than a straight line; <see cref="Width"/>/<see cref="Height"/> size the grid canvas.
-/// Static for the run (same seed ⇒ same map, same layout — <see cref="RunDirector"/> computes it once at run
-/// start); the legacy endless chain never emits it.</summary>
+/// Static until the next map (same seed ⇒ same map, same layout); the legacy endless chain never emits it.</summary>
 public record RegionMapRevealed(
     int Width,
     int Height,
@@ -201,7 +200,7 @@ public record ShopItemPurchased(string ItemName, int Price, int Balance) : Battl
 /// <paramref name="Name"/>/<paramref name="Level"/>/<paramref name="Types"/>/<paramref name="MaxHp"/> for the
 /// card); <paramref name="PartyFull"/> + the current <paramref name="Party"/> snapshot let the modal show the
 /// swap-out choice when the roster is at its cap. <paramref name="Source"/> is the channel
-/// (<c>"ThemedDraft"</c> / <c>"BossCatch"</c> / <c>"MasterBall"</c>).</summary>
+/// (<c>"ThemedDraft"</c> / <c>"BossCatch"</c> / <c>"MasterBall"</c> / <c>"GymReward"</c>).</summary>
 public record AcquisitionOffered(
     string Source,
     int SpeciesId,
