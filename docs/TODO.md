@@ -62,6 +62,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
+| **A PC for a full party** (§4.2) | L | ✅ | Plan approved 2026-12-30. Send the newcomer to the PC; swap at Poké Centers. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -78,7 +79,6 @@ The inline-rules groups (B through H) are all archived.
 | **Story road 4: badges and map** (§4.8) | M | ✗ 1, 2, 6 | |
 | **Story road 5: badge effects** (§4.8) | S–M | ✗ 1, 2, 3, 6 | |
 | **Story road 6: story scenes and the rival** (§4.8) | M | ✗ 1, 2, 6 | |
-| **A PC for a full party** (§4.2) | M–L | ✗ 1, 2, 3, 6 | Releasing a member and declining exist already; the PC is new. |
 | **Progressive difficulty** (§4.2) | L | ✗ 1, 2, 4, 6, 7 | |
 | **Dev Mode — next features** (§4.6) | M | ✗ 1–7 | "Force the first enemy" would speed the two slowest specs. |
 | **Agent profiles → project skills** (§4.6) | M | ✗ 2 | |
@@ -171,31 +171,47 @@ Nothing open. Stone evolutions shipped 2026-12-24 (`TODO_ARCHIVE.md` → *§4.1 
 
 ### 4.2 Run loop and progression
 
-- [ ] **A PC for a full party** *(asked for by Mo 2026-12-30: leg 3 of Story nears the party limit) — M–L.* When a Pokémon
-  wants to join a party of six, the player should be able to release a member, send a Pokémon to the PC, or turn it down.
-  **Today:** two of the three exist, on every channel (draft, boss catch, Master Ball, gym reward): ADD (SWAP) picks a
-  benched member to release, with a confirm step, and DECLINE turns the newcomer down (`AcquisitionModal.tsx`,
-  `AcquisitionResolution.cs`). The PC is missing, so taking a seventh Pokémon always costs one for good.
-  **DoR:** ✗ not Ready — gaps **1, 2, 3, 6**; needs a `/plan`.
-  1. **Intent + acceptance** (drafted): the full-party offer gives all three choices; a Pokémon sent to the PC keeps its
-     level, moves and nickname, and can come back into the party later in the run. *Open, for Mo:*
-     - **Who goes to the PC:** the newcomer only, as in Gen 1, or a party member in its place too?
-     - **When the player can reach it:** at a Poké Center stop, between places, or any time outside battle?
-     - **What happens in storage:** does a stored Pokémon heal, and does it earn the bench EXP share? Suggested: no EXP.
-     - **Size:** Gen 1's 12 boxes of 20, or one plain list?
-     - **Mode:** Story only, or Sandbox too? Both use the same offer.
-  2. **Design:** `/plan` needed. Known so far: the PC belongs to the run and resets with it (`product.md` 2), so it sits
-     beside `RunState.Party`. Commands to the server name party members by slot, which was accepted only while slots stay
-     stable, "e.g. a PC box" being the reason to look again (`TODO_ARCHIVE.md`). The PC screen also needs its look agreed.
-  3. **Gen-variable surface:** where a Pokémon goes when the party is full, and the PC's size, differ by generation, so
-     they need a seam or profile value; the plan names it.
-  4. **Gen 1 source:** with a full party, a catch or gift goes to the current box (pokered
-     `engine/items/item_effects.asm:550-565`, `engine/events/give_pokemon.asm`); a full box refuses the ball or the gift.
-     12 boxes of 20 (`constants/pokemon_data_constants.asm`). Bill's PC deposits, withdraws and releases, but never takes
-     the last party member (`engine/pokemon/bills_pc.asm`). Ours departs from this today (`GEN_DIFFERENCES.md`, catching).
+- [ ] **A PC for a full party** *(asked for by Mo 2026-12-30: leg 3 of Story nears the party limit; plan approved the same day) — L,
+  roughly 180k tokens to build, plus 180k for both reviews and `docs-cleanup`.* When a Pokémon wants to join a party of six, the player can
+  release a member, send the newcomer to the PC, or turn it down.
+  **Today:** ADD (SWAP) releases a benched member for good and DECLINE turns the newcomer down, on every channel (draft, boss
+  catch, Master Ball, gym reward: `AcquisitionModal.tsx`, `AcquisitionResolution.cs`). The PC is missing.
+  **DoR:** ✅ every item is answered; waiting for Mo's greenlight.
+  1. **Intent + acceptance:** a full-party offer gives all three choices. A stored Pokémon keeps its level, moves and nickname, and can
+     come back into the party at a later Poké Center.
+     **Rulings (Mo, 2026-12-30):**
+     - From the join offer only the newcomer goes to the PC, as in Gen 1, never a party member in its place.
+     - The PC opens at Poké Center stops only.
+     - A stored Pokémon is healed and earns no EXP.
+     - One plain list, no boxes. Story and Sandbox both get it. It belongs to the run and empties when the run ends.
+     - The PC screen appears only when someone is stored, so a run that never uses it isn't interrupted.
+     - A Pokémon can't be released from the PC.
+     - The last Poké Center of a won run skips the PC, since the run ends there.
+  2. **Design** (plan approved by Mo, 2026-12-30):
+     - *Join offer, party full:* RELEASE A MEMBER (today's ADD (SWAP), renamed), SEND TO PC and DECLINE. SEND TO PC asks for a nickname,
+       then the log says "PIDGEY was transferred to BILL's PC!". With a full PC it is greyed out.
+     - *PC screen:* after the heal question and before the lead choice, the party beside the stored Pokémon, on today's party cards. The
+       player can STORE, TAKE OUT or swap one for one as often as they like, then presses DONE.
+     - *Always kept:* at least one Pokémon that can fight. If the lead is stored, the first standing member leads until the lead choice.
+     - *Engine:* a `PokemonStorage` list beside `RunState.Party`. `AcquisitionDecision` gains "send to PC". A new `StorageRunEvent` runs
+       between the heal and the lead choice and loops until DONE, like the shop.
+     - *Ids, not slots:* store and take-out commands name a Pokémon by its id, because slots now move (`TODO_ARCHIVE.md` accepted slots only
+       while they stay stable). `Party` gains a remove that keeps the right lead. A stale or invalid request changes nothing.
+     - *Server and client:* new events, hub commands and the PC screen. An open PC survives a refresh, like the shop.
+  3. **Gen-variable surface:** the capacity is a value on `GenerationProfile` (Gen 1: 12 boxes of 20, so 240; Gen 2: 14 of 20, so 280,
+     pokecrystal `constants/pokemon_data_constants.asm`). The "BILL's PC" line goes in the client's `GenerationPresentation`. No battle rule
+     changes.
+  4. **Gen 1 source:** with a full party, a catch or gift goes to the current box (pokered `engine/items/item_effects.asm`, `.sendToBox`;
+     `engine/events/give_pokemon.asm`); a full box refuses the ball or the gift. 12 boxes of 20 (`constants/pokemon_data_constants.asm`).
+     Bill's PC never takes the last party member (`engine/pokemon/bills_pc.asm`). Storing copies the HP as it is
+     (`engine/pokemon/add_mon.asm`, `_MoveMon`), so our heal is a departure to record in `GEN_DIFFERENCES.md`, whose catching entry also
+     changes.
   5. **Data vs runtime:** runtime only, engine, event wire and client; no imported data.
-  6. **Test:** set by the plan's rulings. Likely: a stored Pokémon comes back unchanged, the last party member can't be
-     stored, and a new run starts with an empty PC. **E2E:** likely `acquisition.spec.ts`.
+  6. **Test:** a stored Pokémon comes back with the same level, moves and nickname, at full health and with no EXP earned. The last standing
+     member can't be stored, storing any member keeps the right lead, a full PC refuses, and a new run starts empty. All four join
+     channels can send to the PC; a refresh reopens the PC screen; Sandbox seeds that never use the PC play the same.
+     **E2E:** `acquisition.spec.ts`, `poke-center.spec.ts`, `reconnect.spec.ts`. None of them fills a party of six, so that path is also
+     played once in a muted browser.
   7. **Dependencies:** none. The run simulator turns down offers once its party is full, so it keeps working.
 - [ ] **Progressive difficulty** beyond `targetBst = lead BST + depth × 10`; trainer encounters at milestones.
   **DoR (V16):** ✗ not Ready — gaps **1, 2, 4, 6, 7**; needs a `/plan`. *Drafted:*
