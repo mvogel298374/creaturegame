@@ -699,11 +699,14 @@ the linked design doc instead — pull it there and leave only the pointer here.
   (see the status badge bullets in §2).
 - Under the Gen 1 profile the battle log colours its lines: super effective green, not very effective dimmed, no effect
   red, loot dark gold, events blue.
+- From turn 2 of a battle on, a faint line with a tiny "Turn 3" at its right end marks where each turn starts in the log. Screen readers
+  skip it. Gen 1 has no such marker.
 - Each move in the FIGHT menu shows its name, type, PP (red when low) and, where they apply, power, a STAB tag and a ×N
   effectiveness pill against the current foe, in a 2×2 grid. Under the Gen 1 profile power reads as plain ink (`POW 85`),
   STAB is an outlined tag and the tags are square; at 520px wide and below the moves stack in one column.
-- Design detail → `GENERATION_PROFILE.md` §7.5.  History → `TODO_ARCHIVE.md` → *§4.3 4d+ · Battle HUD and move select:
-  Kanto Sage pass* and *§5 No made-up HP at the start of a run*.
+- Design detail → `GENERATION_PROFILE.md` §7.5; the turn divider → `FRONTEND_PLAN.md` → *The turn divider*.  History →
+  `TODO_ARCHIVE.md` → *§4.3 4d+ · Battle HUD and move select: Kanto Sage pass*, *§5 No made-up HP at the start of a run* and
+  *§4.5 Turn divider in the battle log*.
 
 ### Party strip
 - Once the party has more than one member, a row above the player's nameplate shows each one's sprite, level and HP bar

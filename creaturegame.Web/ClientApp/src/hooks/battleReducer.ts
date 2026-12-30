@@ -262,6 +262,11 @@ export const initialState: BattleState = {
 // The battle log keeps only the newest lines; the oldest go first. Ids stay stable, so React keys don't shift.
 export const LOG_CAP = 1000;
 
+function appendLog(log: LogEntry[], entry: Omit<LogEntry, 'id'>): LogEntry[] {
+  const next = [...log, { id: (log[log.length - 1]?.id ?? 0) + 1, ...entry }];
+  return next.length > LOG_CAP ? next.slice(-LOG_CAP) : next;
+}
+
 export function battleReducer(state: BattleState, action: Action): BattleState {
   switch (action.type) {
     case 'BATTLE_STARTED':
@@ -294,6 +299,10 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         phase: 'choosing',
         animating: false,
         turnNumber: action.turnNumber,
+        // A failed item re-prompts the same turn number, which gets no second divider.
+        log: action.turnNumber > 1 && action.turnNumber !== state.turnNumber
+          ? appendLog(state.log, { message: `Turn ${action.turnNumber}`, divider: true })
+          : state.log,
         // Identity is re-asserted every turn from the server's own view of the field, so a client that missed (or
         // replayed a stale) BattleStarted / CreatureSwitchedIn is corrected by the very next turn prompt.
         playerName: action.playerName,
@@ -334,11 +343,8 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         playerLevel: action.finalLevel,
         beatenBoss: action.beatenBoss ?? null,
       };
-    case 'LOG': {
-      const last = state.log[state.log.length - 1];
-      const log = [...state.log, { id: (last?.id ?? 0) + 1, message: action.message, tone: action.tone }];
-      return { ...state, log: log.length > LOG_CAP ? log.slice(-LOG_CAP) : log };
-    }
+    case 'LOG':
+      return { ...state, log: appendLog(state.log, { message: action.message, tone: action.tone }) };
     case 'UPDATE_HP':
       if (action.id === state.playerId) return { ...state, playerHp: action.hp };
       if (action.id === state.enemyId)  return { ...state, enemyHp: action.hp };

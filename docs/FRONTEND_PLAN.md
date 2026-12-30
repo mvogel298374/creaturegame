@@ -160,6 +160,15 @@ features). This stage added:
 | Battle text log | React | Scrolling text, standard HTML |
 | Action menu + move buttons | React | Standard buttons, easy to disable/enable |
 
+#### The turn divider
+
+From turn 2 of a battle on, the log marks each new turn with a faint hairline and a tiny "Turn 3" at its right end (`LogEntry.divider`,
+`.log-turn`). Gen 1 has no such marker; ours shows which turn a mid-turn effect, such as Leech Seed's drain, belongs to.
+- *Unobtrusive on purpose* (ruling by Mo, 2026-12-30): readable when you look for it, never eye-catching. So it is dim, not bold, about half
+  a log line high, and hidden from screen readers, which would otherwise announce every turn.
+- *When:* the reducer adds it on `TURN_STARTED` when the turn number changes, so a failed item that re-prompts the same turn adds none. Turn 1
+  gets none, because the "VS" line already marks the start.
+
 ### 3a. Stats Overlay
 
 Triggered by the STATS button in the battle action menu. Renders as a full-panel overlay

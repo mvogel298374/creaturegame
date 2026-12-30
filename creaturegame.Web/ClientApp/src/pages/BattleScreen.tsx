@@ -308,9 +308,10 @@ export function BattleScreen() {
 
       <div className="battle-panel">
         <div className="battle-log" ref={logRef} role="log" aria-live="polite">
-          {state.log.map(entry => (
-            <p key={entry.id} className={`log-line${entry.tone ? ` log-line--${entry.tone}` : ''}`}>{entry.message}</p>
-          ))}
+          {state.log.map(entry => entry.divider
+            ? <p key={entry.id} className="log-turn" aria-hidden="true"><span>{entry.message}</span></p>
+            : <p key={entry.id} className={`log-line${entry.tone ? ` log-line--${entry.tone}` : ''}`}>{entry.message}</p>
+          )}
           {state.phase === 'connecting' && (
             <p className="log-line log-line--muted">Connecting…</p>
           )}

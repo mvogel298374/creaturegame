@@ -287,13 +287,41 @@ describe('battleReducer — phase transitions', () => {
     expect(next.enemyStatus).toBe('None');
   });
 
-  describe('reopening the bag after a failed item use', () => {
-    const turnStarted = (turnNumber: number): Action => ({
-      type: 'TURN_STARTED', turnNumber,
-      playerName: 'PIKACHU', playerId: 1, enemyName: 'RATTATA', enemyId: 2,
-      playerHp: 100, playerMaxHp: 100, playerStatus: 'None', playerXpThisLevel: 0, playerXpToNextLevel: 100,
-      enemyHp: 80, enemyMaxHp: 80, enemyStatus: 'None', moves: [], canSwitch: true, fightContinuesLock: false,
+  const turnStarted = (turnNumber: number): Action => ({
+    type: 'TURN_STARTED', turnNumber,
+    playerName: 'PIKACHU', playerId: 1, enemyName: 'RATTATA', enemyId: 2,
+    playerHp: 100, playerMaxHp: 100, playerStatus: 'None', playerXpThisLevel: 0, playerXpToNextLevel: 100,
+    enemyHp: 80, enemyMaxHp: 80, enemyStatus: 'None', moves: [], canSwitch: true, fightContinuesLock: false,
+  });
+
+  describe('the turn divider in the log', () => {
+    const dividers = (turns: number[], from = ready({ turnNumber: 0 })) =>
+      turns.map(turnStarted).reduce(battleReducer, from).log.filter(l => l.divider).map(l => l.message);
+
+    it('opens every turn from the second on', () => {
+      expect(dividers([1, 2, 3])).toEqual(['Turn 2', 'Turn 3']);
     });
+
+    it('shows once when a failed item re-prompts the same turn', () => {
+      expect(dividers([1, 2, 2, 3])).toEqual(['Turn 2', 'Turn 3']);
+    });
+
+    it('starts over with the next battle, even one that follows a two-turn battle', () => {
+      expect(dividers([1, 2, 1, 2])).toEqual(['Turn 2', 'Turn 2']);
+    });
+
+    it('marks the current turn once after a refresh', () => {
+      expect(dividers([5], initialState)).toEqual(['Turn 5']);
+    });
+
+    it('comes before the messages of its turn', () => {
+      const log = [turnStarted(2), { type: 'LOG', message: 'RATTATA used TACKLE!' } as Action]
+        .reduce(battleReducer, ready({ turnNumber: 1 })).log;
+      expect(log.map(l => l.message)).toEqual(['Turn 2', 'RATTATA used TACKLE!']);
+    });
+  });
+
+  describe('reopening the bag after a failed item use', () => {
     const failedThenReprompted = () =>
       [{ type: 'PLAYER_CHOSE' } as Action, { type: 'ITEM_USE_FAILED' } as Action, turnStarted(1)]
         .reduce(battleReducer, ready({ phase: 'choosing', turnNumber: 1 }));

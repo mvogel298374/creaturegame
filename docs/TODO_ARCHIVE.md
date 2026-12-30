@@ -103,6 +103,41 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Turn divider in the battle log ✅ DONE (2026-12-30)
+
+The entry as approved:
+
+- [x] **Turn divider in the battle log (S, ~50k tokens; asked by Mo, 2026-12-30).** The log runs from one turn into the next, so a mid-turn
+  effect such as Leech Seed's drain looks early or late. **DoR:** ✅ Ready (approved by Mo, 2026-12-30).
+  - **Intent and acceptance:** from turn 2 on, each turn starts with a faint hairline in the log, with a tiny "Turn 3" at its right end. You
+    can read it when you look for it, but it doesn't draw the eye while you play ("very unobtrusive", Mo). It appears when the menu opens for
+    that turn. Turn 1 gets none, because the "PIKACHU VS BULBASAUR" line already marks the start. It shows in Story and Sandbox, always on.
+  - **Design:** a 1px line in the log's dim colour, faded to about 40%; the label in the smallest text size, not bold, slightly less faded.
+    It takes about half the height of a log line. No animation, sound or colour. Screen readers skip it. The client adds it when
+    `TURN_STARTED` brings a new turn number, and it counts towards the log's length limit. Mo sees a screenshot before the commit.
+  - **Gen-variable surface:** none. The word "Turn" stays inline as UI text (waiver by Mo, 2026-12-30). **Gen 1 source:** none; Gen 1 shows
+    no turn marker, so this is our own addition. The turn order and Leech Seed's timing don't change. **Data vs runtime:** client only:
+    `battleReducer.ts`, `timeline.ts` (the log entry type), `BattleScreen.tsx`, `BattleScreen.css`.
+  - **Quirk to test:** one divider per turn, even when a failed item reopens the menu; none on turn 1 of any battle; after a refresh on turn 2
+    or later, the current turn's divider shows once. The look is checked in a muted browser at 1280x800 and 1920x1080. "E2E:"
+    `battle.spec.ts`, `cadence.spec.ts`. **Dependencies:** none. Presentation only, so no G3 reviews.
+
+As built, client only (design: `FRONTEND_PLAN.md` → *The turn divider*):
+- `timeline.ts`: `LogEntry.divider`. `battleReducer.ts` adds a "Turn N" divider on `TURN_STARTED` when N is over 1 and differs from the
+  current turn number, through a new `appendLog` helper that also serves `LOG` and keeps the length cap.
+- `BattleScreen.tsx` renders it as `.log-turn` with `aria-hidden`. `BattleScreen.css`: a 1px line at 40% opacity, the label at 60% in
+  `--fs-xs`, not bold, about half a log line high.
+- Mo's rulings: a very unobtrusive look, no divider on turn 1, and the word "Turn" stays inline (`TODO.md` §9).
+
+Verification:
+- Typecheck and Vitest pass on the final code. The .NET suite was not run: no .NET file changed. No G3 reviews: presentation only.
+- E2E `battle.spec.ts` and `cadence.spec.ts` pass.
+- Seen in a muted browser at 1280x800 and 1920x1080: turns 2 to 5 got one divider each and turn 1 none; after a refresh on turn 5,
+  "Turn 5" showed once. Mo approved the look from the screenshots.
+- The failed-item re-prompt and the restart in the next battle are covered by unit tests only.
+
+---
+
 ## §4.5 One evolution animation for every Pokémon ✅ DONE (2026-12-30)
 
 The entry as approved:

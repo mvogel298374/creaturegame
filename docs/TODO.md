@@ -630,6 +630,9 @@ recommendation, and what it unblocks.
 - **Player name** (rulings by Mo, 2026-12-28): names and nicknames keep their typed case; the Gen 1 character set and a
   pasted name losing letters to leading spaces are waived; after SKIP the answer goes to the balls with no reply from Oak;
   Escape does nothing at the name question; no preset names. Record: `TODO_ARCHIVE.md` → *§4.3 Player name*.
+- **Turn divider in the battle log** (rulings by Mo, 2026-12-30): a very unobtrusive look; no divider on turn 1; the word
+  "Turn" stays inline as UI text (waiver of `generation-seams.md` rule 4). Record: `TODO_ARCHIVE.md` → *§4.5 Turn divider in
+  the battle log*.
 - **No `data-testid` attributes** — deferred: specs lean on stable semantic classes; add one only where a class proves
   brittle.
 - **No visual-regression canvas snapshots** — skipped for maintenance cost.

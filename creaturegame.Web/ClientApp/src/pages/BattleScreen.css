@@ -256,6 +256,24 @@
   color: var(--clr-text-muted);
 }
 
+/* Kept faint on purpose: docs/FRONTEND_PLAN.md → The turn divider. */
+.log-turn {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-sm);
+  font-size: var(--fs-xs);
+  line-height: 1;
+  color: var(--clr-text-muted);
+}
+.log-turn::before {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.4;
+}
+.log-turn > span { opacity: 0.6; }
+
 /* Type-effectiveness cues on damage lines: super-effective green, not-very-effective grey, no-effect red. */
 .log-line--super {
   color: #4caf50;
@@ -309,6 +327,7 @@
 [data-generation="gen1"] .log-line { color: inherit; font-weight: 700; letter-spacing: 0; }
 [data-generation="gen1"] .log-line--muted,
 [data-generation="gen1"] .log-line--weak { color: var(--ks-dim); }
+[data-generation="gen1"] .log-turn { color: var(--ks-dim); }
 [data-generation="gen1"] .log-line--super { color: #1f661a; }
 [data-generation="gen1"] .log-line--immune { color: #a5281c; }
 [data-generation="gen1"] .log-line--loot { color: #6f5200; }
