@@ -56,7 +56,7 @@ public class LearnsetImportTests
     }
 
     [Fact]
-    public void ExtractLearnset_KeepsLowestLevelWhenMoveRepeats()
+    public void ExtractLearnset_KeepsEveryLevelOfARepeatedMove()
     {
         var pokemon = new PokeApiPokemon
         {
@@ -66,7 +66,7 @@ public class LearnsetImportTests
 
         var result = LearnsetMapper.ExtractLearnset(pokemon, 1);
 
-        Assert.Equal((33, 1, LearnMethod.LevelUp), Assert.Single(result));
+        Assert.Equal([(33, 1, LearnMethod.LevelUp), (33, 7, LearnMethod.LevelUp)], result);
     }
 
     [Fact]

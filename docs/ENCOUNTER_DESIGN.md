@@ -342,7 +342,7 @@ Strong/Boss caller can't forget it and silently lose the gate. `EncounterFactory
 (TM/HM) rows, tagged by a new `LearnMethod` field on `PokemonLearnset` (EF migration `AddLearnsetMethod`,
 existing rows default `LevelUp`). A full `PokeApiConnector` re-import has been run — `pokemon.db` carries
 **2,860 Machine rows across 145 species** (the 6 no-TM-learners like Caterpie/Magikarp have none) alongside the
-989 level-up rows. Pinned by `LearnsetImportTests` (mapper) + `MigrationTests` (column + round-trip).
+1,090 level-up rows. Pinned by `LearnsetImportTests` (mapper) + `MigrationTests` (column + round-trip).
 - ⚠️ **Integration hazard (two places change together):** every *level-up* path — base moveset selection,
   player setup, evolution, and `MoveLearning` on level-up — filters `LearnMethod == LevelUp` so TM rows can't
   leak into level-up learning. `CreateEnemyAsync` includes Machine rows for both the `TmEnhanced` **and**

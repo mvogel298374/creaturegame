@@ -32,7 +32,7 @@ public sealed class RunRules
     /// <summary>Whether a catch pays the XP a defeat would (<c>ENCOUNTER_DESIGN.md</c> §4).</summary>
     public bool CatchPaysXp { get; init; }
 
-    /// <summary>Whether a jump of several levels offers every crossed level's moves (<c>GENERATION_SEAMS.md</c> §2, RunRules).</summary>
+    /// <summary>Whether a win offers every crossed level's moves, and an evolution skips those just offered (<c>GENERATION_SEAMS.md</c> §2, RunRules).</summary>
     public bool SkippedLevelsTeachMoves { get; init; }
 
     /// <summary>Gen-1-faithful default: no XP scaling at any level (multiplier 1.0 throughout) — so every caller

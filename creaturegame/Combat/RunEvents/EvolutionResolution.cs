@@ -10,7 +10,7 @@ internal static class EvolutionResolution
     public static async Task<bool> TryEvolveAsync(
         Creature member,
         EvolutionContext trigger,
-        int firstTaughtLevel,
+        int? levelBeforeWin,
         RunContext ctx
     )
     {
@@ -44,8 +44,10 @@ internal static class EvolutionResolution
             }
         }
 
+        // Null offers only the current level's moves, repeats included (GENERATION_SEAMS.md §2, RunRules).
+        int firstTaughtLevel = levelBeforeWin + 1 ?? member.Level;
         var offeredByOldForm = member
-            .Learnset.Where(e => e.Level >= firstTaughtLevel && e.Level < member.Level)
+            .Learnset.Where(e => e.Level > levelBeforeWin && e.Level <= member.Level)
             .Select(e => e.Move.Id)
             .ToHashSet();
         bool staysFainted = !member.IsAlive() && !evolution.RevivesFainted;

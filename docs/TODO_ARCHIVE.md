@@ -103,6 +103,62 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.2 Evolved forms' repeated moves ✅ DONE (2026-12-30)
+
+*(M. Found by `requirements-review` during *Moves of skipped levels* and checked against pokered; entry confirmed by Mo
+2026-12-30. The second part, no repeated question after an evolution, was added by Mo's dictation the same day.)*
+
+**Was.** Gen 1 lists some moves twice for a species, at level 1 (what a wild one starts with) and again at a later level
+(what a raised one learns). `LearnsetMapper` kept only the lowest level, and a level-up never offers a level 1 move. So
+a raised Metapod never got Confusion (12) as Butterfree, and a raised Magikarp never got Bite (20), Dragon Rage (25),
+Leer (32) or Hydro Pump (41) as Gyarados. 62 species lacked at least one later level-up entry; many of those did no
+harm, as the earlier form had already taught the move.
+
+**Shipped, import.** `LearnsetMapper` keeps every (move, level) level-up pair. `LearnsetMoveSelector` counts each move
+once, from its lowest level, so no moveset holds a move twice, no weighting shifts and no starting moveset changes.
+PokeAPI's `red-blue` data has every later entry. A full importer run added 101 rows over 62 species and removed none
+(1,090 level-up rows); `moves.db` and `items.db` unchanged. No schema change. Design: `DATA_IMPORT.md` §4.6.
+
+**Shipped, repeated question.** `EvolutionResolution.TryEvolveAsync` takes `levelBeforeWin`. With the run switch
+(`RunRules.SkippedLevelsTeachMoves`) on, the new form skips every move the old form offered in that win, taken or
+declined, the final level's and single-level gains included. With null (switch off, or a stone) Gen 1's second offer
+stays. A deliberate departure: Gen 1 asks twice (pokered `engine/pokemon/evos_moves.asm:212`), and Mo was told so.
+Design: `GENERATION_SEAMS.md` §2, `GEN_DIFFERENCES.md` → Gaining several levels at once.
+
+**DoR: Ready.**
+- Acceptance: every level-up entry of pokered's learnsets is in `pokemon.db`; a raised Pokémon is offered a repeated
+  move at its later level unless it knows it; the moves of a wild, drafted or caught Pokémon do not change. In a run, a
+  level-up evolution never repeats a move the old form offered in that win.
+- Seam: none new; the version group stays in `GenerationImportScope`.
+- Gen 1 source: pokered `data/pokemon/evos_moves.asm`, the level 1 moves in `data/pokemon/base_stats/`, and
+  `engine/pokemon/evos_moves.asm:212`.
+- Data vs runtime: both (importer mapping, full re-import, selector; the evolution rule is runtime). Dependencies: none.
+- Quirks: Butterfree's Confusion at 1 and 12 and Gyarados' Bite at 1 and 20; a move both forms list at the level reached
+  is offered once with the run switch on and twice with it off. E2E: `learnset`.
+
+**Tests.** `Gen1LearnsetDataContractTests` compares every level-up row with pokered for all 151 species
+(`PokeredGen1Learnsets`) and shows that no starting moveset changes; the data tests were seen failing against the old
+database. Also: the reversed mapper test, a selector theory, and a real run in which a raised Metapod learns Confusion
+and a raised Magikarp learns Bite.
+
+**Count correction.** *Moves of skipped levels* recorded four cases where the new form could repeat a move at the final
+level. It left out trade evolutions: there are eleven, all reachable without cancelling an evolution (Charizard Fire
+Spin; Alakazam Psychic and Reflect; Machamp Seismic Toss and Submission; Golem Explosion; Dewgong Aurora Beam; Gengar
+Dream Eater; Seaking Agility; Omastar Spike Cannon and Hydro Pump). Mo's earlier ruling to accept the repeat rested on
+the wrong count and was replaced.
+
+**Rulings (Mo, 2026-12-30).** `requirements-review` reported three discrepancies in its final report: the starting moves
+difference (77 species, older than this item) gets its own entry (*Starting moves as Gen 1 fills them*, `TODO.md` §4.2);
+add the level 1 comparison to the test; the Gen 1 departure wording, which was fixed. It reviewed the evolution fix as a
+follow-up. `pr-review` returned CHANGES-REQUESTED on one point: a stone from the same win's reward card can still repeat
+a question (Eevee at 27 declining Quick Attack, then a Water Stone). Mo: leave stones as they are; the docs name the
+exception. Its two wording recommendations (the `RunRules` summary, `DATA_IMPORT.md`) were fixed.
+
+**Gates.** CSharpier clean; Rider lint without warnings on changed lines; full .NET suite green on the final code. E2E
+`learnset` green, run before the last edit (the one-line `RunRules` summary comment and docs wording), not after.
+
+---
+
 ## §4.2 Moves of skipped levels ✅ DONE (2026-12-30)
 
 *(S; found by Mo in play 2026-12-30, entry confirmed by Mo the same day. Replaces Mo's 2026-12-15 ruling, for runs only:
@@ -149,8 +205,9 @@ the no-repeat rule, add a test that the generation switch alone does not widen t
 wording recommendations, the `RunRules` class summary cut to one line among them. `requirements-review` was not re-run
 after the evolution change.
 
-**Known and accepted.** A move the old form offers at the final level can still repeat. Only four cases in the data:
-Goldeen/Seaking Agility, Omanyte/Omastar Spike Cannon and Hydro Pump, Charmeleon/Charizard Fire Spin.
+**Known and accepted at the time, since fixed.** A move the old form offers at the final level could still repeat. The
+count given here, four cases, was wrong: it left out trade evolutions. Fixed the same day (*§4.2 Evolved forms' repeated
+moves*).
 
 **Gates.** CSharpier clean; Rider lint without warnings on changed lines; full .NET suite green on the final code. E2E
 `move-replacement` and `learnset` green, run before the last two edits (the `RunRules` summary comment and the extra

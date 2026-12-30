@@ -146,7 +146,7 @@ internal sealed class BattleRunEvent(
                 anyEvolved |= await EvolutionResolution.TryEvolveAsync(
                     member,
                     new EvolutionContext.LeveledTo(member.Level),
-                    firstTaughtLevel: teachSkipped ? lvl + 1 : member.Level,
+                    levelBeforeWin: teachSkipped ? lvl : null,
                     ctx
                 );
         }

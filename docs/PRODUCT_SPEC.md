@@ -500,10 +500,19 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - A win worth several levels takes the creature straight to the final level: one "grew to level N!" line and one stat
   panel with the total gains. The moves of every level gained are then offered in level order (Gen 1 offers only the
   final level's); with four moves known, each asks which to forget. If it evolves in that win, the new form then offers
-  its own moves for the same levels, without repeating one the old form offered at a skipped level. The same holds for a
-  benched creature.
-- Design detail → `GENERATION_SEAMS.md` (`ExperienceRules`, `AwardStatExp`), `STATE_MODEL.md` §2.  History →
-  `TODO_ARCHIVE.md` → *XP formula: generic integer pipeline*, *§4.2 Moves of skipped levels*.
+  its own moves for the same levels, without repeating one the old form just offered. The same holds for a benched
+  creature.
+- A level-up evolution never repeats a move the old form just offered, even after a single level. Gen 1 asks twice. An
+  evolution stone from the same win's reward card can still repeat one.
+- Design detail → `GENERATION_SEAMS.md` (`ExperienceRules`, `AwardStatExp`), `STATE_MODEL.md` §2. History →
+  `TODO_ARCHIVE.md` → *XP formula: generic integer pipeline*, *§4.2 Moves of skipped levels*, *§4.2 Evolved forms'
+  repeated moves*.
+
+### Moves a raised Pokémon learns later
+- A move Gen 1 lists both at level 1 and at a later level is offered at the later level to a Pokémon that does not know
+  it: a Butterfree raised from Metapod can learn Confusion at 12, a Gyarados raised from Magikarp Bite at 20.
+- The moves a wild, drafted or caught Pokémon starts with are not affected by the later listing.
+- Design detail → `DATA_IMPORT.md` §4.6. History → `TODO_ARCHIVE.md` → *§4.2 Evolved forms' repeated moves*.
 
 ## 5. Economy (bag, wallet, shop, rewards)
 

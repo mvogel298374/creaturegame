@@ -709,6 +709,9 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   Seam: `IBattleRules.SkippedLevelsTeachMoves`. Our XP multiplier and bench bonus (`RunRules`) make such jumps more
   common at low levels than the plain Gen 1 award does, so a run offers every crossed level's moves
   (`RunRules.SkippedLevelsTeachMoves`).
+- **A move both forms list at the level reached is offered twice:** the old form offers it at the level-up, then the
+  evolution calls `LearnMoveFromLevelUp` again for the new form at the same level (pokered
+  `engine/pokemon/evos_moves.asm:212`). A run deliberately asks once, after a single level too (same `RunRules` switch).
 
 #### Level-up box
 - **Four rows, totals only:** the box lists ATTACK, DEFENSE, SPEED, SPECIAL with the new totals and waits for a button

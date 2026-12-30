@@ -127,7 +127,7 @@ internal static class RewardResolution
             && await EvolutionResolution.TryEvolveAsync(
                 target,
                 new EvolutionContext.StoneUsed(stone.ItemId),
-                firstTaughtLevel: target.Level,
+                levelBeforeWin: null,
                 ctx
             )
         )

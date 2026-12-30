@@ -68,14 +68,19 @@ public static class LearnsetMoveSelector
         Func<Attack, int>? machineFloor = null
     )
     {
+        // A move listed at several levels counts once, from its lowest (DATA_IMPORT.md §4.6).
+        var rows = learnset
+            .GroupBy(l => l.MoveId)
+            .Select(g => g.MinBy(l => l.LearnLevel)!)
+            .ToList();
+
         // The strong tiers pick the best moves by score, deterministically, from the species-legal pool that is
         // also level-legal at this level (see IsLevelLegal) — Optimal and TmEnhanced share this pool (never a
         // move the species can't learn); Boss's edge over Strong lives in the other EnemyTierSpec levers, not a
         // wider move pool.
         if (strategy is MoveSelectionStrategy.Optimal or MoveSelectionStrategy.TmEnhanced)
         {
-            var legal = learnset
-                .Where(l =>
+            var legal = rows.Where(l =>
                     movesById.ContainsKey(l.MoveId)
                     && IsLevelLegal(l, movesById, level, machineFloor)
                 )
@@ -84,8 +89,7 @@ public static class LearnsetMoveSelector
         }
 
         // Base tiers: candidates learnable at/below this level, highest learn level first (ties by move id).
-        var candidates = learnset
-            .Where(l => l.LearnLevel <= level && movesById.ContainsKey(l.MoveId))
+        var candidates = rows.Where(l => l.LearnLevel <= level && movesById.ContainsKey(l.MoveId))
             .OrderByDescending(l => l.LearnLevel)
             .ThenBy(l => l.MoveId)
             .Select(l => new Candidate(movesById[l.MoveId], l.LearnLevel))

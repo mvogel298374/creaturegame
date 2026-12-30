@@ -140,12 +140,27 @@ public class RunDirectorEvolutionTests
         Assert.True(events.IndexOf(evolved) < events.IndexOf(learned));
     }
 
-    // 142 XP x 8 on top of exp(5) = 1261 lands on level 10; four full slots turn every offer into a prompt.
+    // 142 XP on top of exp(5) lands on level 6, x 8 on level 10; four full slots turn every offer into a prompt.
     [Theory]
-    [InlineData(false, false, new[] { "old-10" }, new[] { "new-10" })]
-    [InlineData(false, true, new[] { "old-7", "shared", "old-10" }, new[] { "new-10" })]
-    [InlineData(true, false, new[] { "old-7", "shared", "old-10" }, new[] { "new-8", "new-10" })]
-    public async Task Runner_AJumpThatEvolves_OffersTheOldFormsMovesThenTheNewForms(
+    [InlineData(6, false, false, new[] { "both-6" }, new[] { "both-6" })]
+    [InlineData(6, true, false, new[] { "both-6" }, new string[0])]
+    [InlineData(10, false, false, new[] { "old-10", "both-10" }, new[] { "new-10", "both-10" })]
+    [InlineData(
+        10,
+        false,
+        true,
+        new[] { "both-6", "old-7", "shared", "old-10", "both-10" },
+        new[] { "new-10", "both-10" }
+    )]
+    [InlineData(
+        10,
+        true,
+        false,
+        new[] { "both-6", "old-7", "shared", "old-10", "both-10" },
+        new[] { "new-8", "new-10" }
+    )]
+    public async Task Runner_AWinThatEvolves_OffersTheOldFormsMovesThenTheNewForms(
+        int levelReached,
         bool runTeachesSkipped,
         bool generationTeachesSkipped,
         string[] fromOldForm,
@@ -161,21 +176,26 @@ public class RunDirectorEvolutionTests
         player.Learnset =
         [
             At(5, 911, "old-5"),
+            At(6, 915, "both-6"),
             At(7, 912, "old-7"),
             At(8, 913, "shared"),
             At(10, 914, "old-10"),
+            At(10, 916, "both-10"),
         ];
         var outcome = Charmeleon().Outcome with
         {
             NewLearnset =
             [
                 At(5, 921, "new-5"),
+                At(6, 915, "both-6"),
                 At(8, 922, "new-8"),
                 At(9, 913, "shared"),
                 At(10, 923, "new-10"),
+                At(10, 916, "both-10"),
                 At(11, 924, "new-11"),
             ],
         };
+        double xpMultiplier = levelReached == 10 ? 8.0 : 1.0;
         var recorder = new RecordingEmitter();
         var runner = BuildRunner(
             player,
@@ -184,8 +204,8 @@ public class RunDirectorEvolutionTests
             (member, _) => Task.FromResult(member.SpeciesId == 4 ? outcome : null),
             new RunRules
             {
-                XpMultiplierEarly = 8.0,
-                XpMultiplierLate = 8.0,
+                XpMultiplierEarly = xpMultiplier,
+                XpMultiplierLate = xpMultiplier,
                 SkippedLevelsTeachMoves = runTeachesSkipped,
             },
             generationTeachesSkipped
@@ -193,7 +213,7 @@ public class RunDirectorEvolutionTests
 
         await runner.RunAsync();
 
-        Assert.Equal(10, player.Level);
+        Assert.Equal(levelReached, player.Level);
         var events = recorder.Events.ToList();
         int evolvedAt = events.FindIndex(e => e is CreatureEvolved);
         static IEnumerable<string> Offers(IEnumerable<BattleEvent> slice) =>

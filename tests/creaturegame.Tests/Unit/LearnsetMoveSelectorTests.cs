@@ -49,6 +49,44 @@ public class LearnsetMoveSelectorTests
     private static IReadOnlyDictionary<int, Attack> Dict(params Attack[] moves) =>
         moves.ToDictionary(m => m.Id);
 
+    // --- A move listed at several levels --------------------------------------
+
+    [Theory]
+    [InlineData(MoveSelectionStrategy.CanonicalLatest)]
+    [InlineData(MoveSelectionStrategy.WeightedSmart)]
+    [InlineData(MoveSelectionStrategy.TmEnhanced)]
+    [InlineData(MoveSelectionStrategy.Optimal)]
+    public void Learnset_AMoveListedTwice_CountsOnceFromItsLowestLevel(
+        MoveSelectionStrategy strategy
+    )
+    {
+        var moves = Dict(
+            Move(1, "Bite", 60, DamageType.Normal),
+            Move(2, "Leer", 0, DamageType.Normal),
+            Move(3, "Dragon Rage", 40, DamageType.Dragon),
+            Move(4, "Hydro Pump", 120, DamageType.Water),
+            Move(5, "Hyper Beam", 150, DamageType.Normal)
+        );
+        PokemonLearnset[] once = [Entry(1, 1), Entry(2, 1), Entry(3, 1), Entry(4, 1), Entry(5, 52)];
+        PokemonLearnset[] repeated = [Entry(1, 20), Entry(4, 41), .. once, Entry(3, 25)];
+
+        IEnumerable<int> Pick(PokemonLearnset[] learnset) =>
+            LearnsetMoveSelector
+                .Select(
+                    strategy,
+                    learnset,
+                    moves,
+                    level: 60,
+                    DamageType.Water,
+                    DamageType.Flying,
+                    new SeededRandomSource(7)
+                )
+                .Select(m => m.Id);
+
+        Assert.Equal(Pick(once), Pick(repeated));
+        Assert.Equal(4, Pick(repeated).Distinct().Count());
+    }
+
     // --- CanonicalLatest -----------------------------------------------------
 
     [Fact]

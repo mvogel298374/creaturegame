@@ -196,10 +196,10 @@ a pokecrystal or pokeemerald cite is **unverified** (§4.5):
 > level's moves in order, whatever the generation's own `SkippedLevelsTeachMoves` says. The two XP dials make such jumps
 > common, and a missed move was gone for good, so the run undoes its own side effect and `Gen1BattleRules` stays
 > faithful. A creature that evolves in the same win is then offered the new form's moves for the same levels
-> (`EvolutionResolution`), minus any the old form offered at a skipped level. With the switch off, and for a stone, the
-> new form offers only its current level's moves. `IBattleRules.SkippedLevelsTeachMoves` deliberately does not widen the
-> new form's range: Gen 2 also checks only the current level after an evolution (pokecrystal
-> `engine/pokemon/evolve.asm:413-440`, `LearnLevelMoves`).
+> (`EvolutionResolution`), minus any the old form offered in that win, even after a single level. With the switch off,
+> and for a stone, the new form offers only its current level's moves. `IBattleRules.SkippedLevelsTeachMoves`
+> deliberately does not widen the new form's range: Gen 2 also checks only the current level after an evolution
+> (pokecrystal `engine/pokemon/evolve.asm:413-440`, `LearnLevelMoves`).
 
 The Special-stat split is a good illustration of the seam doing its job. Rather than the
 damage formula knowing about generations, `IBattleRules` picks the stat with **`OffensiveStage`**

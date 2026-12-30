@@ -18,7 +18,7 @@ public static class LearnsetMapper
     )
     {
         var scope = GenerationImportScope.For(generation);
-        var lowestLevelByMove = new Dictionary<int, int>();
+        var levelUpMoves = new HashSet<(int MoveId, int LearnLevel)>();
         var machineMoves = new HashSet<int>();
 
         foreach (var entry in pokemon.Moves ?? [])
@@ -35,11 +35,7 @@ public static class LearnsetMapper
                 switch (detail.MoveLearnMethod?.Name)
                 {
                     case LevelUpMethod:
-                        if (
-                            !lowestLevelByMove.TryGetValue(moveId, out var existing)
-                            || detail.LevelLearnedAt < existing
-                        )
-                            lowestLevelByMove[moveId] = detail.LevelLearnedAt;
+                        levelUpMoves.Add((moveId, detail.LevelLearnedAt));
                         break;
                     case MachineMethod:
                         machineMoves.Add(moveId);
@@ -48,11 +44,12 @@ public static class LearnsetMapper
             }
         }
 
-        var levelUp = lowestLevelByMove.Select(kv =>
-            (MoveId: kv.Key, LearnLevel: kv.Value, Method: LearnMethod.LevelUp)
+        var levelUp = levelUpMoves.Select(e =>
+            (e.MoveId, e.LearnLevel, Method: LearnMethod.LevelUp)
         );
+        var levelUpIds = levelUpMoves.Select(e => e.MoveId).ToHashSet();
         var machine = machineMoves
-            .Where(id => !lowestLevelByMove.ContainsKey(id))
+            .Where(id => !levelUpIds.Contains(id))
             .Select(id => (MoveId: id, LearnLevel: 0, Method: LearnMethod.Machine));
 
         return levelUp
