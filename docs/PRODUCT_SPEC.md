@@ -76,7 +76,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Known limit: Story ends after the second gym.
 - Design detail → `ARCHITECTURE.md` §2.14, `ENCOUNTER_DESIGN.md` §10.  History → `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage and portraits* and
   *step 2: the ball pick*, *§4.8 Road to eight badges, step 2b: build leg 1* and *step 2c: leg 2, Pewter City to Cerulean City*, *§4.5 Trainer intro before a fight*,
-  *§4.5 Bigger trainer intro with its own text box* and *§5 PLAY AGAIN goes to the mode choice*
+  *§4.5 Bigger trainer intro with its own text box*, *§4.5 Smaller trainer text box* and *§5 PLAY AGAIN goes to the mode choice*
   (design: `SPRITE_PRESENTATION.md` → *The trainer intro*).
   Open work → `TODO.md` §4.8.
 

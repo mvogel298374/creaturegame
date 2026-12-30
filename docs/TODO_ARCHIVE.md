@@ -103,6 +103,47 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Smaller trainer text box ✅ DONE (2026-12-30)
+
+The entry as approved:
+
+- [x] **Make the trainer's text box slightly smaller (S, ~25k tokens; asked by Mo, 2026-12-30).** The box beside the trainer
+  ("BEAUTY wants to fight!") and its text are slightly too large. **DoR:** ✅ Ready (approved by Mo, 2026-12-30).
+  - **Intent and acceptance:** the text and frame are about 20% smaller, and both lines still read clearly beside the trainer
+    at 1280x800 and 1920x1080. It shows in every trainer fight, so Sandbox changes too.
+
+    | | Before | New |
+    |:--|:--|:--|
+    | Text size, share of battlefield height | 5.5% | 4.5% |
+    | Text size limits | 1.1–2.25rem | 1–1.75rem |
+    | Space inside the frame, top and bottom / sides | 24 / 40px | 16 / 24px |
+    | Maximum width (added by Mo, 2026-12-30, so "Leader Brock wants to fight!" fits on one line) | 18em | 22em |
+
+  - **Design:** the box keeps its place, frame and timing. The trainer picture keeps its size.
+  - **Gen-variable surface:** none, styling only. **Gen 1 source:** none needed; the box's size is our own. **Data vs runtime:**
+    client only, `BattleScreen.css` and `ModalFrame.css`.
+  - **Quirk to test:** none new; an Elite's and a Leader's intro are checked in a muted browser at both sizes. "E2E:" none.
+    **Dependencies:** none. Styling only, so no G3 reviews.
+
+As built (design: `SPRITE_PRESENTATION.md` → *The trainer intro*):
+- `.trainer-line` (`BattleScreen.css`): font size `clamp(1rem, 4.5cqh, 1.75rem)`, maximum width `22em`, base padding `sm`/`md`.
+  `ModalFrame.css` drops it from the larger-padding list, so the Gen 1 frame padding is 16/24px.
+- The 22em limit was a finding during the check, ruled by Mo on 2026-12-30: "Leader Brock wants to fight!" wrapped onto two lines and
+  left the box's right side empty. The old 18em limit predates this item. Very long lines, such as "Leader Giovanni sent out NIDOQUEEN!",
+  may still wrap (an estimate, not seen).
+
+No G3 reviews: styling only.
+
+Verification:
+- Typecheck and Vitest pass on the final code. No E2E ran (the entry names none). The .NET suite was not run (no .NET file changed).
+- Seen in a muted browser before the 22em change: a real Elite's intro in Sandbox, "BEAUTY wants to fight!" at 1280x800 and
+  1920x1080, "BEAUTY sent out VENOMOTH!" at 1280x800 only.
+- Seen in a muted browser on the final code: Brock's intro, both lines, on one row at both sizes. This was a Sandbox run whose stop data
+  was altered in the browser so the client drew a Leader. A real Leader fight in Story was not reached (24 automatic Story runs lost
+  before Brock).
+
+---
+
 ## §4.2 Starting moves as Gen 1 fills them ✅ DONE (2026-12-30)
 
 *(M. Found by `requirements-review` during *Evolved forms' repeated moves*; older than that item. Entry confirmed by Mo
