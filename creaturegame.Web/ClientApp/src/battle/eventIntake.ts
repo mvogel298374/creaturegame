@@ -54,6 +54,7 @@ export function intakeEvent(
   const expansion = expandEvent(eventType, payload, {
     playerId: next.playerId,
     foe: { id: next.foeId, label: presentation.foeName },
+    pc: presentation.pc,
     encounterIndex: next.encounterIndex,
     bossTrainerName: boss.name,
     bossIsLeader: boss.isLeader,

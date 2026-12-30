@@ -30,7 +30,8 @@ public class RunDirectorCourseTests
         string? tradesAt = null,
         Func<RewardChoice>? gymReward = null,
         ScriptedInput? input = null,
-        int bench = 0
+        int bench = 0,
+        int pcCapacity = 0
     )
     {
         var profile = Gen1Profile.Instance;
@@ -71,6 +72,7 @@ public class RunDirectorCourseTests
                 Rules = new ScriptableRules().Deterministic(),
                 Rng = rng,
                 Party = party,
+                Pc = new PcRules(pcCapacity, TakingOutRecalculatesStats: false),
                 Courses = [.. routes.Select(r => r.Course)],
                 RewardSupplier = (ctx, _) =>
                 {
@@ -269,6 +271,38 @@ public class RunDirectorCourseTests
         Assert.Equal(Party.MaxSize, run.Party.Count);
         Assert.Same(onix, run.Party.Members[2]);
         Assert.Equal("Bench1", Assert.Single(run.Events.Of<CreatureAcquired>()).ReplacedName);
+    }
+
+    [Fact]
+    public async Task ALeadersPokemon_SentToThePc_OpensItBeforeTheNextMap_AndNotAfterTheLastGym()
+    {
+        var run = await PlayAsync(
+            1,
+            gymReward: () => new RewardChoice([new CreatureRewardOption(Onix())]),
+            input: new ScriptedInput("tackle").SendsAcquisitionToPc("Rocky"),
+            bench: Party.MaxSize - 1,
+            pcCapacity: 240
+        );
+
+        Assert.Equal("Rocky", Assert.Single(run.Events.Of<SentToPc>()).Name);
+        var stops = run
+            .Events.Events.SkipWhile(e => e is not SentToPc)
+            .Where(e =>
+                e is RecoveryOffered or StorageOffered or LeadChoiceOffered or RegionMapRevealed
+            )
+            .Select(e => e.GetType())
+            .ToList();
+        Assert.Equal(
+            [
+                typeof(StorageOffered),
+                typeof(RecoveryOffered),
+                typeof(LeadChoiceOffered),
+                typeof(RegionMapRevealed),
+            ],
+            stops.Take(4)
+        );
+        Assert.NotNull(Assert.Single(run.Events.Of<RunEnded>()).BeatenBoss);
+        Assert.Equal(typeof(RecoveryOffered), stops[^1]);
     }
 
     [Theory]

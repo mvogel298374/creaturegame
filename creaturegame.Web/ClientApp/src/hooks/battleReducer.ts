@@ -16,6 +16,7 @@ export type PromptKey =
   | 'stoneTarget'
   | 'shop'
   | 'acquisition'
+  | 'storage'
   | 'leadChoice'
   | 'switchIn'
   | 'mimicChoice';
@@ -96,6 +97,14 @@ export interface StoneTargetPrompt {
 // member to swap out) or declines. Aliased to the timeline's wire shape.
 export type AcquisitionPrompt = AcquisitionOffer;
 
+// The open PC. A blocking modal that stays open across moves.
+export interface StoragePrompt {
+  party: PartyMember[];
+  stored: PartyMember[];
+  partyCapacity: number;
+  pcCapacity: number;
+}
+
 // A forced faint-switch (Stage 3): the roster to send a replacement in from (fainted members disabled) + the name
 // that just fainted (for the title). A blocking, non-dismissable modal — the battle waits server-side until the
 // player picks a live member (RespondSwitchIn).
@@ -168,6 +177,7 @@ export interface BattleState {
   // Between-biome lead choice (Stage 1d): the roster to pick the next biome's lead from (the active one flagged),
   // or null when no choice is open. A blocking modal — the run waits server-side until the player picks.
   leadChoice: PartyMember[] | null;
+  storage: StoragePrompt | null;
   // Forced faint-switch (Stage 3): the send-in prompt when the lead faints with a live bench member, or null.
   switchIn: SwitchInPrompt | null;
   mimicChoice: MimicChoicePrompt | null;
@@ -241,6 +251,7 @@ export const initialState: BattleState = {
   shop: null,
   acquisition: null,
   leadChoice: null,
+  storage: null,
   switchIn: null,
   mimicChoice: null,
   party: [],
@@ -515,6 +526,16 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
       return { ...state, leadChoice: action.party };
     case 'HIDE_LEAD_CHOICE':
       return { ...state, leadChoice: null };
+    case 'SHOW_STORAGE': {
+      const { party, stored, partyCapacity, pcCapacity } = action;
+      return { ...state, storage: { party, stored, partyCapacity, pcCapacity } };
+    }
+    case 'STORAGE_CHANGED':
+      return state.storage
+        ? { ...state, storage: { ...state.storage, party: action.party, stored: action.stored } }
+        : state;
+    case 'HIDE_STORAGE':
+      return { ...state, storage: null };
     case 'SHOW_SWITCH_IN':
       return { ...state, switchIn: { party: action.party, faintedName: action.faintedName } };
     case 'HIDE_SWITCH_IN':

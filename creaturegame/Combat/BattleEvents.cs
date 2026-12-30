@@ -199,7 +199,8 @@ public record ShopItemPurchased(string ItemName, int Price, int Balance) : Battl
 /// The offered creature's display fields ride flat (<paramref name="SpeciesId"/> for the sprite,
 /// <paramref name="Name"/>/<paramref name="Level"/>/<paramref name="Types"/>/<paramref name="MaxHp"/> for the
 /// card); <paramref name="PartyFull"/> + the current <paramref name="Party"/> snapshot let the modal show the
-/// swap-out choice when the roster is at its cap. <paramref name="Source"/> is the channel
+/// swap-out choice when the roster is at its cap, and
+/// <paramref name="PcFull"/> rules out the PC. <paramref name="Source"/> is the channel
 /// (<c>"ThemedDraft"</c> / <c>"BossCatch"</c> / <c>"MasterBall"</c> / <c>"GymReward"</c>).</summary>
 public record AcquisitionOffered(
     string Source,
@@ -210,6 +211,7 @@ public record AcquisitionOffered(
     IReadOnlyList<DamageType> Types,
     int MaxHp,
     bool PartyFull,
+    bool PcFull,
     IReadOnlyList<PartyMemberInfo> Party
 ) : PromptEvent;
 
@@ -236,25 +238,24 @@ public static class PartyProjection
 {
     public static IReadOnlyList<PartyMemberInfo> Snapshot(Party party)
     {
-        var members = new List<PartyMemberInfo>(party.Count);
-        for (int i = 0; i < party.Count; i++)
-        {
-            var c = party.Members[i];
-            members.Add(
-                new PartyMemberInfo(
-                    c.Battle.OriginalIdentity?.SpeciesId ?? c.SpeciesId,
-                    c.Name,
-                    c.Id,
-                    c.Level,
-                    c.Attributes.HP,
-                    c.Attributes.MaxHP,
-                    c.Battle.Status,
-                    IsLead: i == party.LeadIndex
-                )
-            );
-        }
-        return members;
+        var lead = party.Lead;
+        return [.. party.Members.Select(c => Info(c, isLead: c == lead))];
     }
+
+    public static IReadOnlyList<PartyMemberInfo> Snapshot(PokemonStorage storage) =>
+        [.. storage.Stored.Select(c => Info(c, isLead: false))];
+
+    private static PartyMemberInfo Info(Creature c, bool isLead) =>
+        new(
+            c.Battle.OriginalIdentity?.SpeciesId ?? c.SpeciesId,
+            c.Name,
+            c.Id,
+            c.Level,
+            c.Attributes.HP,
+            c.Attributes.MaxHP,
+            c.Battle.Status,
+            isLead
+        );
 }
 
 /// <summary>The offered creature was added to the party (accepted). <paramref name="Replaced"/> is true when it
@@ -267,6 +268,27 @@ public record CreatureAcquired(
     bool Replaced,
     string? ReplacedName,
     int? ReplacedId
+) : BattleEvent;
+
+/// <summary>The offered creature went to the PC, as the party was full.</summary>
+public record SentToPc(string Name, int Id, int SpeciesId) : BattleEvent;
+
+/// <summary>The PC is open at a Poké Center; blocks until <see cref="CloseStorage"/>.</summary>
+public record StorageOffered(
+    IReadOnlyList<PartyMemberInfo> Party,
+    IReadOnlyList<PartyMemberInfo> Stored,
+    int PartyCapacity,
+    int PcCapacity
+) : PromptEvent;
+
+/// <summary>A move in the open PC: who was stored, who was taken out (both on a swap), and both lists after it.</summary>
+public record StorageChanged(
+    string? StoredName,
+    int? StoredId,
+    string? TakenOutName,
+    int? TakenOutId,
+    IReadOnlyList<PartyMemberInfo> Party,
+    IReadOnlyList<PartyMemberInfo> Stored
 ) : BattleEvent;
 
 /// <summary>The player declined an acquisition offer — the roster is unchanged and the run advances (a decline

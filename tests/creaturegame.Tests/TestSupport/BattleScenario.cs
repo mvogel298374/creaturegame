@@ -216,6 +216,26 @@ public sealed class ScriptedInput(params string[] moveNames) : IBattleInput
         return this;
     }
 
+    /// <summary>Makes this input send an offered creature to the PC.</summary>
+    public ScriptedInput SendsAcquisitionToPc(string? nickname = null)
+    {
+        _acquisitionDecision = AcquisitionDecision.ToPc(nickname);
+        return this;
+    }
+
+    private readonly Queue<Func<StorageContext, StorageAction>> _pcScript = new();
+
+    /// <summary>Scripts the PC, one entry per prompt; it closes when the script runs out.</summary>
+    public ScriptedInput UsesPc(params Func<StorageContext, StorageAction>[] moves)
+    {
+        foreach (var move in moves)
+            _pcScript.Enqueue(move);
+        return this;
+    }
+
+    public Task<StorageAction> ChooseStorageActionAsync(StorageContext context) =>
+        Task.FromResult(_pcScript.TryDequeue(out var move) ? move(context) : CloseStorage.Instance);
+
     /// <summary>Acquisition offers this input has received, in order — lets a test prove a themed draft actually
     /// fired (and inspect the offered creature + the party snapshot presented).</summary>
     public List<AcquisitionContext> AcquisitionsOffered { get; } = [];

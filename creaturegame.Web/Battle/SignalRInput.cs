@@ -17,18 +17,19 @@ public sealed class SignalRInput : IBattleInput
     private volatile TaskCompletionSource<int?>? _moveTeachTargetTcs;
     private volatile TaskCompletionSource<int?>? _stoneTargetTcs;
 
-    // The shop is the one iterative prompt (buy, buy, …, leave), so unlike the one-shot handshakes its answers
-    // can arrive in the gap between one ChooseShopActionAsync completing and the next starting. Those park in a
-    // backlog instead of being dropped — see SetShopAction. All three fields share _shopLock.
-    private readonly object _shopLock = new();
-    private readonly Queue<ShopAction> _shopBacklog = new();
-    private volatile TaskCompletionSource<ShopAction>? _shopTcs;
-    private bool _shopOpen;
+    private readonly RepeatingPrompt<ShopAction> _shop;
+    private readonly RepeatingPrompt<StorageAction> _storage;
     private volatile TaskCompletionSource<AcquisitionDecision>? _acquisitionTcs;
     private volatile TaskCompletionSource<int>? _leadTcs;
     private volatile TaskCompletionSource<int>? _switchInTcs;
     private volatile TaskCompletionSource<int>? _mimicTcs;
     private volatile bool _cancelled;
+
+    public SignalRInput()
+    {
+        _shop = new(action => action is not BuyShopItem, () => PromptAnswered?.Invoke());
+        _storage = new(action => action is CloseStorage, () => PromptAnswered?.Invoke());
+    }
 
     /// <summary>Raised on the run thread once the run has consumed a prompt's answer, never from the hub's
     /// <c>Set*</c> (RECONNECT_RESILIENCE.md R1d-a).</summary>
@@ -318,69 +319,22 @@ public sealed class SignalRInput : IBattleInput
         tcs?.TrySetResult(slot);
     }
 
-    /// <summary>
-    /// Awaits the player's next shop choice: buy a stock item or leave. Same TCS handshake as the other prompts
-    /// (the hub's <c>BuyShopItem</c>/<c>LeaveShop</c> complete it via <see cref="SetShopAction"/>); the shop node
-    /// loops on this, so it is awaited once per buy/leave. The <see cref="_cancelled"/> guard makes a disconnect
-    /// throw rather than hang the run in the shop. An out-of-range / unaffordable buy is tolerated downstream —
-    /// the run loop's <c>ShopRunEvent</c> treats it as a no-op and re-prompts.
-    /// </summary>
-    public async Task<ShopAction> ChooseShopActionAsync(ShopContext context)
+    /// <summary>Awaits the next shop choice; asked again after each buy until <c>LeaveShop</c>.</summary>
+    public Task<ShopAction> ChooseShopActionAsync(ShopContext context) => AskAgain(_shop);
+
+    public void SetShopAction(ShopAction action) => _shop.Answer(action);
+
+    /// <summary>Awaits the next PC choice; asked again after each move until <c>CloseStorage</c>.</summary>
+    public Task<StorageAction> ChooseStorageActionAsync(StorageContext context) =>
+        AskAgain(_storage);
+
+    public void SetStorageAction(StorageAction action) => _storage.Answer(action);
+
+    private async Task<TAction> AskAgain<TAction>(RepeatingPrompt<TAction> prompt)
     {
         if (_cancelled)
             throw new OperationCanceledException("Battle input cancelled (client disconnected).");
-
-        TaskCompletionSource<ShopAction> tcs;
-        lock (_shopLock)
-        {
-            _shopOpen = true;
-            // An answer that landed between prompts (BUY then LEAVE reaching the server back to back) is served
-            // first, in arrival order.
-            if (_shopBacklog.TryDequeue(out var queued))
-            {
-                CloseShopIfLeaving(queued);
-                return queued;
-            }
-            tcs = new TaskCompletionSource<ShopAction>(
-                TaskCreationOptions.RunContinuationsAsynchronously
-            );
-            _shopTcs = tcs;
-        }
-
-        var action = await tcs.Task; // throws OperationCanceledException if Cancel() ran
-        lock (_shopLock)
-        {
-            _shopTcs = null;
-            CloseShopIfLeaving(action);
-        }
-        return action;
-    }
-
-    // Leaving ends the shop: later answers (a stray click on the closing modal) are dropped, not carried into
-    // the NEXT shop's first prompt. Caller holds _shopLock and is on the run thread.
-    private void CloseShopIfLeaving(ShopAction action)
-    {
-        if (action is BuyShopItem)
-            return;
-        _shopOpen = false;
-        _shopBacklog.Clear();
-        PromptAnswered?.Invoke();
-    }
-
-    /// <summary>Completes the pending shop prompt, or — when the previous answer has already completed it and the
-    /// shop loop hasn't re-prompted yet — parks the answer so the loop consumes it next. Dropped only when no
-    /// shop is open at all (it ended, or hasn't started).</summary>
-    public void SetShopAction(ShopAction action)
-    {
-        lock (_shopLock)
-        {
-            // TrySetResult fails when the pending TCS was already completed by the previous answer but its
-            // continuation hasn't cleared _shopTcs yet — exactly the gap a back-to-back BUY/LEAVE lands in.
-            if (_shopTcs is { } tcs && tcs.TrySetResult(action))
-                return;
-            if (_shopOpen)
-                _shopBacklog.Enqueue(action);
-        }
+        return await prompt.AskAsync();
     }
 
     /// <summary>
@@ -498,13 +452,8 @@ public sealed class SignalRInput : IBattleInput
         _rewardChoiceTcs?.TrySetCanceled();
         _moveTeachTargetTcs?.TrySetCanceled();
         _stoneTargetTcs?.TrySetCanceled();
-        lock (_shopLock)
-        {
-            _shopTcs?.TrySetCanceled();
-            // Housekeeping: _cancelled already makes every later prompt throw before it reaches the backlog.
-            _shopOpen = false;
-            _shopBacklog.Clear();
-        }
+        _shop.Cancel();
+        _storage.Cancel();
         _acquisitionTcs?.TrySetCanceled();
         _leadTcs?.TrySetCanceled();
         _switchInTcs?.TrySetCanceled();

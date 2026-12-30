@@ -6,7 +6,7 @@ import './RosterPicker.css';
 // between-biome LeadChoiceModal and the mid-battle SwitchInModal, which offer the same roster for different
 // reasons: `modifier` marks the card's state (current lead / fainted), `note` tails the level line, and
 // `disabled` is what makes a downed member unpickable.
-export function PartyCard({ member, onClick, disabled = false, modifier, note, title, current }: {
+export function PartyCard({ member, onClick, disabled = false, modifier, note, title, current, picked }: {
   member: PartyMember;
   onClick: () => void;
   disabled?: boolean;
@@ -14,6 +14,8 @@ export function PartyCard({ member, onClick, disabled = false, modifier, note, t
   note?: string;
   title?: string;
   current?: boolean;
+  /** Set for a card that toggles. */
+  picked?: boolean;
 }) {
   return (
     <button
@@ -22,6 +24,7 @@ export function PartyCard({ member, onClick, disabled = false, modifier, note, t
       onClick={onClick}
       title={title}
       aria-current={current ? 'true' : undefined}
+      aria-pressed={picked}
     >
       <img
         className="lead-card-sprite"

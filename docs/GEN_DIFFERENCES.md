@@ -672,8 +672,16 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   (pokered `engine/items/item_effects.asm:194-195`) and a trainer battle blocks every ball (`:113`). Seam:
   `IBattleRules.BallRefusalVsTrainer`. Ours departs from Gen 1 in four ways, by design (`ENCOUNTER_DESIGN.md` §4): a
   blocked ball is kept (`ThrowBallAtTrainerMon` spends it, `:2303`), a catch pays XP (Gen 1 pays none), the
-  creature joins as a fresh full-HP copy instead of with its current HP and status, and a full party is offered a swap
-  or a decline (Gen 1 sends the catch to the PC box, and refuses the throw when the box is full too).
+  creature joins as a fresh full-HP copy instead of with its current HP and status, and a full party chooses between
+  releasing a member, the PC and declining (Gen 1 always sends the catch to the PC box, and refuses the throw when the box
+  is full too).
+- **The PC holds 12 boxes of 20** (pokered `constants/pokemon_data_constants.asm`; Gen 2 has 14 of 20, pokecrystal the same
+  file), and never takes the last party member (`engine/pokemon/bills_pc.asm`). Storing keeps HP, status and PP. Taking out
+  recalculates the stats, Stat Exp included, and leaves the current HP (the "box trick", `_MoveMon` in
+  `engine/pokemon/add_mon.asm`). Gen 2 recalculates too, and also restores HP and status but not PP (pokecrystal
+  `engine/pokemon/move_mon.asm`); that is not modelled, and needs a `PcRules` value when Gen 2 is built. Seam:
+  `GenerationProfile.Pc`. Ours departs by design (`ENCOUNTER_DESIGN.md` §4): one list instead of boxes, one member that can
+  still fight has to stay, a full party can swap one for one, and nothing is released there.
 - **An evolution stone can't be cancelled and needs no level**: `ItemUseEvoStone` sets `wForceEvolution`, and
   `Evolution_CheckForCancel` then ignores B (pokered `engine/items/item_effects.asm`, `engine/movie/evolution.asm:155-160`).
   Nothing checks for 0 HP, so a fainted Pokémon evolves too, and the max-HP gain added to its current HP brings it

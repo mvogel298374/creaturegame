@@ -259,6 +259,7 @@ top is the one that takes input.
     - Evolution: CANCEL.
     - Shop: Leave. Our shop is one screen, so B acts as it does on pokered's top BUY/SELL/QUIT menu
       (`pokemart.asm:28-30`).
+    - PC: DONE, as B leaves pokered's Bill's PC menu.
     - Acquisition: the offer declines, the swap picker goes back, and the release confirm is NO.
     - Nickname: no nickname, as Gen 1's B at "Give a nickname?" is NO. This covers the acquisition and starter paths.
     - Move replacement: the list opens "Stop learning X?", and a confirm is NO, so B never answers alone. pokered sends

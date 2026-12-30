@@ -20,12 +20,12 @@ export function acquisitionTitle(source: string): string {
 // Acquisition offer (themed draft / boss catch / Master Ball / gym reward): a modal to add the offered creature to the party.
 // With room, it's a simple ACCEPT / DECLINE. When the party is full, ACCEPT opens a "release which member?"
 // step over the benched members (the lead is excluded — a mid-biome lead change is Stage 1d) with a two-step
-// confirm so no creature is released on a single misclick. Either accept path then opens the nickname step
+// confirm so no creature is released on a single misclick, and SEND TO PC stores the newcomer instead. Every accept path then opens the nickname step
 // (Creature Naming Stage B) before finally answering RespondAcquisition, which the run loop is blocked on —
 // same "nickname is its own cancelable step after the decision" shape as the starter path (StarterSelection).
 export function AcquisitionModal({ prompt, onRespond }: {
   prompt: AcquisitionPrompt;
-  onRespond: (accept: boolean, replaceSlot: number | null, nickname: string | null) => void;
+  onRespond: (accept: boolean, replaceSlot: number | null, nickname: string | null, sendToPc?: boolean) => void;
 }) {
   // null → the offer; 'swap' → picking a member to release (full party); { slot } → confirming that release;
   // 'naming' → the nickname step, the final one before onRespond fires.
@@ -33,13 +33,14 @@ export function AcquisitionModal({ prompt, onRespond }: {
   // The slot to swap (full-party accept) or null (open-slot accept) — captured when entering 'naming' so it
   // survives to the final onRespond call.
   const [pendingSlot, setPendingSlot] = useState<number | null>(null);
+  const [toPc, setToPc] = useState(false);
   const label = acquisitionTitle(prompt.source);
 
   if (phase === 'naming') {
     return (
       <NicknameModal
         speciesName={prompt.name}
-        onDone={nickname => onRespond(true, pendingSlot, nickname)}
+        onDone={nickname => onRespond(true, pendingSlot, nickname, toPc)}
       />
     );
   }
@@ -117,7 +118,7 @@ export function AcquisitionModal({ prompt, onRespond }: {
       <div className="acquire-types" aria-hidden="true">
         {prompt.types.map(t => <TypeBadge key={t} type={t} size="sm" />)}
       </div>
-      <div className="acquire-buttons">
+      <div className={prompt.partyFull ? 'acquire-buttons acquire-buttons--full' : 'acquire-buttons'}>
         <button
           className="action-btn action-btn--fight"
           onClick={() => {
@@ -126,8 +127,16 @@ export function AcquisitionModal({ prompt, onRespond }: {
             setPhase('naming');
           }}
         >
-          {prompt.partyFull ? 'ADD (SWAP)' : 'ADD'}
+          {prompt.partyFull ? 'RELEASE A MEMBER' : 'ADD'}
         </button>
+        {prompt.partyFull && (
+          <button
+            className="action-btn"
+            disabled={prompt.pcFull}
+            title={prompt.pcFull ? 'The PC is full' : undefined}
+            onClick={() => { setToPc(true); setPhase('naming'); }}
+          >SEND TO PC</button>
+        )}
         <button className="action-btn" onClick={() => onRespond(false, null, null)}>DECLINE</button>
       </div>
     </Modal>

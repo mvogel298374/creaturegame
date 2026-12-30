@@ -14,6 +14,7 @@ import { MimicChoiceModal } from './MimicChoiceModal';
 import { MoveTeachTargetModal } from './MoveTeachTargetModal';
 import { StoneTargetModal } from './StoneTargetModal';
 import { RecoveryModal } from './RecoveryModal';
+import { StorageModal } from './StorageModal';
 import type { AcquisitionPrompt } from '../../hooks/useBattleHub';
 import type { PartyMember } from '../../battle/timeline';
 
@@ -81,6 +82,16 @@ describe('Escape plays Gen 1 B on the prompts that have a negative answer', () =
     expect(left).toBe(1);
   });
 
+  it('Escape in the PC is DONE, and a backdrop click does nothing', () => {
+    let done = 0;
+    const el = StorageModal({
+      prompt: { party: [], stored: [], partyCapacity: 6, pcCapacity: 240 }, name: 'PC', onMove: () => {}, onDone: () => done++,
+    });
+    expect(dismissHandlers(dismissOf(el)).backdrop).toBeNull();
+    pressB(el);
+    expect(done).toBe(1);
+  });
+
   it('Escape at the Poké Center is SKIP, and a backdrop click does nothing', () => {
     const answers: boolean[] = [];
     const el = RecoveryModal({
@@ -112,7 +123,7 @@ describe('Escape plays Gen 1 B on the prompts that have a negative answer', () =
     const bench = { name: 'RATTATA', speciesId: 19, level: 3, isLead: false } as PartyMember;
     const offer: AcquisitionPrompt = {
       source: 'Draft', speciesId: 25, name: 'PIKACHU', level: 5, types: ['Electric'], maxHp: 20,
-      partyFull: true, party: [lead, bench],
+      partyFull: true, pcFull: false, party: [lead, bench],
     };
     const renderAcquisition = (phase: unknown) => {
       const setPhase = vi.fn();

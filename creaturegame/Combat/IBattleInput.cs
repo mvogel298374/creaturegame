@@ -177,6 +177,10 @@ public interface IBattleInput
     Task<ShopAction> ChooseShopActionAsync(ShopContext context) =>
         Task.FromResult<ShopAction>(LeaveShop.Instance);
 
+    /// <summary>Asked repeatedly while the PC is open, until <see cref="CloseStorage"/> (the default).</summary>
+    Task<StorageAction> ChooseStorageActionAsync(StorageContext context) =>
+        Task.FromResult<StorageAction>(CloseStorage.Instance);
+
     /// <summary>Asked mid-move when this side's Mimic lets the user pick (<see cref="IBattleRules.MimicPickFor"/>).</summary>
     Task<int> ChooseMimicMoveAsync(MimicChoiceContext context) => Task.FromResult(0);
 
@@ -240,6 +244,9 @@ public sealed record MoveTeachTargetContext(
 /// <see cref="Balance"/> in ₽ (so an input can gate its choice on affordability — the default just leaves).</summary>
 public sealed record ShopContext(IReadOnlyList<ShopOfferItem> Items, int Balance);
 
+/// <summary>Context for a PC decision: the live party and PC.</summary>
+public sealed record StorageContext(Party Party, PokemonStorage Storage);
+
 /// <summary>Context for an acquisition offer: the <see cref="Offered"/> creature and the current
 /// <see cref="Party"/> (so an interactive input can present the swap-out choice when the roster is full). The
 /// <see cref="Source"/> is the channel label (<c>"ThemedDraft"</c> / <c>"BossCatch"</c> / <c>"MasterBall"</c> / <c>"GymReward"</c>).</summary>
@@ -265,8 +272,13 @@ public sealed record MimicChoiceContext(Creature User, IReadOnlyList<Attack> Mov
 /// can't honour (full party with no valid slot) is treated as a decline downstream, so a stale pick never
 /// strands the run. <see cref="Nickname"/> is the raw, unnormalized text from the acquisition's nickname step
 /// (Creature Naming Stage B) — null/blank on a decline, cancel, or skipped step; <see cref="Creatures.NicknameRules.Normalize"/>
-/// is applied downstream, same as the starter path.</summary>
-public sealed record AcquisitionDecision(bool Accept, int? ReplaceSlot, string? Nickname = null)
+/// is applied downstream, same as the starter path. <see cref="SendToPc"/> stores it instead (full party only).</summary>
+public sealed record AcquisitionDecision(
+    bool Accept,
+    int? ReplaceSlot,
+    string? Nickname = null,
+    bool SendToPc = false
+)
 {
     /// <summary>Decline the offer — leave the roster as-is (the default for automated / AI inputs).</summary>
     public static readonly AcquisitionDecision Decline = new(false, null);
@@ -278,4 +290,8 @@ public sealed record AcquisitionDecision(bool Accept, int? ReplaceSlot, string? 
     /// naming the creature.</summary>
     public static AcquisitionDecision Replace(int slot, string? nickname = null) =>
         new(true, slot, nickname);
+
+    /// <summary>Accept into the PC, optionally naming the creature.</summary>
+    public static AcquisitionDecision ToPc(string? nickname = null) =>
+        new(true, null, nickname, SendToPc: true);
 }

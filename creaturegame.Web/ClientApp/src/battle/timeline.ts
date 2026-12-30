@@ -4,7 +4,7 @@ import { bridge } from './PhaserBridge';
 import { formatMoveName, formatDamageRange } from '../utils/format';
 import { formatItemName } from './bag';
 import type { Trainer } from './trainer';
-import type { TrainerPicture } from '../generations/presentation';
+import type { PcScript, TrainerPicture } from '../generations/presentation';
 import { parseLandName, parseRegionBiomes, type RegionBiome } from './regionMap';
 import { E2E } from '../testEnv';
 import type { BattleState, PromptKey } from '../hooks/battleReducer';
@@ -122,6 +122,7 @@ export interface AcquisitionOffer {
   types: string[];
   maxHp: number;
   partyFull: boolean;
+  pcFull: boolean;
   party: PartyMember[];
 }
 
@@ -211,6 +212,10 @@ export type Action =
   // then hidden by the player's pick. The run waits server-side until ChooseLead answers.
   | { type: 'SHOW_LEAD_CHOICE'; party: PartyMember[] }
   | { type: 'HIDE_LEAD_CHOICE' }
+  // The PC stays open across moves; STORAGE_CHANGED carries both lists whole.
+  | { type: 'SHOW_STORAGE'; party: PartyMember[]; stored: PartyMember[]; partyCapacity: number; pcCapacity: number }
+  | { type: 'STORAGE_CHANGED'; party: PartyMember[]; stored: PartyMember[] }
+  | { type: 'HIDE_STORAGE' }
   // Forced faint-switch (Stage 3): the active creature fainted but the bench has a live member, so the player
   // MUST send in a replacement — a blocking, non-dismissable modal over the roster (fainted members disabled).
   // The battle waits server-side until RespondSwitchIn answers.
@@ -302,6 +307,7 @@ export interface ExpandContext {
   playerId: number;
   /** The foe on the field and how lines name it; `{POKEMON}` is filled in. */
   foe?: { id: number; label: string };
+  pc?: PcScript;
   // 1 for the first battle of the run, 2+ for each chained encounter. Drives whether BattleStarted is the
   // scene's initial entry (handled by create()) or a mid-run enemy swap (slide in a new sprite). Optional
   // for tests; treated as the first encounter when absent.
@@ -402,6 +408,9 @@ function rewardGrantedMsg(source: string, gold: number, itemNames: string[]): st
   const reward = parts.length > 0 ? parts.join(', ') : 'nothing this time';
   return source === 'Battle' ? `Found ${reward}!` : `The ${source.toLowerCase()} held ${reward}!`;
 }
+
+const pcLine = (line: string | undefined, name: string | null): Step[] =>
+  line && name ? [d(log(line.replaceAll('{POKEMON}', () => name), 'loot'))] : [];
 
 // Parse a wire party/roster array (AcquisitionOffered.party, PartyUpdated.members, LeadChoiceOffered.party) into
 // PartyMember[] — one shape, one parser (mirrors SignalRBattleEventEmitter.ProjectPartyMember on the server).
@@ -772,6 +781,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         types: (payload.types as string[]) ?? [],
         maxHp: payload.maxHp as number,
         partyFull: (payload.partyFull as boolean) ?? false,
+        pcFull: (payload.pcFull as boolean) ?? false,
         party,
       };
       return { steps: [w(200), d({ type: 'SHOW_ACQUISITION', offer })] };
@@ -788,6 +798,25 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         : `${name} joined the party!`;
       return { steps: [w(150), d(log(msg, 'loot')), w(400)] };
     }
+
+    case 'SentToPc':
+      return { steps: [w(150), ...pcLine(ctx.pc?.transferred, payload.name as string), w(400)] };
+
+    case 'StorageOffered':
+      return { steps: [d({ type: 'MAP_PIN_TO_REST' }), w(200), d({
+        type: 'SHOW_STORAGE',
+        party: parsePartyMembers(payload.party),
+        stored: parsePartyMembers(payload.stored),
+        partyCapacity: payload.partyCapacity as number,
+        pcCapacity: payload.pcCapacity as number,
+      })] };
+
+    case 'StorageChanged':
+      return { steps: [
+        d({ type: 'STORAGE_CHANGED', party: parsePartyMembers(payload.party), stored: parsePartyMembers(payload.stored) }),
+        ...pcLine(ctx.pc?.stored, payload.storedName as string | null),
+        ...pcLine(ctx.pc?.takenOut, payload.takenOutName as string | null),
+      ] };
 
     case 'AcquisitionDeclined': {
       // The offer was declined — a pure no-op; narrate it so the beat isn't silent.

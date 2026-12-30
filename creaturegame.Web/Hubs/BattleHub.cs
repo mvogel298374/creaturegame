@@ -1,3 +1,4 @@
+using creaturegame.Combat;
 using creaturegame.Web.Battle;
 using Microsoft.AspNetCore.SignalR;
 
@@ -111,13 +112,30 @@ public class BattleHub(GameSessionManager manager, DevModeOptions devMode) : Hub
     /// add by swapping out that member. A decline / unhonourable accept is a no-op (the roster is left
     /// unchanged). <paramref name="nickname"/> is the raw client text from the acquisition's nickname step
     /// (Creature Naming Stage B) — null on decline or a skipped/cancelled step; normalized downstream the same
-    /// way as the starter path.</summary>
-    public Task RespondAcquisition(bool accept, int? replaceSlot, string? nickname)
+    /// way as the starter path. <paramref name="sendToPc"/> stores the newcomer instead of adding it.</summary>
+    public Task RespondAcquisition(bool accept, int? replaceSlot, string? nickname, bool sendToPc)
     {
         manager.SetAcquisitionDecision(
             Context.ConnectionId,
-            new creaturegame.Combat.AcquisitionDecision(accept, replaceSlot, nickname)
+            new AcquisitionDecision(accept, replaceSlot, nickname, sendToPc)
         );
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Moves the party member with this creature id into the PC.</summary>
+    public Task StorePokemon(int id) => AnswerStorage(new StoreCreature(id));
+
+    /// <summary>Moves the stored Pokémon with this creature id into the party.</summary>
+    public Task TakeOutPokemon(int id) => AnswerStorage(new TakeOutCreature(id));
+
+    public Task SwapPokemon(int storeId, int takeOutId) =>
+        AnswerStorage(new SwapCreatures(storeId, takeOutId));
+
+    public Task ClosePc() => AnswerStorage(CloseStorage.Instance);
+
+    private Task AnswerStorage(StorageAction action)
+    {
+        manager.SetStorageAction(Context.ConnectionId, action);
         return Task.CompletedTask;
     }
 

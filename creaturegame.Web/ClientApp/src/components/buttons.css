@@ -23,6 +23,11 @@
   transform: translateY(1px);
 }
 
+.action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .action-btn--fight {
   border-color: var(--clr-accent);
   color: var(--clr-accent);

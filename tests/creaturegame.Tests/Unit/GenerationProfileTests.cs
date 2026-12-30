@@ -305,6 +305,13 @@ public class GenerationProfileTests
     }
 
     [Fact]
+    public void BuildRunOptions_TakesThePcRulesFromTheProfile()
+    {
+        Assert.Equal(new PcRules(240, true), BuildOptionsWith(Gen1Profile.Instance).Pc);
+        Assert.Equal(new PcRules(3, false), BuildOptionsWith(TestAltProfile.Instance).Pc);
+    }
+
+    [Fact]
     public void BuildRunOptions_WiresTheCaughtFoeSupplier() =>
         Assert.NotNull(BuildOptionsWith(Gen1Profile.Instance).CaughtFoeSupplier);
 

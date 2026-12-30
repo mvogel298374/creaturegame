@@ -241,7 +241,7 @@ Each entry: **Decision · Why · Where it lives.**
   request thread, without a lock, while the run loop writes it. Each collection they enumerate is therefore
   safe against a concurrent write: `Bag` is a `ConcurrentDictionary`, and `Creature.MoveSet` and `Party.Members`
   are copy-on-write (a mutation builds a new list and swings the reference, so a reader keeps the snapshot it
-  took). A read may be one tick stale, but never throws "Collection was modified". A new run-state collection
+  took; the party swaps its members and lead index as one, because the PC can shrink it). A read may be one tick stale, but never throws "Collection was modified". A new run-state collection
   that an endpoint reads must follow the same rule.
 - **Session resume corollary (2026-09-14):** the mechanism above only survives a *transient network drop while
   the SPA stays mounted* — the reconnecting client's React state was never lost, so a re-resolved connection is
@@ -277,12 +277,13 @@ Each entry: **Decision · Why · Where it lives.**
     connection was current at the time. `GameSessionManager.ReEstablishClient` (the reconnect branch's two-call
     sequence, pulled out so it's independently testable) re-echoes the presentation event then calls
     `ReplayLastKnownState()`, re-sending whatever's cached to the connection that's now current.
-  - **The one open blocking prompt is cached too, and replayed last.** The twelve blocking prompts share a
+  - **The one open blocking prompt is cached too, and replayed last.** The blocking prompts share a
     `PromptEvent` base record; the emitter keeps a single slot for the open one (a run has at most one) and
     `ReplayLastKnownState()` re-sends it after the other cached events, so a refresh or blip mid-prompt brings the
     modal back and the parked run can be answered. A shop's cached `ShopOffered` is rewritten on each
-    `ShopItemPurchased`, so a replay shows the current balance. The slot is cleared on the **run thread**, by
-    `SignalRInput.PromptAnswered` once the run consumes the answer (after each await, and in `CloseShopIfLeaving`),
+    `ShopItemPurchased`, so a replay shows the current balance, and an open PC's `StorageOffered` on each
+    `StorageChanged`. The slot is cleared on the **run thread**, by
+    `SignalRInput.PromptAnswered` once the run consumes the answer (after each await, and in `RepeatingPrompt.CloseIfDone`),
     never from the hub's `Set*`: the TCSs run continuations asynchronously, so a hub-thread clear could land after
     the run emitted the *next* prompt (reward pick → `MoveTeachTargetRequired`) and wipe it. `RunEnded` clears it
     as a backstop. **Accepted:** a replay in the instant between the handshake completing and the run clearing
@@ -292,13 +293,13 @@ Each entry: **Decision · Why · Where it lives.**
   - **Replay order and the route snapshot (R1d-d).** `ReplayLastKnownState()` sends: region map, biome, node plan,
     `RunMapSnapshot`, `BattleStarted`, `TurnStarted`, open prompt. `RunMapSnapshot { routePath, nodesEntered,
     restReached, currentNodeKind }` is a transport notice outside the event model (like `RunFaulted`), absolute
-    raw facts the emitter collects from `BiomeEntered` / `RunNodeEntered` / `RecoveryOffered`; it is sent only once a
+    raw facts the emitter collects from `BiomeEntered` / `RunNodeEntered` / `RecoveryOffered` / `StorageOffered`; it is sent only once a
     biome has been entered, and it sits before `BattleStarted` so the client knows the current stop before the replayed
     battle expands. The client applies it as an ordered timeline step (idempotent, so refresh and blip alike); the pin
     is derived client-side. `BattleStarted.PlayerSpeciesId` (required) feeds the reducer's `playerSpeciesId`; on
     `CreatureSwitchedIn` the emitter rewrites the cached `BattleStarted`'s player name, id and species, and on
     `CreatureFainted` it zeroes that creature's HP in the cached `TurnStarted`.
-  - **A modal answer must not be lost in transit, and the shop is the one prompt whose answers can overlap.**
+  - **A modal answer must not be lost in transit, and the shop's and the PC's answers can overlap.**
     Every blocking prompt parks the run on a `SignalRInput` handshake that the hub's answer completes, and an
     answer arriving with no handshake pending is dropped (right for a stray double-click on a one-shot prompt).
     Two real holes, both fixed with the smallest mechanism rather than a prompt-id protocol (every prompt
@@ -311,8 +312,8 @@ Each entry: **Decision · Why · Where it lives.**
     Turn answers (move/switch/item) need no restore — the reconnect replay re-sends the cached `TurnStarted`.
     (2) **Server:** the shop loop awaits once per buy/leave, so a BUY and a LEAVE reaching the server back to
     back could land in the gap between one handshake completing and the next starting; LEAVE was dropped and
-    the loop waited forever on a modal the client had already closed. `SignalRInput.SetShopAction` therefore
-    parks such an answer in a small lock-guarded backlog that the next `ChooseShopActionAsync` serves in
+    the loop waited forever on a modal the client had already closed. `RepeatingPrompt`, which the shop and the PC
+    share, therefore parks such an answer in a small lock-guarded backlog that the next ask serves in
     arrival order. The backlog accepts answers only while a shop is open (from its first prompt until a LEAVE
     is consumed, or `Cancel`) and is cleared on LEAVE, so a stray click on the closing modal can never leak into
     the *next* shop's first prompt. The one-shot handshakes keep drop-when-nothing-pending: queueing there

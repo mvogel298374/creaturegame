@@ -103,6 +103,76 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.2 A PC for a full party ✅ DONE (2026-12-31)
+
+Plan approved by Mo 2026-12-30. The entry as it stood in `TODO.md`; where the build differs, *As built* below is right.
+
+- [x] **A PC for a full party** *(asked for by Mo 2026-12-30: leg 3 of Story nears the party limit; plan approved the same day) — L,
+  roughly 180k tokens to build, plus 180k for both reviews and `docs-cleanup`.* When a Pokémon wants to join a party of six, the player can
+  release a member, send the newcomer to the PC, or turn it down.
+  **Today:** ADD (SWAP) releases a benched member for good and DECLINE turns the newcomer down, on every channel (draft, boss
+  catch, Master Ball, gym reward: `AcquisitionModal.tsx`, `AcquisitionResolution.cs`). The PC is missing.
+  **DoR:** ✅ every item is answered.
+  1. **Intent + acceptance:** a full-party offer gives all three choices. A stored Pokémon keeps its level, moves and nickname, and can
+     come back into the party at a later Poké Center.
+     **Rulings (Mo, 2026-12-30):**
+     - From the join offer only the newcomer goes to the PC, as in Gen 1, never a party member in its place.
+     - The PC opens at Poké Center stops only.
+     - A stored Pokémon is healed and earns no EXP.
+     - One plain list, no boxes. Story and Sandbox both get it. It belongs to the run and empties when the run ends.
+     - The PC screen appears only when someone is stored, so a run that never uses it isn't interrupted.
+     - A Pokémon can't be released from the PC.
+     - The last Poké Center of a won run skips the PC, since the run ends there.
+  2. **Design** (plan approved by Mo, 2026-12-30):
+     - *Join offer, party full:* RELEASE A MEMBER (today's ADD (SWAP), renamed), SEND TO PC and DECLINE. SEND TO PC asks for a nickname,
+       then the log says "PIDGEY was transferred to BILL's PC!". With a full PC it is greyed out.
+     - *PC screen:* after the heal question and before the lead choice, the party beside the stored Pokémon, on today's party cards. The
+       player can STORE, TAKE OUT or swap one for one as often as they like, then presses DONE.
+     - *Always kept:* at least one Pokémon that can fight. If the lead is stored, the first standing member leads until the lead choice.
+     - *Engine:* a `PokemonStorage` list beside `RunState.Party`. `AcquisitionDecision` gains "send to PC". A new `StorageRunEvent` runs
+       between the heal and the lead choice and loops until DONE, like the shop.
+     - *Ids, not slots:* store and take-out commands name a Pokémon by its id, because slots now move (`TODO_ARCHIVE.md` accepted slots only
+       while they stay stable). `Party` gains a remove that keeps the right lead. A stale or invalid request changes nothing.
+     - *Server and client:* new events, hub commands and the PC screen. An open PC survives a refresh, like the shop.
+  3. **Gen-variable surface:** the capacity is a value on `GenerationProfile` (Gen 1: 12 boxes of 20, so 240; Gen 2: 14 of 20, so 280,
+     pokecrystal `constants/pokemon_data_constants.asm`). The "BILL's PC" line goes in the client's `GenerationPresentation`. No battle rule
+     changes.
+  4. **Gen 1 source:** with a full party, a catch or gift goes to the current box (pokered `engine/items/item_effects.asm`, `.sendToBox`;
+     `engine/events/give_pokemon.asm`); a full box refuses the ball or the gift. 12 boxes of 20 (`constants/pokemon_data_constants.asm`).
+     Bill's PC never takes the last party member (`engine/pokemon/bills_pc.asm`). Storing copies the HP as it is
+     (`engine/pokemon/add_mon.asm`, `_MoveMon`), so our heal is a departure to record in `GEN_DIFFERENCES.md`, whose catching entry also
+     changes.
+  5. **Data vs runtime:** runtime only, engine, event wire and client; no imported data.
+  6. **Test:** a stored Pokémon comes back with the same level, moves and nickname, at full health and with no EXP earned. The last standing
+     member can't be stored, storing any member keeps the right lead, a full PC refuses, and a new run starts empty. All four join
+     channels can send to the PC; a refresh reopens the PC screen; Sandbox seeds that never use the PC play the same.
+     **E2E:** `acquisition.spec.ts`, `poke-center.spec.ts`, `reconnect.spec.ts`. None of them fills a party of six, so that path is also
+     played once in a muted browser.
+  7. **Dependencies:** none. The run simulator turns down offers once its party is full, so it keeps working.
+
+**As built, where it departs from the plan:**
+- **The PC heals nothing** (ruling by Mo, 2026-12-30: heal last). The plan had a stored Pokémon healed. A Poké Center now
+  opens the PC first, then asks about the heal, then offers the lead choice, so the heal covers whoever was just taken out.
+  A stored Pokémon keeps its HP, status and PP.
+- **Taking out recalculates the stats** (ruling by Mo on a `requirements-review` finding), also in a swap: Gen 1's "box
+  trick", Stat Exp counted, current HP unchanged. It sits on `GenerationProfile.Pc` (`PcRules`: `Capacity`,
+  `TakingOutRecalculatesStats`).
+- **It follows from the unhealed PC** that the last Pokémon able to fight can't be stored, and can't be swapped for a
+  fainted one.
+
+**Also in the change:** disabled `.action-btn` buttons are greyed out; `RepeatingPrompt` is extracted from the shop's
+answer queue and shared with the PC; `Party`'s members and lead index are swapped together as one value.
+
+**Waivers** (Mo): in `TODO.md` §9 → *The PC*; the last two are dated 2026-12-31.
+
+**Verified:** the format step; the lint step, with only the waived namespace warning; the .NET and web suites passed. The
+E2E specs `acquisition`, `poke-center` and `reconnect` passed, before the final edits to comments, docs and one moved
+function. In a browser: store, take out, a swap of the lead and a refresh with the PC open, checked before the heal was
+moved last; and swap, then heal, then lead choice, checked after it. A swap or stop with fainted Pokémon is covered only by
+unit tests. The requirements review was not repeated after the reorder; `pr-review` looked at it.
+
+---
+
 ## §4.5 "Enemy" before the foe's name in the log ✅ DONE (2026-12-30)
 
 Greenlit by Mo 2026-12-30. The entry as it stood in `TODO.md`:

@@ -46,6 +46,7 @@ import { StoneTargetModal } from '../components/modals/StoneTargetModal';
 import { ShopModal } from '../components/modals/ShopModal';
 import { AcquisitionModal } from '../components/modals/AcquisitionModal';
 import { LeadChoiceModal } from '../components/modals/LeadChoiceModal';
+import { StorageModal } from '../components/modals/StorageModal';
 import { SwitchInModal } from '../components/modals/SwitchInModal';
 import { MimicChoiceModal } from '../components/modals/MimicChoiceModal';
 import { PartyCard } from '../components/modals/PartyCard';
@@ -82,7 +83,7 @@ export function BattleScreen() {
   // authority and takes over once it arrives.
   const routeGeneration: string | null = location.state?.generation ?? fallback?.generation ?? null;
 
-  const { state, chooseMove, chooseSwitch, useItem, dismissLevelUp, forgetMove, respondRecovery, respondEvolution, chooseBiome, chooseReward, respondMoveTeachTarget, respondStoneTarget, buyShopItem, leaveShop, respondAcquisition, chooseLead, respondSwitchIn, respondMimicChoice, dismissDrop } = useBattleHub(gameId, startLevel);
+  const { state, chooseMove, chooseSwitch, useItem, dismissLevelUp, forgetMove, respondRecovery, respondEvolution, chooseBiome, chooseReward, respondMoveTeachTarget, respondStoneTarget, buyShopItem, leaveShop, respondAcquisition, movePokemon, closePc, chooseLead, respondSwitchIn, respondMimicChoice, dismissDrop } = useBattleHub(gameId, startLevel);
 
   useEffect(() => {
     if (!gameId) nav('/', { replace: true, state: { notice: 'No run in progress.' } });
@@ -419,6 +420,10 @@ export function BattleScreen() {
 
       {state.acquisition && (
         <AcquisitionModal prompt={state.acquisition} onRespond={respondAcquisition} />
+      )}
+
+      {state.storage && (
+        <StorageModal prompt={state.storage} name={presentation.pc.name} onMove={movePokemon} onDone={closePc} />
       )}
 
       {state.leadChoice && (

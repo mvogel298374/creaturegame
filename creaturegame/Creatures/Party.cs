@@ -17,32 +17,40 @@ public sealed class Party
     /// <summary>The Gen 1 party ceiling — a trainer carries at most six.</summary>
     public const int MaxSize = 6;
 
-    // Copy-on-write — see ARCHITECTURE.md §2.7 "Live-state reads".
-    private List<Creature> _members;
+    private sealed record Roster(IReadOnlyList<Creature> Members, int LeadIndex);
+
+    // Copy-on-write, members and lead together — see ARCHITECTURE.md §2.7 "Live-state reads".
+    private volatile Roster _roster;
 
     /// <summary>Starts a party with its <paramref name="lead"/> (the run's starter) as the sole, active member.</summary>
     public Party(Creature lead)
     {
         ArgumentNullException.ThrowIfNull(lead);
-        _members = [lead];
-        LeadIndex = 0;
+        _roster = new Roster([lead], 0);
     }
 
     /// <summary>The index into <see cref="Members"/> of the active member.</summary>
-    public int LeadIndex { get; private set; }
+    public int LeadIndex => _roster.LeadIndex;
 
     /// <summary>The active creature — the one that battles. Equals <c>RunState.Player</c>.</summary>
-    public Creature Lead => _members[LeadIndex];
+    public Creature Lead
+    {
+        get
+        {
+            var roster = _roster;
+            return roster.Members[roster.LeadIndex];
+        }
+    }
 
     /// <summary>All party members in acquisition order (read-only view; the lead is at <see cref="LeadIndex"/>).</summary>
-    public IReadOnlyList<Creature> Members => _members;
+    public IReadOnlyList<Creature> Members => _roster.Members;
 
     /// <summary>How many creatures the party currently holds (1–<see cref="MaxSize"/>).</summary>
-    public int Count => _members.Count;
+    public int Count => Members.Count;
 
     /// <summary>True when the party is at the <see cref="MaxSize"/> ceiling — a further <see cref="Add"/> is
     /// refused, so an acquisition must instead <see cref="Replace"/> an existing member (or be declined).</summary>
-    public bool IsFull => _members.Count >= MaxSize;
+    public bool IsFull => Count >= MaxSize;
 
     /// <summary>Adds <paramref name="creature"/> to the party; returns false (no change) when already full.</summary>
     public bool Add(Creature creature)
@@ -50,7 +58,7 @@ public sealed class Party
         ArgumentNullException.ThrowIfNull(creature);
         if (IsFull)
             return false;
-        _members = [.. _members, creature];
+        _roster = _roster with { Members = [.. Members, creature] };
         return true;
     }
 
@@ -60,25 +68,53 @@ public sealed class Party
     public void Replace(int index, Creature creature)
     {
         ArgumentNullException.ThrowIfNull(creature);
-        if (index >= 0 && index < _members.Count)
-            _members = [.. _members.Take(index), creature, .. _members.Skip(index + 1)];
+        if (index >= 0 && index < Count)
+            _roster = _roster with
+            {
+                Members = [.. Members.Take(index), creature, .. Members.Skip(index + 1)],
+            };
+    }
+
+    /// <summary>The member with this <see cref="Creature.Id"/>, or null.</summary>
+    public Creature? Find(int id) => Members.FirstOrDefault(m => m.Id == id);
+
+    /// <summary>The slot <paramref name="member"/> is in, or -1.</summary>
+    public int IndexOf(Creature member)
+    {
+        for (int i = 0; i < Count; i++)
+        {
+            if (Members[i] == member)
+                return i;
+        }
+        return -1;
+    }
+
+    /// <summary>Takes <paramref name="member"/> out, or returns false when no other member can fight.</summary>
+    public bool Remove(Creature member)
+    {
+        List<Creature> rest = [.. Members.Where(m => m != member)];
+        if (rest.Count == Count || !rest.Exists(m => m.IsAlive()))
+            return false;
+        var next = member == Lead ? rest.Find(m => m.IsAlive())! : Lead;
+        _roster = new Roster(rest, rest.IndexOf(next));
+        return true;
     }
 
     /// <summary>Makes the member at <paramref name="index"/> the active <see cref="Lead"/> — the between-biome
     /// lead choice. No-op if the index is out of range, so a stale pick never strands the run.</summary>
     public void SetLead(int index)
     {
-        if (index >= 0 && index < _members.Count)
-            LeadIndex = index;
+        if (index >= 0 && index < Count)
+            _roster = _roster with { LeadIndex = index };
     }
 
     /// <summary>The index of the first standing member, or -1 when the whole party is down (⇒ the run is over).
     /// A fainted active creature reads dead here too, so on either faint path this returns a live member or -1.</summary>
     public int FirstLiveIndex()
     {
-        for (int i = 0; i < _members.Count; i++)
+        for (int i = 0; i < Count; i++)
         {
-            if (_members[i].IsAlive())
+            if (Members[i].IsAlive())
                 return i;
         }
         return -1;
@@ -93,7 +129,5 @@ public sealed class Party
     /// client can send any int.</para>
     /// </summary>
     public int CorrectSwitchInPick(int index) =>
-        index >= 0 && index < _members.Count && _members[index].IsAlive()
-            ? index
-            : FirstLiveIndex();
+        index >= 0 && index < Count && Members[index].IsAlive() ? index : FirstLiveIndex();
 }

@@ -33,6 +33,7 @@ public sealed class RunDirector
     private readonly IRunEvent _finalBossEvent;
     private readonly IRunEvent _recoveryEvent;
     private readonly IReadOnlyList<IRunEvent> _biomeChoiceEvents;
+    private readonly IRunEvent _storageEvent;
     private readonly IRunEvent _leadChoiceEvent;
     private readonly IRunEvent _shopEvent;
     private readonly IRunEvent _treasureEvent;
@@ -52,7 +53,7 @@ public sealed class RunDirector
         // chain. See RunDirectorOptions for what each one means and what its absence implies.
         var o = options ?? new RunDirectorOptions();
 
-        _state = o.Party is not null ? new RunState(o.Party) : new RunState(player);
+        _state = new RunState(o.Party ?? new Party(player), o.Pc);
         _emitter = o.Emitter;
         _playerInput = playerInput;
         _rng = o.Rng;
@@ -153,6 +154,7 @@ public sealed class RunDirector
             _courses.Count == 0
                 ? [RouteChoice(_playableBiomes, opening: null)]
                 : [.. _courses.Select(c => RouteChoice(c.Stops, c.Opening))];
+        _storageEvent = new StorageRunEvent();
         _leadChoiceEvent = new LeadChoiceEvent();
 
         // Interaction nodes (ENCOUNTER_DESIGN.md §5): Shop rolls run-scaled stock and runs a spend-gold buy
@@ -252,7 +254,7 @@ public sealed class RunDirector
                 return _biomeChoiceEvents[s.CourseIndex]; // run start / post-Center: pick the next biome
             }
             if (s.EventsInCurrentBiome >= s.BiomeNodePlan.Count)
-                return _recoveryEvent; // biome's nodes cleared → its Poké Center cap
+                return OwesPcVisit(s) ? _storageEvent : _recoveryEvent; // nodes cleared → the Poké Center cap
             return EventForNode(s.BiomeNodePlan[s.EventsInCurrentBiome]); // the planned node
         }
 
@@ -278,6 +280,9 @@ public sealed class RunDirector
             // wild battle (which would mask the missing arm). Caught at the first test run.
             _ => throw new InvalidOperationException($"No run event mapped for RunNodeKind {kind}"),
         };
+
+    private bool OwesPcVisit(RunState s) =>
+        !s.StorageVisited && !s.Storage.IsEmpty && !(AtCourseEnd(s) && OnLastCourse);
 
     private bool AtCourseEnd(RunState s) =>
         Course is { } course && s.CurrentBiome?.Id == course.Final.Id;
@@ -336,11 +341,14 @@ public sealed class RunDirector
                 {
                     // Biome done; keep CurrentBiome so its neighbours are the next options, then re-choose.
                     s.NeedsBiomeChoice = true;
+                    s.StorageVisited = false;
                     // Owe a between-biome lead choice before that route choice iff the party has grown past the
-                    // lone starter (Stage 1d). Decided here (the boundary) — the party can't change between the
-                    // Poké Center and the route choice, so this reads the final roster for the boundary.
+                    // lone starter (Stage 1d). The PC came before the heal, so this is the boundary's final roster.
                     s.LeadChoicePending = s.Party.Count > 1;
                 }
+                break;
+            case StorageClosedOutcome:
+                s.StorageVisited = true;
                 break;
             case LeadChoiceOutcome:
                 // The lead reassignment (if any) was applied inside the event; just clear the gate so the next

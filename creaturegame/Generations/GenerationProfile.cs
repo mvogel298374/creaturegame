@@ -135,6 +135,9 @@ public sealed record GenerationProfile
     /// <summary>The path a Story run follows.</summary>
     public required StoryFlow Story { get; init; }
 
+    /// <summary>What the run's PC holds and does.</summary>
+    public required PcRules Pc { get; init; }
+
     /// <summary>This generation's HM move ids, excluded from move-teach rewards (GENERATION_PROFILE.md §2.1).</summary>
     public required IReadOnlySet<int> HmMoveIds { get; init; }
 

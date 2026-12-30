@@ -403,6 +403,28 @@ public class SessionResumeTests
     }
 
     [Fact]
+    public void ReplayLastKnownState_ResendsAnOpenPc_WithTheListsAfterItsMoves()
+    {
+        var hub = new RecordingHubContext();
+        var emitter = new SignalRBattleEventEmitter(hub, () => "conn-1");
+        var stored = new PartyMemberInfo(16, "PIDGEY", 7, 5, 20, 20, StatusCondition.None, false);
+        emitter.Emit(new StorageOffered([], [stored], 6, 240));
+        emitter.Emit(new StorageChanged(null, null, "PIDGEY", 7, [stored], []));
+        int before = hub.EventsFor("conn-1").Count;
+
+        emitter.ReplayLastKnownState();
+
+        var pc = Assert.Single(hub.EventsFor("conn-1").Skip(before));
+        Assert.Equal("StorageOffered", pc.Type);
+        Assert.Single((IEnumerable<object>)Field(pc.Payload, "Party")!);
+        Assert.Empty((IEnumerable<object>)Field(pc.Payload, "Stored")!);
+        Assert.Equal(
+            (6, 240),
+            (Field(pc.Payload, "PartyCapacity"), Field(pc.Payload, "PcCapacity"))
+        );
+    }
+
+    [Fact]
     public void ReplayLastKnownState_DropsTheOpenPrompt_OnRunEnded()
     {
         var hub = new RecordingHubContext();
@@ -482,6 +504,18 @@ public class SessionResumeTests
         Assert.Equal(2, Field(snapshot, "NodesEntered"));
         Assert.Equal(true, Field(snapshot, "RestReached"));
         Assert.Equal("BossBattle", Field(snapshot, "CurrentNodeKind"));
+    }
+
+    [Fact]
+    public void RouteSnapshot_HasReachedThePokeCenter_OnceThePcOpens()
+    {
+        var hub = new RecordingHubContext();
+        var emitter = new SignalRBattleEventEmitter(hub, () => "conn-1");
+        emitter.Emit(Biome("whispering-woods"));
+        emitter.Emit(new RunNodeEntered("BossBattle"));
+        emitter.Emit(new StorageOffered([], [], 6, 240));
+
+        Assert.Equal(true, Field(SnapshotAfterReplay(hub, emitter), "RestReached"));
     }
 
     [Fact]

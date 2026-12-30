@@ -1,0 +1,32 @@
+/* ── The PC (.storage-*): party beside stored Pokémon, on the roster picker's cards ── */
+.storage-modal,
+[data-generation="gen1"] .storage-modal { width: min(760px, 96%); max-width: none; }
+
+.storage-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-lg);
+  width: 100%;
+  margin-bottom: var(--sp-md);
+}
+
+.storage-lists .lead-grid {
+  grid-auto-rows: max-content;
+  height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.storage-heading { font-size: var(--fs-sm); text-align: center; margin-bottom: var(--sp-xs); }
+
+.storage-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-md);
+  width: min(360px, 100%);
+}
+
+.lead-card--picked { border-color: var(--clr-sky); box-shadow: 0 0 8px rgba(120, 190, 255, 0.35); }
+[data-generation="gen1"] .lead-card--picked {
+  box-shadow: inset 0 0 0 2px var(--ks-fill), inset 0 0 0 4px var(--ks-ink);
+}

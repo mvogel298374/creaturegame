@@ -54,6 +54,9 @@ public sealed class RunState
     /// </summary>
     public Party Party { get; }
 
+    /// <summary>The run's PC.</summary>
+    public PokemonStorage Storage { get; }
+
     /// <summary>The run's creature-id counter (<c>ARCHITECTURE.md</c> §2.2). Owned here, not
     /// on the DB-backed factory, because ids are per-run state a save layer must snapshot (<see
     /// cref="CreatureIdSource.HighWater"/>). <see cref="RunDirector"/> mints for every creature that later enters
@@ -62,9 +65,10 @@ public sealed class RunState
 
     /// <summary>Constructs a run around an existing <paramref name="party"/> (its lead is the active creature).
     /// The party's current members are identified here, in roster order, so the starter is always id 1.</summary>
-    public RunState(Party party)
+    public RunState(Party party, PcRules? pc = null)
     {
         Party = party;
+        Storage = new PokemonStorage(pc ?? PcRules.None);
         foreach (var member in party.Members)
             Ids.Assign(member);
     }
@@ -145,6 +149,9 @@ public sealed class RunState
     /// boundary, ahead of the <c>BiomeChoiceEvent</c>. Never set at run start (the party is the lone starter).
     /// </summary>
     public bool LeadChoicePending { get; set; }
+
+    /// <summary>True once the PC was used at this Poké Center, so the heal question is next.</summary>
+    public bool StorageVisited { get; set; }
 
     /// <summary>
     /// The Town Map's realized grid layout for the <em>current island</em> (<c>docs/TODO.md</c> Stage 4c) — the
@@ -360,6 +367,20 @@ public sealed record LeaveShop : ShopAction
     public static readonly LeaveShop Instance = new();
 }
 
+/// <summary>The player's choice each step of a PC visit; creatures are named by <see cref="Creature.Id"/>.</summary>
+public abstract record StorageAction;
+
+public sealed record StoreCreature(int Id) : StorageAction;
+
+public sealed record TakeOutCreature(int Id) : StorageAction;
+
+public sealed record SwapCreatures(int StoreId, int TakeOutId) : StorageAction;
+
+public sealed record CloseStorage : StorageAction
+{
+    public static readonly CloseStorage Instance = new();
+}
+
 /// <summary>
 /// The typed result of an event, which the <see cref="RunDirector"/> reads to advance the run
 /// (<c>GAME_LOOP.md §3</c>). An event emits narration and may await input, then returns an <c>Outcome</c>; it
@@ -378,6 +399,9 @@ public sealed record CaughtOutcome : Outcome;
 
 /// <summary>Outcome of a Poké Center recovery event: whether the player accepted the heal.</summary>
 public sealed record RecoveryOutcome(bool Healed) : Outcome;
+
+/// <summary>Outcome of a PC visit: the player is done.</summary>
+public sealed record StorageClosedOutcome : Outcome;
 
 /// <summary>Outcome of a route-choice event: the biome the player elected to enter next.</summary>
 public sealed record BiomeChoiceOutcome(BiomeDefinition Chosen) : Outcome;

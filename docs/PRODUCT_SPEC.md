@@ -112,7 +112,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   doubles for each beaten boss that didn't offer to join; it resets once a boss offers to join, or a Master Ball or a
   Leader's Pokémon is offered. Shops never sell it, and no other ball can be obtained.
 - Used from the bag's BALLS group in a plain wild fight it always works: the foe leaves the field without acting, the
-  log says "<foe> was caught!", and the add / replace / decline offer opens for a fresh full-HP copy at the foe's
+  log says "<foe> was caught!", and the join offer (see *Party and the PC*) opens for a fresh full-HP copy at the foe's
   level. Declining doesn't bring the fight or the ball back.
 - A catch pays the XP a defeat would, with level-ups and evolutions, but no gold, reward card or themed draft, and it
   doesn't count as a battle won.
@@ -121,6 +121,22 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - There is no throw animation.
 - Design detail → `ENCOUNTER_DESIGN.md` §4 and §5.1. History → `TODO_ARCHIVE.md` → *Catch / Poké Ball effect: the
   Master Ball*.
+
+### Party and the PC
+- A party holds up to six. With room, a join offer (themed draft, boss catch, Master Ball, gym reward) has ADD and DECLINE.
+- With six, it has RELEASE A MEMBER, SEND TO PC and DECLINE. RELEASE A MEMBER releases a benched member for good, after a
+  confirm. SEND TO PC asks for a nickname, stores the newcomer and logs "X was transferred to BILL's PC!"; it is greyed
+  out when the PC is full. Only the newcomer can go to the PC from an offer.
+- While anyone is stored, each Poké Center opens BILL's PC before the heal question, in Story and Sandbox, except after
+  Story's last gym. The lead choice follows the heal.
+- The PC shows the party beside the stored Pokémon, with STORE, TAKE OUT or SWAP (one for one) for the picked cards, as
+  often as wanted, until DONE. It logs "X was stored." and "X is taken out. Got X.".
+- The PC holds 240 in one list, and nothing can be released there. At least one Pokémon able to fight stays in the party:
+  the last one can't be stored, or swapped for a fainted one. Storing the lead makes the first member able to fight the lead.
+- Stored Pokémon earn no EXP and keep their HP, status and PP. Taking one out recalculates its stats with its Stat Exp;
+  its current HP doesn't change.
+- The PC empties when the run ends.
+- Design detail → `ENCOUNTER_DESIGN.md` §4.  History → `TODO_ARCHIVE.md` → *§4.2 A PC for a full party*.
 
 *(rest of this domain not yet populated)*
 
@@ -623,8 +639,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ### Buttons and page background (Gen 1 "Kanto Sage" skin)
 - Under the Gen 1 profile the menu, move, prompt and Settings buttons, the BAG rows, the party cards and the reward
-  cards are flat ink-on-fill with a thin ink border and square corners, and turn solid ink on hover or focus. The page
-  and the battle menu area are plain, with no dot texture.
+  cards are flat ink-on-fill with a thin ink border and square corners, and turn solid ink on hover or focus. A disabled
+  action button is greyed out, under any skin. The page and the battle menu area are plain, with no dot texture.
 - Prompt titles, names and buttons are bold without wide letter spacing, and sub-lines are smaller dim print. Type badges in
   prompts are square.
 - The title screen, mode choice, Story intro, starter select and Settings share that look on a plain page, without grid lines. CONTINUE and NEW GAME
@@ -662,7 +678,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   dark cards, including the red game-over styling.
 - The forget-a-move box (its list and YES/NO confirm) and Mimic's "Which technique?" box sit in the middle of the battle
   screen, on the same backdrop as the other prompts. History → `TODO_ARCHIVE.md` → *§4.5 Centre the forget-a-move box*.
-- The ACQUISITION offer (themed draft / boss catch / gym reward / Master Ball), including its "release which member" party-swap picker and
+- The ACQUISITION offer (themed draft / boss catch / gym reward / Master Ball), including its "release which member" picker and
   release confirmation, wears the same double-line frame under the Gen 1 profile: ink title, dim sub-line, ink
   question, no violet accent. The swap buttons are ink-bordered and invert on hover/focus; the lead (who can't be
   released) is dimmed. Type badges keep their own colours. With no profile applied it keeps its original violet
@@ -673,7 +689,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   as a coloured tag chip carrying the rarity word (Common grey, Uncommon green, Rare blue, Epic purple) — the one
   colour exception; every other accent (gold bag, Quick Heal, move-teach, card/row borders) is ink. With no profile
   applied they keep their original dark gold-accented cards with rarity-coloured borders.
-- The roster pickers — the LEAD choice, the forced SWITCH-IN, and the TM-teach target modal, plus the in-battle
+- The roster pickers — the LEAD choice, the forced SWITCH-IN, the TM-teach target modal and the PC, plus the in-battle
   SWITCH menu — render party members as cards. Under the Gen 1 profile the modals
   wear the same double-line frame; the cards are plain and ink-bordered, and invert on hover/focus. The
   current lead carries an inner ink ring (with its "current"/"OUT" word), fainted members are greyed and can't be picked as lead or sent in, and a member
@@ -789,17 +805,19 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Double-clicking the starter nickname OK, or pressing Enter on it as well, starts one run, not two.
 - If the server-side run crashes mid-run, the client is told: it clears the persisted run and bounces to the Title
   Screen with a "The run hit an unexpected server error and ended." notice, instead of sitting on its last screen.
-- Blocking prompts (reward, shop, acquisition, etc.) render above the pinned Run Map, so the map never hides one.
+- Blocking prompts (reward, shop, acquisition, PC, etc.) render above the pinned Run Map, so the map never hides one.
 - A run's persisted entry is cleared when the run ends normally or the player quits — neither offers a stale
   Continue afterward.
 - A modal answer sent during a reconnect window is not lost: if the client's connection rejects the send, the
-  modal re-opens; a quick shop BUY then LEAVE are both honoured, in order.
+  modal re-opens; two quick answers in the shop or the PC (BUY then LEAVE, STORE then DONE)
+  are both honoured, in order.
 - A refresh or network blip while a blocking prompt is open (route choice, shop, reward, recovery, acquisition,
-  lead choice, switch-in, move replacement, and the rest) brings the same modal back, and answering it continues
-  the run. A prompt already answered does not come back; a reopened shop shows the current gold. After a blip the
+  PC, lead choice, switch-in, move replacement, and the rest) brings the same modal back, and answering it continues
+  the run. A prompt already answered does not come back; a reopened shop shows the current gold, and a
+  reopened PC the current party and stored Pokémon. After a blip the
   recovery, move-replacement and evolution prompts do not write their intro lines to the log a second time.
 - A refresh keeps the whole route trail and the ladder pin on the node in progress (the Rest cap while a Poké Center
-  prompt is open), the boss's "VS Trainer …" framing in a boss fight, and the current lead's sprite on the field and
+  prompt or its PC is open), the boss's "VS Trainer …" framing in a boss fight, and the current lead's sprite on the field and
   on the game-over card (also after an in-battle switch, evolution or lead change). A blip changes none of these.
 - Opening the same run in a second window moves it there: the first window stops its connection and shows only a
   blocking "This run is now open in another window" panel, with no actions, and can't be played. The second window
@@ -833,7 +851,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   back when it closes. The corner peek is not a modal.
 - Escape acts only on the topmost overlay: with a prompt over the pinned map it leaves the map open, and with Settings over a
   dismissable prompt it closes only Settings.
-- Escape acts as B, once per press (a held key's auto-repeat is ignored), on the step showing: evolution → cancel; shop → leave;
+- Escape acts as B, once per press (a held key's auto-repeat is ignored), on the step showing: evolution → cancel; shop → leave; PC → done;
   acquisition offer → decline, swap picker → back, release confirm → no; nickname → no nickname; move replacement → the forget list
   opens "Stop learning X?" and either confirm → no; move-teach picker → opens "Don't teach X?" and its confirm → no; stone picker → opens "Don't use the X?" and its confirm → no; Poké Center → skip.
 - Escape does nothing on the route, reward, lead, switch-in and Mimic prompts. A backdrop click never answers a prompt.

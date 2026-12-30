@@ -479,6 +479,24 @@ biome — already on-theme, and impossible to roll something far outside the ban
   - The offered creature is built like the caught boss above: a fresh full-HP copy at the foe's level.
   - Against an Elite or Boss the throw is refused and costs neither the ball nor the turn
     (`IBattleRules.BallRefusalVsTrainer`, `GENERATION_SEAMS.md` §2).
+- **The PC** (rulings 2026-12-30). With a party of six, every channel's offer has three answers: release a benched member,
+  send the newcomer to the PC (`AcquisitionDecision.SendToPc`, nickname step included), or decline. As in Gen 1, only the
+  newcomer can go there from an offer, never a member in its place.
+  - `RunState.Storage` (`PokemonStorage`) holds the stored Pokémon in one list without boxes, up to
+    `PcRules.Capacity`. It belongs to the run. A stored Pokémon keeps its HP, status and PP, as in Gen 1, and earns no EXP.
+    A full PC takes no newcomer but still swaps.
+  - *When it opens:* `StorageRunEvent` runs at a Poké Center before the heal question, only when someone is stored, and
+    never after the run's last gym. The heal comes last (Mo, 2026-12-30), so it covers whoever was just taken out and the PC
+    itself needs no healing rule. It asks again after each store, take-out or swap until DONE, like the shop.
+  - *The lead choice follows the heal,* so it reads the party the PC left: a lone Pokémon that takes a second one out gets a
+    lead choice, and a party that stores all but one gets none.
+  - *Taking out recalculates the stats* (`PcRules.TakingOutRecalculatesStats`), Gen 1's "box trick": Stat Exp counts at once
+    instead of at the next level-up. Current HP stays, so a fainted Pokémon isn't revived.
+  - *One Pokémon that can fight always stays* (`Party.Remove`), since a run with no living lead is over and the heal can be
+    skipped. For the same reason the last one standing swaps only for one that stands. If the lead goes in, the first standing member leads.
+  - *Commands name Pokémon by id, not slot:* each move shifts the slots, so a quick second click on a slot could move the
+    wrong one. A stale or invalid id changes nothing.
+  - *Rejected:* releasing from the PC, and opening it anywhere but a Poké Center.
 - **Rejected: the Gen 1 catch formula** (catch rate against HP and status) and the four balls that use it. They stay
   imported and unobtainable. Authentic Gen 1 forbids catching a **Trainer's** Pokémon at all, and Boss/Elite are
   modelled as trainer-analog tiers (they carry the trainer XP bonus) — so the post-win boss-catch offer is an
@@ -611,7 +629,7 @@ provisional playtest knob):
   1. *The Leader's TM,* from the generation's data (`StoryLeader.MachineMoveId`; Gen 1: pokered `scripts/*Gym.asm`). If no member can learn it, a TM of
      the gym's types that one can, else any TM that one can, else a Rare or Epic item. It is taught at once, like any move-teach.
   2. *The Leader's Pokémon,* half the time: a joining copy like a boss catch (§4), at the Leader's level and without the Leader's signature move
-     (Brock's Onix joins without Bide, which is the TM card). The card opens the usual join offer, so a full party releases a member, and declining
+     (Brock's Onix joins without Bide, which is the TM card). The card opens the usual join offer, so a full party releases a member or uses the PC, and declining
      forfeits the whole reward, as with a stone. Otherwise a Rare or Epic item, or the Master Ball on its usual boss roll.
   3. *Gold,* twice a boss's bag; a Pokémon or a TM counts as Rare for it.
   - The 20% boss offer and the themed draft don't run at a gym, since the second card stands in for them. A Pokémon card resets the Master Ball's
@@ -831,7 +849,7 @@ leg's name.
 **The run loop** gets a list of `RunCourse`s (land name, stops, opening, final place, final boss, layout) in its options. An empty list is Sandbox: no
 other code runs and no extra number is drawn, so its seeds keep their runs. A course's first choice offers only the opening, and its final place is a
 single boss stop.
-- *A gym that isn't the last* pays the gym reward (§5.1) and leads to the Poké Center and the lead choice. Then `RunState.CourseIndex` moves on, the
+- *A gym that isn't the last* pays the gym reward (§5.1) and leads to the Poké Center, its PC (§4) and the lead choice. Then `RunState.CourseIndex` moves on, the
   next map is revealed and its opening is offered.
 - *The last gym* pays nothing, but every Leader is followed by a Poké Center (Mo, 2026-12-29). After it the run ends (`RunState.LastCourseBeaten`), and
   `RunEnded.BeatenBoss` names the Leader.

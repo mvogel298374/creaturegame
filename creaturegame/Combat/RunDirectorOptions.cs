@@ -94,6 +94,9 @@ public sealed record RunDirectorOptions
     /// of one seeded from the player.</summary>
     public Party? Party { get; init; }
 
+    /// <summary>The run's PC, which <see cref="PcRules.None"/> leaves out.</summary>
+    public PcRules Pc { get; init; } = PcRules.None;
+
     /// <summary>The themed-draft acquisition supplier (web-layer policy): rolled after every win, it decides
     /// whether to offer a creature (cadence × n% × the fought-only pool) and builds one when it does. Null = no
     /// draft, so tests / the legacy chain never offer one and draw no extra RNG.</summary>

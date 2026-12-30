@@ -74,8 +74,8 @@ public sealed class SignalRBattleEventEmitter(
                         CurrentNodeKind = node.Kind,
                     };
                 break;
-            case RecoveryOffered recovery:
-                _openPrompt = recovery;
+            case RecoveryOffered or StorageOffered:
+                _openPrompt = (PromptEvent)evt;
                 if (_route is { } resting)
                     _route = resting with { RestReached = true };
                 break;
@@ -110,6 +110,10 @@ public sealed class SignalRBattleEventEmitter(
             case ShopItemPurchased bought:
                 if (_openPrompt is ShopOffered shop)
                     _openPrompt = shop with { Balance = bought.Balance };
+                break;
+            case StorageChanged moved:
+                if (_openPrompt is StorageOffered pc)
+                    _openPrompt = pc with { Party = moved.Party, Stored = moved.Stored };
                 break;
             case BattleEnded or RunEnded or CreatureFled:
                 // Only the battle-scoped half clears; the map and biome stay current (ARCHITECTURE.md §2.7).
@@ -392,6 +396,7 @@ public sealed class SignalRBattleEventEmitter(
                     Types = e.Types.Select(t => t.ToString()),
                     e.MaxHp,
                     e.PartyFull,
+                    e.PcFull,
                     Party = e.Party.Select(ProjectPartyMember),
                 }
             ),
@@ -405,6 +410,37 @@ public sealed class SignalRBattleEventEmitter(
                     e.Replaced,
                     e.ReplacedName,
                     e.ReplacedId,
+                }
+            ),
+            SentToPc e => (
+                "SentToPc",
+                new
+                {
+                    e.Name,
+                    e.Id,
+                    e.SpeciesId,
+                }
+            ),
+            StorageOffered e => (
+                "StorageOffered",
+                new
+                {
+                    Party = e.Party.Select(ProjectPartyMember),
+                    Stored = e.Stored.Select(ProjectPartyMember),
+                    e.PartyCapacity,
+                    e.PcCapacity,
+                }
+            ),
+            StorageChanged e => (
+                "StorageChanged",
+                new
+                {
+                    e.StoredName,
+                    e.StoredId,
+                    e.TakenOutName,
+                    e.TakenOutId,
+                    Party = e.Party.Select(ProjectPartyMember),
+                    Stored = e.Stored.Select(ProjectPartyMember),
                 }
             ),
             AcquisitionDeclined e => ("AcquisitionDeclined", new { e.Name, e.Id }),

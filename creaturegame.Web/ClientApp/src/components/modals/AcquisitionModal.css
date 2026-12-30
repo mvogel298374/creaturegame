@@ -70,6 +70,8 @@
   width: 100%;
 }
 
+.acquire-buttons--full { grid-template-columns: 1fr; gap: var(--sp-sm); }
+
 .acquire-swap-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

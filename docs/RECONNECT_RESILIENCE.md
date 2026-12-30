@@ -74,8 +74,10 @@ the lead (`PARTY_SET` in `battleReducer.ts`).
   - **Replay order:** the existing cached events first, `_openPrompt` last (prompts overlay the field).
   - **Shop:** the cached `ShopOffered` is rewritten on each `ShopItemPurchased` (`Balance` = the event's balance),
     so a replay shows the real balance; stock does not change on a buy. Cleared on LEAVE like any answer, from
-    `SignalRInput.CloseShopIfLeaving` (it marks the end of a shop and runs on the run thread on both the TCS and
+    `RepeatingPrompt.CloseIfDone` (it marks the end of a shop and runs on the run thread on both the TCS and
     the backlog path), not on BUY.
+  - **PC (added 2026-12-30):** the same, with the cached `StorageOffered`'s party and stored lists rewritten on each
+    `StorageChanged`, and cleared on DONE.
   - **Client:** nothing new — a replayed prompt event goes through the normal `expandEvent` → `SHOW_*` path, and
     every modal renders from its own state slot in any phase, `connecting` included (`BattleScreen.tsx`).
     `replayDedupe` must keep **not** skipping prompts (it only knows BattleStarted / BiomeEntered / plan). After a
@@ -174,7 +176,7 @@ The sections below are the design record; the as-built list is `TODO_ARCHIVE.md`
   it is outside the event model: never an engine event. Sent only once a biome has been entered (the legacy chain
   emits no map events).
   - **Raw facts, not a pin.** The server sends what happened in the current biome (`nodesEntered` = its
-    `RunNodeEntered` count, `restReached` = a `RecoveryOffered` was emitted in it); the client derives the pin
+    `RunNodeEntered` count, `restReached` = a `RecoveryOffered` or, since the PC opens first, a `StorageOffered` was emitted in it); the client derives the pin
     (`restReached` → the Rest cap, else `nodesEntered − 1`). The server never copies the reducer's pin rule.
   - **Replay order: map, biome, plan, *snapshot*, battle, turn, prompt.** After the plan, so its step lands after
     the replayed `MAP_BIOME_ENTERED` / `MAP_PLAN_REVEALED` steps and overrides them; **before** `BattleStarted`,
@@ -186,7 +188,7 @@ The sections below are the design record; the as-built list is `TODO_ARCHIVE.md`
     `now` action — or a still-queued replayed `MAP_BIOME_ENTERED` would append the current biome on top of it. Only
     the boss ref is set on arrival. Applying the step twice gives the same state (absolute), so refresh and blip
     are alike.
-  - **Rest-cap pin made absolute.** `RecoveryOffered`'s step changes from `MAP_NODE_ENTERED` (`+1`) to setting the
+  - **Rest-cap pin made absolute** (`StorageOffered` sets it too). `RecoveryOffered`'s step changes from `MAP_NODE_ENTERED` (`+1`) to setting the
     pin to the Rest cap (the plan length), so a replayed recovery prompt — refresh or blip — can't move it twice.
   - **Stale HP behind a mid-battle prompt (from R1d-a).** When the emitter sees `CreatureFainted`, it rewrites the
     cached `TurnStarted` with that creature's HP at 0 (matched by id, player or enemy side). Any other HP change in

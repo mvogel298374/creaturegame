@@ -1400,6 +1400,31 @@ describe('expandEvent — party & acquisition (Phase 4 Stage 1c)', () => {
       .toEqual(['PIKACHU joined the party! (RATTATA was released.)']);
   });
 
+  const PC = { name: '', transferred: '{POKEMON} sent!', stored: '{POKEMON} in.', takenOut: '{POKEMON} out. Got {POKEMON}.' };
+
+  it('SentToPc logs the generation\'s transfer line', () => {
+    expect(logLines(expandEvent('SentToPc', { name: 'PIDGEY' }, { ...CTX, pc: PC }).steps)).toEqual(['PIDGEY sent!']);
+  });
+
+  it('StorageOffered pins the Poké Center and opens the PC with both lists and both limits', () => {
+    const member = { speciesId: 16, id: 7, name: 'PIDGEY', level: 5, hp: 20, maxHp: 20, status: 'None', isLead: false };
+    const { steps } = expandEvent('StorageOffered', { party: [], stored: [member], partyCapacity: 6, pcCapacity: 240 }, CTX);
+    expect(dispatched(steps)[0]).toEqual({ type: 'MAP_PIN_TO_REST' });
+    expect(dispatchedOf(steps, 'SHOW_STORAGE')).toEqual([
+      { type: 'SHOW_STORAGE', party: [], stored: [member], partyCapacity: 6, pcCapacity: 240 },
+    ]);
+  });
+
+  it.each([
+    [{ storedName: 'PIDGEY', takenOutName: null }, ['PIDGEY in.']],
+    [{ storedName: null, takenOutName: 'ONIX' }, ['ONIX out. Got ONIX.']],
+    [{ storedName: 'PIDGEY', takenOutName: 'ONIX' }, ['PIDGEY in.', 'ONIX out. Got ONIX.']],
+  ])('StorageChanged %o updates the lists and logs who moved', (names, lines) => {
+    const { steps } = expandEvent('StorageChanged', { ...names, party: [], stored: [] }, { ...CTX, pc: PC });
+    expect(logLines(steps)).toEqual(lines);
+    expect(dispatchedOf(steps, 'STORAGE_CHANGED')).toEqual([{ type: 'STORAGE_CHANGED', party: [], stored: [] }]);
+  });
+
   it('AcquisitionDeclined logs the left-in-the-wild line', () => {
     expect(logLines(expandEvent('AcquisitionDeclined', { name: 'PIKACHU' }, CTX).steps))
       .toEqual(['Left PIKACHU in the wild.']);

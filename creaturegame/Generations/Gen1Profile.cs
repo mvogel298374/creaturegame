@@ -71,6 +71,7 @@ public static class Gen1Profile
         // otherwise keeps its defaults (CompositeEvaluator.CreateDefault, intelligence 0.7).
         BuildAi = rng => new Gen1TrainerAi(rng: rng),
         HmMoveIds = Gen1HmMoveIds,
+        Pc = new PcRules(Capacity: 12 * 20, TakingOutRecalculatesStats: true), // pokered NUM_BOXES × MONS_PER_BOX, _MoveMon
         // pokered OaksLab.asm: Charmander, Squirtle, Bulbasaur.
         Starters = new StarterRoster([4, 7, 1], Level: 5),
         Story = Gen1StoryFlow.Instance,

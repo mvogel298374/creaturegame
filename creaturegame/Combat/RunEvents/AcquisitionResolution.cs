@@ -21,6 +21,7 @@ internal static class AcquisitionResolution
         RunContext ctx
     )
     {
+        var storage = ctx.State.Storage;
         ctx.Emitter?.Emit(
             new AcquisitionOffered(
                 source,
@@ -31,6 +32,7 @@ internal static class AcquisitionResolution
                 offered.Types,
                 offered.Attributes.MaxHP,
                 party.IsFull,
+                storage.IsFull,
                 PartyProjection.Snapshot(party)
             )
         );
@@ -42,6 +44,18 @@ internal static class AcquisitionResolution
         if (!decision.Accept)
         {
             ctx.Emitter?.Emit(new AcquisitionDeclined(offered.Name, offered.Id));
+            return;
+        }
+
+        if (decision.SendToPc)
+        {
+            if (!party.IsFull || !storage.Store(offered))
+            {
+                ctx.Emitter?.Emit(new AcquisitionDeclined(offered.Name, offered.Id));
+                return;
+            }
+            offered.Name = NicknameRules.Normalize(decision.Nickname, offered.Name);
+            ctx.Emitter?.Emit(new SentToPc(offered.Name, offered.Id, offered.SpeciesId));
             return;
         }
 

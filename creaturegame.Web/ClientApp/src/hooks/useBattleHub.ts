@@ -8,6 +8,7 @@ import { clearActiveGame } from '../utils/activeGame';
 import { submitTrackedPromptAnswer } from './answerPrompt';
 import { PROMPT_ANSWERS, type PromptRoute } from './promptAnswers';
 import type { PromptKey } from './battleReducer';
+import type { PcMove } from '../components/modals/pcMove';
 import { E2E } from '../testEnv';
 import { hydrateGold, hydrateParty } from './hydrate';
 
@@ -26,6 +27,7 @@ export type {
   StoneTargetPrompt,
   ShopPrompt,
   AcquisitionPrompt,
+  StoragePrompt,
   SwitchInPrompt,
   MimicChoicePrompt,
   DropToast,
@@ -237,8 +239,23 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
   // replaceSlot: the member slot to swap out when accepting with a full party; null otherwise. nickname: the
   // raw text from the acquisition's nickname step (Creature Naming Stage B); null on a decline or a
   // skipped/cancelled step — the server normalizes it, same as the starter path.
-  const respondAcquisition = useCallback((accept: boolean, replaceSlot: number | null, nickname: string | null = null) => {
-    answerPrompt(PROMPT_ANSWERS.respondAcquisition, accept, replaceSlot, nickname);
+  const respondAcquisition = useCallback((
+    accept: boolean, replaceSlot: number | null, nickname: string | null = null, sendToPc = false,
+  ) => {
+    answerPrompt(PROMPT_ANSWERS.respondAcquisition, accept, replaceSlot, nickname, sendToPc);
+  }, [answerPrompt]);
+
+  // Like buyShopItem, the modal stays open; the server's StorageChanged updates it.
+  const movePokemon = useCallback((move: PcMove) => {
+    const conn = connRef.current;
+    const sent = move.kind === 'store' ? conn?.invoke('StorePokemon', move.id)
+      : move.kind === 'takeOut' ? conn?.invoke('TakeOutPokemon', move.id)
+      : conn?.invoke('SwapPokemon', move.storeId, move.takeOutId);
+    sent?.catch(err => console.error('[SignalR] PC move failed:', err));
+  }, []);
+
+  const closePc = useCallback(() => {
+    answerPrompt(PROMPT_ANSWERS.closePc);
   }, [answerPrompt]);
 
   const chooseLead = useCallback((index: number) => {
@@ -257,5 +274,5 @@ export function useBattleHub(gameId: string | null, initialLevel = 50) {
   // toast after its on-screen beat.
   const dismissDrop = useCallback(() => dispatch({ type: 'HIDE_DROP' }), []);
 
-  return { state, chooseMove, chooseSwitch, useItem, dismissLevelUp, forgetMove, respondRecovery, respondEvolution, chooseBiome, chooseReward, respondMoveTeachTarget, respondStoneTarget, buyShopItem, leaveShop, respondAcquisition, chooseLead, respondSwitchIn, respondMimicChoice, dismissDrop };
+  return { state, chooseMove, chooseSwitch, useItem, dismissLevelUp, forgetMove, respondRecovery, respondEvolution, chooseBiome, chooseReward, respondMoveTeachTarget, respondStoneTarget, buyShopItem, leaveShop, respondAcquisition, movePokemon, closePc, chooseLead, respondSwitchIn, respondMimicChoice, dismissDrop };
 }

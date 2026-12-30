@@ -85,6 +85,15 @@ export interface TrainerCast {
   sentOut: string;
 }
 
+/** `{POKEMON}` is filled in. */
+export interface PcScript {
+  name: string;
+  /** A newcomer sent there from a join offer. */
+  transferred: string;
+  stored: string;
+  takenOut: string;
+}
+
 export interface GenerationPresentation {
   /** The wire id, matching the server's Generation enum member name. */
   id: string;
@@ -97,6 +106,7 @@ export interface GenerationPresentation {
   trainers: TrainerCast;
   /** How battle lines name the foe on the field; `{POKEMON}` is filled in. */
   foeName: string;
+  pc: PcScript;
 }
 
 const OAK: StoryPicture = { src: '/sprites/story/oak.png', alt: 'OAK', enter: 'fade', ink: true };
@@ -175,6 +185,13 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
     },
     trainers: GEN1_TRAINERS,
     foeName: 'Enemy {POKEMON}', // pokered home/text.asm, EnemyText
+    // pokered data/text, _ItemUseBallText07, _MonWasStoredText (without the box number) and _MonIsTakenOutText.
+    pc: {
+      name: "BILL's PC",
+      transferred: "{POKEMON} was transferred to BILL's PC!",
+      stored: '{POKEMON} was stored.',
+      takenOut: '{POKEMON} is taken out. Got {POKEMON}.',
+    },
   },
 };
 

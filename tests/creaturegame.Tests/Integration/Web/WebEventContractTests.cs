@@ -1568,6 +1568,7 @@ public class WebEventContractTests
             Types: [DamageType.Electric],
             MaxHp: 34,
             PartyFull: true,
+            PcFull: true,
             Party:
             [
                 new PartyMemberInfo(
@@ -1595,6 +1596,7 @@ public class WebEventContractTests
         Assert.Equal("Electric", root.GetProperty("Types")[0].GetString());
         Assert.Equal(34, root.GetProperty("MaxHp").GetInt32());
         Assert.True(root.GetProperty("PartyFull").GetBoolean());
+        Assert.True(root.GetProperty("PcFull").GetBoolean());
 
         var member = root.GetProperty("Party")[0];
         Assert.Equal(4, member.GetProperty("SpeciesId").GetInt32());

@@ -158,6 +158,7 @@ public sealed class GameSessionManager(
             // Keyed to Difficulty, not generation — RunRules is deliberately not a seam (GENERATION_PROFILE.md §2.2).
             RunRules = RunRulesFor(session.Difficulty),
             Party = party,
+            Pc = profile.Pc,
             DraftSupplier = encounters.BuildDraftSupplier(
                 session.AllMoves,
                 profile,
@@ -511,9 +512,9 @@ public sealed class GameSessionManager(
     /// (the starter) exists; with a party, any in-range index is valid regardless of lead/fainted state. Pure +
     /// internal so it's unit-testable on its own, same precedent as <see cref="ActiveCreature"/>.</summary>
     internal static Creature? PartyMemberAt(Party? party, Creature? starter, int slot) =>
-        party is not null
-            ? (slot >= 0 && slot < party.Members.Count ? party.Members[slot] : null)
-            : (slot == 0 ? starter : null);
+        party is not null ? party.Members.ElementAtOrDefault(slot)
+        : slot == 0 ? starter
+        : null;
 
     public void SetMoveChoice(string connectionId, int moveIndex)
     {
@@ -676,6 +677,16 @@ public sealed class GameSessionManager(
             && _active.TryGetValue(gameId, out var battle)
         )
             battle.Input.SetShopAction(action);
+    }
+
+    /// <summary>Routes a PC store/take-out/swap/close choice to the battle's input.</summary>
+    public void SetStorageAction(string connectionId, StorageAction action)
+    {
+        if (
+            _connToGame.TryGetValue(connectionId, out var gameId)
+            && _active.TryGetValue(gameId, out var battle)
+        )
+            battle.Input.SetStorageAction(action);
     }
 
     /// <summary>Routes an acquisition answer (decline / add / add-by-replacing a slot) to the battle's input.

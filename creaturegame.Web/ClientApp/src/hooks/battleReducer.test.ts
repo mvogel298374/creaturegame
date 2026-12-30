@@ -658,7 +658,7 @@ describe('battleReducer — party & acquisition (Phase 4 Stage 1c)', () => {
   it('SHOW_ACQUISITION opens the offer; HIDE_ACQUISITION clears it', () => {
     const offer = {
       source: 'ThemedDraft', speciesId: 25, name: 'PIKACHU', level: 12, types: ['Electric'],
-      maxHp: 34, partyFull: false, party: [member()],
+      maxHp: 34, partyFull: false, pcFull: false, party: [member()],
     };
     const shown = battleReducer(ready(), { type: 'SHOW_ACQUISITION', offer });
     expect(shown.acquisition).toEqual(offer);

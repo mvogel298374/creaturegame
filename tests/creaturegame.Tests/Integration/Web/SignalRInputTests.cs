@@ -377,10 +377,15 @@ public class SignalRInputTests
             i => i.ChooseStoneTargetAsync(null!),
             i => i.SetStoneTargetChoice(0)
         ),
-        ["_shopTcs"] = (
+        ["_shop"] = (
             typeof(ShopOffered),
             i => i.ChooseShopActionAsync(EmptyShop),
             i => i.SetShopAction(LeaveShop.Instance)
+        ),
+        ["_storage"] = (
+            typeof(StorageOffered),
+            i => i.ChooseStorageActionAsync(null!),
+            i => i.SetStorageAction(CloseStorage.Instance)
         ),
         ["_acquisitionTcs"] = (
             typeof(AcquisitionOffered),
@@ -457,6 +462,34 @@ public class SignalRInputTests
     }
 
     [Fact]
+    public async Task PcMoves_QueueUpToDone_AndOnlyDoneAnswersThePrompt()
+    {
+        var input = new SignalRInput();
+        int raised = 0;
+        input.PromptAnswered = () => raised++;
+
+        var first = input.ChooseStorageActionAsync(null!);
+        input.SetStorageAction(new StoreCreature(1));
+        input.SetStorageAction(CloseStorage.Instance);
+
+        Assert.Equal(new StoreCreature(1), await Within(first));
+        Assert.Equal(0, raised);
+        Assert.Same(CloseStorage.Instance, await Within(input.ChooseStorageActionAsync(null!)));
+        Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public async Task Cancel_WithThePcOpen_EndsTheWait()
+    {
+        var input = new SignalRInput();
+
+        var task = input.ChooseStorageActionAsync(null!);
+        input.Cancel();
+
+        await Assert.ThrowsAsync<TaskCanceledException>(async () => await Within(task));
+    }
+
+    [Fact]
     public async Task PromptAnswered_IsNotRaisedByAShopBuy_TheShopStaysOpen()
     {
         var input = new SignalRInput();
@@ -490,7 +523,10 @@ public class SignalRInputTests
             .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
             .Where(f =>
                 f.FieldType.IsGenericType
-                && f.FieldType.GetGenericTypeDefinition() == typeof(TaskCompletionSource<>)
+                && (
+                    f.FieldType.GetGenericTypeDefinition() == typeof(TaskCompletionSource<>)
+                    || f.FieldType.GetGenericTypeDefinition() == typeof(RepeatingPrompt<>)
+                )
                 && f.Name != "_turnTcs"
             )
             .Select(f => f.Name);
