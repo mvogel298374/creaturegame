@@ -143,12 +143,13 @@ public class LearnsetIntegrationTests : IDisposable
         var learnset = LoadGen1Learnset(ctx, 1);
 
         var moves = LearnsetMoveSelector.Select(
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             learnset,
             BulbasaurMoves(),
             level: 50,
             species.Type1,
-            species.Type2
+            species.Type2,
+            startingMoves: Gen1StartingMoveRules.Instance
         );
 
         // The 4 highest-level moves ≤ 50: Razor Leaf(27), Growth(34), Sleep Powder(41),
@@ -171,12 +172,13 @@ public class LearnsetIntegrationTests : IDisposable
         var learnset = LoadGen1Learnset(ctx, 1);
 
         var moves = LearnsetMoveSelector.Select(
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             learnset,
             BulbasaurMoves(),
             level: 10,
             species.Type1,
-            species.Type2
+            species.Type2,
+            startingMoves: Gen1StartingMoveRules.Instance
         );
 
         // At L10 only Tackle(1), Growl(1), Leech Seed(7) are learnable → all 3 returned.

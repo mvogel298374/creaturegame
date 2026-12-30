@@ -146,6 +146,7 @@ public class PokemonImport
                 MoveId = e.MoveId,
                 LearnLevel = e.LearnLevel,
                 Method = e.Method,
+                LearnOrder = e.LearnOrder,
                 Generation = generation,
             }),
             l => (l.MoveId, l.LearnLevel, l.Method)

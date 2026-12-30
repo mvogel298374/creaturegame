@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { startBattle, fightButton, reachLog } from './helpers';
 
 // Regression lock for the Learnset System: the player's starting moves must come from the
-// species' learnset (canonical most-recent-4 at the chosen level), NOT the old
+// species' learnset (Gen 1's own fill at the chosen level), NOT the old
 // random-from-the-full-pool behaviour (which let e.g. a Bulbasaur roll Hydro Pump).
 test.describe('Learnset', () => {
   test('starter knows exactly its canonical learnset moves (Bulbasaur @ L50)', async ({ page }) => {

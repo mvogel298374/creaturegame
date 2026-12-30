@@ -117,6 +117,9 @@ public sealed record GenerationProfile
     /// </remarks>
     public required Func<IRandomSource, IStatCalculator> BuildStatCalculator { get; init; }
 
+    /// <summary>How a new creature's move slots are filled from its learnset.</summary>
+    public required IStartingMoveRules StartingMoves { get; init; }
+
     /// <summary>Which evolution trigger fires, and how this generation interprets it.</summary>
     public required IEvolutionRules EvolutionRules { get; init; }
 

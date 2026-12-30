@@ -34,7 +34,7 @@ public class LearnsetImportSafetyTests : IDisposable
             Stat = new StatResource { Name = name },
         };
 
-    // A species learning Vine Whip at 13 in Red/Blue — a different learnset from the seeded Tackle row.
+    // A species with Vine Whip second in its level 1 list — a different learnset from the seeded Tackle row.
     private static PokeApiPokemon Pokemon(int id) =>
         new()
         {
@@ -75,7 +75,8 @@ public class LearnsetImportSafetyTests : IDisposable
                     [
                         new MoveVersionGroupDetail
                         {
-                            LevelLearnedAt = 13,
+                            LevelLearnedAt = 1,
+                            Order = 2,
                             MoveLearnMethod = new NamedApiResource { Name = "level-up" },
                             VersionGroup = new NamedApiResource { Name = "red-blue" },
                         },
@@ -157,6 +158,28 @@ public class LearnsetImportSafetyTests : IDisposable
             probe.SawAWrite,
             "an unchanged re-import must not write the species or learnset rows"
         );
+    }
+
+    [Fact]
+    public async Task AReImport_FillsInTheListOrder_OfARowStoredWithoutOne()
+    {
+        var old = new PokemonLearnset
+        {
+            SpeciesId = 1,
+            MoveId = 22,
+            LearnLevel = 1,
+        };
+        using (var context = _db.Pokemon())
+        {
+            context.Learnsets.Add(old);
+            context.SaveChanges();
+        }
+
+        await PokemonImport.FetchPokemonByGeneration(1, ApiServing(1), _db.Pokemon);
+
+        using var after = _db.Pokemon();
+        var row = after.Learnsets.Single(l => l.SpeciesId == 1);
+        Assert.Equal((old.Id, 22, 2), (row.Id, row.MoveId, row.LearnOrder));
     }
 
     private List<(int Id, int SpeciesId, int MoveId)> StoredLearnsetIds()

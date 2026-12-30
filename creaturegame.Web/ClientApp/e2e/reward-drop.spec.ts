@@ -13,7 +13,7 @@ import { answerNicknameIfPresent, fightButton, attackUntilShowing } from './help
 // drift, it's a deliberate design rule. A battle win funnels through the SAME reward-choice modal as a
 // Treasure/Mystery node (`RewardGranted`, one drop hover for every source — see `battleReducer.ts`), so this
 // spec now wins the first (seeded) battle instead: CHARIZARD @ L50 beats its first wild encounter in a handful
-// of turns using only the default first-available-move pick.
+// of turns with the best-move pick.
 //
 // Every rolled reward presents a BLOCKING pick-one-of-N choice modal (two rarity items or a gold bag); the
 // player's pick is what releases the run loop. This spec picks the gold bag (a deterministic credit) and

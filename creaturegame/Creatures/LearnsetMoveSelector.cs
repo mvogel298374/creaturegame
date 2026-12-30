@@ -6,8 +6,8 @@ namespace creaturegame.Creatures;
 
 public enum MoveSelectionStrategy
 {
-    /// <summary>The 4 most-recently-learnable moves at the level — deterministic. Used for the player.</summary>
-    CanonicalLatest,
+    /// <summary>The moves the generation itself gives at the level (<see cref="IStartingMoveRules"/>) — deterministic. Used for the player, joining Pokémon and Leaders.</summary>
+    GenerationDefault,
 
     /// <summary>Weighted-random pick biased toward strong same-type attacks — varied. The base enemy strategy.</summary>
     WeightedSmart,
@@ -65,9 +65,22 @@ public static class LearnsetMoveSelector
         DamageType? type2,
         IRandomSource? rng = null,
         int maxMoves = MaxMoves,
-        Func<Attack, int>? machineFloor = null
+        Func<Attack, int>? machineFloor = null,
+        IStartingMoveRules? startingMoves = null
     )
     {
+        if (strategy == MoveSelectionStrategy.GenerationDefault)
+            return (startingMoves ?? throw new ArgumentNullException(nameof(startingMoves)))
+                .Fill(
+                    learnset.Where(l =>
+                        l.Method == LearnMethod.LevelUp && movesById.ContainsKey(l.MoveId)
+                    ),
+                    level,
+                    maxMoves
+                )
+                .Select(id => movesById[id])
+                .ToList();
+
         // A move listed at several levels counts once, from its lowest (DATA_IMPORT.md §4.6).
         var rows = learnset
             .GroupBy(l => l.MoveId)
@@ -98,15 +111,13 @@ public static class LearnsetMoveSelector
         if (candidates.Count <= maxMoves)
             return candidates.OrderBy(c => c.LearnLevel).Select(c => c.Move).ToList();
 
-        return strategy == MoveSelectionStrategy.CanonicalLatest
-            ? SelectCanonicalLatest(candidates, maxMoves)
-            : SelectWeightedSmart(
-                candidates,
-                type1,
-                type2,
-                rng ?? SystemRandomSource.Instance,
-                maxMoves
-            );
+        return SelectWeightedSmart(
+            candidates,
+            type1,
+            type2,
+            rng ?? SystemRandomSource.Instance,
+            maxMoves
+        );
     }
 
     /// <summary>
@@ -128,6 +139,7 @@ public static class LearnsetMoveSelector
         DamageType type1,
         DamageType? type2,
         Func<Attack, int>? machineFloor,
+        IStartingMoveRules startingMoves,
         IRandomSource? rng = null,
         int maxMoves = MaxMoves
     )
@@ -143,7 +155,8 @@ public static class LearnsetMoveSelector
             type2,
             source,
             maxMoves,
-            machineFloor
+            machineFloor,
+            startingMoves
         );
         if (moves.Count > 0)
             return moves;
@@ -164,12 +177,6 @@ public static class LearnsetMoveSelector
         row.Method == LearnMethod.Machine
             ? machineFloor is null || level >= machineFloor(movesById[row.MoveId])
             : row.LearnLevel <= level;
-
-    // The N moves with the highest learn level (candidates are already sorted that way).
-    private static IReadOnlyList<Attack> SelectCanonicalLatest(
-        List<Candidate> candidates,
-        int maxMoves
-    ) => candidates.Take(maxMoves).OrderBy(c => c.LearnLevel).Select(c => c.Move).ToList();
 
     // The strongest N moves for the creature's types, deterministic (ties broken by move id). No RNG, no level
     // gate — used by the TmEnhanced/Optimal tiers over the same species-legal pool.

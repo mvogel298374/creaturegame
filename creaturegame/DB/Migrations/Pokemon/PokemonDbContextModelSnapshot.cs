@@ -14,7 +14,7 @@ namespace creaturegame.DB.Migrations.Pokemon
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "9.0.6");
+            modelBuilder.HasAnnotation("ProductVersion", "9.0.23");
 
             modelBuilder.Entity("creaturegame.DB.PokemonEvolution", b =>
                 {
@@ -85,6 +85,9 @@ namespace creaturegame.DB.Migrations.Pokemon
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("LearnLevel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LearnOrder")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Method")

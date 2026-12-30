@@ -46,6 +46,9 @@ public class MoveVersionGroupDetail
     [JsonPropertyName("level_learned_at")]
     public int LevelLearnedAt { get; set; }
 
+    [JsonPropertyName("order")]
+    public int? Order { get; set; }
+
     [JsonPropertyName("move_learn_method")]
     public NamedApiResource? MoveLearnMethod { get; set; }
 

@@ -508,10 +508,17 @@ the linked design doc instead — pull it there and leave only the pointer here.
   `TODO_ARCHIVE.md` → *XP formula: generic integer pipeline*, *§4.2 Moves of skipped levels*, *§4.2 Evolved forms'
   repeated moves*.
 
+### Starting moves
+- A starter, a drafted, caught or boss-caught Pokémon and a Leader's Pokémon start with exactly the moves Gen 1 gives
+  them at their level, in Gen 1's slot order; a Leader's signature move then takes its slot.
+- Other foes use our own choice: wild ones a random mix that favours strong moves, Elite and Boss ones the strongest
+  legal moves (`ENCOUNTER_DESIGN.md` §3.5).
+- Design detail → `GENERATION_PROFILE.md` §2.1. History → `TODO_ARCHIVE.md` → *§4.2 Starting moves as Gen 1 fills
+  them*.
+
 ### Moves a raised Pokémon learns later
 - A move Gen 1 lists both at level 1 and at a later level is offered at the later level to a Pokémon that does not know
   it: a Butterfree raised from Metapod can learn Confusion at 12, a Gyarados raised from Magikarp Bite at 20.
-- The moves a wild, drafted or caught Pokémon starts with are not affected by the later listing.
 - Design detail → `DATA_IMPORT.md` §4.6. History → `TODO_ARCHIVE.md` → *§4.2 Evolved forms' repeated moves*.
 
 ## 5. Economy (bag, wallet, shop, rewards)

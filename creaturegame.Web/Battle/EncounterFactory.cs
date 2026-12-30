@@ -68,7 +68,7 @@ public sealed class EncounterFactory(
             learnsets,
             allMoves,
             level,
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             source,
             profile
         );
@@ -275,7 +275,7 @@ public sealed class EncounterFactory(
             learnsets,
             allMoves,
             level,
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             rng,
             profile
         );
@@ -338,7 +338,7 @@ public sealed class EncounterFactory(
             learnsets,
             allMoves,
             foe.Level,
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             rng,
             profile,
             DvQuality.Superb
@@ -621,7 +621,7 @@ public sealed class EncounterFactory(
         var creature = await BuildNamedAsync(
             leader.SpeciesId,
             leader.Level,
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             allMoves,
             profile,
             rng,
@@ -785,6 +785,7 @@ public sealed class EncounterFactory(
             species.Type1,
             species.Type2,
             MachineFloorOrThrow,
+            profile.StartingMoves,
             rng,
             maxMoves
         );

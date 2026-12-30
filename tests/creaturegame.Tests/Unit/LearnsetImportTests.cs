@@ -50,9 +50,9 @@ public class LearnsetImportTests
         var result = LearnsetMapper.ExtractLearnset(pokemon, 1);
 
         Assert.Equal(3, result.Count);
-        Assert.Contains((33, 1, LearnMethod.LevelUp), result);
-        Assert.Contains((22, 13, LearnMethod.LevelUp), result);
-        Assert.Contains((75, 0, LearnMethod.Machine), result);
+        Assert.Contains((33, 1, LearnMethod.LevelUp, 0), result);
+        Assert.Contains((22, 13, LearnMethod.LevelUp, 0), result);
+        Assert.Contains((75, 0, LearnMethod.Machine, 0), result);
     }
 
     [Fact]
@@ -66,7 +66,30 @@ public class LearnsetImportTests
 
         var result = LearnsetMapper.ExtractLearnset(pokemon, 1);
 
-        Assert.Equal([(33, 1, LearnMethod.LevelUp), (33, 7, LearnMethod.LevelUp)], result);
+        Assert.Equal([(33, 1, LearnMethod.LevelUp, 0), (33, 7, LearnMethod.LevelUp, 0)], result);
+    }
+
+    [Fact]
+    public void ExtractLearnset_KeepsTheListOrderOfLevelOneMoves()
+    {
+        var listedSecond = MoveEntry(33, (1, "level-up", "red-blue"), (7, "level-up", "red-blue"));
+        listedSecond.VersionGroupDetails![0].Order = 2;
+        var listedFirst = MoveEntry(45, (1, "level-up", "red-blue"));
+        listedFirst.VersionGroupDetails![0].Order = 1;
+
+        var result = LearnsetMapper.ExtractLearnset(
+            new PokeApiPokemon { Id = 1, Moves = [listedSecond, listedFirst] },
+            1
+        );
+
+        Assert.Equal(
+            [
+                (33, 1, LearnMethod.LevelUp, 2),
+                (45, 1, LearnMethod.LevelUp, 1),
+                (33, 7, LearnMethod.LevelUp, 0),
+            ],
+            result
+        );
     }
 
     [Fact]
@@ -82,7 +105,7 @@ public class LearnsetImportTests
 
         var result = LearnsetMapper.ExtractLearnset(pokemon, 1);
 
-        Assert.Equal((34, 20, LearnMethod.LevelUp), Assert.Single(result));
+        Assert.Equal((34, 20, LearnMethod.LevelUp, 0), Assert.Single(result));
     }
 
     [Fact]
@@ -101,7 +124,7 @@ public class LearnsetImportTests
 
         var result = LearnsetMapper.ExtractLearnset(pokemon, 1);
 
-        Assert.Equal((33, 1, LearnMethod.LevelUp), Assert.Single(result));
+        Assert.Equal((33, 1, LearnMethod.LevelUp, 0), Assert.Single(result));
     }
 
     [Fact]
@@ -123,10 +146,10 @@ public class LearnsetImportTests
 
         Assert.Equal(
             [
-                (33, 1, LearnMethod.LevelUp),
-                (45, 1, LearnMethod.LevelUp),
-                (22, 13, LearnMethod.LevelUp),
-                (85, 0, LearnMethod.Machine),
+                (33, 1, LearnMethod.LevelUp, 0),
+                (45, 1, LearnMethod.LevelUp, 0),
+                (22, 13, LearnMethod.LevelUp, 0),
+                (85, 0, LearnMethod.Machine, 0),
             ],
             result
         );

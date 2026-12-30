@@ -25,11 +25,12 @@ implementations you swap in.**
 | `IBattleRules` | All other battle math that varies by gen: crit formula & multiplier, damage variance, stat-stage tables, accuracy scale, freeze/thaw, sleep & binding durations, status-damage denominators, stat selection, XP formula | `Gen1BattleRules` | `Gen1BattleRules.Instance` |
 | `IStatCalculator` | Stat formulas: HP & other stats, DV/IV randomisation, Stat-Exp/EV scaling **and award** | `Gen1StatCalculator` | `Gen1StatCalculator.Instance` |
 | `IEvolutionRules` | Evolution triggers: which condition (level / stone / trade) fires, and how a generation/game-mode interprets it (Gen 1 here = level fires at threshold, trade→level 37 for this roguelite, stone on item-use); and whether the player may cancel it (`CanBeCancelled`; Gen 1: a level-up yes, a stone no) and whether a fainted one comes back alive (`EvolvingRevivesFainted`; Gen 1: yes) | `Gen1EvolutionRules` | `Gen1EvolutionRules.Instance` |
+| `IStartingMoveRules` | How a new creature's move slots are filled from its learnset (`GENERATION_PROFILE.md` §2.1) | `Gen1StartingMoveRules` | none: a required member of `GenerationProfile`, and `LearnsetMoveSelector` throws without one |
 
-These are the **battle-and-progression** seams. `IEvolutionRules` is a progression seam (consulted between
-battles by `BattleRunner`, not in the damage path), but it follows the identical pattern — interface +
-`Gen1*.Instance` default, faithful data on `PokemonEvolution`, the gen/mode rule on the seam. A new generation
-implements all four; the engine and loop never change.
+These are the **battle-and-progression** seams, plus the one that creates a creature. `IEvolutionRules` is a
+progression seam (consulted between battles by `BattleRunner`, not in the damage path), but it follows the identical
+pattern — interface + `Gen1*.Instance` default, faithful data on `PokemonEvolution`, the gen/mode rule on the seam. A
+new generation implements all five; the engine and loop never change.
 
 > **Not a generation seam, but related:** `IRandomSource` (see `STATE_MODEL.md`) controls *randomness*, not generation. It's orthogonal —
 > `Gen1BattleRules` takes an `IRandomSource` so its rolls can be seeded, but the *rules*
@@ -460,13 +461,11 @@ row, read generically by the effect. Seam judgments on record:
    touching `Random.Shared`.
 
 ### Adding a whole new generation (e.g. Gen 2)
-Implement all four interfaces — `Gen2TypeChart`, `Gen2BattleRules`, `Gen2StatCalculator`,
-`Gen2EvolutionRules` — and select them where battles/creatures are constructed. The engine itself does not
-change. Expect the bulk of Gen 2 to be: the Special stat split (touches
-`IStatCalculator`, `Attributes`, `StatStages`, `CritStat` and
-`OffensiveStage`/`DefensiveStage`), the
-stage-based crit formula, the corrected type chart, and the `0–100` accuracy scale. See
-the multi-generation roadmap in `TODO.md` §4.4.
+Implement all five interfaces — `Gen2TypeChart`, `Gen2BattleRules`, `Gen2StatCalculator`, `Gen2EvolutionRules`,
+`Gen2StartingMoveRules` — and select them where battles/creatures are constructed. The engine itself does not change.
+Expect the bulk of Gen 2 to be: the Special stat split (touches `IStatCalculator`, `Attributes`, `StatStages`,
+`CritStat` and `OffensiveStage`/`DefensiveStage`), the stage-based crit formula, the corrected type chart, and the
+`0–100` accuracy scale. See the multi-generation roadmap in `TODO.md` §4.4.
 
 **What a new generation must also supply on the *data* side** (import-time, not a seam — the engine reads the
 result from the DB; rationale → `ARCHITECTURE.md` §2.6, mapping → `DATA_IMPORT.md` §4.2):
@@ -534,6 +533,6 @@ injected implementation. That's the seams working.
   registry, and the generation threaded as a per-run parameter into `GameSessionManager`.
   The engine still never branches. Design + staging → `GENERATION_PROFILE.md`. **Note the
   seams are only half of it** — that doc extends the model to content, region and
-  presentation, which the four interfaces here do not cover.
+  presentation, which the five interfaces here do not cover.
 - **Keep the seams honest:** if a future mechanic tempts you toward a generation check,
   that temptation is the design telling you to add an interface member instead.

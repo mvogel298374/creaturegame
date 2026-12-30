@@ -174,6 +174,58 @@ public class EncounterFactoryGenerationProfileTests
         );
     }
 
+    // ── The starting-move seam ─────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task EveryCreatureThatCanJoin_AndALeader_TakesItsStartingMovesFromTheProfile()
+    {
+        var profile = Gen1Profile.Instance with
+        {
+            StartingMoves = new TestAltProfile.AltStartingMoveRules(),
+        };
+        var factory = BuildFactory();
+        var setup = await factory.CreatePlayerSetupAsync(
+            Bulbasaur,
+            50,
+            profile,
+            new SeededRandomSource(1)
+        );
+        var draft = await factory.BuildDraftSupplier(setup!.AllMoves, profile)(
+            new DraftContext(
+                setup.Player,
+                Depth: 3,
+                Biome: null,
+                FoughtSpecies: [16, 19],
+                BattlesWon: DraftCalculator.CadenceEveryNWins
+            ),
+            new AlwaysZero()
+        );
+        var foe = new Creature("RATICATE") { Level = 42, SpeciesId = Raticate };
+        var bossCatch = await factory.BuildBossCatchSupplier(setup.AllMoves, profile)(
+            new BossCatchContext(foe),
+            new AlwaysZero()
+        );
+        var caughtFoe = await factory.BuildCaughtFoeSupplier(setup.AllMoves, profile)(
+            foe,
+            new AlwaysZero()
+        );
+        var route = StoryRoute.RollAll(profile.Story, profile.Region, new SeededRandomSource(1))[0];
+        var leader = await factory.CreateStoryFoeAsync(
+            route,
+            route.Course.Final,
+            EncounterTier.Boss,
+            setup.AllMoves,
+            profile,
+            new SeededRandomSource(1)
+        );
+
+        Assert.All(
+            new[] { setup.Player, draft, bossCatch, caughtFoe },
+            c => Assert.Single(c!.MoveSet)
+        );
+        Assert.Equal(2, leader.MoveSet.Count); // the one move plus the signature
+    }
+
     // ── The generation as a data filter ────────────────────────────────────────────────────────────────
 
     [Fact]

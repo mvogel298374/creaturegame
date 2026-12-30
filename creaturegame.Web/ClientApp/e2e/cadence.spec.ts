@@ -12,7 +12,7 @@ test('enemy HP does not snap to its end-of-turn value when a move is chosen', as
 
   const timeline = await page.evaluate(async () => {
     const btn = [...document.querySelectorAll('.move-btn')]
-      .find(b => !(b as HTMLButtonElement).disabled) as HTMLButtonElement;
+      .find(b => b.textContent?.includes('FLAMETHROWER')) as HTMLButtonElement;
     const enemyHp = () =>
       (document.querySelector('.nameplate--enemy .bar-fill') as HTMLElement | null)?.style.width || '?';
     const lastLog = () => {

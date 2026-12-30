@@ -26,7 +26,7 @@ internal sealed class FoeBuilder(IReadOnlyList<PokemonLearnset> learnsets)
         );
     }
 
-    /// <summary>The Leader's strongest Pokémon: last four level-up moves, the signature move in slot three.</summary>
+    /// <summary>The Leader's strongest Pokémon: Gen 1's moves at its level, the signature move in slot three.</summary>
     public Creature Leader(Leader leader, RunSetup setup, IRandomSource rng)
     {
         var creature = Blank(leader.SpeciesId, leader.Level, setup, rng, out var species);
@@ -35,7 +35,13 @@ internal sealed class FoeBuilder(IReadOnlyList<PokemonLearnset> learnsets)
         creature.InitializeFromSpecies(species);
         creature.Experience = creature.CalculateExperienceForLevel(leader.Level);
 
-        var moves = Moves(species, leader.Level, MoveSelectionStrategy.CanonicalLatest, setup, rng);
+        var moves = Moves(
+            species,
+            leader.Level,
+            MoveSelectionStrategy.GenerationDefault,
+            setup,
+            rng
+        );
         var signature = setup.AllMoves.First(m => m.Id == leader.SignatureMoveId);
         if (moves.Count > 2)
             moves[2] = signature;
@@ -86,6 +92,7 @@ internal sealed class FoeBuilder(IReadOnlyList<PokemonLearnset> learnsets)
                 species.Type1,
                 species.Type2,
                 EncounterFactory.MachineFloorOrThrow,
+                Gen1Profile.Instance.StartingMoves,
                 rng
             ),
         ];

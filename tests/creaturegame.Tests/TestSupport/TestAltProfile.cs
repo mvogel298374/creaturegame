@@ -141,6 +141,7 @@ internal static class TestAltProfile
         BattleRules = new AltBattleRules(),
         BuildBattleRules = rng => new AltBattleRules(rng),
         BuildStatCalculator = rng => new AltStatCalculator(),
+        StartingMoves = new AltStartingMoveRules(),
         EvolutionRules = new AltEvolutionRules(),
         BuildAi = rng => new Gen1TrainerAi(rng: rng),
         // Empty, deliberately unlike Gen 1's five — the falsification leg for
@@ -185,6 +186,16 @@ internal static class TestAltProfile
             all.Where(m => m.Id <= MaxContentId);
 
         public IQueryable<Item> Items(IQueryable<Item> all) => all.Where(i => i.Id <= MaxContentId);
+    }
+
+    /// <summary>Fills one slot, with the lowest-level move.</summary>
+    internal sealed class AltStartingMoveRules : IStartingMoveRules
+    {
+        public IReadOnlyList<int> Fill(
+            IEnumerable<PokemonLearnset> levelUpRows,
+            int level,
+            int maxMoves
+        ) => [.. levelUpRows.OrderBy(l => l.LearnLevel).Select(l => l.MoveId).Take(1)];
     }
 
     /// <summary>Flat 1.0 for everything — deliberately unlike Gen 1, whose chart is full of quirks. The

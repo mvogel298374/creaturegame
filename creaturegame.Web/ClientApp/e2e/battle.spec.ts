@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { startBattle, fightButton, chooseMove, bridgeEvents, reachLog } from './helpers';
+import { startBattle, fightButton, chooseBestMove, bridgeEvents, reachLog } from './helpers';
 
 // Mirrors §3–§7 of the UI checklist — battle entry, menus, sequencing, end.
 test.describe('Battle', () => {
@@ -29,7 +29,7 @@ test.describe('Battle', () => {
 
   test('a chosen move is announced, then resolves; bridge fires the lunge before the hit', async ({ page }) => {
     await startBattle(page, 'CHARIZARD');
-    const move = await chooseMove(page);
+    const move = await chooseBestMove(page);
 
     // The attacker's "used MOVE!" line appears.
     await expect(page.locator('.log-line').filter({ hasText: new RegExp(`used ${move}`, 'i') }))

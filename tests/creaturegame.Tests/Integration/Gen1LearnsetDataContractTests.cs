@@ -48,6 +48,77 @@ public class Gen1LearnsetDataContractTests
         Assert.Equal(151, PokeredGen1Learnsets.All.Count);
     }
 
+    [Fact]
+    public void EveryStartingMovesetMatchesPokeredsWriteMonMoves()
+    {
+        var rows = LoadRows();
+        var moves = LoadMoves();
+        var mismatches = new List<string>();
+
+        foreach (var (id, name, listed) in PokeredGen1Learnsets.All)
+            for (int level = 1; level <= 100; level++)
+            {
+                var want = WriteMonMoves(listed, level);
+                var got = StartingMoves(rows[id], moves, level);
+                if (!want.SequenceEqual(got))
+                    mismatches.Add(
+                        $"#{id} {name} at {level}: expected {string.Join(", ", want)}, got {string.Join(", ", got)}"
+                    );
+            }
+
+        Assert.True(mismatches.Count == 0, string.Join(Environment.NewLine, mismatches));
+    }
+
+    [Theory]
+    [InlineData(45, 17, "acid, petal-dance, poison-powder, stun-spore")] // Vileplume
+    [InlineData(45, 19, "petal-dance, poison-powder, stun-spore, sleep-powder")]
+    [InlineData(20, 34, "tail-whip, quick-attack, hyper-fang, focus-energy")] // Raticate
+    public void AStartingMovesetFollowsTheListOrder(int speciesId, int level, string expected) =>
+        Assert.Equal(
+            expected.Split(", "),
+            StartingMoves(LoadRows()[speciesId], LoadMoves(), level)
+        );
+
+    private static List<string?> StartingMoves(
+        IEnumerable<PokemonLearnset> rows,
+        Dictionary<int, Attack> moves,
+        int level
+    ) =>
+        [
+            .. LearnsetMoveSelector
+                .Select(
+                    MoveSelectionStrategy.GenerationDefault,
+                    [.. rows],
+                    moves,
+                    level,
+                    DamageType.Normal,
+                    null,
+                    startingMoves: Gen1StartingMoveRules.Instance
+                )
+                .Select(m => m.Name),
+        ];
+
+    // The reference: pokered's routine over pokered's own list.
+    private static string[] WriteMonMoves(string listed, int level)
+    {
+        var slots = new string?[4];
+        foreach (var entry in listed.Split(", ").Select(e => e.Split(' ')))
+        {
+            if (int.Parse(entry[0]) > level)
+                break;
+            if (slots.Contains(entry[1]))
+                continue;
+            int free = Array.IndexOf(slots, null);
+            if (free < 0)
+            {
+                Array.Copy(slots, 1, slots, 0, 3);
+                free = 3;
+            }
+            slots[free] = entry[1];
+        }
+        return [.. slots.OfType<string>()];
+    }
+
     [Theory]
     [InlineData(12, 93, 12)] // Butterfree: Confusion
     [InlineData(130, 44, 20)] // Gyarados: Bite
@@ -58,11 +129,10 @@ public class Gen1LearnsetDataContractTests
         );
 
     [Theory]
-    [InlineData(MoveSelectionStrategy.CanonicalLatest)]
     [InlineData(MoveSelectionStrategy.WeightedSmart)]
     [InlineData(MoveSelectionStrategy.TmEnhanced)]
     [InlineData(MoveSelectionStrategy.Optimal)]
-    public void RepeatedMovesChangeNoSpeciesStartingMoveset(MoveSelectionStrategy strategy)
+    public void RepeatedMovesChangeNoEnemyStrategysPick(MoveSelectionStrategy strategy)
     {
         var moves = LoadMoves();
         using var ctx = new PokemonDbContext();

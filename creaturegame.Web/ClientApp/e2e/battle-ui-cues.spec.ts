@@ -11,7 +11,7 @@ import { startBattle, fightButton } from './helpers';
 
 test.describe('Move-menu STAB highlight', () => {
   test('flags the player’s same-type damaging move, not off-type moves', async ({ page }) => {
-    // Charizard @ L50 has a deterministic CanonicalLatest moveset: SCRATCH/RAGE/SLASH (Normal) + FLAMETHROWER
+    // Charizard @ L50 has a deterministic starting moveset: LEER/RAGE/SLASH (Normal) + FLAMETHROWER
     // (Fire). Charizard is Fire/Flying, so only FLAMETHROWER earns STAB. The STAB flag itself has no RNG, but
     // in-suite the shared backend + biome mode's extra async step widened the setup timing; a fixed seed pins
     // the whole run (enemy, biome offer) so the start is reproducible and the spec no longer flakes in-suite.
@@ -22,9 +22,9 @@ test.describe('Move-menu STAB highlight', () => {
     await expect(flamethrower).toHaveClass(/move-btn--stab/);
     await expect(flamethrower.locator('.move-stab')).toBeVisible();
 
-    const scratch = page.locator('.move-btn', { hasText: 'SCRATCH' });
-    await expect(scratch).not.toHaveClass(/move-btn--stab/);
-    await expect(scratch.locator('.move-stab')).toHaveCount(0);
+    const rage = page.locator('.move-btn', { hasText: 'RAGE' });
+    await expect(rage).not.toHaveClass(/move-btn--stab/);
+    await expect(rage.locator('.move-stab')).toHaveCount(0);
   });
 });
 
@@ -35,7 +35,7 @@ test.describe('Move-menu STAB highlight', () => {
 // static move data (no RNG), so this is deterministic without a seed dependency for the value itself.
 test.describe('Move-menu strength pill', () => {
   test('shows the raw base power with the tier colour for damaging moves', async ({ page }) => {
-    // Charizard @ L50 (CanonicalLatest): FLAMETHROWER 95 → strong tier, SCRATCH 40 → weak tier.
+    // Charizard @ L50: FLAMETHROWER 95 → strong tier, RAGE 20 → weak tier.
     await startBattle(page, 'CHARIZARD', 50, 1);
     await fightButton(page).click();
 
@@ -43,8 +43,8 @@ test.describe('Move-menu strength pill', () => {
     await expect(flamethrower.locator('.move-pow')).toHaveText('95');
     await expect(flamethrower.locator('.move-pow')).toHaveClass(/move-pow--strong/);
 
-    const scratch = page.locator('.move-btn', { hasText: 'SCRATCH' });
-    await expect(scratch.locator('.move-pow')).toHaveText('40');
-    await expect(scratch.locator('.move-pow')).toHaveClass(/move-pow--weak/);
+    const rage = page.locator('.move-btn', { hasText: 'RAGE' });
+    await expect(rage.locator('.move-pow')).toHaveText('20');
+    await expect(rage.locator('.move-pow')).toHaveClass(/move-pow--weak/);
   });
 });

@@ -9,16 +9,18 @@ public static class LearnsetMapper
     private const string LevelUpMethod = "level-up";
     private const string MachineMethod = "machine";
 
-    /// <summary>Extracts the given generation's learnset as (MoveId, LearnLevel, Method) rows, ordered by
+    /// <summary>Extracts the given generation's learnset as (MoveId, LearnLevel, Method, LearnOrder) rows, ordered by
     /// method then level then move id for stable persistence. Throws for a generation with no
     /// <see cref="GenerationImportScope"/>.</summary>
-    public static IReadOnlyList<(int MoveId, int LearnLevel, LearnMethod Method)> ExtractLearnset(
-        PokeApiPokemon pokemon,
-        int generation
-    )
+    public static IReadOnlyList<(
+        int MoveId,
+        int LearnLevel,
+        LearnMethod Method,
+        int LearnOrder
+    )> ExtractLearnset(PokeApiPokemon pokemon, int generation)
     {
         var scope = GenerationImportScope.For(generation);
-        var levelUpMoves = new HashSet<(int MoveId, int LearnLevel)>();
+        var levelUpMoves = new Dictionary<(int MoveId, int LearnLevel), int>();
         var machineMoves = new HashSet<int>();
 
         foreach (var entry in pokemon.Moves ?? [])
@@ -35,7 +37,7 @@ public static class LearnsetMapper
                 switch (detail.MoveLearnMethod?.Name)
                 {
                     case LevelUpMethod:
-                        levelUpMoves.Add((moveId, detail.LevelLearnedAt));
+                        levelUpMoves[(moveId, detail.LevelLearnedAt)] = detail.Order ?? 0;
                         break;
                     case MachineMethod:
                         machineMoves.Add(moveId);
@@ -45,12 +47,12 @@ public static class LearnsetMapper
         }
 
         var levelUp = levelUpMoves.Select(e =>
-            (e.MoveId, e.LearnLevel, Method: LearnMethod.LevelUp)
+            (e.Key.MoveId, e.Key.LearnLevel, Method: LearnMethod.LevelUp, LearnOrder: e.Value)
         );
-        var levelUpIds = levelUpMoves.Select(e => e.MoveId).ToHashSet();
+        var levelUpIds = levelUpMoves.Keys.Select(k => k.MoveId).ToHashSet();
         var machine = machineMoves
             .Where(id => !levelUpIds.Contains(id))
-            .Select(id => (MoveId: id, LearnLevel: 0, Method: LearnMethod.Machine));
+            .Select(id => (MoveId: id, LearnLevel: 0, Method: LearnMethod.Machine, LearnOrder: 0));
 
         return levelUp
             .Concat(machine)

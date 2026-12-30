@@ -52,6 +52,9 @@ public class PokemonLearnset
     /// </summary>
     public LearnMethod Method { get; set; } = LearnMethod.LevelUp;
 
+    /// <summary>A level 1 move's place in the species' list (PokeAPI <c>order</c>); 0 when it has none.</summary>
+    public int LearnOrder { get; set; }
+
     /// <summary>The generation this learnset entry belongs to. Gen 1 today.</summary>
     public int Generation { get; set; } = 1;
 }

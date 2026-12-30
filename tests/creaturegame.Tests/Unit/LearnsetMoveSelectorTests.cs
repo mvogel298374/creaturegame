@@ -29,11 +29,12 @@ public class LearnsetMoveSelectorTests
             DamageCategory = cat,
         };
 
-    private static PokemonLearnset Entry(int moveId, int level) =>
+    private static PokemonLearnset Entry(int moveId, int level, int order = 0) =>
         new()
         {
             MoveId = moveId,
             LearnLevel = level,
+            LearnOrder = order,
             Generation = 1,
         };
 
@@ -52,7 +53,6 @@ public class LearnsetMoveSelectorTests
     // --- A move listed at several levels --------------------------------------
 
     [Theory]
-    [InlineData(MoveSelectionStrategy.CanonicalLatest)]
     [InlineData(MoveSelectionStrategy.WeightedSmart)]
     [InlineData(MoveSelectionStrategy.TmEnhanced)]
     [InlineData(MoveSelectionStrategy.Optimal)]
@@ -87,10 +87,10 @@ public class LearnsetMoveSelectorTests
         Assert.Equal(4, Pick(repeated).Distinct().Count());
     }
 
-    // --- CanonicalLatest -----------------------------------------------------
+    // --- GenerationDefault -----------------------------------------------------
 
     [Fact]
-    public void Learnset_CanonicalLatest_GivesMostRecentFourMovesAtLevel()
+    public void Learnset_GenerationDefault_GivesMostRecentFourMovesAtLevel()
     {
         var moves = Dict(
             Move(1, "Tackle", 40, DamageType.Normal),
@@ -111,12 +111,13 @@ public class LearnsetMoveSelectorTests
         };
 
         var result = LearnsetMoveSelector.Select(
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             learnset,
             moves,
             level: 50,
             DamageType.Grass,
-            DamageType.Poison
+            DamageType.Poison,
+            startingMoves: Gen1StartingMoveRules.Instance
         );
 
         // The 4 highest learn levels: 34, 27, 20, 13 — returned in ascending level order.
@@ -124,7 +125,7 @@ public class LearnsetMoveSelectorTests
     }
 
     [Fact]
-    public void Learnset_CanonicalLatest_ExcludesMovesAboveLevel()
+    public void Learnset_GenerationDefault_ExcludesMovesAboveLevel()
     {
         var moves = Dict(
             Move(1, "Tackle", 40, DamageType.Normal),
@@ -134,16 +135,63 @@ public class LearnsetMoveSelectorTests
         var learnset = new[] { Entry(1, 1), Entry(2, 13), Entry(3, 48) };
 
         var result = LearnsetMoveSelector.Select(
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             learnset,
             moves,
             level: 20,
             DamageType.Grass,
-            null
+            null,
+            startingMoves: Gen1StartingMoveRules.Instance
         );
 
         Assert.DoesNotContain(result, m => m.Id == 3); // Solar Beam not yet learnable
         Assert.Equal(2, result.Count);
+    }
+
+    [Fact]
+    public void Learnset_GenerationDefault_WithoutARule_Throws_InsteadOfUsingGen1s() =>
+        Assert.Throws<ArgumentNullException>(() =>
+            LearnsetMoveSelector.Select(
+                MoveSelectionStrategy.GenerationDefault,
+                [Entry(1, 1)],
+                Dict(Move(1, "Tackle", 40, DamageType.Normal)),
+                level: 5,
+                DamageType.Normal,
+                null
+            )
+        );
+
+    [Fact]
+    public void Gen1Fill_FillsLevelOneMovesInListOrder_ThenPushesOutTheOldest()
+    {
+        PokemonLearnset[] learnset =
+        [
+            Entry(10, 1, order: 3),
+            Entry(20, 1, order: 1),
+            Entry(30, 1, order: 2),
+            Entry(5, 9),
+            Entry(6, 12),
+            Entry(20, 15),
+        ];
+
+        IReadOnlyList<int> At(int level) =>
+            Gen1StartingMoveRules.Instance.Fill(learnset, level, LearnsetMoveSelector.MaxMoves);
+
+        Assert.Equal([20, 30, 10], At(1));
+        Assert.Equal([20, 30, 10, 5], At(9));
+        Assert.Equal([30, 10, 5, 6], At(12));
+        Assert.Equal([10, 5, 6, 20], At(15)); // a pushed-out move comes back at its later level
+    }
+
+    [Fact]
+    public void Gen1Fill_SkipsAMoveItAlreadyHolds()
+    {
+        PokemonLearnset[] learnset = [Entry(1, 1, order: 1), Entry(2, 1, order: 2), Entry(1, 7)];
+
+        Assert.Equal(
+            [1, 2],
+            Gen1StartingMoveRules.Instance.Fill(learnset, 7, LearnsetMoveSelector.MaxMoves)
+        );
     }
 
     // --- Fewer than four candidates -----------------------------------------
@@ -179,12 +227,13 @@ public class LearnsetMoveSelectorTests
         var learnset = new[] { Entry(1, 1), Entry(999, 5) }; // 999 not in the move table
 
         var result = LearnsetMoveSelector.Select(
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             learnset,
             moves,
             level: 50,
             DamageType.Normal,
-            null
+            null,
+            startingMoves: Gen1StartingMoveRules.Instance
         );
 
         Assert.Equal(new[] { 1 }, result.Select(m => m.Id).ToArray());
@@ -338,13 +387,14 @@ public class LearnsetMoveSelectorTests
         };
 
         var result = LearnsetMoveSelector.SelectWithFallback(
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             Array.Empty<PokemonLearnset>(),
             pool,
             level: 50,
             DamageType.Normal,
             null,
             machineFloor: null,
+            Gen1StartingMoveRules.Instance,
             rng: new SeededRandomSource(1)
         );
 
@@ -545,13 +595,14 @@ public class LearnsetMoveSelectorTests
         var learnset = new[] { Entry(1, 1), Entry(2, 13) };
 
         var result = LearnsetMoveSelector.SelectWithFallback(
-            MoveSelectionStrategy.CanonicalLatest,
+            MoveSelectionStrategy.GenerationDefault,
             learnset,
             pool,
             level: 50,
             DamageType.Grass,
             null,
             machineFloor: null,
+            Gen1StartingMoveRules.Instance,
             rng: new SeededRandomSource(1)
         );
 

@@ -103,6 +103,60 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.2 Starting moves as Gen 1 fills them ✅ DONE (2026-12-30)
+
+*(M. Found by `requirements-review` during *Evolved forms' repeated moves*; older than that item. Entry confirmed by Mo
+2026-12-30.)*
+
+**Was.** Gen 1 gives a Pokémon its level 1 moves in list order, then adds each learnset move up to its level, skipping
+one it knows and pushing out the oldest when all four slots are full. `LearnsetMoveSelector.CanonicalLatest` took the
+four moves with the highest levels and broke ties by move id. The review counted 77 species that differed at some level:
+Raticate at 34 has Quick Attack in Gen 1 and had Tackle here; Victreebel at 18 has Sleep Powder and had Acid.
+
+**Shipped, data.** `PokemonLearnset.LearnOrder` (EF migration `AddLearnsetOrder`), filled by `LearnsetMapper` from
+PokeAPI's `order`, 0 when null; only level 1 rows carry one. The order was checked against pokered for all 119 species
+with several level 1 moves. Full importer run: no old column value changed; `moves.db` and `items.db` unchanged.
+
+**Shipped, rule.** `IStartingMoveRules` / `Gen1StartingMoveRules` (pokered `WriteMonMoves`), a required
+`GenerationProfile.StartingMoves`. The strategy `CanonicalLatest` is now `GenerationDefault` and throws without a rule.
+It is used for the starter, drafts, boss catches, Master Ball catches, Leaders and the simulator's Leaders. The enemy
+strategies (`WeightedSmart`, `TmEnhanced`, `Optimal`) are our own design and did not change. Design:
+`GENERATION_PROFILE.md` §2.1, `GENERATION_SEAMS.md` §1, `DATA_IMPORT.md` §4.6.
+
+**DoR: Ready.**
+- Acceptance: a starter, a drafted, caught or boss-caught Pokémon and a Leader's Pokémon hold exactly the moves Gen 1
+  gives them at that level, in Gen 1's slot order; a Leader's signature move still takes its slot.
+- Seam: how starting moves are filled, owned by the generation profile.
+- Gen 1 source: pokered `WriteMonMoves` (`engine/pokemon/evos_moves.asm:383-472`), `data/pokemon/base_stats/`.
+- Data vs runtime: both (column, migration, full re-import; the fill rule is runtime). Dependencies: none (*Evolved
+  forms' repeated moves*, whose rows the rule reads, shipped the same day).
+- Quirks: all 151 species at every level against a `WriteMonMoves` reference; Vileplume at 17 knows Petal Dance, not
+  Sleep Powder, and gets Sleep Powder back at 19; Raticate at 34 has Quick Attack; an alternate generation's rule
+  reaches the same call. E2E: `learnset`, `battle-ui-cues`, `level-up`, `move-replacement`, `reconnect`,
+  `reward-drop`, `cadence`, `battle`.
+
+**Tests.** All 151 species at levels 1 to 100, slot order included, against a `WriteMonMoves` reference over pokered's
+list, seen failing with the list order removed. Also: the named examples, fill unit tests, a mapper test, one factory
+test driving all five creation paths through an alternate rule, a throw test, and an import test that fills in the order
+of an old row (seen failing without the copying line).
+
+**E2E changes (Mo, 2026-12-30).** Charizard at 50 no longer knows Scratch, so `battle-ui-cues` uses Rage. Its first move
+is now Leer, so `attackUntilShowing` (used by `reconnect` and `reward-drop`), `cadence` and `battle` pick a damaging
+move.
+
+**Rulings (Mo, 2026-12-30).** The profile owns the rule, not `IBattleRules`, as moves are chosen before any battle.
+`requirements-review` returned DISCREPANCIES (2): the `PRODUCT_SPEC.md` sentence on other foes was fixed, and for
+`LearnsetMoveSelector.Select` silently falling back to Gen 1's rule Mo ruled that it throws. Mo also approved the
+rename. `pr-review` returned CHANGES-REQUESTED (2), with no fault in the product code: the E2E specs above, and
+`GENERATION_SEAMS.md` not listing the seam; both fixed. Its recommendations were all done (the import test, approved by
+Mo; the simulator wording; the strategy's comment). It was not rerun after these, which touched tests, comments and docs
+only.
+
+**Gates.** CSharpier clean; Rider lint without warnings on changed lines; .NET suite, `tsc` and Vitest green; E2E
+`learnset`, `battle-ui-cues`, `level-up`, `move-replacement`, `reconnect`, `reward-drop`, `cadence` and `battle` green.
+
+---
+
 ## §4.2 Evolved forms' repeated moves ✅ DONE (2026-12-30)
 
 *(M. Found by `requirements-review` during *Moves of skipped levels* and checked against pokered; entry confirmed by Mo
@@ -148,7 +202,8 @@ Dream Eater; Seaking Agility; Omastar Spike Cannon and Hydro Pump). Mo's earlier
 the wrong count and was replaced.
 
 **Rulings (Mo, 2026-12-30).** `requirements-review` reported three discrepancies in its final report: the starting moves
-difference (77 species, older than this item) gets its own entry (*Starting moves as Gen 1 fills them*, `TODO.md` §4.2);
+difference (77 species, older than this item) gets its own entry (*§4.2 Starting moves as Gen 1 fills them*,
+done the same day);
 add the level 1 comparison to the test; the Gen 1 departure wording, which was fixed. It reviewed the evolution fix as a
 follow-up. `pr-review` returned CHANGES-REQUESTED on one point: a stone from the same win's reward card can still repeat
 a question (Eevee at 27 declining Quick Attack, then a Water Stone). Mo: leave stones as they are; the docs name the

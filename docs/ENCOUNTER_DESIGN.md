@@ -290,7 +290,7 @@ punches above its level through stats and DVs, but never through a move it could
 
 | Level | Pool | Notes |
 |:--|:--|:--|
-| **Base** | species **level-up** learnset, `LearnLevel <= level` | current `CanonicalLatest` (player) / `WeightedSmart` (enemy) — unchanged |
+| **Base** | species **level-up** learnset, `LearnLevel <= level` | `GenerationDefault` (player, joining Pokémon, Leaders: the generation's own fill, `GENERATION_PROFILE.md` §2.1) / `WeightedSmart` (enemy) |
 | **TmEnhanced** | level-up **+ TM/HM-legal** same-type strong moves, level-gated | needs real TM/HM data (§3.6) |
 | **Optimal** | the **same species- and level-legal pool as TmEnhanced** (level-up + TM/HM), scored the same way | the boss-grade tier — computes an identical moveset to TmEnhanced for a given species; Boss stays stronger via the DV/level/BST levers, not the moveset (fixed 2026-09-27, `TODO_ARCHIVE.md` → *Boss/Strong "Optimal" moveset could hand a species moves it could never legally learn*) |
 
@@ -720,9 +720,9 @@ battle engine, and prints how far they get. The same options and seeds print the
 nothing in the game reads it.
 
 **`--rules road`, the rough eight legs:**
-- Each leg is `--places` places of `--stops` stops, then a gym with one Pokémon: the Leader's strongest, at its Gen 1 level, with its
-  last four level-up moves, the Leader's signature move in the third slot and Gen 1's trainer DVs (9 Attack, 8 the rest). Teams, levels
-  and signature moves: pokered `data/trainers/parties.asm` and `special_moves.asm`.
+- Each leg is `--places` places of `--stops` stops, then a gym with one Pokémon: the Leader's strongest, at its Gen 1
+  level, with the moves Gen 1 gives it there, the Leader's signature move in the third slot and Gen 1's trainer DVs (9
+  Attack, 8 the rest). Teams, levels and signature moves: pokered `data/trainers/parties.asm` and `special_moves.asm`.
 - Wild levels are the ranges of the leg's first and last places in pokered `data/wild/maps/`, blended in between.
 - *Our own guesses:* a place's boss closes part of the gap from the top wild level to the Leader's, more with each place, and an Elite
   half as much; the base stat target climbs from 240 in leg 1 to 400 in leg 8, times 1.1 for an Elite and 1.2 for a boss.
@@ -845,7 +845,7 @@ single boss stop.
 | Wild | a wild slot by weight | the slot's | as Sandbox's standard wild foe |
 | Elite | a wild slot by weight | the slot's, plus 1 to 3 | as Sandbox's Elite |
 | Place boss | one of the place's boss list | evenly from the leg's first boss level to its last | as Sandbox's boss |
-| Gym | the Leader's strongest | the Leader's | last four level-up moves with the signature move in its slot, trainer DVs (Attack 9, the rest 8) |
+| Gym | the Leader's strongest | the Leader's | the moves Gen 1 gives at that level with the signature move in its slot, trainer DVs (Attack 9, the rest 8) |
 
 - The list is the whole rule: no evolution floor (§3.8), so Kakuna and Metapod appear below level 7 as in Gen 1, and the player's own species
   can appear. Drafts are Sandbox's: they keep the floor and scale to the lead, not to the place.

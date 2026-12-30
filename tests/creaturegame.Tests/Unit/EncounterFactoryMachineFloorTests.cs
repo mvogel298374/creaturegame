@@ -58,7 +58,8 @@ public class EncounterFactoryMachineFloorTests
                 level: 50,
                 DamageType.Normal,
                 null,
-                EncounterFactory.MachineFloorOrThrow
+                EncounterFactory.MachineFloorOrThrow,
+                Gen1StartingMoveRules.Instance
             )
         );
     }
@@ -85,7 +86,8 @@ public class EncounterFactoryMachineFloorTests
             level: 5,
             DamageType.Normal,
             null,
-            EncounterFactory.MachineFloorOrThrow
+            EncounterFactory.MachineFloorOrThrow,
+            Gen1StartingMoveRules.Instance
         );
 
         Assert.Single(result);

@@ -391,13 +391,15 @@ API call needed. `LearnsetMapper.ExtractLearnset(pokemon, generation)` filters t
 `LearnMethod.Machine`, `LearnLevel = 0`). A move learnable both ways is kept as level-up only — it's already in that
 pool, so the machine tag would add nothing. Gen 1 lists many moves of evolved forms twice, at level 1 (what a wild one
 starts with) and again later (what a raised one learns, such as Gyarados' Bite at 20). Level-up learning reads every
-row; `LearnsetMoveSelector` counts each move once, from its lowest level, so the later row never changes a starting
-moveset. `Gen1LearnsetDataContractTests` pins the rows against pokered, and that the later ones change no starting
-moveset. `PokemonImport.ImportLearnset(…, generation)` persists the result idempotently: it syncs this species' rows for
-that generation by (move, level, method) (§5.3). `FetchPokemonDataByUrl` runs the species-row save and the learnset sync
-in **one transaction**, so a failed write rolls both back: the species keeps both its previous row and its previous
-learnset, instead of new stats beside an old learnset or no learnset at all. The species is still reported as failed
-(§5.6). (`EvolutionImport` below is stricter again: it replaces nothing unless every fetch succeeded, §4.7.)
+row; the enemy strategies of `LearnsetMoveSelector` count each move once, from its lowest level. PokeAPI's `order`
+gives a level 1 move's place in the species' list and is stored as `LearnOrder` (0 for every other row): Gen 1's
+starting moves depend on it (`GENERATION_PROFILE.md` §2.1). `Gen1LearnsetDataContractTests` pins the rows, and the
+starting moves they give at every level, against pokered. `PokemonImport.ImportLearnset(…, generation)` persists the
+result idempotently: it syncs this species' rows for that generation by (move, level, method) (§5.3).
+`FetchPokemonDataByUrl` runs the species-row save and the learnset sync in **one transaction**, so a failed write rolls
+both back: the species keeps both its previous row and its previous learnset, instead of new stats beside an old
+learnset or no learnset at all. The species is still reported as failed (§5.6). (`EvolutionImport` below is stricter
+again: it replaces nothing unless every fetch succeeded, §4.7.)
 
 ### 4.7 Evolutions (`EvolutionMapper` → `EvolutionImport`)
 Each Gen 1 species' family shares one `/evolution-chain` resource; `EvolutionImport` collects every

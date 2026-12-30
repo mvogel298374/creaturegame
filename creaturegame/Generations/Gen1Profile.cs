@@ -65,6 +65,7 @@ public static class Gen1Profile
         // Seeded per run — matches EncounterFactory.BuildCreature's existing `new Gen1StatCalculator(rng)`, so a
         // fixed seed keeps reproducing the same DVs.
         BuildStatCalculator = rng => new Gen1StatCalculator(rng),
+        StartingMoves = Gen1StartingMoveRules.Instance,
         EvolutionRules = Gen1EvolutionRules.Instance,
         // Matches the web layer's existing construction exactly: the brain takes the run's seeded RNG and
         // otherwise keeps its defaults (CompositeEvaluator.CreateDefault, intelligence 0.7).
