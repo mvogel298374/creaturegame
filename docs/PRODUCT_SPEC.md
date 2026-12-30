@@ -155,12 +155,17 @@ the linked design doc instead — pull it there and leave only the pointer here.
   twin on the bench, two nicknamed alike), every hit, HP change, status, faint, heal and evolution lands on the
   correct sprite and party row — a wild creature never takes the player's sprite's damage or HP, and healing or
   evolving a benched twin never moves the lead's HP bar or renames the on-field creature.
-- Names are shown exactly as they are, so the same name can appear on both sides of a fight; a name is display
-  text only and is never what decides which creature something applies to.
+- Both sides can carry the same name; a name is display text only and is never what decides which creature something
+  applies to.
+- Battle log lines about the foe on the field, as user or target, read "Enemy PIDGEY used BIDE!", in wild and trainer
+  fights. The player's own Pokémon never get the prefix, benched ones included.
+- The "VS" line, a trainer's "sent out" line, a catch ("PIDGEY was caught!") and the species in "transformed into" keep
+  the bare name, as do nameplates, modals and CHECK POKEMON.
 - After a page refresh mid-battle (including after a switch-in), the next turn prompt re-establishes which
   creature is on the field, so its attacks, HP and status keep landing on the correct side.
 - Design detail → `ARCHITECTURE.md` §2.2 ("Creatures are identified by id").  History → `TODO_ARCHIVE.md` →
-  *Creature Identity — id-keyed events*.
+  *Creature Identity — id-keyed events* and
+  *§4.5 "Enemy" before the foe's name in the log*.
 
 ### First-battle send-out
 - The first turn's menu of a run unlocks only once both creatures are on the field, as in Gen 1 (no input during the

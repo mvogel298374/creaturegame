@@ -606,7 +606,7 @@ stays gen-blind.
 
 **The client presentation registry** — the client-side analogue of `GenerationProfiles`: a `src/generations/`
 module mapping generation id → a `GenerationPresentation` (theme selector, the level-up box's stat rows
-(`levelUpRows`), CHECK POKEMON's pages and stat rows (`statusScreen`), the professor's Story lines and their pictures (`professor`, with one offer line per starter), the trainers' names, pictures and lines (`trainers`), menu-layout descriptors as the surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
+(`levelUpRows`), CHECK POKEMON's pages and stat rows (`statusScreen`), the professor's Story lines and their pictures (`professor`, with one offer line per starter), the trainers' names, pictures and lines (`trainers`), the battle log's wording for the foe's name (`foeName`), menu-layout descriptors as the surface catalog grows, map presentation per §7.4). The document root carries `data-generation`; CSS override
 blocks key off it. Components read the registry, never a hardcoded default.
 
 **Falsification leg (client-side):** `TestAltProfile` is C#-side and cannot probe the client, so 4a lands its

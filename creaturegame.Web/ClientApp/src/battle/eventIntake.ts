@@ -2,7 +2,7 @@ import { expandEvent, type Expansion, type Payload } from './timeline';
 import {
   isReplayOfKnownState, afterAcceptedEvent, afterPromptAnswered, afterPromptRestored, type ReplayView,
 } from './replayDedupe';
-import { nextPlayerId } from './playerIdentity';
+import { nextFoeId, nextPlayerId } from './playerIdentity';
 import { arrivalBoss, nextBossArrival, NO_BOSS_ARRIVAL, type BossArrival } from './bossTrainer';
 import { nextStop, NO_STOP, trainerAt, type Stop } from './trainer';
 import { presentationFor } from '../generations/presentation';
@@ -12,6 +12,7 @@ import type { PromptKey } from '../hooks/battleReducer';
 export interface Intake {
   tracker: Omit<ReplayView, 'enemyId'>;
   playerId: number;
+  foeId: number;
   encounterIndex: number;
   stop: Stop;
   generation: string | null;
@@ -21,6 +22,7 @@ export interface Intake {
 export const FRESH_INTAKE: Intake = {
   tracker: { mapPlaces: null, arrivedBiomeId: null, planBiomeId: null, openPrompt: null },
   playerId: 0,
+  foeId: 0,
   encounterIndex: 0,
   stop: NO_STOP,
   generation: null,
@@ -41,18 +43,21 @@ export function intakeEvent(
     tracker: { mapPlaces, arrivedBiomeId, planBiomeId, openPrompt },
     // Retargeted BEFORE the event expands, so the newly-named creature's own moves are sided correctly.
     playerId: nextPlayerId(eventType, payload, intake.playerId),
+    foeId: nextFoeId(eventType, payload, intake.foeId),
     encounterIndex: intake.encounterIndex + (eventType === 'BattleStarted' ? 1 : 0),
     stop: nextStop(eventType, payload, intake.stop),
     generation: eventType === 'RunPresentationRevealed' ? payload.generation as string : intake.generation,
     bossArrival: nextBossArrival(eventType, payload, intake.bossArrival),
   };
   const boss = arrivalBoss(next.bossArrival);
+  const presentation = presentationFor(next.generation);
   const expansion = expandEvent(eventType, payload, {
     playerId: next.playerId,
+    foe: { id: next.foeId, label: presentation.foeName },
     encounterIndex: next.encounterIndex,
     bossTrainerName: boss.name,
     bossIsLeader: boss.isLeader,
-    trainer: trainerAt(next.bossArrival, next.stop, presentationFor(next.generation).trainers),
+    trainer: trainerAt(next.bossArrival, next.stop, presentation.trainers),
     biomeName: next.bossArrival.biomeName,
   });
   return { intake: next, expansion };

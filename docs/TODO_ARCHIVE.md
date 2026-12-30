@@ -103,6 +103,52 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 "Enemy" before the foe's name in the log ✅ DONE (2026-12-30)
+
+Greenlit by Mo 2026-12-30. The entry as it stood in `TODO.md`:
+
+- [x] **"Enemy" before the foe's name in the log** *(asked for by Mo 2026-12-30; read-confirmed) — S.* The battle log names
+  both Pokémon the same way, so in a Pidgey against Pidgey fight nothing shows who did what. Gen 1 writes "Enemy PIDGEY".
+  **DoR:** ✅ every item is answered.
+  1. **Intent + acceptance:** every battle line about the foe on the field reads "Enemy PIDGEY used BIDE!", in wild and
+     trainer fights, whether the foe acts or is the target. The player's own Pokémon never get the prefix, benched ones
+     included. These keep the bare name: the "VS" line, a trainer's "sent out" line, a catch ("PIDGEY was caught!") and the
+     species in "transformed into". Nameplates, modals and CHECK POKEMON don't change.
+  2. **Design:** no design pass. One helper in `timeline.ts` builds the name from the event's id, and the foe's lines use
+     it. Match on the foe's own id: `side(id)` calls every Pokémon but the player's active one "enemy", so a benched
+     one's EXP line would get the prefix. `ExpandContext` has no foe id yet and needs one.
+  3. **Gen-variable surface:** the wording goes in the client's per-generation registry (`GenerationPresentation`). Gen 2
+     uses the same "Enemy " (pokecrystal `home/text.asm`, `EnemyText`).
+  4. **Gen 1 source:** pokered `home/text.asm`: `<USER>` and `<TARGET>` print `EnemyText` ("Enemy ") before the foe's
+     nickname, and no prefix for the player's. The faint and "ran!" lines spell it out (`data/text/text_2.asm`,
+     `_EnemyMonFaintedText`, `_EnemyRanText`).
+  5. **Data vs runtime:** client only; the events already carry the ids.
+  6. **Test:** in `timeline.test.ts`, with both Pokémon named PIDGEY, only the foe's lines get the prefix, as user and as
+     target; a benched Pokémon's EXP line and a catch don't. **E2E:** `battle.spec.ts`.
+  7. **Dependencies:** none.
+
+**As built** (client only, no `.cs` changed):
+- `GenerationPresentation.foeName` holds the wording, `'Enemy {POKEMON}'` for Gen 1.
+- `timeline.ts`: `ExpandContext.foe` (`{id, label}`); the helpers `battleName(name, id)` and `named(role)` inside
+  `expandEvent` add the wording when the id is the foe's own. It matches the foe's id because `side()` also calls a
+  benched party member `enemy`.
+- `playerIdentity.ts` has `nextFoeId`, and `eventIntake.ts` tracks `Intake.foeId`: set by `BattleStarted` and
+  `TurnStarted` (so a refresh works), cleared by `BattleEnded`. It is tracked at intake because the reducer's `enemyId`
+  lags behind the queued animations, and cleared because a caught foe can join the party under the same id.
+- Bare names stay on the "VS" line, a trainer's "sent out" line, "was caught!", the species in "transformed into" and
+  all lines only about the player's own Pokémon (EXP, level-up, move learning, evolution, Poké Center, joining). A ball
+  thrown reads "Used POKE BALL on Enemy PIDGEY!".
+- The "Enemy POKéMON's REFLECT faded!" line already said "Enemy" and is unchanged.
+- The new tests are in `src/battle/foeName.test.ts`, not `timeline.test.ts` as the entry's item 6 said: every such line
+  as foe and as player with both named PIDGEY, plus caught, benched, next foe, refresh and another generation's wording.
+
+**Verified:** `test.ps1 -Web` passed; the E2E finish step `battle.spec.ts` passed; a muted browser run showed a mirror
+match (ELECTABUZZ against ELECTABUZZ) with only the foe's lines prefixed. A trainer fight, a catch and a refresh were
+not looked at in a browser (the trainer intro line is untouched; catch and refresh are unit-tested). The .NET suite was
+not run, as no .NET file changed.
+
+---
+
 ## §4.5 A full bar empties at once ✅ DONE (2026-12-30)
 
 The entry as approved (greenlit by Mo, 2026-12-30):

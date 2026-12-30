@@ -95,6 +95,8 @@ export interface GenerationPresentation {
   statusScreen: StatusScreen;
   professor: ProfessorScript;
   trainers: TrainerCast;
+  /** How battle lines name the foe on the field; `{POKEMON}` is filled in. */
+  foeName: string;
 }
 
 const OAK: StoryPicture = { src: '/sprites/story/oak.png', alt: 'OAK', enter: 'fade', ink: true };
@@ -172,6 +174,7 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
       received: '{PLAYER} received a {POKEMON}!',
     },
     trainers: GEN1_TRAINERS,
+    foeName: 'Enemy {POKEMON}', // pokered home/text.asm, EnemyText
   },
 };
 

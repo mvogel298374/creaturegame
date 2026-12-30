@@ -41,3 +41,16 @@ export function nextPlayerId(eventType: string, payload: Payload, current: numbe
       return current;
   }
 }
+
+/** The foe on the field, 0 between fights: a caught one can join the party under the same id. */
+export function nextFoeId(eventType: string, payload: Payload, current: number): number {
+  switch (eventType) {
+    case 'BattleStarted':
+    case 'TurnStarted':
+      return payload.enemyId as number;
+    case 'BattleEnded':
+      return 0;
+    default:
+      return current;
+  }
+}

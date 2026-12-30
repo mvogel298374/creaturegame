@@ -300,6 +300,8 @@ export interface ExpandContext {
   // The id of the creature on the player's side right now. Every side decision below keys on this, never on a
   // display name — two creatures can share a name (ARCHITECTURE.md §2.2).
   playerId: number;
+  /** The foe on the field and how lines name it; `{POKEMON}` is filled in. */
+  foe?: { id: number; label: string };
   // 1 for the first battle of the run, 2+ for each chained encounter. Drives whether BattleStarted is the
   // scene's initial entry (handled by create()) or a mid-run enemy swap (slide in a new sprite). Optional
   // for tests; treated as the first encounter when absent.
@@ -454,6 +456,11 @@ function fledMsg(name: string, slug: string): string {
  */
 export function expandEvent(eventType: string, payload: Payload, ctx: ExpandContext): Expansion {
   const side = (id: number): Side => (id === ctx.playerId ? 'player' : 'enemy');
+  // Matches the foe's own id: side() also calls a benched party member 'enemy'.
+  const battleName = (name: string, id: number): string =>
+    ctx.foe && id === ctx.foe.id ? ctx.foe.label.replace('{POKEMON}', () => name) : name;
+  const named = (role: 'attacker' | 'target' | 'creature' | 'source' | 'drained'): string =>
+    battleName(payload[`${role}Name`] as string, payload[`${role}Id`] as number);
 
   // Gen 1 order: the line first, then the lunge; the hit and HP drain follow in DamageDealt.
   const announceThenLunge = (line: string, attackerId: number): Expansion => {
@@ -857,23 +864,23 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
 
     // ── Turn events: sequenced through the animation timeline ──────────────────
     case 'MoveUsed': {
-      const attacker = payload.attackerName as string;
+      const attacker = named('attacker');
       const moveName = payload.moveName as string;
       return announceThenLunge(`${attacker} used ${formatMoveName(moveName)}!`, payload.attackerId as number);
     }
 
     case 'RampageContinues': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return announceThenLunge(`${cName} is thrashing about!`, payload.creatureId as number);
     }
 
     case 'BindingContinues': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return announceThenLunge(`${cName}'s attack continues!`, payload.creatureId as number);
     }
 
     case 'MoveMissed': {
-      const aName = payload.attackerName as string;
+      const aName = named('attacker');
       const mName = payload.moveName as string;
       const line =
         payload.line === 'AttackMissed' ? `${aName}'s attack missed!` : `${aName}'s ${formatMoveName(mName)} missed!`;
@@ -882,32 +889,32 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
 
     case 'MoveHadNoEffect': {
       // Type immunity (e.g. Ghost vs a Normal/Fighting move).
-      const targetName = payload.targetName as string;
+      const targetName = named('target');
       return { steps: [w(650), d(log(`It doesn't affect ${targetName}!`)), w(800)] };
     }
 
     case 'MoveUnaffected': {
       // Gen 1 prints two different texts: _UnaffectedText (OHKO) and _IsUnaffectedText (Roar vs a trainer).
-      const targetName = payload.targetName as string;
+      const targetName = named('target');
       const line = payload.cause === 'OneHitKo' ? `${targetName}'s unaffected!` : `${targetName} is unaffected!`;
       return { steps: [w(650), d(log(line)), w(800)] };
     }
 
     case 'MoveDidntAffect': {
       // Gen 1's _DidntAffectText, distinct from the type-immunity "doesn't affect".
-      const targetName = payload.targetName as string;
+      const targetName = named('target');
       return { steps: [w(650), d(log(`It didn't affect ${targetName}!`)), w(800)] };
     }
 
     case 'MoveEvaded': {
       // _EvadedAttackText.
-      const targetName = payload.targetName as string;
+      const targetName = named('target');
       return { steps: [w(650), d(log(`${targetName} evaded attack!`)), w(800)] };
     }
 
     case 'AlreadyAsleep': {
       // A sleep move on an already-asleep target (Gen 1's distinct line).
-      const targetName = payload.targetName as string;
+      const targetName = named('target');
       return { steps: [w(120), d(log(`${targetName} is already asleep!`))] };
     }
 
@@ -922,12 +929,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'NoMovesLeft': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [d(log(`${cName} has no moves left!`)), w(1000)] };
     }
 
     case 'Rested': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       const text = payload.curedStatus
         ? `${cName} fell asleep and became healthy!`
         : payload.line === 'StartedSleeping' ? `${cName} started sleeping!` : `${cName} went to sleep!`;
@@ -944,12 +951,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'SubstituteMade': {
-      const name = payload.creatureName as string;
+      const name = named('creature');
       return { steps: [w(300), d(log(`${name} made a SUBSTITUTE!`)), w(600)] };
     }
 
     case 'SubstituteAlreadyUp': {
-      const name = payload.creatureName as string;
+      const name = named('creature');
       return { steps: [w(300), d(log(`${name} has a SUBSTITUTE!`)), w(600)] };
     }
 
@@ -958,22 +965,22 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'SubstituteAbsorbedHit': {
-      const name = payload.creatureName as string;
+      const name = named('creature');
       return { steps: [w(300), d(log(`The SUBSTITUTE took damage for ${name}!`)), w(600)] };
     }
 
     case 'SubstituteBroke': {
-      const name = payload.creatureName as string;
+      const name = named('creature');
       return { steps: [w(300), d(log(`${name}'s SUBSTITUTE broke!`)), w(600)] };
     }
 
     case 'SubstituteFaded': {
-      const name = payload.creatureName as string;
+      const name = named('creature');
       return { steps: [w(300), d(log(`${name}'s SUBSTITUTE faded!`)), w(600)] };
     }
 
     case 'DamageDealt': {
-      const targetName = payload.targetName as string;
+      const targetName = named('target');
       const targetId   = payload.targetId as number;
       const hpAfter    = payload.hpAfter as number;
       const isCrit     = payload.isCrit as boolean;
@@ -1019,13 +1026,13 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'RecoilDamage': {
-      const srcName = payload.sourceName as string;
+      const srcName = named('source');
       const hpAfter = payload.hpAfter as number;
       return { steps: [d({ type: 'UPDATE_HP', id: payload.sourceId as number, hp: hpAfter }), w(400), d(log(`${srcName} is hit by recoil!`))] };
     }
 
     case 'CrashDamage': {
-      const srcName = payload.sourceName as string;
+      const srcName = named('source');
       const hpAfter = payload.hpAfter as number;
       return { steps: [d({ type: 'UPDATE_HP', id: payload.sourceId as number, hp: hpAfter }), w(400), d(log(`${srcName} kept going and crashed!`))] };
     }
@@ -1040,7 +1047,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       return { steps: [w(120), d(log('Coins scattered everywhere!'))] };
 
     case 'CreatureFainted': {
-      const faintedName = payload.name as string;
+      const faintedName = battleName(payload.name as string, payload.id as number);
       return { steps: [
         emit({ type: 'playFaintAnimation', side: side(payload.id as number) }),
         anim(),
@@ -1063,7 +1070,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
 
     case 'CreatureFled': {
       // Reset the player sprite in case it Transformed: a flee skips BattleEnded, where that revert fires.
-      const name = payload.name as string;
+      const name = battleName(payload.name as string, payload.id as number);
       const msg = fledMsg(name, payload.moveName as string);
       return { steps: [emit({ type: 'resetPlayerSprite' }), w(150), d(log(msg)), w(500)] };
     }
@@ -1230,7 +1237,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'StatusApplied': {
-      const tName  = payload.targetName as string;
+      const tName  = named('target');
       const status = payload.status as string;
       return { steps: [
         d({ type: 'UPDATE_STATUS', id: payload.targetId as number, status }),
@@ -1241,20 +1248,20 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'StatusDamage': {
-      const tName  = payload.targetName as string;
+      const tName  = named('target');
       const hpAftr = payload.hpAfter as number;
       const src    = payload.source === 'BadPoison' ? 'toxic poison' : payload.source as string;
       return { steps: [d({ type: 'UPDATE_HP', id: payload.targetId as number, hp: hpAftr }), w(400), d(log(`${tName} is hurt by ${src}!`))] };
     }
 
     case 'StatusCleared': {
-      const cName     = payload.creatureName as string;
+      const cName     = named('creature');
       const wasStatus = payload.wasStatus as string;
       return { steps: [d({ type: 'CLEAR_STATUS', id: payload.creatureId as number }), w(120), d(log(statusClearedMsg(cName, wasStatus)))] };
     }
 
     case 'ActionBlocked': {
-      const cName  = payload.creatureName as string;
+      const cName  = named('creature');
       const reason = payload.reason as string;
       const steps = [w(300), d(log(actionBlockedMsg(cName, reason)))];
       // SPRITE_PRESENTATION.md §1.3: full paralysis brings a Fly or Dig user back into view.
@@ -1263,12 +1270,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'ConfusionStarted': {
-      const tName = payload.targetName as string;
+      const tName = named('target');
       return { steps: [emit({ type: 'playStatusSound' }), w(300), d(log(`${tName} became confused!`))] };
     }
 
     case 'ConfusionAlready': {
-      const tName = payload.targetName as string;
+      const tName = named('target');
       return { steps: [w(120), d(log(`${tName} is already confused!`))] };
     }
 
@@ -1281,12 +1288,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'ConfusionMessage': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [w(120), d(log(`${cName} is confused!`))] };
     }
 
     case 'ConfusionDamage': {
-      const cName  = payload.creatureName as string;
+      const cName  = named('creature');
       const hpAftr = payload.hpAfter as number;
       const id = payload.creatureId as number;
       return { steps: [
@@ -1298,12 +1305,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'ConfusionCleared': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [w(120), d(log(`${cName}'s confused no more!`))] };
     }
 
     case 'StatStageChanged': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       const delta = payload.delta as number;
       const stat  = payload.stat as string;
       const dir   = delta > 0 ? 'rose' : 'fell';
@@ -1317,14 +1324,14 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'DrainHealed': {
-      const srcName    = payload.sourceName as string;
+      const srcName    = named('source');
       const hpAftr     = payload.hpAfter as number;
       const healAmount = payload.healAmount as number;
       return { steps: [d({ type: 'UPDATE_HP', id: payload.sourceId as number, hp: hpAftr }), w(300), d(log(`${srcName} restored ${healAmount} HP!`))] };
     }
 
     case 'Healed': {
-      const cName  = payload.creatureName as string;
+      const cName  = named('creature');
       const hpAftr = payload.hpAfter as number;
       return { steps: [d({ type: 'UPDATE_HP', id: payload.creatureId as number, hp: hpAftr }), w(300), d(log(`${cName} regained health!`))] };
     }
@@ -1333,12 +1340,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     // follow (Healed / StatusCleared / StatStageChanged / PpRestored); these arms just narrate. ---
     case 'ItemUsed': {
       const itemName = (payload.itemName as string).replace(/-/g, ' ').toUpperCase();
-      const target   = payload.targetName as string;
+      const target   = named('target');
       return { steps: [d(log(`Used ${itemName} on ${target}!`)), w(400)] };
     }
 
     case 'PpRestored': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       const mName = payload.moveName as string;
       return { steps: [w(120), d(log(`${cName}'s ${formatMoveName(mName)} PP was restored!`))] };
     }
@@ -1360,7 +1367,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'MimicLearned': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       const mName = payload.moveName as string;
       return { steps: [w(120), d(log(`${cName} learned ${formatMoveName(mName)}!`))] };
     }
@@ -1373,7 +1380,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'TransformedInto': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       const tName = payload.targetName as string;
       const intoSpeciesId = payload.intoSpeciesId as number;
       // Morph the transforming side's sprite to the copied species, then announce it (player → back sprite,
@@ -1387,8 +1394,8 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'ConvertedType': {
-      const cName = payload.creatureName as string;
-      const tName = payload.targetName as string;
+      const cName = named('creature');
+      const tName = named('target');
       const nType = payload.newType as string;
       const text = payload.line === 'ConvertedToTargetsType'
         ? `Converted type to ${tName}'s!`
@@ -1397,7 +1404,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'ScreenApplied': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       const sName = payload.screenName as string;
       return { steps: [emit({ type: 'playStatusSound' }), w(300), d(log(`${cName} was protected by ${sName}!`))] };
     }
@@ -1416,32 +1423,32 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'FocusEnergyApplied': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [w(120), d(log(`${cName} is getting pumped!`))] };
     }
 
     case 'BideStoring': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [w(120), d(log(`${cName} is storing energy!`))] };
     }
 
     case 'BideUnleashed': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return announceThenLunge(`${cName} unleashed energy!`, payload.creatureId as number);
     }
 
     case 'RageBuilding': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [w(120), d(log(`${cName}'s RAGE is building!`))] };
     }
 
     case 'LeechSeedApplied': {
-      const tName = payload.targetName as string;
+      const tName = named('target');
       return { steps: [w(120), d(log(`${tName} was seeded!`))] };
     }
 
     case 'LeechSeedDamage': {
-      const dName  = payload.drainedName as string;
+      const dName  = named('drained');
       const hpAftr = payload.hpAfter as number;
       return { steps: [d({ type: 'UPDATE_HP', id: payload.drainedId as number, hp: hpAftr }), w(400), d(log(`${dName}'s health was sapped by Leech Seed!`))] };
     }
@@ -1452,29 +1459,29 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'Recharging': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [w(120), d(log(`${cName} must recharge!`))] };
     }
 
     case 'BindingStarted': {
       if (payload.line !== 'Squeezed') return {};
-      const tName = payload.targetName as string;
+      const tName = named('target');
       const mName = payload.moveName as string;
       return { steps: [w(120), d(log(`${tName} was squeezed by ${formatMoveName(mName)}!`))] };
     }
 
     case 'BindingBlocked': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [w(120), d(log(`${cName} is bound and can't move!`))] };
     }
 
     case 'FlinchBlocked': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [w(120), d(log(`${cName} flinched and couldn't move!`))] };
     }
 
     case 'ChargingUp': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       const mName = payload.moveName as string;
       const to = payload.outOfReach as 'None' | 'Flying' | 'Underground';
       const line = d(log(chargingMsg(cName, mName)));
@@ -1483,30 +1490,30 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     }
 
     case 'MoveDisabled': {
-      const tName = payload.targetName as string;
+      const tName = named('target');
       const mName = payload.moveName as string;
       return { steps: [w(120), d(log(`${tName}'s ${formatMoveName(mName)} was disabled!`))] };
     }
 
     case 'MoveIsDisabled': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       const mName = payload.moveName as string;
       return { steps: [w(120), d(log(`${cName}'s ${formatMoveName(mName)} is disabled!`))] };
     }
 
     case 'MoveReEnabled': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       const mName = payload.moveName as string;
       return { steps: [w(120), d(log(`${cName}'s ${formatMoveName(mName)} is no longer disabled!`))] };
     }
 
     case 'MistApplied': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [emit({ type: 'playStatusSound' }), w(300), d(log(`${cName} became shrouded in mist!`))] };
     }
 
     case 'StatDropBlocked': {
-      const cName = payload.creatureName as string;
+      const cName = named('creature');
       return { steps: [w(120), d(log(`${cName} is protected by the mist!`))] };
     }
 
