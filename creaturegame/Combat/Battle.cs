@@ -530,7 +530,8 @@ public class Battle
             )
         );
 
-        int firstTaught = _rules.SkippedLevelsTeachMoves ? oldLevel + 1 : creature.Level;
+        bool teachSkipped = _runRules.SkippedLevelsTeachMoves || _rules.SkippedLevelsTeachMoves;
+        int firstTaught = teachSkipped ? oldLevel + 1 : creature.Level;
         for (int level = firstTaught; level <= creature.Level; level++)
             await MoveLearning.LearnMovesForLevelAsync(creature, level, _emitter, _playerInput);
         return true;

@@ -42,6 +42,7 @@ public sealed class GameSessionManager(
                 XpMultiplierLate = 6.0,
                 BenchXpShare = 0.75,
                 CatchPaysXp = true,
+                SkippedLevelsTeachMoves = true,
             },
             [Difficulty.Normal] = new RunRules
             {
@@ -49,6 +50,7 @@ public sealed class GameSessionManager(
                 XpMultiplierLate = 4.5,
                 BenchXpShare = 0.5,
                 CatchPaysXp = true,
+                SkippedLevelsTeachMoves = true,
             },
             [Difficulty.Hard] = new RunRules
             {
@@ -56,6 +58,7 @@ public sealed class GameSessionManager(
                 XpMultiplierLate = 3.0,
                 BenchXpShare = 0.25,
                 CatchPaysXp = true,
+                SkippedLevelsTeachMoves = true,
             },
         };
 

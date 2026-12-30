@@ -138,6 +138,7 @@ internal sealed class BattleRunEvent(
         RunContext ctx
     )
     {
+        bool teachSkipped = runRules?.SkippedLevelsTeachMoves ?? false;
         bool anyEvolved = false;
         foreach (var member in EvolutionOrder(s.Party, active))
         {
@@ -145,6 +146,7 @@ internal sealed class BattleRunEvent(
                 anyEvolved |= await EvolutionResolution.TryEvolveAsync(
                     member,
                     new EvolutionContext.LeveledTo(member.Level),
+                    firstTaughtLevel: teachSkipped ? lvl + 1 : member.Level,
                     ctx
                 );
         }

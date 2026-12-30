@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · EXP cap at level 100 |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · EXP cap at level 100 · Evolved forms' repeated moves |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -62,6 +62,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
+| **Evolved forms' repeated moves** (§4.2) | M | ⚠️ | Butterfree never learns Confusion, Gyarados never Bite. Awaiting your confirmation. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -170,6 +171,29 @@ Nothing open. Stone evolutions shipped 2026-12-24 (`TODO_ARCHIVE.md` → *§4.1 
 
 ### 4.2 Run loop and progression
 
+- [ ] **Evolved forms' repeated moves** (M, ⚠️ drafted 2026-12-30, awaiting Mo's confirmation). Found by
+  `requirements-review` and checked against pokered: 62 species lack at least one later level-up entry.
+  - **Cause:** Gen 1 lists some moves twice for a species, at level 1 (what a wild one starts with) and again at a later
+    level (what a raised one learns). `LearnsetMapper` keeps only the lowest level, and a level-up never offers a level
+    1 move. So a raised Metapod never gets Confusion (12) as Butterfree, and a raised Magikarp never gets Bite (20),
+    Dragon Rage (25), Leer (32) or Hydro Pump (41) as Gyarados. Many of the 62 do no harm, as the earlier form already
+    taught it.
+  - **Intent + acceptance:** every level-up entry of pokered's learnsets is in `pokemon.db`, and a raised Pokémon is
+    offered a repeated move at its later level unless it knows it. The moves a wild, drafted or caught Pokémon has do
+    not change.
+  - **Design:** `LearnsetMapper` keeps every (move, level) level-up pair. `LearnsetMoveSelector` uses each move once, at
+    its lowest level, as today, so no moveset holds a move twice and no weighting shifts.
+    `LearnsetImportTests.ExtractLearnset_KeepsLowestLevelWhenMoveRepeats` pins the old rule and is reversed, and
+    `DATA_IMPORT.md` §4.6 is updated. No schema change: the importer already syncs rows by (move, level, method).
+  - **Gen-variable surface:** none in the engine; the version group stays in `GenerationImportScope`.
+  - **Gen 1 source:** pokered `data/pokemon/evos_moves.asm` and each species' level 1 moves in
+    `data/pokemon/base_stats/`.
+  - **Data vs runtime:** both. Importer mapping, a full re-import of `pokemon.db`, and the selector. **Check first**
+    that PokeAPI's `red-blue` data has the later entries; if it lacks any, this comes back to Mo.
+  - **Quirk to test:** the live database holds Butterfree's Confusion at 1 and 12 and Gyarados' Bite at 1 and 20; a
+    raised Metapod evolving at 12 is offered Confusion; every selection strategy returns no move twice and the same
+    moves as before. **E2E:** `learnset`.
+  - **Dependencies:** none. *Moves of skipped levels*, its preferred predecessor, shipped 2026-12-30.
 - [ ] **Progressive difficulty** beyond `targetBst = lead BST + depth × 10`; trainer encounters at milestones.
   **DoR (V16):** ✗ not Ready — gaps **1, 2, 4, 6, 7**; needs a `/plan`. *Drafted:*
   - **Seam:** gen-invariant `RunRules` tuning; trainer rosters per region would be profile content.
@@ -689,6 +713,9 @@ recommendation, and what it unblocks.
   only, waived 2026-12-16), when a Fly or Dig user's sprite returns (display only, waived 2026-12-16), Dev Mode's
   damage range, the AI weights (behind `IBattleAi`), and a mutual KO counting as a win (a run rule). Also waived,
   2026-12-02: a new Toxic restarting its counter.
+- **Moves of skipped levels (user 2026-12-30):** a run offers every level gained, replacing the 2026-12-15 ruling for
+  runs; after an evolution in the same win the new form skips a move the old form offered at a skipped level. Accepted:
+  a move the old form offers at the final level can still repeat (`TODO_ARCHIVE.md` → *§4.2 Moves of skipped levels*).
 - **WAIVED (user 2026-12-28), Story page:** no retry button when the starters fail to load (BACK then STORY, or a reload,
   loads them again); a double click on YES skips the energetic line.
 - **WAIVED (user 2026-10-18): no test for a generation response with no list at all** (e.g. `{}`; the `?.moves` /

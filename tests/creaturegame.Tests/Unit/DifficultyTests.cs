@@ -45,6 +45,13 @@ public class DifficultyTests
         );
 
     [Fact]
+    public void EveryDifficultyTier_OffersTheMovesOfSkippedLevels() =>
+        Assert.All(
+            Enum.GetValues<Difficulty>(),
+            tier => Assert.True(GameSessionManager.RunRulesFor(tier).SkippedLevelsTeachMoves)
+        );
+
+    [Fact]
     public void Normal_ReproducesTheOriginalHardcodedRunTuning_SoPickingItIsATrueNoOp()
     {
         var rules = GameSessionManager.RunRulesFor(Difficulty.Normal);

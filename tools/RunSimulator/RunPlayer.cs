@@ -132,6 +132,7 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
                     XpMultiplierLate = normal.XpMultiplierLate * options.XpFactor,
                     BenchXpShare = normal.BenchXpShare,
                     CatchPaysXp = normal.CatchPaysXp,
+                    SkippedLevelsTeachMoves = normal.SkippedLevelsTeachMoves,
                 },
             }
         );

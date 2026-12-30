@@ -146,6 +146,111 @@ public class LearnsetLevelUpTests(MovesFixture moves) : InteractionTest(moves)
         Assert.Equal(expected, result.All<MoveLearned>().Select(e => e.MoveName));
     }
 
+    [Theory]
+    [InlineData(false, false, new string[0])]
+    [InlineData(false, true, new string[0])]
+    [InlineData(true, false, new[] { "sand-attack", "quick-attack" })]
+    [InlineData(true, true, new[] { "sand-attack", "quick-attack" })]
+    public async Task Learnset_JumpUnderGen1Rules_OffersSkippedMovesOnlyWhenTheRunSaysSo(
+        bool runTeachesSkipped,
+        bool onBench,
+        string[] expected
+    )
+    {
+        var pidgey = LevelFourPidgey("gust");
+        var lead = LevelFiveBruiser("tackle");
+        lead.Level = 80;
+        lead.Experience = lead.CalculateExperienceForLevel(80);
+        var party = new Party(onBench ? lead : pidgey);
+        if (onBench)
+            party.Add(pidgey);
+
+        var result = await new BattleScenario()
+            .Party(party)
+            .Enemy(FaintableXpEnemy(level: 95))
+            .PlayerUses(onBench ? "tackle" : "gust")
+            .EnemyUses("splash")
+            .RunRules(
+                new RunRules
+                {
+                    BenchXpShare = onBench ? 1.0 : 0.0,
+                    SkippedLevelsTeachMoves = runTeachesSkipped,
+                }
+            )
+            .RunAsync();
+
+        Assert.Equal(14, pidgey.Level);
+        Assert.Single(result.All<LeveledUp>(), e => e.CreatureId == pidgey.Id);
+        Assert.Equal(expected, result.All<MoveLearned>().Select(e => e.MoveName));
+        Assert.Equal(["gust", .. expected], pidgey.MoveSet.Select(m => m.Base.Name));
+    }
+
+    [Fact]
+    public async Task Learnset_JumpOfASwitchedOutFighter_OffersEverySkippedMove()
+    {
+        var ids = new CreatureIdSource();
+        var pidgey = ids.Assign(LevelFourPidgey("gust"));
+        var finisher = ids.Assign(LevelFiveBruiser("tackle"));
+        var party = new Party(pidgey);
+        party.Add(finisher);
+
+        var result = await new BattleScenario()
+            .Party(party)
+            .Enemy(FaintableXpEnemy(level: 95))
+            .PlayerTurnPlan(1)
+            .PlayerUses("tackle")
+            .EnemyUses("splash")
+            .RunRules(new RunRules { BenchXpShare = 0.5, SkippedLevelsTeachMoves = true })
+            .RunAsync();
+
+        Assert.Same(finisher, party.Lead);
+        Assert.Equal(14, pidgey.Level);
+        Assert.True(result.All<LeveledUp>().Single(e => e.CreatureId == pidgey.Id).OnBench);
+        Assert.Equal(
+            ["sand-attack", "quick-attack"],
+            result.All<MoveLearned>().Where(e => e.CreatureId == pidgey.Id).Select(e => e.MoveName)
+        );
+    }
+
+    [Fact]
+    public async Task Learnset_JumpWithFourFullSlots_PromptsOncePerSkippedMove_InLevelOrder()
+    {
+        var pidgey = LevelFourPidgey("gust", "tackle", "growl", "scratch");
+
+        var result = await new BattleScenario()
+            .Player(pidgey)
+            .Enemy(FaintableXpEnemy(level: 95))
+            .PlayerUses("gust")
+            .EnemyUses("splash")
+            .PlayerForgetsSlot(2)
+            .RunRules(new RunRules { SkippedLevelsTeachMoves = true })
+            .RunAsync();
+
+        Assert.Equal(
+            ["sand-attack", "quick-attack"],
+            result.All<MoveReplacementRequired>().Select(e => e.NewMoveName)
+        );
+        Assert.Equal(["growl", "sand-attack"], result.All<MoveForgotten>().Select(e => e.MoveName));
+        Assert.Equal(
+            ["gust", "tackle", "quick-attack", "scratch"],
+            pidgey.MoveSet.Select(m => m.Base.Name)
+        );
+    }
+
+    private Creature LevelFourPidgey(params string[] moveNames)
+    {
+        var pidgey = LevelFiveBruiser(moveNames);
+        pidgey.Level = 4;
+        pidgey.Experience = pidgey.CalculateExperienceForLevel(4);
+        pidgey.Learnset =
+        [
+            new(5, Move("sand-attack")),
+            new(12, Move("quick-attack")),
+            new(19, Move("whirlwind")),
+        ];
+        return pidgey;
+    }
+
     private LearnsetMove[] JumpLearnset() =>
         [new(6, Move("ember")), new(7, Move("vine-whip")), new(9, Move("water-gun"))];
 

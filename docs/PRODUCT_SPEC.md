@@ -498,10 +498,12 @@ the linked design doc instead — pull it there and leave only the pointer here.
   split, in one combined XP gain, so a creature that fought always out-earns one that sat out.
 - Stat Exp is capped at 65535 per stat.
 - A win worth several levels takes the creature straight to the final level: one "grew to level N!" line and one stat
-  panel with the total gains. Only the final level's moves are offered; moves of the skipped levels are missed, as in
-  Gen 1. The same holds for a benched creature.
+  panel with the total gains. The moves of every level gained are then offered in level order (Gen 1 offers only the
+  final level's); with four moves known, each asks which to forget. If it evolves in that win, the new form then offers
+  its own moves for the same levels, without repeating one the old form offered at a skipped level. The same holds for a
+  benched creature.
 - Design detail → `GENERATION_SEAMS.md` (`ExperienceRules`, `AwardStatExp`), `STATE_MODEL.md` §2.  History →
-  `TODO_ARCHIVE.md` → *XP formula: generic integer pipeline*.
+  `TODO_ARCHIVE.md` → *XP formula: generic integer pipeline*, *§4.2 Moves of skipped levels*.
 
 ## 5. Economy (bag, wallet, shop, rewards)
 

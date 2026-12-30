@@ -71,6 +71,36 @@ public class EncounterFactoryDraftTests
         Assert.NotEmpty(offered.MoveSet); // built with a usable moveset
     }
 
+    [Fact]
+    public async Task ADraftedPidgeyAboveTheFoughtOnesLevel_KnowsTheLatestMovesUpToItsOwn()
+    {
+        var factory = BuildFactory();
+        var setup = await factory.CreatePlayerSetupAsync(
+            Bulbasaur,
+            28,
+            Gen1Profile.Instance,
+            new SeededRandomSource(1)
+        );
+        var draft = factory.BuildDraftSupplier(setup!.AllMoves, Gen1Profile.Instance);
+
+        var offered = await draft(
+            new DraftContext(
+                setup.Player,
+                Depth: 0,
+                Biome: null,
+                FoughtSpecies: [16],
+                BattlesWon: DraftCalculator.CadenceEveryNWins
+            ),
+            new AlwaysZero()
+        );
+
+        Assert.Equal(14, offered!.Level);
+        Assert.Equal(
+            ["gust", "sand-attack", "quick-attack"],
+            offered.MoveSet.Select(m => m.Base.Name)
+        );
+    }
+
     private const int Charizard = 6; // needs Charmeleon → Charizard at level 36 (ENCOUNTER_DESIGN.md §3.8)
 
     [Fact]

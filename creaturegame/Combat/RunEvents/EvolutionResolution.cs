@@ -10,6 +10,7 @@ internal static class EvolutionResolution
     public static async Task<bool> TryEvolveAsync(
         Creature member,
         EvolutionContext trigger,
+        int firstTaughtLevel,
         RunContext ctx
     )
     {
@@ -43,6 +44,10 @@ internal static class EvolutionResolution
             }
         }
 
+        var offeredByOldForm = member
+            .Learnset.Where(e => e.Level >= firstTaughtLevel && e.Level < member.Level)
+            .Select(e => e.Move.Id)
+            .ToHashSet();
         bool staysFainted = !member.IsAlive() && !evolution.RevivesFainted;
         member.EvolveTo(newForm);
         if (staysFainted)
@@ -60,13 +65,10 @@ internal static class EvolutionResolution
             )
         );
 
-        // Evolution grants no moves itself, but the evolved form may learn one at the current level.
-        await MoveLearning.LearnMovesForLevelAsync(
-            member,
-            member.Level,
-            ctx.Emitter,
-            ctx.PlayerInput
-        );
+        for (int level = firstTaughtLevel; level <= member.Level; level++)
+            foreach (var move in member.MovesLearnedAtLevel(level).ToList())
+                if (!offeredByOldForm.Contains(move.Id))
+                    await MoveLearning.TeachMoveAsync(member, move, ctx.Emitter, ctx.PlayerInput);
         return true;
     }
 }

@@ -704,10 +704,11 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
 - **One jump, one message, one box, the final level's moves only:** the creature is set straight to the level its XP
   reaches (pokered `engine/battle/experience.asm:158-171`), "grew to level N!" and the box show once (`:242-257`), and
   `LearnMoveFromLevelUp` matches only that level (`engine/pokemon/evos_moves.asm:341-349`), so a move of a skipped level
-  is missed. Gen 2 offers every crossed level's moves (pokecrystal `engine/battle/core.asm:7326-7335`) and prints a message
-  per level for the creature on the field, one for a benched one, with one box (`:7287-7314`, `:7516-7545`). Seam:
-  `IBattleRules.SkippedLevelsTeachMoves`. Our XP multiplier and bench bonus
-  (`RunRules`) make such jumps more common at low levels than the plain Gen 1 award does.
+  is missed. Gen 2 offers every crossed level's moves (pokecrystal `engine/battle/core.asm:7326-7335`) and prints a
+  message per level for the creature on the field, one for a benched one, with one box (`:7287-7314`, `:7516-7545`).
+  Seam: `IBattleRules.SkippedLevelsTeachMoves`. Our XP multiplier and bench bonus (`RunRules`) make such jumps more
+  common at low levels than the plain Gen 1 award does, so a run offers every crossed level's moves
+  (`RunRules.SkippedLevelsTeachMoves`).
 
 #### Level-up box
 - **Four rows, totals only:** the box lists ATTACK, DEFENSE, SPEED, SPECIAL with the new totals and waits for a button

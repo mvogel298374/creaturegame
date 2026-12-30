@@ -103,6 +103,61 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.2 Moves of skipped levels ✅ DONE (2026-12-30)
+
+*(S; found by Mo in play 2026-12-30, entry confirmed by Mo the same day. Replaces Mo's 2026-12-15 ruling, for runs only:
+see *§4.2 Jumping several levels at once*.)*
+
+**Was.** A level 14 Pidgey knew only Gust. A win worth several levels offered only the final level's moves
+(`Battle.RunLevelUpAsync`), so Sand-Attack (5) and Quick Attack (12) were lost for good when both levels were jumped
+over. That is Gen 1's rule, but our XP multiplier and bench bonus make such jumps far more common than in Gen 1, and the
+estimate behind the 2026-12-15 ruling (at most 0.5% of wins miss a move) covered the lead only. Read-confirmed as the
+likely cause; Mo's own run was not traced.
+
+**Shipped.** `RunRules.SkippedLevelsTeachMoves`, default `false`, on in all three difficulty presets (so Story and
+Sandbox both get it) and copied by `tools/RunSimulator`. `Battle` ORs it with `IBattleRules.SkippedLevelsTeachMoves`;
+`Gen1BattleRules` stays `false`. Every level's moves are offered in level order for the Pokémon on the field, a
+switched-out one and a benched one; four full slots raise the forget prompt once per move; the level-up line and panel
+show once. A creature that evolves in the same win is offered the old form's moves first, then the new form's for the
+same levels (`EvolutionResolution`), without repeating a move the old form offered at a skipped level. With the switch
+off, and for a stone, the new form offers only its current level's moves. The generation switch alone does not widen the
+new form's range. Design: `GENERATION_SEAMS.md` §2.
+
+**DoR: Ready.**
+- 1 Acceptance: in a run, every move of every level gained is offered, in level order, on the field, switched out and
+  benched.
+- 2 Design: as Shipped.
+- 3 Seam: none new. `Gen1BattleRules` stays `false`; the override is run tuning, like the XP multiplier.
+- 4 Gen 1 source: pokered `engine/battle/experience.asm:158-171` and `LearnMoveFromLevelUp`
+  (`engine/pokemon/evos_moves.asm:341-349`), which matches the final level only.
+- 5 Data vs runtime: runtime only, engine and run settings. 7 Dependencies: none.
+- 6 Quirk: with the run rule on under Gen 1 rules, a jump from 4 to 14 teaches both Pidgey moves in order, on the field
+  and from the bench; with it off, neither. Four full slots raise one prompt per move; every preset has it on; a level
+  14 Pidgey that joins knows all three moves; a switched-out fighter gets them; a jump that evolves offers the old
+  form's moves, then the new form's. E2E: `move-replacement`, `learnset`.
+
+**Joining Pokémon were not affected:** a draft, a caught foe, a boss catch and a Leader's Pokémon are built at the level
+they join at, with the last four level-up moves up to it (`EncounterFactory.BuildCreature`). No test pinned this; this
+item added one.
+
+**Not included:** a Pokémon in a running game does not regain the moves it missed.
+
+**Rulings (Mo, 2026-12-30).** `requirements-review` raised four discrepancies: fix evolution in the same win (the new
+form's moves offered for the same levels, after the old form's); add the switched-out and evolution-order tests; file
+the importer gap as its own entry (*Evolved forms' repeated moves*, `TODO.md` §4.2). After `pr-review` (PR-READY): keep
+the no-repeat rule, add a test that the generation switch alone does not widen the new form's range, and apply the
+wording recommendations, the `RunRules` class summary cut to one line among them. `requirements-review` was not re-run
+after the evolution change.
+
+**Known and accepted.** A move the old form offers at the final level can still repeat. Only four cases in the data:
+Goldeen/Seaking Agility, Omanyte/Omastar Spike Cannon and Hydro Pump, Charmeleon/Charizard Fire Spin.
+
+**Gates.** CSharpier clean; Rider lint without warnings on changed lines; full .NET suite green on the final code. E2E
+`move-replacement` and `learnset` green, run before the last two edits (the `RunRules` summary comment and the extra
+test case), not after.
+
+---
+
 ## §4.8 Road to eight badges, step 2c: leg 2, Pewter City to Cerulean City ✅ DONE (2026-12-29)
 
 A Story run now goes on past Brock: a gym reward, a Poké Center, a second map and Misty, whose defeat leads to a Poké Center and then

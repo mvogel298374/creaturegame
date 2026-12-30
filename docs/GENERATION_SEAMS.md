@@ -177,7 +177,7 @@ a pokecrystal or pokeemerald cite is **unverified** (§4.5):
 | **Mirror Move** (`MirrorMoveCanCopy`, `SendOutClearsBothLastMoves`, `TwoTurnMoveRecordedOn`) | Mirror Move copies the foe's `LastMoveUsed`, pokered's `w*UsedMove`, which `UsedMoveText` writes on every announcement (`engine/battle/used_move_text.asm:9-18`). A turn that prints no "used" line (a Thrash or binding repeat, Bide's store turns and release) writes nothing, so a record erased mid-lock stays empty. A two-turn move is recorded on the turn `TwoTurnMoveRecordedOn` names: `ReleaseTurn`, since the charge turn jumps to its effect before `DisplayUsedMoveText` (`core.asm:3101-3116`). Metronome, Mirror Move and Struggle record themselves, and a called move overwrites its caller. `MirrorMoveCopyMove` fails only on none or Mirror Move (`core.asm:4981-4984`), so a failed Mirror Move stays recorded and a foe's Mirror Move then fails, and a copied Struggle runs as the user's own Struggle. A copied lock-in move runs in full on the copier: Bide starts a fresh commitment, and Fly or Dig charges, then releases through the normal lock-in path. Any send-out zeroes both sides' record (`SendOutMon` `:1741`, `EnemySendOutFirstMon` `:1303`; `Battle.BringInMember`). A sleep or frozen turn's erase is under Pre-move checks | `TwoTurnMoveRecordedOn` `ChargeTurn`: `BattleCommand_Charge` records the move (pokecrystal `engine/battle/effect_commands.asm:5530-5537`) and `UsedMoveText` skips the record while the user is charging (`engine/battle/used_move_text.asm:29-38`); ours records in `TwoTurnMechanic`'s charge and its release returns `LockInFlow.ProceedUnrecorded`. The rest is the same: Bide's release skips `usedmovetext` (`move_effects/bide.asm`), a rampage repeat prints it (`data/moves/effects.asm:811-816`). Two records, `LAST_MOVE` and `LAST_COUNTER_MOVE`, written together and parted only by clears, and Mimic and Transform clearing the user's own (`ClearLastMove`), are not modelled (`GEN_DIFFERENCES.md`) |
 
 > **Roguelite XP tuning (not a seam change).** `RunRules` is a separate game-balance-dials bag, not part of
-> `IBattleRules`. Two dials sit on it: a level-aware **XP multiplier** and a **bench XP share** paid to living
+> `IBattleRules`. Its XP dials are a level-aware **XP multiplier** and a **bench XP share** paid to living
 > members who never took the field. Both are no-ops by default (`RunRules.Default`) and only active on the web
 > run. The **participant split** is a term of the seam (`ExperienceRules.Split`) — `Battle` only decides *who*
 > participated, which is gen-invariant, and passes the count in. The bench share is not a Gen-1 mechanic at all
@@ -190,6 +190,16 @@ a pokecrystal or pokeemerald cite is **unverified** (§4.5):
 > Full tuning values and rationale → `STATE_MODEL.md`;
 > `docs/TODO_ARCHIVE.md` → *Reward Visibility & XP Pacing* (the multiplier anchors and pacing target) and →
 > *Participation XP* (the participant-split decision).
+>
+> **Moves of skipped levels in a run** (user ruling 2026-12-30, replacing 2026-12-15).
+> `RunRules.SkippedLevelsTeachMoves`, on in every difficulty preset, makes a jump of several levels offer every crossed
+> level's moves in order, whatever the generation's own `SkippedLevelsTeachMoves` says. The two XP dials make such jumps
+> common, and a missed move was gone for good, so the run undoes its own side effect and `Gen1BattleRules` stays
+> faithful. A creature that evolves in the same win is then offered the new form's moves for the same levels
+> (`EvolutionResolution`), minus any the old form offered at a skipped level. With the switch off, and for a stone, the
+> new form offers only its current level's moves. `IBattleRules.SkippedLevelsTeachMoves` deliberately does not widen the
+> new form's range: Gen 2 also checks only the current level after an evolution (pokecrystal
+> `engine/pokemon/evolve.asm:413-440`, `LearnLevelMoves`).
 
 The Special-stat split is a good illustration of the seam doing its job. Rather than the
 damage formula knowing about generations, `IBattleRules` picks the stat with **`OffensiveStage`**

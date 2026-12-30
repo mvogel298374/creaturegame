@@ -73,7 +73,9 @@ public class RunDirectorEvolutionTests
         Creature player,
         IBattleInput playerInput,
         RecordingEmitter recorder,
-        Func<Creature, EvolutionContext, Task<EvolutionOutcome?>> checkEvolution
+        Func<Creature, EvolutionContext, Task<EvolutionOutcome?>> checkEvolution,
+        RunRules? runRules = null,
+        bool generationTeachesSkipped = false
     ) =>
         new(
             player,
@@ -85,9 +87,12 @@ public class RunDirectorEvolutionTests
             new RunDirectorOptions
             {
                 Emitter = recorder,
-                Rules = new ScriptableRules().Deterministic(),
+                Rules = new ScriptableRules()
+                    .Deterministic()
+                    .SkippedLevelsTeach(generationTeachesSkipped),
                 Rng = new SeededRandomSource(0),
                 CheckEvolution = checkEvolution,
+                RunRules = runRules,
             }
         );
 
@@ -133,6 +138,68 @@ public class RunDirectorEvolutionTests
         var events = recorder.Events.ToList();
         Assert.True(events.IndexOf(offered) < events.IndexOf(evolved));
         Assert.True(events.IndexOf(evolved) < events.IndexOf(learned));
+    }
+
+    // 142 XP x 8 on top of exp(5) = 1261 lands on level 10; four full slots turn every offer into a prompt.
+    [Theory]
+    [InlineData(false, false, new[] { "old-10" }, new[] { "new-10" })]
+    [InlineData(false, true, new[] { "old-7", "shared", "old-10" }, new[] { "new-10" })]
+    [InlineData(true, false, new[] { "old-7", "shared", "old-10" }, new[] { "new-8", "new-10" })]
+    public async Task Runner_AJumpThatEvolves_OffersTheOldFormsMovesThenTheNewForms(
+        bool runTeachesSkipped,
+        bool generationTeachesSkipped,
+        string[] fromOldForm,
+        string[] fromNewForm
+    )
+    {
+        static LearnsetMove At(int level, int id, string name) =>
+            new(level, new Attack(name, "") { Id = id });
+        var player = Fighter("CHARMANDER", hp: 200, attack: 999, speed: 100, level: 5);
+        player.SpeciesId = 4;
+        for (int id = 901; id <= 903; id++)
+            player.AddAttack(new Attack($"filler-{id}", "") { Id = id });
+        player.Learnset =
+        [
+            At(5, 911, "old-5"),
+            At(7, 912, "old-7"),
+            At(8, 913, "shared"),
+            At(10, 914, "old-10"),
+        ];
+        var outcome = Charmeleon().Outcome with
+        {
+            NewLearnset =
+            [
+                At(5, 921, "new-5"),
+                At(8, 922, "new-8"),
+                At(9, 913, "shared"),
+                At(10, 923, "new-10"),
+                At(11, 924, "new-11"),
+            ],
+        };
+        var recorder = new RecordingEmitter();
+        var runner = BuildRunner(
+            player,
+            new ScriptedInput("tackle"),
+            recorder,
+            (member, _) => Task.FromResult(member.SpeciesId == 4 ? outcome : null),
+            new RunRules
+            {
+                XpMultiplierEarly = 8.0,
+                XpMultiplierLate = 8.0,
+                SkippedLevelsTeachMoves = runTeachesSkipped,
+            },
+            generationTeachesSkipped
+        );
+
+        await runner.RunAsync();
+
+        Assert.Equal(10, player.Level);
+        var events = recorder.Events.ToList();
+        int evolvedAt = events.FindIndex(e => e is CreatureEvolved);
+        static IEnumerable<string> Offers(IEnumerable<BattleEvent> slice) =>
+            slice.OfType<MoveReplacementRequired>().Select(e => e.NewMoveName);
+        Assert.Equal(fromOldForm, Offers(events.Take(evolvedAt)));
+        Assert.Equal(fromNewForm, Offers(events.Skip(evolvedAt)));
     }
 
     // docs/TODO.md — Creature Naming: a nicknamed creature keeps its nickname through evolution (Creature.EvolveTo),

@@ -2,15 +2,7 @@ using creaturegame.Creatures;
 
 namespace creaturegame.Combat;
 
-/// <summary>
-/// Roguelite run-tuning — the "game rules" dials that shape a run's <em>balance</em>, deliberately kept
-/// SEPARATE from the Gen-1 battle seam (<see cref="IBattleRules"/>). That separation is the whole point:
-/// <see cref="IBattleRules"/> is faithful Gen-1 <em>mechanics</em> (never touched for balance), while
-/// <c>RunRules</c> is layered game-balance a run may tune or a UI may expose as sliders — it never changes a
-/// Gen-1 formula, only scales its result. Today it carries the run XP curve; other roguelite knobs (drop
-/// rates, gold curve — currently in the web <c>RewardCalculator</c>) can gather here as they graduate from
-/// magic constants to tunable rules. <see cref="Default"/> is a no-op that leaves pure Gen-1 pacing intact.
-/// </summary>
+/// <summary>A run's own balance settings, apart from the generation's rules (<c>GENERATION_SEAMS.md</c> §2, RunRules).</summary>
 public sealed class RunRules
 {
     /// <summary>XP award multiplier at the low end of the level range (level 1). 1.0 = untouched Gen-1.</summary>
@@ -39,6 +31,9 @@ public sealed class RunRules
 
     /// <summary>Whether a catch pays the XP a defeat would (<c>ENCOUNTER_DESIGN.md</c> §4).</summary>
     public bool CatchPaysXp { get; init; }
+
+    /// <summary>Whether a jump of several levels offers every crossed level's moves (<c>GENERATION_SEAMS.md</c> §2, RunRules).</summary>
+    public bool SkippedLevelsTeachMoves { get; init; }
 
     /// <summary>Gen-1-faithful default: no XP scaling at any level (multiplier 1.0 throughout) — so every caller
     /// that doesn't opt in (tests, the legacy chain, direct <see cref="Battle"/> use) runs pure Gen-1 pace.</summary>

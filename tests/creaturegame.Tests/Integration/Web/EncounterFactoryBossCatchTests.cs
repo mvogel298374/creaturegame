@@ -120,6 +120,27 @@ public class EncounterFactoryBossCatchTests
             Assert.NotNull(offered.Learnset);
         }
     }
+
+    [Fact]
+    public async Task ACaughtLevel14Pidgey_JoinsWithTheLatestMovesUpToItsLevel()
+    {
+        var factory = BuildFactory();
+        var setup = await factory.CreatePlayerSetupAsync(
+            Bulbasaur,
+            50,
+            Gen1Profile.Instance,
+            new SeededRandomSource(1)
+        );
+        var foe = new Creature("PIDGEY") { Level = 14, SpeciesId = 16 };
+        var supplier = factory.BuildCaughtFoeSupplier(setup!.AllMoves, Gen1Profile.Instance);
+
+        var joined = await supplier(foe, new SeededRandomSource(1));
+
+        Assert.Equal(
+            ["gust", "sand-attack", "quick-attack"],
+            joined!.MoveSet.Select(m => m.Base.Name)
+        );
+    }
 }
 
 /// <summary>Test factory over the live SQLite DBs (mirrors the production composition). File-scoped so it lives
