@@ -50,7 +50,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel · A full bar empties at once · "Enemy" in the log |
+| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel · "Enemy" in the log |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · A PC for a full party · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
@@ -62,7 +62,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
-| **A full bar empties at once** (§4.5) | S | ✅ | At a level-up the XP bar slides backwards; at a switch both bars slide between two Pokémon. |
 | **"Enemy" before the foe's name in the log** (§4.5) | S | ✅ | Both sides read the same in a mirror match. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
@@ -271,29 +270,6 @@ each). Their seam and data-vs-runtime lines are already written in the text.
 
 ### 4.5 Presentation polish
 
-- [ ] **A full bar empties at once** *(reported by Mo 2026-12-30; read-confirmed) — S.* When a bar fills up and starts over,
-  it slides backwards, which looks like a loss. It should jump to 0 with no animation, then fill to its new value.
-  **Cause:** `.bar-fill--xp` animates every width change over 0.9 s (`BattleScreen.css:162`). On `LeveledUp`,
-  `LEVELED_UP` sets the XP to 0 and `XP_SET` sets the leftover 450 ms later (`timeline.ts`), so the bar is still sliding
-  down when it turns round. **Where it happens:** the XP bar at a level-up is the only bar that goes from full to empty
-  today. HP bars fall only on real HP loss or a switch (below); CHECK POKEMON's bars don't change while it is open.
-  **DoR:** ✅ every item is answered.
-  1. **Intent + acceptance:** at every level-up of the Pokémon on the field, a gain of several levels at once included, the XP bar fills
-     to the end, is empty in the next frame, then fills to the leftover XP. It never moves backwards. Normal XP gains and
-     HP changes still animate as today.
-     **Switches too (ruled by Mo 2026-12-30):** when another Pokémon takes the field, on either side, its bars jump to
-     its own values and never slide from the previous Pokémon's.
-  2. **Design:** no design pass. Suggested: give each fill a React `key`, so a new element starts at its value with
-     nothing to animate from. The HP fill's key changes with the Pokémon's id, the XP fill's with its id and level. The
-     new Pokémon's XP only arrives with the next `TurnStarted`, after its id, so the XP key must change with that update,
-     not only at the switch. A later full-to-empty bar uses the same approach.
-  3. **Gen-variable surface:** none; presentation only.
-  4. **Gen 1 source:** none needed; Gen 1 has no XP bar in battle.
-  5. **Data vs runtime:** client only.
-  6. **Test:** a level-up replaces the XP fill element and an XP gain keeps it; a switch replaces both fills, the XP one
-     when its value arrives, and HP loss keeps the HP fill. The motion is checked in a muted browser.
-     **E2E:** `level-up.spec.ts`.
-  7. **Dependencies:** none.
 - [ ] **"Enemy" before the foe's name in the log** *(asked for by Mo 2026-12-30; read-confirmed) — S.* The battle log names
   both Pokémon the same way, so in a Pidgey against Pidgey fight nothing shows who did what. Gen 1 writes "Enemy PIDGEY".
   **DoR:** ✅ every item is answered.

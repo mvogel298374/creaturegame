@@ -695,6 +695,8 @@ the linked design doc instead — pull it there and leave only the pointer here.
 
 ### Battle nameplates, log and move menu
 - Either side's HP bar is full and without numbers until the real HP is known; a refresh between fights brings back your Pokémon's real HP.
+- HP and XP changes slide. At a level-up the XP bar fills to the end, jumps to empty, then fills to the leftover XP.
+- When another Pokémon takes the field, its bars jump to its own values: HP at once, your XP bar when the next turn starts.
 - Under the Gen 1 profile the nameplates are ink-bordered boxes on the fill tone; a status badge replaces the level
   (see the status badge bullets in §2).
 - Under the Gen 1 profile the battle log colours its lines: super effective green, not very effective dimmed, no effect
@@ -706,7 +708,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   STAB is an outlined tag and the tags are square; at 520px wide and below the moves stack in one column.
 - Design detail → `GENERATION_PROFILE.md` §7.5; the turn divider → `FRONTEND_PLAN.md` → *The turn divider*.  History →
   `TODO_ARCHIVE.md` → *§4.3 4d+ · Battle HUD and move select: Kanto Sage pass*, *§5 No made-up HP at the start of a run*,
-  *§4.5 Turn divider in the battle log* and *§4.5 Turn divider on turn 1*.
+  *§4.5 Turn divider in the battle log*, *§4.5 Turn divider on turn 1* and *§4.5 A full bar empties at once*.
 
 ### Party strip
 - Once the party has more than one member, a row above the player's nameplate shows each one's sprite, level and HP bar

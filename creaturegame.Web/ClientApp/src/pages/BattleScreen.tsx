@@ -32,6 +32,7 @@ import { loadOwnMoves } from '../battle/ownMoves';
 import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
 import { LevelUpPanels } from '../components/LevelUpPanels';
 import { HpBar } from '../components/HpBar';
+import { XpBar } from '../components/XpBar';
 import { PartyStrip } from '../components/PartyStrip';
 import { Modal } from '../components/modals/Modal';
 import { BattleEndedOverlay } from '../components/modals/BattleEndedOverlay';
@@ -240,7 +241,7 @@ export function BattleScreen() {
                 ? <StatusBadge status={state.enemyStatus} />
                 : <span className="nameplate-level">Lv{enemyLevel}</span>}
             </div>
-            <HpBar hp={state.enemyHp} maxHp={state.enemyMaxHp} showNumbers={devModeOn} />
+            <HpBar id={state.enemyId} hp={state.enemyHp} maxHp={state.enemyMaxHp} showNumbers={devModeOn} />
             {!enemyStatusInSlot && <StatusBadge status={state.enemyStatus} />}
           </div>
         )}
@@ -271,9 +272,14 @@ export function BattleScreen() {
                 ? <StatusBadge status={state.playerStatus} />
                 : <span className="nameplate-level">Lv{state.playerLevel}</span>}
             </div>
-            <HpBar hp={state.playerHp} maxHp={state.playerMaxHp} showNumbers />
+            <HpBar id={state.playerId} hp={state.playerHp} maxHp={state.playerMaxHp} showNumbers />
             {!playerStatusInSlot && <StatusBadge status={state.playerStatus} />}
-            <XpBar xp={state.playerXp} xpToNext={state.playerXpToNext} />
+            <XpBar
+              owner={state.playerXpOwner}
+              resets={state.playerXpResets}
+              xp={state.playerXp}
+              xpToNext={state.playerXpToNext}
+            />
           </div>
         </div>
 
@@ -811,18 +817,6 @@ function DropHover({ drop }: { drop: DropToast }) {
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
-
-function XpBar({ xp, xpToNext }: { xp: number; xpToNext: number }) {
-  const pct = xpToNext > 0 ? Math.max(0, Math.min(100, (xp / xpToNext) * 100)) : 0;
-  return (
-    <div className="xp-row">
-      <span className="bar-label">XP</span>
-      <div className="bar-track">
-        <div className="bar-fill bar-fill--xp" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
 
 function StatusBadge({ status }: { status: string }) {
   const label = statusTag(status);

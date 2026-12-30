@@ -133,6 +133,8 @@ export interface BattleState {
   playerLevel: number;
   playerXp: number;
   playerXpToNext: number;
+  playerXpOwner: number; // whose XP the bar shows; trails playerId from a switch to the next turn
+  playerXpResets: number;
   enemyName: string;
   enemyId: number;
   enemyHp: number;
@@ -210,6 +212,8 @@ export const initialState: BattleState = {
   playerLevel: 50,
   playerXp: 0,
   playerXpToNext: 100,
+  playerXpOwner: 0,
+  playerXpResets: 0,
   enemyName: '',
   enemyId: 0,
   enemyHp: 0,
@@ -315,6 +319,7 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         playerStatus: action.playerStatus,
         playerXp: action.playerXpThisLevel,
         playerXpToNext: action.playerXpToNextLevel,
+        playerXpOwner: action.playerId,
         enemyHp: action.enemyHp,
         enemyMaxHp: action.enemyMaxHp,
         enemyStatus: action.enemyStatus,
@@ -360,7 +365,13 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
       return state;
     case 'LEVELED_UP':
       // Tick the level and reset the bar onto the new level's scale (refilled by a following XP_SET).
-      return { ...state, playerLevel: action.newLevel, playerXpToNext: action.xpToNextLevel, playerXp: 0 };
+      return {
+        ...state,
+        playerLevel: action.newLevel,
+        playerXpToNext: action.xpToNextLevel,
+        playerXp: 0,
+        playerXpResets: state.playerXpResets + 1,
+      };
     case 'SHOW_LEVEL_UP':
       return {
         ...state,

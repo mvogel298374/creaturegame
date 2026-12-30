@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { HpBar } from './HpBar';
 
 const render = (hp: number, maxHp: number, showNumbers: boolean) =>
-  renderToStaticMarkup(createElement(HpBar, { hp, maxHp, showNumbers }));
+  renderToStaticMarkup(createElement(HpBar, { id: 1, hp, maxHp, showNumbers }));
 const text = (html: string) => html.replace(/<[^>]*>/g, '');
 
 describe('the HP bar', () => {

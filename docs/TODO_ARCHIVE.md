@@ -103,6 +103,52 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 A full bar empties at once ✅ DONE (2026-12-30)
+
+The entry as approved (greenlit by Mo, 2026-12-30):
+
+- [x] **A full bar empties at once** *(reported by Mo 2026-12-30; read-confirmed) — S.* When a bar fills up and starts over,
+  it slides backwards, which looks like a loss. It should jump to 0 with no animation, then fill to its new value.
+  **Cause:** `.bar-fill--xp` animates every width change over 0.9 s (`BattleScreen.css:162`). On `LeveledUp`,
+  `LEVELED_UP` sets the XP to 0 and `XP_SET` sets the leftover 450 ms later (`timeline.ts`), so the bar is still sliding
+  down when it turns round. **Where it happens:** the XP bar at a level-up is the only bar that goes from full to empty
+  today. HP bars fall only on real HP loss or a switch (below); CHECK POKEMON's bars don't change while it is open.
+  **DoR:** ✅ every item is answered.
+  1. **Intent + acceptance:** at every level-up of the Pokémon on the field, a gain of several levels at once included, the XP bar fills
+     to the end, is empty in the next frame, then fills to the leftover XP. It never moves backwards. Normal XP gains and
+     HP changes still animate as today.
+     **Switches too (ruled by Mo 2026-12-30):** when another Pokémon takes the field, on either side, its bars jump to
+     its own values and never slide from the previous Pokémon's.
+  2. **Design:** no design pass. Suggested: give each fill a React `key`, so a new element starts at its value with
+     nothing to animate from. The HP fill's key changes with the Pokémon's id, the XP fill's with its id and level. The
+     new Pokémon's XP only arrives with the next `TurnStarted`, after its id, so the XP key must change with that update,
+     not only at the switch. A later full-to-empty bar uses the same approach.
+  3. **Gen-variable surface:** none; presentation only.
+  4. **Gen 1 source:** none needed; Gen 1 has no XP bar in battle.
+  5. **Data vs runtime:** client only.
+  6. **Test:** a level-up replaces the XP fill element and an XP gain keeps it; a switch replaces both fills, the XP one
+     when its value arrives, and HP loss keeps the HP fill. The motion is checked in a muted browser.
+     **E2E:** `level-up.spec.ts`.
+  7. **Dependencies:** none.
+
+As built, client only:
+- `HpBar.tsx` takes the Pokémon's `id`. Its fill's React key is the id plus whether the HP is known, so a switch, a new foe and the first real
+  HP after a refresh jump instead of sliding.
+- `XpBar` moved from `BattleScreen.tsx` to `components/XpBar.tsx`. Its fill's key is `playerXpOwner` plus `playerXpResets`, two new
+  `BattleState` fields. The owner is set by `TURN_STARTED` (the new Pokémon's XP arrives only then); the counter goes up on `LEVELED_UP`.
+- This departs from the entry's suggested "id and level" key, because the shown level can be stale right after a refresh.
+- One win sends one `LeveledUp` however many levels it gains. The bar has 1.1 s for its 0.9 s fill, so the `timeline.ts` timings are unchanged.
+- New tests: `src/components/barMotion.test.ts`.
+
+Verification:
+- `test.ps1 -Web` passes. The .NET suite was not run: no .NET file changed. No G3 reviews: presentation only.
+- E2E `level-up.spec.ts` passes.
+- Recorded frame by frame in a muted browser at normal speed: three level-ups (two of them gaining two levels) went from 100% to 0% in one
+  frame, and two switches and two new foes jumped to their own values.
+- The refresh case and a forced switch after a faint were not checked in a browser. The refresh is covered by a unit test.
+
+---
+
 ## §4.5 Turn divider on turn 1 ✅ DONE (2026-12-30)
 
 The entry as approved:
