@@ -108,6 +108,21 @@ describe('a reconnect replay rebuilds the screen', () => {
     expect(vsLines(state)).toHaveLength(1);
   });
 
+  it('a refresh and a blip on turn 1 show its divider once', () => {
+    const turnOne: [string, Payload] = ['TurnStarted', {
+      turnNumber: 1, playerName: 'CHARIZARD', playerId: 1, enemyName: 'MUK', enemyId: 9,
+      playerHp: 100, playerMaxHp: 100, playerStatus: 'None', playerXpThisLevel: 0, playerXpToNextLevel: 100,
+      enemyHp: 80, enemyMaxHp: 80, enemyStatus: 'None', moves: [], canSwitch: false, fightContinuesLock: false,
+    }];
+    const dividers = ({ state }: Client) => state.log.filter(l => l.divider).map(l => l.message);
+
+    const refreshed = receiveAll(FRESH, [...MID_BOSS_REPLAY, turnOne]);
+    const blipped = receiveAll(refreshed, [...MID_BOSS_REPLAY, turnOne]);
+
+    expect(dividers(refreshed)).toEqual(['Turn 1']);
+    expect(dividers(blipped)).toEqual(['Turn 1']);
+  });
+
   const LEG_TWO: [string, Payload][] = [
     ['RegionMapRevealed', {
       width: 9, height: 7, routes: [], landName: 'Pewter City to Cerulean City',

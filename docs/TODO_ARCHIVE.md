@@ -103,6 +103,36 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Turn divider on turn 1 ✅ DONE (2026-12-30)
+
+The entry as approved:
+
+- [x] **Turn divider on turn 1 (S, ~40k tokens; reported by Mo, 2026-12-30).** The log marks turns from the second on, so the start of a
+  battle is not marked. **DoR:** ✅ Ready (approved by Mo, 2026-12-30).
+  - **Intent and acceptance:** every battle's first turn gets the divider too, labelled "Turn 1", directly under the "VS" line. This replaces
+    the ruling of 2026-12-30 that turn 1 has none.
+  - **Design:** the same faint look as the other turns. The client also forgets the last turn number when a battle starts. Without that, a
+    battle that follows a one-turn win would get no "Turn 1", because the number wouldn't have changed.
+  - **Gen-variable surface:** none; the existing waiver for the word "Turn" covers it. **Gen 1 source:** none; the divider is our own addition.
+    **Data vs runtime:** client only, `battleReducer.ts`.
+  - **Quirk to test:** "Turn 1" shows in the first battle and in one that follows a one-turn win. A failed item on turn 1 adds no second line.
+    A refresh or a short connection drop on turn 1 still shows it once. Two battles in a row are checked in a muted browser. "E2E:"
+    `battle.spec.ts`. **Dependencies:** none. Presentation only, so no G3 reviews.
+
+As built, client only (design: `FRONTEND_PLAN.md` → *The turn divider*):
+- `battleReducer.ts`: `BATTLE_STARTED` resets `turnNumber` to 0; `TURN_STARTED` adds the divider whenever the number changes, turn 1
+  included.
+- Replaces the ruling of 2026-12-30 that turn 1 has no divider (*§4.5 Turn divider in the battle log*, below).
+
+Verification:
+- Typecheck and Vitest pass on the final code. The .NET suite was not run: no .NET file changed. No G3 reviews: presentation only.
+- E2E `battle.spec.ts` passes.
+- Seen in a muted browser at 1280x800: two battles in a row, the first won in one turn; "Turn 1" stood under the "VS" line in both. After
+  a refresh on turn 1 it showed once.
+- The failed-item re-prompt on turn 1 and a short connection drop on turn 1 are covered by unit tests only.
+
+---
+
 ## §4.5 Turn divider in the battle log ✅ DONE (2026-12-30)
 
 The entry as approved:

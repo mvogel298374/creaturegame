@@ -284,6 +284,7 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         enemyHp: 1,
         enemyMaxHp: 1,
         enemyStatus: 'None',
+        turnNumber: 0, // so turn 1 gets its divider even after a one-turn battle
         trainerOnField: false,
         trainerLine: null,
       };
@@ -300,7 +301,7 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         animating: false,
         turnNumber: action.turnNumber,
         // A failed item re-prompts the same turn number, which gets no second divider.
-        log: action.turnNumber > 1 && action.turnNumber !== state.turnNumber
+        log: action.turnNumber !== state.turnNumber
           ? appendLog(state.log, { message: `Turn ${action.turnNumber}`, divider: true })
           : state.log,
         // Identity is re-asserted every turn from the server's own view of the field, so a client that missed (or

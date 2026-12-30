@@ -295,23 +295,27 @@ describe('battleReducer — phase transitions', () => {
   });
 
   describe('the turn divider in the log', () => {
-    const dividers = (turns: number[], from = ready({ turnNumber: 0 })) =>
-      turns.map(turnStarted).reduce(battleReducer, from).log.filter(l => l.divider).map(l => l.message);
+    const battle = (...turns: number[]): Action[] => [{
+      type: 'BATTLE_STARTED', playerName: 'PIKACHU', playerId: 1, playerSpeciesId: 25,
+      enemyName: 'RATTATA', enemyId: 2, enemySpeciesId: 19, enemyLevel: 8,
+    }, ...turns.map(turnStarted)];
+    const dividers = (...actions: Action[]) =>
+      actions.reduce(battleReducer, initialState).log.filter(l => l.divider).map(l => l.message);
 
-    it('opens every turn from the second on', () => {
-      expect(dividers([1, 2, 3])).toEqual(['Turn 2', 'Turn 3']);
+    it('opens every turn, the first included', () => {
+      expect(dividers(...battle(1, 2, 3))).toEqual(['Turn 1', 'Turn 2', 'Turn 3']);
     });
 
-    it('shows once when a failed item re-prompts the same turn', () => {
-      expect(dividers([1, 2, 2, 3])).toEqual(['Turn 2', 'Turn 3']);
+    it.each([1, 2])('shows once when a failed item re-prompts turn %i', turn => {
+      expect(dividers(...battle(turn, turn))).toEqual([`Turn ${turn}`]);
     });
 
-    it('starts over with the next battle, even one that follows a two-turn battle', () => {
-      expect(dividers([1, 2, 1, 2])).toEqual(['Turn 2', 'Turn 2']);
+    it('starts over with the next battle, even after a one-turn win', () => {
+      expect(dividers(...battle(1), ...battle(1, 2))).toEqual(['Turn 1', 'Turn 1', 'Turn 2']);
     });
 
     it('marks the current turn once after a refresh', () => {
-      expect(dividers([5], initialState)).toEqual(['Turn 5']);
+      expect(dividers(...battle(5))).toEqual(['Turn 5']);
     });
 
     it('comes before the messages of its turn', () => {

@@ -162,12 +162,12 @@ features). This stage added:
 
 #### The turn divider
 
-From turn 2 of a battle on, the log marks each new turn with a faint hairline and a tiny "Turn 3" at its right end (`LogEntry.divider`,
+The log marks each turn of a battle with a faint hairline and a tiny "Turn 3" at its right end (`LogEntry.divider`,
 `.log-turn`). Gen 1 has no such marker; ours shows which turn a mid-turn effect, such as Leech Seed's drain, belongs to.
 - *Unobtrusive on purpose* (ruling by Mo, 2026-12-30): readable when you look for it, never eye-catching. So it is dim, not bold, about half
   a log line high, and hidden from screen readers, which would otherwise announce every turn.
-- *When:* the reducer adds it on `TURN_STARTED` when the turn number changes, so a failed item that re-prompts the same turn adds none. Turn 1
-  gets none, because the "VS" line already marks the start.
+- *When:* the reducer adds it on `TURN_STARTED` when the turn number changes, so a failed item that re-prompts the same turn adds none.
+  `BATTLE_STARTED` clears the number, so turn 1 gets its line under the "VS" line even after a one-turn battle.
 
 ### 3a. Stats Overlay
 
