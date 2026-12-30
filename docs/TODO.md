@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel · A full bar empties at once · "Enemy" in the log |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · EXP cap at level 100 |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · A PC for a full party · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -80,6 +80,7 @@ The inline-rules groups (B through H) are all archived.
 | **Story road 4: badges and map** (§4.8) | M | ✗ 1, 2, 6 | |
 | **Story road 5: badge effects** (§4.8) | S–M | ✗ 1, 2, 3, 6 | |
 | **Story road 6: story scenes and the rival** (§4.8) | M | ✗ 1, 2, 6 | |
+| **A PC for a full party** (§4.2) | M–L | ✗ 1, 2, 3, 6 | Releasing a member and declining exist already; the PC is new. |
 | **Progressive difficulty** (§4.2) | L | ✗ 1, 2, 4, 6, 7 | |
 | **Dev Mode — next features** (§4.6) | M | ✗ 1–7 | "Force the first enemy" would speed the two slowest specs. |
 | **Agent profiles → project skills** (§4.6) | M | ✗ 2 | |
@@ -172,6 +173,32 @@ Nothing open. Stone evolutions shipped 2026-12-24 (`TODO_ARCHIVE.md` → *§4.1 
 
 ### 4.2 Run loop and progression
 
+- [ ] **A PC for a full party** *(asked for by Mo 2026-12-30: leg 3 of Story nears the party limit) — M–L.* When a Pokémon
+  wants to join a party of six, the player should be able to release a member, send a Pokémon to the PC, or turn it down.
+  **Today:** two of the three exist, on every channel (draft, boss catch, Master Ball, gym reward): ADD (SWAP) picks a
+  benched member to release, with a confirm step, and DECLINE turns the newcomer down (`AcquisitionModal.tsx`,
+  `AcquisitionResolution.cs`). The PC is missing, so taking a seventh Pokémon always costs one for good.
+  **DoR:** ✗ not Ready — gaps **1, 2, 3, 6**; needs a `/plan`.
+  1. **Intent + acceptance** (drafted): the full-party offer gives all three choices; a Pokémon sent to the PC keeps its
+     level, moves and nickname, and can come back into the party later in the run. *Open, for Mo:*
+     - **Who goes to the PC:** the newcomer only, as in Gen 1, or a party member in its place too?
+     - **When the player can reach it:** at a Poké Center stop, between places, or any time outside battle?
+     - **What happens in storage:** does a stored Pokémon heal, and does it earn the bench EXP share? Suggested: no EXP.
+     - **Size:** Gen 1's 12 boxes of 20, or one plain list?
+     - **Mode:** Story only, or Sandbox too? Both use the same offer.
+  2. **Design:** `/plan` needed. Known so far: the PC belongs to the run and resets with it (`product.md` 2), so it sits
+     beside `RunState.Party`. Commands to the server name party members by slot, which was accepted only while slots stay
+     stable, "e.g. a PC box" being the reason to look again (`TODO_ARCHIVE.md`). The PC screen also needs its look agreed.
+  3. **Gen-variable surface:** where a Pokémon goes when the party is full, and the PC's size, differ by generation, so
+     they need a seam or profile value; the plan names it.
+  4. **Gen 1 source:** with a full party, a catch or gift goes to the current box (pokered
+     `engine/items/item_effects.asm:550-565`, `engine/events/give_pokemon.asm`); a full box refuses the ball or the gift.
+     12 boxes of 20 (`constants/pokemon_data_constants.asm`). Bill's PC deposits, withdraws and releases, but never takes
+     the last party member (`engine/pokemon/bills_pc.asm`). Ours departs from this today (`GEN_DIFFERENCES.md`, catching).
+  5. **Data vs runtime:** runtime only, engine, event wire and client; no imported data.
+  6. **Test:** set by the plan's rulings. Likely: a stored Pokémon comes back unchanged, the last party member can't be
+     stored, and a new run starts with an empty PC. **E2E:** likely `acquisition.spec.ts`.
+  7. **Dependencies:** none. The run simulator turns down offers once its party is full, so it keeps working.
 - [ ] **Progressive difficulty** beyond `targetBst = lead BST + depth × 10`; trainer encounters at milestones.
   **DoR (V16):** ✗ not Ready — gaps **1, 2, 4, 6, 7**; needs a `/plan`. *Drafted:*
   - **Seam:** gen-invariant `RunRules` tuning; trainer rosters per region would be profile content.
