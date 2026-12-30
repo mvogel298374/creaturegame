@@ -50,7 +50,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel · A full bar empties at once |
+| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel · A full bar empties at once · "Enemy" in the log |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
@@ -63,6 +63,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:--|:--|:--|:--|
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 | **A full bar empties at once** (§4.5) | S | ✅ | At a level-up the XP bar slides backwards; at a switch both bars slide between two Pokémon. |
+| **"Enemy" before the foe's name in the log** (§4.5) | S | ✅ | Both sides read the same in a mirror match. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -265,6 +266,25 @@ each). Their seam and data-vs-runtime lines are already written in the text.
   6. **Test:** a level-up replaces the XP fill element and an XP gain keeps it; a switch replaces both fills, the XP one
      when its value arrives, and HP loss keeps the HP fill. The motion is checked in a muted browser.
      **E2E:** `level-up.spec.ts`.
+  7. **Dependencies:** none.
+- [ ] **"Enemy" before the foe's name in the log** *(asked for by Mo 2026-12-30; read-confirmed) — S.* The battle log names
+  both Pokémon the same way, so in a Pidgey against Pidgey fight nothing shows who did what. Gen 1 writes "Enemy PIDGEY".
+  **DoR:** ✅ every item is answered.
+  1. **Intent + acceptance:** every battle line about the foe on the field reads "Enemy PIDGEY used BIDE!", in wild and
+     trainer fights, whether the foe acts or is the target. The player's own Pokémon never get the prefix, benched ones
+     included. These keep the bare name: the "VS" line, a trainer's "sent out" line, a catch ("PIDGEY was caught!") and the
+     species in "transformed into". Nameplates, modals and CHECK POKEMON don't change.
+  2. **Design:** no design pass. One helper in `timeline.ts` builds the name from the event's id, and the foe's lines use
+     it. Match on the foe's own id: `side(id)` calls every Pokémon but the player's active one "enemy", so a benched
+     one's EXP line would get the prefix. `ExpandContext` has no foe id yet and needs one.
+  3. **Gen-variable surface:** the wording goes in the client's per-generation registry (`GenerationPresentation`). Gen 2
+     uses the same "Enemy " (pokecrystal `home/text.asm`, `EnemyText`).
+  4. **Gen 1 source:** pokered `home/text.asm`: `<USER>` and `<TARGET>` print `EnemyText` ("Enemy ") before the foe's
+     nickname, and no prefix for the player's. The faint and "ran!" lines spell it out (`data/text/text_2.asm`,
+     `_EnemyMonFaintedText`, `_EnemyRanText`).
+  5. **Data vs runtime:** client only; the events already carry the ids.
+  6. **Test:** in `timeline.test.ts`, with both Pokémon named PIDGEY, only the foe's lines get the prefix, as user and as
+     target; a benched Pokémon's EXP line and a catch don't. **E2E:** `battle.spec.ts`.
   7. **Dependencies:** none.
 - [ ] **Move-specific attack animations (grouped, not per-move).** Today every move plays one generic lunge + a
   type-neutral white tint + `playDamageShake`. Map each move to one of ≈5–7 families keyed off data we already
