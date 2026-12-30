@@ -271,7 +271,7 @@ each). Their seam and data-vs-runtime lines are already written in the text.
   - **Gen 1 source:** the games' text speed setting and sound IDs (pokered `audio/`) for fidelity.
   - **Data vs runtime:** client only, plus blip assets.
   - **Dependencies:** none, though skipping the typewriter must not stall the timeline.
-- [ ] **Sprite presentation FX — joint mini-plan not yet scheduled.** `SPRITE_PRESENTATION.md` §3 sketches eight
+- [ ] **Sprite presentation FX — joint mini-plan not yet scheduled.** `SPRITE_PRESENTATION.md` §3 sketches seven
   unratified ideas. Recommendation: §3.1 (confirm `pixelArt: true`) is a one-line check, do it standalone; §3.4
   (type-coloured particles) folds into the animations item above (same wire dependency); §3.2 (a grounding shadow)
   is the strongest candidate for a joint sketch → ratify session.
@@ -449,7 +449,7 @@ Nothing open.
   only.
 - [ ] *(low)* **`evolution.spec.ts` doesn't pin the nameplate-follows-evolution fix** — its ALLOW case reads the
   nameplate only after the *next* `BattleStarted`, so it would pass without the fix. Add an assertion right after the
-  morph. Not verified by a Playwright run (E2E is user-only).
+  evolution is confirmed. Not verified by a Playwright run (E2E is user-only).
   **DoR (V16):** ✗ not Ready — gap **1** (drafted below), plus your go-ahead on `.\e2e.ps1 -Spec evolution`.
   Acceptance (drafted):
   the ALLOW case asserts the evolved name in the nameplate before the next `BattleStarted`. Gen surface none; test
@@ -573,10 +573,11 @@ recommendation, and what it unblocks.
   moved here 2026-11-15); reopen only by your ruling. The parked design is in `TODO_ARCHIVE.md`; the Fly
   single-machine constraint it would lift stands (`ARCHITECTURE.md` §2.7).
 - **Evolution stones** (rulings by Mo, 2026-12-24): a stone is offered only when a party member can use that exact stone;
-  the in-place morph plays only for the creature on the field; two Rider warnings in `EvolutionResolution.cs` (namespace
+  two Rider warnings in `EvolutionResolution.cs` (namespace
   vs folder, culture-sensitive `ToUpper`) are waived. Record: `TODO_ARCHIVE.md` → *§4.1 Stone evolutions*.
-- **Benched evolution screen** (ruling by Mo, 2026-12-25): the Pokémon on the field keeps its in-place morph; only a
-  benched member gets the screen, a React overlay. Record: `TODO_ARCHIVE.md` → *§4.5 Evolution screen for benched members*.
+- **Evolution screen** (ruling by Mo, 2026-12-30, replacing 2026-12-25): every evolution, on the field or benched, plays on the
+  full screen, a React overlay; there is no in-place animation. Record: `TODO_ARCHIVE.md` → *§4.5 One evolution animation for every
+  Pokémon* (before it: *§4.5 Evolution screen for benched members*).
 - **Stone encounter floors** (rulings by Mo, 2026-12-25): Nidoking and Nidoqueen floor at 23, and Clefable may hold
   Metronome at 12. Reasons: `ENCOUNTER_DESIGN.md` §3.8. Record: `TODO_ARCHIVE.md` → *§4.2 Moon Stone encounter floor*.
 - **CHECK POKEMON status screen** (rulings by Mo, 2026-12-27): the field labels (EXP POINTS, OT/ and the like) stay inline

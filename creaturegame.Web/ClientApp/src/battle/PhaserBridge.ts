@@ -28,13 +28,12 @@ type BridgeEvents = {
   // Forced faint-switch (Stage 3): swap the player sprite to a bench member sent in after the active one fainted
   // (slide the new back sprite in), and make it the new "true" species so a later resetPlayerSprite keeps it.
   swapPlayerCreature: { speciesId: number };
-  // Evolution (permanent): morph the player sprite into the evolved species with the classic Gen 1
-  // white-silhouette flicker. Awaited by the timeline (emits animationComplete on finish).
-  playEvolutionAnimation: { toSpeciesId: number };
+  // Silent swap to the evolved species while the evolution screen covers the field.
+  evolvePlayerSprite: { toSpeciesId: number };
   // Phaser → React
   entryComplete: void;
   animationComplete: void;
-  // React → timeline: the benched evolution screen has played out.
+  // React → timeline: the evolution screen has played out.
   evolutionScreenComplete: void;
 };
 

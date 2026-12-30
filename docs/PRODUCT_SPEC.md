@@ -590,11 +590,13 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - A fainted member can be picked. It comes back alive with the max HP it gained.
 - Declining the screen loses the stone. Stones never enter the bag, and no shop sells them.
 - A refresh with the screen open brings it back.
-- A benched member that evolves, by stone or by level-up, gets its own evolution screen over the battle: old form, white
-  flicker, new form with its cry. Several play one after the other. The Pokémon on the field evolves in place instead.
-- The benched screen closes by itself. With reduced motion on, it skips the flicker.
+- Every Pokémon that evolves, on the field or benched, by stone or by level-up, gets an evolution screen over the battle: old
+  form, white flicker, new form with its cry. Several play one after the other. When it closes, a Pokémon on the field already
+  stands there in its new form.
+- The evolution screen closes by itself. With reduced motion on, it skips the flicker.
 - Design detail → `ENCOUNTER_DESIGN.md` §5.1, `SPRITE_PRESENTATION.md` → *The evolution screen*. History →
-  `TODO_ARCHIVE.md` → *Stone evolutions*, *Evolution screen for benched members*.
+  `TODO_ARCHIVE.md` → *Stone evolutions*, *Evolution screen for benched members*,
+  *§4.5 One evolution animation for every Pokémon*.
 
 ### Shop prices and item rarity
 - Shop prices follow Gen 1's item price order: a pricier Gen 1 item never sells cheaper at the same depth. The price is

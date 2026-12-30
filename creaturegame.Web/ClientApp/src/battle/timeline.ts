@@ -278,7 +278,7 @@ export type BridgeCommand =
   // Forced faint-switch (Stage 3): swap the player sprite to the incoming creature's species and make it the new
   // "true" species (so a later win's resetPlayerSprite reverts to it, not the fainted one).
   | { type: 'swapPlayerCreature'; speciesId: number }
-  | { type: 'playEvolutionAnimation'; toSpeciesId: number };
+  | { type: 'evolvePlayerSprite'; toSpeciesId: number };
 
 // One primitive instruction in a timeline.
 export type Step =
@@ -287,7 +287,7 @@ export type Step =
   | { kind: 'wait'; ms: number }
   // Cut short by a key press or a click.
   | { kind: 'waitOrSkip'; ms: number }
-  | { kind: 'awaitAnim'; timeoutMs?: number }
+  | { kind: 'awaitAnim' }
   | { kind: 'awaitEntry' }
   | { kind: 'awaitEvolutionScreen' };
 
@@ -332,10 +332,7 @@ const parseCandidates = (payload: Payload): MoveTeachCandidate[] =>
 const d    = (action: Action): Step => ({ kind: 'dispatch', action });
 const emit = (command: BridgeCommand): Step => ({ kind: 'emit', command });
 const w    = (ms: number): Step => ({ kind: 'wait', ms });
-const anim = (timeoutMs?: number): Step =>
-  timeoutMs === undefined ? { kind: 'awaitAnim' } : { kind: 'awaitAnim', timeoutMs };
-// The morph loads the evolved back sprite and cry before it plays, so it gets the entry's load allowance.
-const EVOLUTION_WAIT_MS = 6000;
+const anim = (): Step => ({ kind: 'awaitAnim' });
 // Longer than the evolution screen can run, sprite load cap included.
 export const EVOLUTION_SCREEN_WAIT_MS = 8000;
 const TRAINER_INTRO_MS = 2500;
@@ -1208,7 +1205,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       return { steps: [w(150), d(log(`${cName} stopped evolving.`)), w(500)] };
     }
 
-    // Morph in place on the field, own screen on the bench: SPRITE_PRESENTATION.md → "The evolution screen".
+    // Design: SPRITE_PRESENTATION.md → "The evolution screen".
     case 'CreatureEvolved': {
       // The "is evolving!" line already played on EvolutionOffered or EvolutionStarted.
       const fromName      = payload.fromName as string;
@@ -1221,17 +1218,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
                                                               // nickname — the one-time announcement uses this.
       return { steps: [
         w(200),
-        ...((payload.creatureId as number) === ctx.playerId
-          ? [emit({ type: 'playEvolutionAnimation', toSpeciesId }), anim(EVOLUTION_WAIT_MS)]
-          : [
-              d({ type: 'SHOW_EVOLUTION_SCREEN', fromName, toSpeciesName, fromSpeciesId: payload.fromSpeciesId as number, toSpeciesId }),
-              { kind: 'awaitEvolutionScreen' } as const,
-              d({ type: 'HIDE_EVOLUTION_SCREEN' }),
-            ]),
-        // Rename the HUD as the morph lands, so the nameplate and the "What will X do?" prompt flip together with
-        // the sprite instead of lagging to the next BattleStarted. The reducer decides whether this creature is
-        // the player (a bench member's evolution reaches here too).
+        d({ type: 'SHOW_EVOLUTION_SCREEN', fromName, toSpeciesName, fromSpeciesId: payload.fromSpeciesId as number, toSpeciesId }),
+        // Past the overlay's fade-in, so the swap is never seen.
+        ...((payload.creatureId as number) === ctx.playerId ? [w(200), emit({ type: 'evolvePlayerSprite', toSpeciesId })] : []),
+        { kind: 'awaitEvolutionScreen' },
         d({ type: 'CREATURE_RENAMED', id: payload.creatureId as number, toName, toSpeciesId }),
+        d({ type: 'HIDE_EVOLUTION_SCREEN' }),
         d(log(`${fromName} evolved into ${toSpeciesName}!`)),
         w(600),
       ] };
@@ -1584,7 +1576,7 @@ function emitCommand(c: BridgeCommand): void {
     case 'transformSprite':    bridge.emit('transformSprite', { side: c.side, speciesId: c.speciesId }); break;
     case 'resetPlayerSprite':  bridge.emit('resetPlayerSprite', undefined); break;
     case 'swapPlayerCreature': bridge.emit('swapPlayerCreature', { speciesId: c.speciesId }); break;
-    case 'playEvolutionAnimation': bridge.emit('playEvolutionAnimation', { toSpeciesId: c.toSpeciesId }); break;
+    case 'evolvePlayerSprite': bridge.emit('evolvePlayerSprite', { toSpeciesId: c.toSpeciesId }); break;
   }
 }
 
@@ -1596,7 +1588,7 @@ async function execStep(step: Step, dispatch: Dispatch): Promise<void> {
     case 'emit':      emitCommand(step.command); return;
     case 'wait':      await delay(step.ms); return;
     case 'waitOrSkip': await waitOrSkip(step.ms); return;
-    case 'awaitAnim': await waitForBridge('animationComplete', E2E ? undefined : step.timeoutMs); return;
+    case 'awaitAnim': await waitForBridge(); return;
     // Covers the lazy Phaser load plus the 2.6 s send-out before the first turn's menu unlocks.
     case 'awaitEntry': await waitForBridge('entryComplete', E2E ? 1500 : 6000); return;
     case 'awaitEvolutionScreen': await waitForBridge('evolutionScreenComplete', EVOLUTION_SCREEN_WAIT_MS); return;

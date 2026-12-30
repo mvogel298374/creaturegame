@@ -103,6 +103,43 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 One evolution animation for every Pokémon ✅ DONE (2026-12-30)
+
+The entry as approved:
+
+- [x] **One evolution animation for every Pokémon (S, ~60k tokens; asked by Mo, 2026-12-30).** The Pokémon on the field evolves in place;
+  a benched one gets a full screen. Mo prefers the full screen for both. **DoR:** ✅ Ready (approved by Mo, 2026-12-30).
+  - **Intent and acceptance:** a Pokémon on the field evolves on the same full-screen evolution screen as a benched one, by level-up or
+    stone. When the screen closes, the new form already stands on the field and its nameplate has the new name. The in-place flicker is
+    removed. This replaces the ruling of 2026-12-25.
+  - **Design:** the evolution screen itself doesn't change. The battlefield sprite is swapped silently while the screen covers it, so the
+    cry plays once. The Allow/Cancel prompt stays for level-ups, and stones still skip it.
+  - **Gen-variable surface:** none, presentation only. **Gen 1 source:** pokered `engine/movie/evolution.asm`, called for each party member
+    by `Evolution_PartyMonLoop` in `evos_moves.asm`, as cited in the benched screen's record. **Data vs runtime:** client only:
+    `timeline.ts`, `BattleScene.ts`, `PhaserBridge.ts`.
+  - **Quirk to test:** an on-field evolution opens the screen once and swaps the field sprite before it closes. A benched one still never
+    touches the field. When both evolve, the screens play in turn. "E2E:" `evolution.spec.ts`, whose on-field stone case also checks that
+    the screen played. **Dependencies:** none. Presentation only, so no G3 reviews.
+
+As built, client only (design: `SPRITE_PRESENTATION.md` → *The evolution screen*):
+- `timeline.ts` `CreatureEvolved`: every evolution runs show screen → await screen → `CREATURE_RENAMED` → hide. For the Pokémon on the
+  field it also emits `evolvePlayerSprite` 200 ms after the screen opens, past the fade-in. `awaitAnim` lost its timeout override, which
+  only the old in-place morph used.
+- `BattleScene.ts`: `playEvolutionAnimation` (the flicker) is replaced by `evolvePlayerSprite`, a silent texture swap that updates both
+  species ids. Only the screen plays the cry.
+- Replaces Mo's ruling of 2026-12-25 (the on-field Pokémon morphs in place; *§4.5 Evolution screen for benched members*).
+
+Verification:
+- Typecheck and Vitest pass on the final code. The .NET suite was not run: no .NET file changed. No G3 reviews: presentation only.
+- Seen in a muted browser at 1280x800: an on-field Vulpix with a Fire Stone. The full screen played, and when it closed Ninetales stood
+  on the field with the new nameplate name. Two evolutions in one win are covered by Vitest only.
+- E2E `evolution.spec.ts`, first run: the on-field stone case failed because the new check read bridge events, which are not recorded
+  after that test's page refresh (it drops `?e2e=1`); it now checks the visible screen. Rerun: that case and the two level-up cases
+  passed, but the benched case failed because none of its eight seeded runs reached a stone offer (it had passed in the first run). Mo
+  then asked for three more runs of the benched case; all three passed.
+
+---
+
 ## §4.5 Smaller trainer text box ✅ DONE (2026-12-30)
 
 The entry as approved:

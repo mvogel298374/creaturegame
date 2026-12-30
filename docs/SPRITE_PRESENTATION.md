@@ -96,7 +96,6 @@ anywhere in the client, confirmed by a repo-wide grep for `Pipeline|shader|Rende
 | Effect | Mechanism | Where |
 |:--|:--|:--|
 | Hit flash | `setTint(0xffffff)` for 80ms, then clear | move animation |
-| Evolution flicker | `setTintFill(0xffffff)` solid silhouette, 8 flips @110ms toggling old/new texture | evolution animation |
 | Transform pulse | scale +12% and back | Transform animation |
 | Entry slide-in | position tween | battle/creature entry |
 | Idle bob | ±5px y, yoyo, infinite | idle tween |
@@ -124,13 +123,14 @@ creatures are on the field, as in Gen 1, where no input is taken during the send
 after 6 s (1.5 s under E2E, which speeds tweens ×8) so a lost signal can't hang the run; chained encounters
 keep their fixed 450 ms wait for the enemy's slide-in.
 
-**The evolution screen** (benched members, `EvolutionScreen.tsx` + the pure `evolutionScreen.ts`). The scene owns one
-player sprite, so only the Pokémon on the field morphs in place; a benched one gets a React overlay that covers the
-battle.
+**The evolution screen** (`EvolutionScreen.tsx` + the pure `evolutionScreen.ts`). Every evolution, on the field or on the
+bench, plays on a React overlay that covers the battle (ruling by Mo, 2026-12-30; Gen 1 also uses one screen for both).
+- *On the field:* 200 ms after the screen opens, past its fade-in, `evolvePlayerSprite` swaps the battlefield sprite without a
+  sound or an animation. The nameplate is renamed just before the screen closes. A benched evolution touches neither.
 - *Sequence:* old front sprite 700 ms, 8 white-silhouette flips at 110 ms (a CSS filter), then the new form with its cry
   and "X evolved into Y!" for 1.8 s. It has no controls and closes by itself. Under `prefers-reduced-motion` the flips are
   dropped.
-- *Queueing:* `CreatureEvolved` expands to show → `awaitEvolutionScreen` → hide, so two benched evolutions play in turn.
+- *Queueing:* `CreatureEvolved` expands to show → `awaitEvolutionScreen` → hide, so two evolutions play in turn.
   The screen signals `evolutionScreenComplete`, not the scene's `animationComplete`: a late signal from the battlefield
   would otherwise close it early.
 - *Failure:* a sprite that errors, or hasn't loaded after 3 s, doesn't hold the sequence up. The timeline's own fallback
@@ -187,12 +187,12 @@ no tween.
 `playerTrueSpeciesId` (the creature's real identity), and `initialPlayerSpeciesId` (whatever loaded under the
 cached `'player'` texture key at mount). Transform's `transformSprite` updates only `playerSpeciesId` — it's a
 copy effect, undone at battle end — so `resetPlayerSprite` reverting to `playerTrueSpeciesId` erases it.
-Evolution and a forced faint-switch are real creature changes, so both `playEvolutionAnimation` and
+Evolution and a forced faint-switch are real creature changes, so both `evolvePlayerSprite` and
 `swapPlayerCreature` update `playerSpeciesId` **and** `playerTrueSpeciesId` — a later win's `resetPlayerSprite`
 then reverts to *that* creature, not the one that fainted or the pre-evolution form. `resetPlayerSprite`'s key
 choice follows from this: if `playerTrueSpeciesId` still equals `initialPlayerSpeciesId` (no permanent change
 this battle) it reuses the cached `'player'` texture; otherwise it uses the per-species `back-{id}` key already
-loaded by whichever permanent-change animation ran.
+loaded by whichever permanent change ran.
 
 **Species → texture-key convention**: `player`/`enemy` for the initial pair, `{front|back}-{speciesId}` for
 everything loaded afterward. No central lookup table — each call site builds the key inline.
@@ -212,8 +212,8 @@ currently touched anywhere:
   most of §4 below.
 - **Custom WebGL pipelines** — full shader control, if a built-in FX class isn't enough.
 - **`Phaser.GameObjects.Particles.ParticleEmitter`** — impact/type-colour particle bursts.
-- **`RenderTexture`** — compositing/snapshotting (e.g. a cleaner evolution-flicker implementation, or a
-  shareable results-screen capture).
+- **`RenderTexture`** — compositing/snapshotting (e.g. a shareable results-screen
+  capture).
 
 ### 1.5 Texture filtering — unconfirmed, worth auditing first
 
@@ -235,7 +235,7 @@ exists anywhere in the sprite/audio system** — creature sprites themselves hav
 `AudioEngine`'s Web Audio synth, so the master-volume slider (which only routes `AudioEngine`'s own sounds)
 would otherwise never reach them. `playCry()` scales the OGG play call explicitly by the same persisted
 setting so cries obey the slider too; a new OGG-playing call site that skips this would silently ignore it. Outside
-Phaser, `AudioEngine.playCryFile` (the benched evolution screen §1.3, CHECK POKEMON and Story's intro) applies the same
+Phaser, `AudioEngine.playCryFile` (the evolution screen §1.3, CHECK POKEMON and Story's intro) applies the same
 setting and synth fallback.
 
 **A second correction, same session as §0's:** the same conversation that assumed the sprites were
@@ -311,11 +311,6 @@ A `Blur`/`Bokeh` FX on the non-acting creature during the other's move, to draw 
 but the least "1996" of the ideas here since Gen 1 never had anything like it. Worth naming as an option, not
 a recommendation, since it trades some retro-authenticity for a modern-feeling polish moment. Flagging the
 tension explicitly rather than picking a side.
-
-### 3.8 (internal quality, not player-visible) `RenderTexture` for the evolution flicker
-The current evolution flicker toggles between two loaded textures via `setTintFill`. A `RenderTexture`
-composite could make this smoother, but this is a "nicer implementation of an already-working effect," not a
-new player-facing idea — lowest priority of everything above.
 
 ---
 

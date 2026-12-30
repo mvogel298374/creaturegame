@@ -874,7 +874,7 @@ describe('expandEvent — control plane vs timeline', () => {
     expect(logLines(steps)).toEqual(['MACHOKE stopped evolving.']);
   });
 
-  it('CreatureEvolved plays the morph and waits for it before the confirm line (no duplicate "evolving" line)', () => {
+  it('CreatureEvolved plays the evolution screen and waits for it before the confirm line (no duplicate "evolving" line)', () => {
     const { steps } = expandEvent('CreatureEvolved', {
       fromName: 'CHARMANDER', toName: 'CHARMELEON', creatureId: 7, fromSpeciesId: 4, toSpeciesId: 5, toSpeciesName: 'CHARMELEON',
     }, { ...CTX, playerId: 7 });
@@ -882,11 +882,10 @@ describe('expandEvent — control plane vs timeline', () => {
     // The "is evolving!" line plays in the offer, not here — this arm only confirms.
     expect(logLines(steps)).toEqual(['CHARMANDER evolved into CHARMELEON!']);
 
-    // The morph command carries the evolved species id...
-    expect(emits(steps)).toContainEqual({ type: 'playEvolutionAnimation', toSpeciesId: 5 });
+    expect(emits(steps)).toEqual([{ type: 'evolvePlayerSprite', toSpeciesId: 5 }]);
 
-    // ...and the timeline awaits it BEFORE the "evolved into" confirm line lands on the new sprite.
-    const animIdx = (steps ?? []).findIndex(s => s.kind === 'awaitAnim');
+    // The timeline awaits the screen BEFORE the "evolved into" confirm line lands on the new sprite.
+    const animIdx = (steps ?? []).findIndex(s => s.kind === 'awaitEvolutionScreen');
     const confirmIdx = (steps ?? []).findIndex(
       s => s.kind === 'dispatch' && s.action.type === 'LOG'
         && s.action.message === 'CHARMANDER evolved into CHARMELEON!',
@@ -894,8 +893,7 @@ describe('expandEvent — control plane vs timeline', () => {
     expect(animIdx).toBeGreaterThanOrEqual(0);
     expect(animIdx).toBeLessThan(confirmIdx);
 
-    // …and it renames the HUD, carrying BOTH names so the reducer can tell an on-field evolution from a bench
-    // one. Dispatched after the morph so the nameplate flips together with the sprite, not before it.
+    // The HUD is renamed only once the screen has played.
     const renameIdx = (steps ?? []).findIndex(
       s => s.kind === 'dispatch' && s.action.type === 'CREATURE_RENAMED',
     );
@@ -905,16 +903,6 @@ describe('expandEvent — control plane vs timeline', () => {
     );
     expect(rename?.id).toBe(7); // keyed by the creature's id, which is stable across the rename
     expect(rename?.toName).toBe('CHARMELEON');
-  });
-
-  it('CreatureEvolved waits long enough for the morph to load its sprite; a move keeps the default wait', () => {
-    const evolved = expandEvent('CreatureEvolved', {
-      fromName: 'CHARMANDER', toName: 'CHARMELEON', creatureId: 7, fromSpeciesId: 4, toSpeciesId: 5, toSpeciesName: 'CHARMELEON',
-    }, { ...CTX, playerId: 7 }).steps ?? [];
-    expect(evolved.find(s => s.kind === 'awaitAnim')).toEqual({ kind: 'awaitAnim', timeoutMs: 6000 });
-
-    const used = expandEvent('MoveUsed', { attackerName: 'MEWTWO', attackerId: 1, moveName: 'tackle' }, CTX).steps ?? [];
-    expect(used.find(s => s.kind === 'awaitAnim')).toEqual({ kind: 'awaitAnim' });
   });
 
   // docs/TODO.md — Creature Naming: a nicknamed creature's ToName (kept as the nickname) and ToSpeciesName (the
@@ -1559,19 +1547,26 @@ describe('expandEvent — same-named combatants are told apart by id', () => {
   });
 });
 
-describe('benched evolution screen', () => {
+describe('evolution screen', () => {
   const evolved = (creatureId: number, fromName: string, toSpeciesName: string) =>
     expandEvent('CreatureEvolved', {
       fromName, toName: toSpeciesName, creatureId, fromSpeciesId: creatureId, toSpeciesId: creatureId + 1, toSpeciesName,
     }, CTX).steps ?? [];
   const screenActions = (steps: Step[]) => dispatched(steps).filter(a => a.type.endsWith('_EVOLUTION_SCREEN'));
 
-  it('opens for a benched member with both forms, and never for the one on the field', () => {
-    expect(screenActions(evolved(37, 'VULPIX', 'NINETALES'))).toEqual([
-      { type: 'SHOW_EVOLUTION_SCREEN', fromName: 'VULPIX', toSpeciesName: 'NINETALES', fromSpeciesId: 37, toSpeciesId: 38 },
+  it.each([['benched', 37], ['on-field', CTX.playerId]])('opens once with both forms for a %s Pokémon', (_, id) => {
+    expect(screenActions(evolved(id, 'VULPIX', 'NINETALES'))).toEqual([
+      { type: 'SHOW_EVOLUTION_SCREEN', fromName: 'VULPIX', toSpeciesName: 'NINETALES', fromSpeciesId: id, toSpeciesId: id + 1 },
       { type: 'HIDE_EVOLUTION_SCREEN' },
     ]);
-    expect(screenActions(evolved(CTX.playerId, 'MEW', 'MEWTWO'))).toEqual([]);
+  });
+
+  it('swaps the field sprite and the nameplate while the screen still covers them', () => {
+    const order = evolved(CTX.playerId, 'VULPIX', 'NINETALES').flatMap(s =>
+      s.kind === 'emit' ? [s.command.type] : s.kind === 'dispatch' ? [s.action.type] : s.kind === 'awaitEvolutionScreen' ? [s.kind] : []);
+    expect(order).toEqual([
+      'SHOW_EVOLUTION_SCREEN', 'evolvePlayerSprite', 'awaitEvolutionScreen', 'CREATURE_RENAMED', 'HIDE_EVOLUTION_SCREEN', 'LOG',
+    ]);
   });
 
   it('two in a row play one after the other, and a stray battlefield signal does not close one early', async () => {
@@ -1583,7 +1578,7 @@ describe('benched evolution screen', () => {
         if (a.type === 'HIDE_EVOLUTION_SCREEN') seen.push('hide');
       });
       runner.enqueue(evolved(37, 'VULPIX', 'NINETALES'));
-      runner.enqueue(evolved(16, 'PIDGEY', 'PIDGEOTTO'));
+      runner.enqueue(evolved(CTX.playerId, 'PIDGEY', 'PIDGEOTTO'));
 
       await vi.advanceTimersByTimeAsync(1000);
       bridge.emit('animationComplete', undefined);

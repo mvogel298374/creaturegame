@@ -10,6 +10,7 @@ vi.mock('phaser', () => {
     constructor(public x: number, y: number, public key: string) { this.y = y; }
     setVisible(v: boolean) { this.visible = v; return this; }
     setScale(s: number) { this.scale = s; return this; }
+    setTexture(key: string) { this.key = key; return this; }
     setPosition(x: number, y: number) { this.x = x; this.y = y; return this; }
     destroy() { this.destroyed = true; }
   }
@@ -25,6 +26,7 @@ vi.mock('phaser', () => {
       killTweensOf: (s: unknown) => { this.running = this.running.filter(t => t.targets !== s); },
     };
     time = {};
+    cache = { audio: { exists: () => true } };
     events = { once: (name: string, fn: () => void, ctx: unknown) => { this.listeners[name] = fn.bind(ctx); } };
     textures = {
       exists: (key: string) => this.loaded.has(key),
@@ -93,6 +95,23 @@ beforeEach(() => {
 afterEach(() => {
   scene.listeners.shutdown();
   vi.unstubAllGlobals();
+});
+
+describe('an evolution on the field', () => {
+  it('swaps the sprite at once, with no animation or signal of its own', () => {
+    const signal = vi.fn();
+    bridge.on('animationComplete', signal);
+    const player = scene.sprites.find(s => s.key === 'player')!;
+    const running = scene.running.length;
+    (scene as unknown as { loaded: Set<string> }).loaded.add('back-2');
+
+    bridge.emit('evolvePlayerSprite', { toSpeciesId: 2 });
+
+    expect(player.key).toBe('back-2');
+    expect(scene.running).toHaveLength(running);
+    expect(signal).not.toHaveBeenCalled();
+    bridge.off('animationComplete', signal);
+  });
 });
 
 describe('the trainer on screen', () => {

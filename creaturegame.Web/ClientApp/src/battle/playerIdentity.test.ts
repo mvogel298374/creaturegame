@@ -45,19 +45,19 @@ describe('nextPlayerId — which creature is "the player"', () => {
   });
 });
 
-describe('evolution morph target', () => {
-  // The scene owns one player sprite, so the morph must fire only for the creature it shows.
+describe('evolution sprite-swap target', () => {
+  // The scene owns one player sprite, so the swap must fire only for the creature it shows.
   const play = (events: [string, Record<string, unknown>][]) => {
     let intake = FRESH_INTAKE;
-    const morphs: number[] = [];
+    const swaps: number[] = [];
     for (const [type, payload] of events) {
       const step = intakeEvent(intake, type, payload, { enemyId: 0 });
       if (!step) continue;
       intake = step.intake;
       for (const s of step.expansion.steps ?? [])
-        if (s.kind === 'emit' && s.command.type === 'playEvolutionAnimation') morphs.push(s.command.toSpeciesId);
+        if (s.kind === 'emit' && s.command.type === 'evolvePlayerSprite') swaps.push(s.command.toSpeciesId);
     }
-    return morphs;
+    return swaps;
   };
   const started: [string, Record<string, unknown>] = ['BattleStarted', {
     playerName: 'CHARMANDER', playerId: 4, playerSpeciesId: 4, enemyName: 'PIDGEY', enemyId: 9, enemySpeciesId: 16, enemyLevel: 5,
@@ -66,11 +66,11 @@ describe('evolution morph target', () => {
     fromName: 'A', toName: 'B', creatureId, fromSpeciesId: 1, toSpeciesId, toSpeciesName: 'B',
   }];
 
-  it('morphs only the on-field creature when several members evolve after one win', () => {
+  it('swaps only the on-field creature when several members evolve after one win', () => {
     expect(play([started, evolved(7, 38), evolved(4, 5), evolved(8, 17)])).toEqual([5]);
   });
 
-  it.each(['CreatureSwitchedIn', 'LeadChanged'])('follows a %s: the new one morphs, the old one no longer does', type => {
+  it.each(['CreatureSwitchedIn', 'LeadChanged'])('follows a %s: the new one swaps, the old one no longer does', type => {
     const swap: [string, Record<string, unknown>] = [type, { id: 7, name: 'VULPIX', speciesId: 37, level: 5, hp: 1, maxHp: 1, status: 'None' }];
     expect(play([started, swap, evolved(4, 5), evolved(7, 38)])).toEqual([38]);
   });

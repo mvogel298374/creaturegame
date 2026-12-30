@@ -39,7 +39,7 @@ export class BattleScene extends Phaser.Scene {
     this.transformSprite(e.side, e.speciesId);
   private onResetPlayerSprite = () => this.resetPlayerSprite();
   private onSwapPlayer = (e: { speciesId: number }) => this.swapPlayerCreature(e.speciesId);
-  private onEvolve = (e: { toSpeciesId: number }) => this.playEvolutionAnimation(e.toSpeciesId);
+  private onEvolve = (e: { toSpeciesId: number }) => this.evolvePlayerSprite(e.toSpeciesId);
   private onResize = () => this.relayout();
 
   // True only while a sprite sits idle at its rest spot — a browser resize re-lays out resting sprites only,
@@ -116,7 +116,7 @@ export class BattleScene extends Phaser.Scene {
     bridge.on('transformSprite', this.onTransformSprite);
     bridge.on('resetPlayerSprite', this.onResetPlayerSprite);
     bridge.on('swapPlayerCreature', this.onSwapPlayer);
-    bridge.on('playEvolutionAnimation', this.onEvolve);
+    bridge.on('evolvePlayerSprite', this.onEvolve);
 
     // A bridge listener firing on a destroyed scene throws and freezes the battle queue — teardown() removes
     // them on both events so a leftover listener can't hit that.
@@ -519,45 +519,22 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  // Evolution (permanent): classic Gen 1 white-silhouette flicker, then settles on the evolved sprite —
-  // updates both tracked species ids (SPRITE_PRESENTATION.md §1.3). Awaited by the timeline.
-  private playEvolutionAnimation(toSpeciesId: number) {
-    const newKey = `back-${toSpeciesId}`;
-    const sprite = this.playerSprite;
+  // Silent: the evolution screen covers the field and plays the cry (SPRITE_PRESENTATION.md §1.3).
+  private evolvePlayerSprite(toSpeciesId: number) {
+    this.playerSpeciesId = toSpeciesId;
+    this.playerTrueSpeciesId = toSpeciesId;
+    const key = `back-${toSpeciesId}`;
 
-    const run = () => {
-      this.playerIdleTween?.pause();
-      const oldKey = sprite.texture.key;
-      const flickerEvery = 110;
-      const flips = 8;
-
-      const flip = (n: number) => {
-        if (n < flips) {
-          sprite.setTexture(n % 2 === 0 ? newKey : oldKey);
-          sprite.setTintFill(0xffffff); // solid white silhouette of the morphing shape
-          this.time.delayedCall(flickerEvery, () => flip(n + 1));
-          return;
-        }
-        // Settle: evolved sprite, full colour, species (and true species) updated.
-        sprite.setTexture(newKey);
-        sprite.clearTint();
-        this.playerSpeciesId = toSpeciesId;
-        this.playerTrueSpeciesId = toSpeciesId;
-        this.playCry('player');
-        this.playerIdleTween?.resume();
-        bridge.emit('animationComplete', undefined);
-      };
-
-      flip(0);
+    const swap = () => {
+      if (this.playerSpeciesId === toSpeciesId && this.textures.exists(key)) this.playerSprite.setTexture(key);
     };
 
-    const cryKey = this.cryKey(toSpeciesId);
-    if (this.textures.exists(newKey) && this.cache.audio.exists(cryKey)) {
-      run();
+    if (this.textures.exists(key) && this.cache.audio.exists(this.cryKey(toSpeciesId))) {
+      swap();
     } else {
-      if (!this.textures.exists(newKey)) this.load.image(newKey, `/sprites/back/${toSpeciesId}.png`);
-      this.queueCry(toSpeciesId); // the settle plays the evolved cry, not the pre-evolution one
-      this.load.once(Phaser.Loader.Events.COMPLETE, run);
+      if (!this.textures.exists(key)) this.load.image(key, `/sprites/back/${toSpeciesId}.png`);
+      this.queueCry(toSpeciesId); // so a later faint cries as the evolved species
+      this.load.once(Phaser.Loader.Events.COMPLETE, swap);
       this.load.start();
     }
   }
@@ -634,6 +611,6 @@ export class BattleScene extends Phaser.Scene {
     bridge.off('transformSprite', this.onTransformSprite);
     bridge.off('resetPlayerSprite', this.onResetPlayerSprite);
     bridge.off('swapPlayerCreature', this.onSwapPlayer);
-    bridge.off('playEvolutionAnimation', this.onEvolve);
+    bridge.off('evolvePlayerSprite', this.onEvolve);
   }
 }

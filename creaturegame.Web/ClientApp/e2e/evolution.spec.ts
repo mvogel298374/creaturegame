@@ -154,7 +154,10 @@ test('a Fire Stone reward evolves VULPIX at once, with no Allow/Cancel, and surv
   await expect(picker).toBeVisible({ timeout: 20_000 });
   await picker.locator('.lead-card', { hasText: 'VULPIX' }).click();
 
+  // The refresh dropped ?e2e=1, so the screen plays at full speed and no bridge events are recorded.
+  await expect(page.locator('.evolution-text')).toHaveText('VULPIX evolved into NINETALES!');
   await waitForLog(page, /VULPIX evolved into NINETALES!/i);
+  await expect(page.locator('.evolution-screen')).toHaveCount(0);
   await expect(evolutionModal(page)).toBeHidden();
   await expect(card).toHaveCount(0);
   await expectRunFlowsOn(page);
@@ -205,7 +208,7 @@ test('a benched member evolves by stone on its own screen, and the battlefield i
   // Only a mounted screen that played to its end emits evolutionScreenComplete.
   const names = (await bridgeEvents(page)).slice(eventsBefore).map(e => e.name);
   expect(names.filter(n => n === 'evolutionScreenComplete')).toHaveLength(1);
-  expect(names).not.toContain('playEvolutionAnimation');
+  expect(names).not.toContain('evolvePlayerSprite');
   await expect(page.locator('.evolution-screen')).toHaveCount(0);
   await expect(onField).toHaveText('KADABRA');
   await expectRunFlowsOn(page);
