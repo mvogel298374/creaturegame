@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Stat-change arrows · Level-up and move-learned jingle · Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · EXP cap at level 100 |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · Gym Leaders use items · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -64,6 +64,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 | **Stat-change arrows** (§4.5) | S | ✅ | An up or down arrow over the Pokémon, with a sound, when a stat rises or falls. |
 | **Level-up and move-learned jingle** (§4.5) | S | ✅ | Gen 1's level-up jingle on a level gained and on a move learned. |
+| **Gym Leaders use items** (§4.8) | M | ✅ | One potion and one Full Heal per Leader from Misty on, by Gen 1's trainer-item rules. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -442,7 +443,8 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
   - *Leader data (Mo deferred it here from step 2b, 2026-12-29):* `StoryLeader` holds one signature move and Gen 1's five DVs. Later generations
     give Leaders full move lists and six values, so its shape and `EncounterFactory.CreateLeaderAsync` are reworked with the teams.
   - *To settle:* when the next Pokémon comes in and what the player may do then, trainer names and messages, XP per Pokémon, prize
-    money, how the screen shows the foe's remaining team, whether Leaders use items.
+    money, how the screen shows the foe's remaining team, whether a Leader's items (*Gym Leaders use items*, below)
+    stay one of each per fight or become a count per Pokémon as in Gen 1.
   - **Gen 1 source:** pokered `engine/battle/core.asm`, `data/trainers/`. **Data vs runtime:** engine, wire and client.
   - **Dependencies:** step 2b (done). The next Pokémon's "… sent out X!" line reuses the trainer intro's (`trainers.sentOut`).
 - [ ] **Step 4: badges and map** (M, *provisional-pending-`/plan`*, ~120k tokens). **DoR:** ✗ gaps **1, 2, 6**.
@@ -461,6 +463,55 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
   - *From leg 2:* a road with 2 places skips Mt. Moon, so the scene there needs a fallback.
   - **Gen-variable surface:** the script and pictures are the generation's. **Data vs runtime:** wire and client, plus the rival's team.
   - **Dependencies:** step 3 for the rival's fight; the scenes need only step 2b (done).
+
+#### Gym Leaders use items
+
+- [ ] **Gym Leaders use items (M, user 2026-12-31; about 220k tokens).** From Misty on, each gym Leader can use one potion and
+  one Full Heal in the fight, by the rules Gen 1's trainers follow. Today no foe uses items.
+  **DoR:** ✅ Ready (plan approved by the user 2026-12-31).
+  - **Acceptance:** in a Story gym from the second on, an item replaces the Leader's move for that turn. The log reads "MISTY
+    used POTION on STARMIE!" or "MISTY used FULL HEAL on STARMIE!". Brock, wild Pokémon, Elites, place bosses and Sandbox use
+    none.
+    - *Potion:* below 1/4 of max HP, with a 50% chance each turn until it is used. It is the best one Gen 1's shops sell at
+      that point (pokered `data/items/marts.asm`): Misty a Potion (20 HP; her Starmie has 59), Lt. Surge, Erika and Koga a
+      Super Potion, Sabrina, Blaine and Giovanni a Hyper Potion. Each later Leader's is added with their leg.
+    - *Full Heal:* on the Leader's first turn to act with a status condition, always. It cures status only.
+    - Only one item per turn; when both are possible, the Full Heal goes first.
+  - **Design:** `StoryLeader` gets a list of items, each with its count, trigger (status or HP limit) and chance; Brock's stays
+    empty. `RunDirector` gives only the gym fights an item supplier, through `BattleRunEvent` to `Battle`, so the simulator
+    takes the same path. `Battle` checks for an item when the foe's slot comes up; a use takes the whole slot, and
+    end-of-turn damage still follows. The move picked first still decides who goes first. Both items reuse `ItemEffects`;
+    `ItemUsed` gains the Leader's name for the log line. The roll is drawn only when a potion could be used.
+  - **Gen-variable surface:** the items and odds are data on the generation's story flow. Two `IBattleRules` members: the
+    timing, because Gen 2 decides and uses the item before the player's move, and never while the foe is locked into a move
+    (pokecrystal `engine/battle/core.asm`, `Battle_PlayerFirst`; `engine/battle/ai/items.asm`, `AI_SwitchOrTryItem`); and
+    whether a trainer's cure gives back the stats lost to the status. The log line is the presentation's.
+  - **Gen 1 source:** pokered `engine/battle/trainer_ai.asm` and `data/trainers/ai_pointers.asm`; the speedrun wiki's trainer AI
+    table agrees on all eight Leaders.
+    - *When:* `TrainerAI` runs as the foe's slot comes up, so after a faster player's move. Nothing checks sleep, paralysis, a
+      trap or a locked-in move, so none of them stops an item.
+    - *How often:* each class has a count that refills with every Pokémon sent out, and its own chance and HP limit
+      (`AICheckIfHPBelowFraction`, strictly below).
+    - *Gen 1's own items:* Brock 5 Full Heals (whenever statused), Misty X Defend, Lt. Surge X Speed, Erika Super Potion (50%,
+      below 1/10), Koga 2 X Attacks, Sabrina Hyper Potion (25%, below 1/10), Blaine 2 Super Potions (25%, at any HP),
+      Giovanni Guard Spec.
+    - *Full Heal:* `AICureStatus` clears the status and the Toxic bit only, so the Speed or Attack lost to paralysis or burn
+      stays lost. The player's Full Heal gives it back.
+    - *Our deviation:* these two items replace the Leaders' own. The potion's odds are Agatha's (50%, below 1/4), because at
+      1/10 Starmie would have to survive on 4 HP or less. The Full Heal follows Brock's rule, once instead of five times. No
+      Gen 1 Leader has both, so their order is ours.
+  - **Data vs runtime:** engine, wire and client. No import: the items are already in `items.db`.
+  - **Quirk to test:** full-battle tests with forced rolls pin: an item replaces the move and comes after a faster player's
+    move; exactly 1/4 HP doesn't trigger the potion; both work while asleep, and neither is used twice; the Full Heal goes
+    before the potion and leaves paralysis's Speed cut in place; a locked-in move doesn't advance on that turn; Brock, a wild
+    foe and a Sandbox boss use none. Vitest pins the log line. "E2E:" none.
+  - **Simulation, after the build and before the commit:** `RunSimulator --rules legs`, 600 runs per starter, seeds 2001 to
+    2600, three times: no items, potion only, both. Report Misty's win rate and how often each item is used; the results go
+    into `ENCOUNTER_DESIGN.md` §9. Before the change she is beaten in 37% (Charmander), 98% (Squirtle) and 100% (Bulbasaur)
+    of the runs that reach her. If any starter drops by more than 5 points, stop and bring Mo the numbers with a weaker
+    setting (a 25% potion chance, or no Full Heal).
+  - **Docs to fix with it:** `GEN_DIFFERENCES.md`, Toxic after a cure, says "our foes use no items".
+  - **Dependencies:** none. Step 3 (trainer teams) builds on it.
 
 ---
 
