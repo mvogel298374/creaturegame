@@ -50,7 +50,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
+| 8 | Battle presentation | `BattleScene`, the event wire | Stat-change arrows · Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
@@ -62,6 +62,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
+| **Stat-change arrows** (§4.5) | S | ✅ | An up or down arrow over the Pokémon, with a sound, when a stat rises or falls. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -242,6 +243,31 @@ each). Their seam and data-vs-runtime lines are already written in the text.
 
 ### 4.5 Presentation polish
 
+- [ ] **Stat-change arrows (S, user 2026-12-31).** When a Pokémon's stat rises or falls in battle, an arrow shows on its
+  sprite as it happens, with a sound: up for a rise, down for a fall. Today only the log line says so.
+  **DoR:** ✅ Ready (look, inline waiver and E2E line confirmed by the user 2026-12-31; sound added the same day).
+  - **Acceptance:** each `StatStageChanged` plays its arrow on the affected side, just before its log line, whatever
+    caused it (stat move, side effect, X item, Rage). A change of two or more stages shows two arrows. Several changes
+    in a row play one after the other. A change that fails (stat at its limit, Mist) shows none, and neither does Haze,
+    which resets stages without a per-stat event. Under reduced motion the arrow appears and goes without moving.
+    Each change also plays one short sound, rising for a rise and falling for a fall. It starts with the arrow, once the
+    move's own animation has finished; a change without an arrow is silent.
+  - **Design:** `timeline.ts` emits a new `playStatArrow` bridge command (side, direction, count) before the
+    line; `BattleScene` draws the arrow over the sprite, slides it up or down and fades it, about 400 ms. The timeline
+    waits that long, so arrows never overlap. Rises are red and falls blue. The stat is named by the log line only. The
+    sound is a new `AudioEngine` synth function like `playStatusApplied`, so it follows the volume setting; the scene
+    plays it on the same command, once per change, also when two arrows show.
+  - **Gen-variable surface:** none in the engine. The arrow and its sound are presentation, the same for every
+    generation, so they stay inline in the client (waived by the user 2026-12-31).
+  - **Gen 1 source:** Gen 1 has no such arrow: pokered `engine/battle/effects.asm` (`StatModifierUpEffect`,
+    `StatModifierDownEffect`) plays the move's own animation, then the text. It has no common stat-change sound either:
+    each move has its own (`data/moves/sfx.asm`, `MoveSoundTable`), and X items play the shared `XSTATITEM_ANIM`. Arrow
+    and sound are deliberate additions that keep the animation-then-text order.
+  - **Data vs runtime:** client only. The event already carries the creature's id and the signed `Delta`.
+  - **Quirk to test:** Vitest pins the side, direction and count, the arrow coming before the line, no arrow for Haze or
+    a failed change, and one sound per change in the matching direction. "E2E:" `stat-stage.spec.ts`, extended to assert
+    the arrow command.
+  - **Dependencies:** none. Move-specific animations (below) can come later without changing it.
 - [ ] **Move-specific attack animations (grouped, not per-move).** Today every move plays one generic lunge + a
   type-neutral white tint + `playDamageShake`. Map each move to one of ≈5–7 families keyed off data we already
   have (`DamageType`, `AttackType`) plus a few special cases: physical contact (the current lunge), projectile/ranged
