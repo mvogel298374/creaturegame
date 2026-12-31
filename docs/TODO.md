@@ -50,7 +50,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
-| 8 | Battle presentation | `BattleScene`, the event wire | Stat-change arrows · Move animations · Sprite FX · Text feel |
+| 8 | Battle presentation | `BattleScene`, the event wire | Stat-change arrows · Level-up and move-learned jingle · Move animations · Sprite FX · Text feel |
 | 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · EXP cap at level 100 |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
@@ -63,6 +63,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 |:--|:--|:--|:--|
 | **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
 | **Stat-change arrows** (§4.5) | S | ✅ | An up or down arrow over the Pokémon, with a sound, when a stat rises or falls. |
+| **Level-up and move-learned jingle** (§4.5) | S | ✅ | Gen 1's level-up jingle on a level gained and on a move learned. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -268,6 +269,29 @@ each). Their seam and data-vs-runtime lines are already written in the text.
     a failed change, and one sound per change in the matching direction. "E2E:" `stat-stage.spec.ts`, extended to assert
     the arrow command.
   - **Dependencies:** none. Move-specific animations (below) can come later without changing it.
+- [ ] **Level-up and move-learned jingle (S, user 2026-12-31).** A short jingle plays when a Pokémon gains a level and
+  when it learns a move. Today a level-up plays our own four-note arpeggio (`playLevelUp`), and a learned move is
+  silent.
+  **DoR:** ✅ Ready (confirmed by the user 2026-12-31, who ruled that the game waits for each jingle).
+  - **Acceptance:** the jingle plays with each "grew to level" line, on the field and benched, and with each
+    "learned" line from a level-up, an evolution or a TM/HM. A declined move, a forgotten move and Mimic are silent.
+    The game waits for each jingle to end before the next line, prompt or jingle, so two never overlap.
+  - **Design:** Gen 1's level-up jingle replaces the arpeggio, rebuilt from its notes in `AudioEngine`, so it
+    follows the volume setting. `MoveLearned` in `timeline.ts` emits a new bridge command for it. After each
+    jingle the timeline waits its fixed length (about 2.2 s), not a sound-ended signal, so muted or blocked audio can't
+    stall the battle. The level-up panel still opens as the jingle starts.
+  - **Gen-variable surface:** none in the engine. The jingle is a field of the client's generation presentation
+    (`presentation.ts`), so a later generation brings its own.
+  - **Gen 1 source:** pokered `engine/battle/experience.asm` (`GrewLevelText`, `sound_level_up`) and
+    `engine/pokemon/learn_move.asm` (`LearnedMove1Text`, `sound_get_item_1`). Both are the same text command, and in
+    battle both play `SFX_LEVEL_UP` (`audio/sfx/level_up.asm`). In the party menu (Rare Candy) it plays the shorter
+    `SFX_GET_ITEM_1` instead, only because another sound bank is loaded; we use the level-up jingle everywhere. Gen 1
+    waits for the jingle to end (`home/text.asm`, `TextCommand_SOUND`), and so do we.
+  - **Data vs runtime:** client only. Both events already reach the client.
+  - **Quirk to test:** Vitest pins that a level-up (active and benched) and a learned move each play the jingle and then
+    wait at least its length, and that a declined move, a forgotten move and Mimic don't play it. "E2E:"
+    `level-up.spec.ts`.
+  - **Dependencies:** none.
 - [ ] **Move-specific attack animations (grouped, not per-move).** Today every move plays one generic lunge + a
   type-neutral white tint + `playDamageShake`. Map each move to one of ≈5–7 families keyed off data we already
   have (`DamageType`, `AttackType`) plus a few special cases: physical contact (the current lunge), projectile/ranged
