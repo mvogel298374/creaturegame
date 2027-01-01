@@ -3,6 +3,7 @@ import { bridge } from './PhaserBridge';
 import * as Audio from './AudioEngine';
 import { E2E } from '../testEnv';
 import type { TrainerPicture } from '../generations/presentation';
+import type { Jingle } from './jingle';
 import { TRAINER_SLIDE_MS } from './timeline';
 import { loadTrainerPicture } from './trainerPicture';
 
@@ -31,7 +32,7 @@ export class BattleScene extends Phaser.Scene {
   private onReturnToField = (e: { side: 'player' | 'enemy' }) => this.show(e.side);
   private onHitSound    = (e: { isCrit: boolean }) => (e.isCrit ? Audio.playHitCrit() : Audio.playHit());
   private onStatusSound = () => Audio.playStatusApplied();
-  private onLevelUpSound = () => Audio.playLevelUp();
+  private onJingle = (jingle: Jingle) => Audio.playJingle(jingle);
   private onSpawnEnemy  = (e: { enemySpeciesId: number }) => this.spawnEnemy(e.enemySpeciesId);
   private onShowTrainer = (e: { picture: TrainerPicture | null }) => { void this.showTrainer(e.picture); };
   private onDismissTrainer = () => this.dismissTrainer();
@@ -109,7 +110,8 @@ export class BattleScene extends Phaser.Scene {
     bridge.on('returnToField', this.onReturnToField);
     bridge.on('playHitSound', this.onHitSound);
     bridge.on('playStatusSound', this.onStatusSound);
-    bridge.on('playLevelUpSound', this.onLevelUpSound);
+    bridge.on('playLevelUpSound', this.onJingle);
+    bridge.on('playMoveLearnedSound', this.onJingle);
     bridge.on('spawnEnemy', this.onSpawnEnemy);
     bridge.on('showTrainer', this.onShowTrainer);
     bridge.on('dismissTrainer', this.onDismissTrainer);
@@ -603,7 +605,8 @@ export class BattleScene extends Phaser.Scene {
     bridge.off('returnToField', this.onReturnToField);
     bridge.off('playHitSound', this.onHitSound);
     bridge.off('playStatusSound', this.onStatusSound);
-    bridge.off('playLevelUpSound', this.onLevelUpSound);
+    bridge.off('playLevelUpSound', this.onJingle);
+    bridge.off('playMoveLearnedSound', this.onJingle);
     bridge.off('spawnEnemy', this.onSpawnEnemy);
     bridge.off('showTrainer', this.onShowTrainer);
     bridge.off('dismissTrainer', this.onDismissTrainer);

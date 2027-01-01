@@ -655,6 +655,14 @@ the linked design doc instead — pull it there and leave only the pointer here.
   style*, *§4.3 Tidy look, step 2: battle screen*, *§4.3 Tidy look, step 3: prompts*, *§4.3 Tidy look, step 4: title,
   starter select, Settings*, *§4.3 Tidy look, step 5: map and encounter path*.
 
+### Level-up and move-learned jingle
+- Gen 1's level-up jingle (about 2.2 seconds) plays with each "grew to level" line, on the field and benched, and with
+  each "learned" line from a level-up, an evolution or a TM/HM. It follows the volume setting.
+- A declined move, a forgotten move and Mimic are silent.
+- The game waits for the jingle to end before the next line, prompt or jingle, also when muted. The level-up stat panel
+  opens as the jingle starts.
+- Design detail → `SPRITE_PRESENTATION.md` §1.7.  History → `TODO_ARCHIVE.md` → *§4.5 Level-up and move-learned jingle*.
+
 ### Level-up stat panel (Gen 1 "Kanto Sage" skin)
 - Under the Gen 1 profile, the level-up stat panel (shown on a level-up, bottom-right, stacked above the party
   strip and player nameplate without covering them, until the player's next click) renders as an ink-on-fill box with the same double-line frame as the battle

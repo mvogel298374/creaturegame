@@ -103,6 +103,53 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Level-up and move-learned jingle ✅ DONE (2027-01-01)
+
+Gen 1's level-up jingle replaces our own four-note arpeggio. It plays with each "grew to level" and "learned" line, and the
+game waits for its end. Design: `SPRITE_PRESENTATION.md` §1.7.
+
+Confirmed by Mo 2026-12-31. The entry as it stood in `TODO.md`:
+
+- [x] **Level-up and move-learned jingle (S, user 2026-12-31).** A short jingle plays when a Pokémon gains a level and
+  when it learns a move. Today a level-up plays our own four-note arpeggio (`playLevelUp`), and a learned move is
+  silent.
+  **DoR:** ✅ Ready (confirmed by the user 2026-12-31, who ruled that the game waits for each jingle).
+  - **Acceptance:** the jingle plays with each "grew to level" line, on the field and benched, and with each
+    "learned" line from a level-up, an evolution or a TM/HM. A declined move, a forgotten move and Mimic are silent.
+    The game waits for each jingle to end before the next line, prompt or jingle, so two never overlap.
+  - **Design:** Gen 1's level-up jingle replaces the arpeggio, rebuilt from its notes in `AudioEngine`, so it
+    follows the volume setting. `MoveLearned` in `timeline.ts` emits a new bridge command for it. After each
+    jingle the timeline waits its fixed length (about 2.2 s), not a sound-ended signal, so muted or blocked audio can't
+    stall the battle. The level-up panel still opens as the jingle starts.
+  - **Gen-variable surface:** none in the engine. The jingle is a field of the client's generation presentation
+    (`presentation.ts`), so a later generation brings its own.
+  - **Gen 1 source:** pokered `engine/battle/experience.asm` (`GrewLevelText`, `sound_level_up`) and
+    `engine/pokemon/learn_move.asm` (`LearnedMove1Text`, `sound_get_item_1`). Both are the same text command, and in
+    battle both play `SFX_LEVEL_UP` (`audio/sfx/level_up.asm`). In the party menu (Rare Candy) it plays the shorter
+    `SFX_GET_ITEM_1` instead, only because another sound bank is loaded; we use the level-up jingle everywhere. Gen 1
+    waits for the jingle to end (`home/text.asm`, `TextCommand_SOUND`), and so do we.
+  - **Data vs runtime:** client only. Both events already reach the client.
+  - **Quirk to test:** Vitest pins that a level-up (active and benched) and a learned move each play the jingle and then
+    wait at least its length, and that a declined move, a forgotten move and Mimic don't play it. "E2E:"
+    `level-up.spec.ts`.
+  - **Dependencies:** none.
+
+**As built** (client only, no `.cs` changed):
+- `battle/jingle.ts` holds the `Jingle` data type and `jingleMs`; `generations/gen1Jingle.ts` holds the notes: pokered
+  `audio/sfx/level_up.asm`, three channels, 132 Game Boy frames (2.21 s).
+- `AudioEngine.playJingle` replaces `playLevelUp`. The jingle is `GenerationPresentation.levelUpJingle`.
+- The bridge command `playLevelUpSound` keeps its name and now carries the jingle; `playMoveLearnedSound` is new. Changed
+  with them: `timeline.ts`, `eventIntake.ts`, `BattleScene.ts`, `PhaserBridge.ts`.
+- The timeline waits the jingle's fixed length before the next line, prompt or jingle. The stat panel opens as the jingle
+  starts.
+
+**Verified:** `tsc` clean and Vitest passed (the new tests include `src/battle/jingle.test.ts`). A headless muted browser
+rendered the jingle offline: 2.210 s, and 700, 880 and 874 Hz for the first chord. The E2E finish step `level-up.spec.ts`
+passed. No `.cs` changed, so the .NET format, lint and test steps did not apply, and neither did the G3 reviews
+(presentation only, no game rules).
+
+---
+
 ## §4.8 Gym Leaders use items ✅ DONE (2027-01-01)
 
 From Misty on, each gym Leader uses one potion and one Full Heal in the fight, by the rules Gen 1's trainers follow. Brock, wild foes,

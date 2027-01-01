@@ -1,6 +1,6 @@
-# SPRITE_PRESENTATION.md — creature sprite & cry pipeline: status + presentation ideas
+# SPRITE_PRESENTATION.md — creature sprites, cries and the level-up jingle: status + presentation ideas
 
-> **Audience:** whoever touches creature-sprite rendering, the Phaser battle canvas, or scopes a visual-FX
+> **Audience:** whoever touches creature-sprite rendering, cries, the level-up jingle (§1.7), the Phaser battle canvas, or scopes a visual-FX
 > pass on top of the existing sprites.
 > **See also:** `GENERATION_PROFILE.md` §7.6 (defers a *second generation's* sprite/cry asset set — a
 > different question from this doc, which is entirely about the one set that already ships today);
@@ -248,6 +248,22 @@ generation's cries), not anything about today's Gen 1 set, which is complete. Th
 idea to scope here — noted so it isn't accidentally re-raised as backlog.
 
 ---
+
+### 1.7 The level-up jingle
+
+Plays with each "grew to level" line and each "learned" line (level-up, evolution, TM/HM), and the timeline waits it out. It is data,
+`GenerationPresentation.levelUpJingle`, a list of voices that `AudioEngine.playJingle` schedules on the Web Audio clock.
+
+**Gen 1's** (`generations/gen1Jingle.ts`) is pokered's `audio/sfx/level_up.asm`, note for note:
+- **Length:** a note lasts length × speed frames (59.73 a second). Each of the three channels adds up to 132, or 2.21 s.
+- **Pitch:** the value in `audio/notes.asm` is shifted right by octave − 1. A square channel then sounds at 131072 ÷ (2048 −
+  register) Hz, the wave channel at 65536 ÷ the same. `toggle_perfect_pitch` raises the first channel's register by 1.
+- **Volume:** out of 15, falling one step every fade ÷ 64 s. The wave channel holds its volume and plays `wave_samples.asm` wave 0.
+- **Vibrato:** the second channel's register moves by 1 each way, every 3 frames after the first 4. At its notes that is about 6 Hz.
+- **When:** `engine/battle/experience.asm` and `engine/pokemon/learn_move.asm` play it, and `home/text.asm` waits for its end. After a
+  Rare Candy the party menu plays the shorter `SFX_GET_ITEM_1`, because another sound bank is loaded. We use this one everywhere.
+
+**The wait is the jingle's own length,** not a sound-ended signal, so muted or blocked audio can't stall the run.
 
 ## 2. Known gaps / fragility (not blocking, worth knowing)
 

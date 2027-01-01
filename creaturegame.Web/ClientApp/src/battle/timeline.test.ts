@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import type { Jingle } from './jingle';
 import { bridge } from './PhaserBridge';
 import {
   expandEvent, healSummary, createTimelineRunner, type ExpandContext, type Step, type Action,
@@ -922,7 +923,7 @@ describe('expandEvent — control plane vs timeline', () => {
     expect(rename?.toName).toBe('Sprout');
   });
 
-  it('LeveledUp announces the level, plays the fanfare, and shows the stat-gain panel (no auto-hide)', () => {
+  it('LeveledUp announces the level and shows the stat-gain panel (no auto-hide)', () => {
     const { steps } = expandEvent('LeveledUp', {
       creatureName: 'MEWTWO', newLevel: 12, xpThisLevel: 40, xpToNextLevel: 100,
       stats: { maxHp: 130, attack: 78, defense: 65, special: 70, speed: 90 },
@@ -935,9 +936,6 @@ describe('expandEvent — control plane vs timeline', () => {
     expect(dispatched).toContain('SHOW_LEVEL_UP');
     // The panel now persists until the player's next click — the timeline must NOT auto-hide it.
     expect(dispatched).not.toContain('HIDE_LEVEL_UP');
-
-    // The quick level-up fanfare fires.
-    expect((steps ?? []).some(s => s.kind === 'emit' && s.command.type === 'playLevelUpSound')).toBe(true);
 
     const show = (steps ?? []).find(
       (s): s is Extract<Step, { kind: 'dispatch' }> => s.kind === 'dispatch' && s.action.type === 'SHOW_LEVEL_UP');
@@ -965,6 +963,50 @@ describe('expandEvent — control plane vs timeline', () => {
       .map(s => s.action.type);
     expect(dispatched).not.toContain('LEVELED_UP');
     expect(dispatched).not.toContain('XP_SET');
+  });
+});
+
+describe('expandEvent — level-up jingle', () => {
+  const jingle: Jingle = [{ wave: 'square', notes: [{ ms: 1000, hz: 440 }, { ms: 2000 }] }];
+  const levelUp = {
+    creatureName: 'MEWTWO', newLevel: 12, xpThisLevel: 40, xpToNextLevel: 100,
+    stats: { maxHp: 130, attack: 78, defense: 65, special: 70, speed: 90 },
+    statGains: { maxHp: 3, attack: 2, defense: 2, special: 1, speed: 2 },
+  };
+  const expand = (event: string, payload: Record<string, unknown>) =>
+    expandEvent(event, payload, { ...CTX, levelUpJingle: jingle }).steps ?? [];
+  const sounds = (steps: Step[]) => steps.flatMap(s => s.kind === 'emit' ? [s.command] : []);
+  const waited = (steps: Step[]) => steps.reduce((sum, s) => sum + (s.kind === 'wait' ? s.ms : 0), 0);
+
+  it.each([
+    ['an active level-up', 'LeveledUp', levelUp, 'playLevelUpSound'],
+    ['a benched level-up', 'LeveledUp', { ...levelUp, onBench: true }, 'playLevelUpSound'],
+    ['a learned move', 'MoveLearned', { creatureName: 'MEWTWO', moveName: 'swift' }, 'playMoveLearnedSound'],
+  ])('%s plays the jingle right after its line and waits it out', (_, event, payload, type) => {
+    const steps = expand(event, payload);
+    const at = steps.findIndex(s => s.kind === 'emit');
+
+    expect(sounds(steps)).toEqual([{ type, jingle }]);
+    expect(steps[at - 1]).toMatchObject({ kind: 'dispatch', action: { type: 'LOG' } });
+    expect(waited(steps.slice(at))).toBe(3000);
+  });
+
+  it('opens the stat panel as the jingle starts', () => {
+    for (const onBench of [false, true]) {
+      const steps = expand('LeveledUp', { ...levelUp, onBench });
+      const at = steps.findIndex(s => s.kind === 'emit');
+      expect(steps[at + 1]).toMatchObject({ kind: 'dispatch', action: { type: 'SHOW_LEVEL_UP' } });
+    }
+  });
+
+  it.each([
+    ['MoveLearnDeclined', { creatureName: 'MEWTWO', moveName: 'swift' }],
+    ['MoveForgotten', { creatureName: 'MEWTWO', moveName: 'swift' }],
+    ['MimicLearned', { creatureName: 'MEWTWO', creatureId: 1, moveName: 'swift' }],
+  ])('%s is silent', (event, payload) => {
+    const steps = expand(event, payload);
+    expect(logLines(steps)).toHaveLength(1);
+    expect(sounds(steps)).toEqual([]);
   });
 });
 

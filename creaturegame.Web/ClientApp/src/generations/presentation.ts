@@ -4,9 +4,11 @@
 // entry — not an edit hunt. (§7.2 covers why the client needs both route state AND the server echo.)
 
 import { hasBossNamePool } from '../battle/bossTrainer';
+import type { Jingle } from '../battle/jingle';
 import type { StatBlock } from '../battle/timeline';
 import { hasTypeIcon } from '../pages/mapGlyphs';
 import { statusTag } from '../utils/format';
+import { GEN1_LEVEL_UP_JINGLE } from './gen1Jingle';
 import { GEN1_TRAINERS } from './gen1Trainers';
 
 export interface LevelUpRow {
@@ -109,6 +111,8 @@ export interface GenerationPresentation {
   /** How battle lines name the foe on the field; `{POKEMON}` is filled in. */
   foeName: string;
   pc: PcScript;
+  /** Plays at each level gained and each move learned. */
+  levelUpJingle: Jingle;
 }
 
 const OAK: StoryPicture = { src: '/sprites/story/oak.png', alt: 'OAK', enter: 'fade', ink: true };
@@ -194,6 +198,7 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
       stored: '{POKEMON} was stored.',
       takenOut: '{POKEMON} is taken out. Got {POKEMON}.',
     },
+    levelUpJingle: GEN1_LEVEL_UP_JINGLE,
   },
 };
 

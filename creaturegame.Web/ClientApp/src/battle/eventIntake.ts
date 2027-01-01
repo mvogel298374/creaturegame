@@ -55,6 +55,7 @@ export function intakeEvent(
     playerId: next.playerId,
     foe: { id: next.foeId, label: presentation.foeName },
     pc: presentation.pc,
+    levelUpJingle: presentation.levelUpJingle,
     encounterIndex: next.encounterIndex,
     bossTrainerName: boss.name,
     bossIsLeader: boss.isLeader,

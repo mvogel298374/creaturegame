@@ -1,6 +1,7 @@
 import mitt from 'mitt';
 import { E2E } from '../testEnv';
 import type { TrainerPicture } from '../generations/presentation';
+import type { Jingle } from './jingle';
 
 type BridgeEvents = {
   // React → Phaser
@@ -13,7 +14,8 @@ type BridgeEvents = {
   leaveField: { side: 'player' | 'enemy'; to: 'Flying' | 'Underground' };
   returnToField: { side: 'player' | 'enemy' };
   playStatusSound: void;
-  playLevelUpSound: void;
+  playLevelUpSound: Jingle;
+  playMoveLearnedSound: Jingle;
   // A new wild enemy for the next encounter in the chain — load + slide in the sprite.
   spawnEnemy: { enemySpeciesId: number };
   // A trainer takes the foe's spot before their Pokémon comes in; dismissTrainer sends them off.

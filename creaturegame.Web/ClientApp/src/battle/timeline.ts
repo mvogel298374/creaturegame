@@ -3,6 +3,7 @@ import type { MoveInfo } from '../types/BattleEvents';
 import { bridge } from './PhaserBridge';
 import { formatMoveName, formatDamageRange } from '../utils/format';
 import { formatItemName } from './bag';
+import { jingleMs, type Jingle } from './jingle';
 import type { Trainer } from './trainer';
 import type { PcScript, TrainerPicture } from '../generations/presentation';
 import { parseLandName, parseRegionBiomes, type RegionBiome } from './regionMap';
@@ -274,7 +275,8 @@ export type BridgeCommand =
   | { type: 'returnToField'; side: Side }
   | { type: 'playHitSound'; isCrit: boolean }
   | { type: 'playStatusSound' }
-  | { type: 'playLevelUpSound' }
+  | { type: 'playLevelUpSound'; jingle: Jingle }
+  | { type: 'playMoveLearnedSound'; jingle: Jingle }
   | { type: 'spawnEnemy'; enemySpeciesId: number }
   | { type: 'showTrainer'; picture: TrainerPicture | null }
   | { type: 'dismissTrainer' }
@@ -308,6 +310,7 @@ export interface ExpandContext {
   /** The foe on the field and how lines name it; `{POKEMON}` is filled in. */
   foe?: { id: number; label: string };
   pc?: PcScript;
+  levelUpJingle?: Jingle;
   // 1 for the first battle of the run, 2+ for each chained encounter. Drives whether BattleStarted is the
   // scene's initial entry (handled by create()) or a mid-run enemy swap (slide in a new sprite). Optional
   // for tests; treated as the first encounter when absent.
@@ -343,6 +346,11 @@ const d    = (action: Action): Step => ({ kind: 'dispatch', action });
 const emit = (command: BridgeCommand): Step => ({ kind: 'emit', command });
 const w    = (ms: number): Step => ({ kind: 'wait', ms });
 const anim = (): Step => ({ kind: 'awaitAnim' });
+const playJingle = (type: 'playLevelUpSound' | 'playMoveLearnedSound', jingle?: Jingle): Step[] =>
+  jingle ? [emit({ type, jingle })] : [];
+/** Waits out the rest of a jingle that began `elapsed` ms ago, and never less than `least`. */
+const jingleEnd = (jingle: Jingle | undefined, elapsed: number, least: number): Step =>
+  w(Math.max(least, jingle ? Math.ceil(jingleMs(jingle)) - elapsed : 0));
 // Longer than the evolution screen can run, sprite load cap included.
 export const EVOLUTION_SCREEN_WAIT_MS = 8000;
 const TRAINER_INTRO_MS = 2500;
@@ -1132,20 +1140,20 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       const gains         = payload.statGains as StatBlock;
       const onBench        = payload.onBench as boolean;
       // A benched party member levelled up from the innate Exp-Share. Surface it the same way — announce it,
-      // play the fanfare, and show the attributed stat panel (named, so the player sees WHICH creature) — but
+      // play the jingle, and show the attributed stat panel (named, so the player sees WHICH creature) — but
       // do NOT touch the on-field creature's nameplate level or XP bar (no LEVELED_UP / XP_SET): only the
       // active lead drives those. The party strip reflects the bench member's new level via PartyUpdated.
       if (onBench) {
         return { steps: [
           w(150),
           d(log(`${cName} grew to level ${newLevel}!`)),
-          emit({ type: 'playLevelUpSound' }),
+          ...playJingle('playLevelUpSound', ctx.levelUpJingle),
           d({ type: 'SHOW_LEVEL_UP', creatureName: cName, level: newLevel, gains, totals: stats }),
-          w(700),
+          jingleEnd(ctx.levelUpJingle, 0, 700),
         ] };
       }
       // The active creature. The bar is full from the preceding gain. Reset it onto the new
-      // level's scale and tick the level, announce the level, play the level-up fanfare, then show the Gen 1
+      // level's scale and tick the level, announce the level, play the level-up jingle, then show the Gen 1
       // stat-gain panel (gains + new totals) and refill the bar to the leftover XP. The panel is NOT
       // auto-hidden here: it stays up until the player's next click (BattleScreen dispatches HIDE_LEVEL_UP).
       return { steps: [
@@ -1153,11 +1161,11 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         d({ type: 'LEVELED_UP', newLevel, xpToNextLevel }),
         w(150),
         d(log(`${cName} grew to level ${newLevel}!`)),
-        emit({ type: 'playLevelUpSound' }),
+        ...playJingle('playLevelUpSound', ctx.levelUpJingle),
         d({ type: 'SHOW_LEVEL_UP', creatureName: cName, level: newLevel, gains, totals: stats }),
         w(300),
         d({ type: 'XP_SET', value: xpThisLevel }),
-        w(500),
+        jingleEnd(ctx.levelUpJingle, 300, 500),
       ] };
     }
 
@@ -1165,7 +1173,12 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     case 'MoveLearned': {
       const cName = payload.creatureName as string;
       const mName = payload.moveName as string;
-      return { steps: [w(150), d(log(`${cName} learned ${formatMoveName(mName)}!`)), w(600)] };
+      return { steps: [
+        w(150),
+        d(log(`${cName} learned ${formatMoveName(mName)}!`)),
+        ...playJingle('playMoveLearnedSound', ctx.levelUpJingle),
+        jingleEnd(ctx.levelUpJingle, 0, 600),
+      ] };
     }
 
     case 'MoveReplacementRequired': {
@@ -1613,7 +1626,8 @@ function emitCommand(c: BridgeCommand): void {
     case 'returnToField':      bridge.emit('returnToField', { side: c.side }); break;
     case 'playHitSound':       bridge.emit('playHitSound', { isCrit: c.isCrit }); break;
     case 'playStatusSound':    bridge.emit('playStatusSound', undefined); break;
-    case 'playLevelUpSound':   bridge.emit('playLevelUpSound', undefined); break;
+    case 'playLevelUpSound':   bridge.emit('playLevelUpSound', c.jingle); break;
+    case 'playMoveLearnedSound': bridge.emit('playMoveLearnedSound', c.jingle); break;
     case 'spawnEnemy':         bridge.emit('spawnEnemy', { enemySpeciesId: c.enemySpeciesId }); break;
     case 'showTrainer':        bridge.emit('showTrainer', { picture: c.picture }); break;
     case 'dismissTrainer':     bridge.emit('dismissTrainer', undefined); break;

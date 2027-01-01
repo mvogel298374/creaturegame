@@ -5,6 +5,8 @@
  * Square oscillator + fast frequency envelope reproduces that punchy character.
  */
 
+import type { Jingle, JingleNote, JingleVoice } from './jingle';
+
 let ctx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 // Applied to masterGain.gain once it exists; read by getMasterVolume() before then. Kept separate from the
@@ -151,12 +153,61 @@ export function playStatusApplied(): void {
   burst({ startFreq: 380, endFreq: 220, duration: 0.08, volume: 0.22, delayStart: 0.09 });
 }
 
-/** Level-up fanfare — quick ascending arpeggio */
-export function playLevelUp(): void {
-  const notes = [523, 659, 784, 1047]; // C5 E5 G5 C6
-  notes.forEach((freq, i) => {
-    burst({ startFreq: freq, endFreq: freq * 0.97, duration: 0.10, volume: 0.3, delayStart: i * 0.09 });
-  });
+const JINGLE_VOICE_GAIN = 0.12;
+
+function customWave(samples: readonly number[]): PeriodicWave {
+  const size = samples.length / 2;
+  const real = new Float32Array(size);
+  const imag = new Float32Array(size);
+  for (let k = 1; k < size; k++)
+    samples.forEach((sample, n) => {
+      const angle = (2 * Math.PI * k * n) / samples.length;
+      real[k] += sample * Math.cos(angle);
+      imag[k] += sample * Math.sin(angle);
+    });
+  return ac().createPeriodicWave(real, imag);
+}
+
+function playJingleNote(voice: JingleVoice, wave: PeriodicWave | null, note: JingleNote, start: number): void {
+  if (!note.hz) return;
+  const a = ac();
+  const end = start + note.ms / 1000;
+  const osc = a.createOscillator();
+  const gain = a.createGain();
+  osc.connect(gain);
+  gain.connect(master());
+
+  if (wave) osc.setPeriodicWave(wave);
+  else osc.type = 'square';
+  osc.frequency.setValueAtTime(note.hz, start);
+  if (voice.vibrato) {
+    const { delayMs, everyMs, hz } = voice.vibrato;
+    for (let ms = delayMs, up = true; ms < note.ms; ms += everyMs, up = !up)
+      osc.frequency.setValueAtTime(note.hz + (up ? hz : -hz), start + ms / 1000);
+  }
+
+  const volume = (note.volume ?? 1) * JINGLE_VOICE_GAIN;
+  gain.gain.setValueAtTime(volume, start);
+  if (note.fadeMs) {
+    const fadeEnd = Math.min(note.fadeMs, note.ms);
+    gain.gain.linearRampToValueAtTime(volume * (1 - fadeEnd / note.fadeMs), start + fadeEnd / 1000);
+  }
+
+  osc.start(start);
+  osc.stop(end);
+}
+
+/** Plays every voice of a jingle from now. */
+export function playJingle(jingle: Jingle): void {
+  const now = ac().currentTime;
+  for (const voice of jingle) {
+    const wave = voice.wave === 'square' ? null : customWave(voice.wave);
+    let start = now;
+    for (const note of voice.notes) {
+      playJingleNote(voice, wave, note, start);
+      start += note.ms / 1000;
+    }
+  }
 }
 
 /** A Poké Ball opening: a click, then a rising sweep */
