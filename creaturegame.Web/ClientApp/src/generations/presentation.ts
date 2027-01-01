@@ -84,6 +84,8 @@ export interface TrainerCast {
   sentOut: string;
   /** `{ITEM}` is filled in too. */
   usedItem: string;
+  /** `{PLAYER}` is filled in too. */
+  defeated: string;
   /** `{PLAYER}` and `{MONEY}` are filled in. */
   prizeMoney: string;
 }

@@ -28,6 +28,7 @@ describe('trainerAt — who stands at a stop', () => {
       picture: cast.classes['cooltrainer-f'].picture,
       wantsToFight: 'Trainer Pyra wants to fight!',
       sentOut: 'Trainer Pyra sent out {POKEMON}!',
+      defeated: '{PLAYER} defeated Trainer Pyra!',
     });
   });
 

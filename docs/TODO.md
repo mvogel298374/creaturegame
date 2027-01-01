@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3, 5 and 6) · Progressive difficulty · "Defeated" line · Pay Day |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3, 5 and 6) · Progressive difficulty · Pay Day |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -61,7 +61,6 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Cost | Ready? | Next step |
 |:-----|:----:|:-------|:----------|
-| **"RED defeated …!" line** (§4.2) | S | ⚠️ all drafted | Confirm the drafted lines. |
 | **Pay Day pays its coins** (§4.2) | S | ⚠️ all drafted | Confirm the scale and the drafted lines. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
@@ -163,15 +162,6 @@ Nothing open. Stone evolutions shipped 2026-12-24 (`TODO_ARCHIVE.md` → *§4.1 
   - **Data vs runtime:** runtime.
   - **Overlap:** Story's road (§4.8) covers fixed levels and trainers for Story, so this entry is now about Sandbox.
   - **Dependencies:** none (the per-area floor was settled 2026-10-17, §9).
-
-- [ ] **"RED defeated …!" line** (S, ~25k tokens, from prize money's requirements review 2027-01-01). Gen 1 says it between the last faint and the
-  prize; ours goes straight to the prize. **DoR:** ⚠️ every line below is a draft.
-  - **Acceptance:** after beating an Elite, a boss or a Leader the log says "RED defeated HIKER!", "RED defeated Trainer Nox!" or "RED defeated Leader
-    Brock!", then "RED got …₽ for winning!". A loss or a wild win shows neither.
-  - **Gen 1 source (source-confirmed):** pokered `engine/battle/core.asm` `TrainerBattleVictory` prints `_TrainerDefeatedText`, "<PLAYER> defeated
-    <TRAINER>!", then the trainer's own words, then the money. *Out of scope:* the trainer's picture returning and their parting words.
-  - **Gen-variable surface:** wording only, a line in the client's `TrainerCast` beside `prizeMoney`. **Data vs runtime:** runtime, client only.
-  - **Tests:** the line comes right before the prize and names the trainer as the intro did. **E2E:** none. **Dependencies:** none; prize money shipped 2027-01-01.
 
 - [ ] **Pay Day pays its coins** (S, ~40k tokens, from prize money's requirements review 2027-01-01). The move logs "Coins scattered everywhere!" and pays
   nothing (`MoveEffects.cs`, `PayDayEffect`). **DoR:** ⚠️ every line below is a draft.

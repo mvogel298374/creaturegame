@@ -103,6 +103,33 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.2 The "RED defeated …!" line ✅ DONE (2027-01-01)
+
+*(S.)* From prize money's requirements review; confirmed and greenlit by Mo 2027-01-01.
+
+**The entry as it stood.**
+
+- **"RED defeated …!" line** (S, ~25k tokens, from prize money's requirements review 2027-01-01). Gen 1 says it between the last faint and the
+  prize; ours goes straight to the prize. **DoR:** ✅ Ready; confirmed by Mo 2027-01-01.
+  - **Acceptance:** after beating an Elite, a boss or a Leader the log says "RED defeated HIKER!", "RED defeated Trainer Nox!" or "RED defeated Leader
+    Brock!", then "RED got …₽ for winning!". A loss or a wild win shows neither.
+  - **Gen 1 source (source-confirmed):** pokered `engine/battle/core.asm` `TrainerBattleVictory` prints `_TrainerDefeatedText`, "<PLAYER> defeated
+    <TRAINER>!", then the trainer's own words, then the money. *Out of scope:* the trainer's picture returning and their parting words.
+  - **Gen-variable surface:** wording only, a line in the client's `TrainerCast` beside `prizeMoney`. **Data vs runtime:** runtime, client only.
+  - **Tests:** the line comes right before the prize and names the trainer as the intro did. **E2E:** none. **Dependencies:** none; prize money shipped 2027-01-01.
+
+**As built.** Client only, with no new event and no server change.
+
+- `TrainerCast` gained `defeated` (`'{PLAYER} defeated {TRAINER}!'`, `gen1Trainers.ts`), beside `prizeMoney`.
+- `trainerAt` (`trainer.ts`) fills in the trainer, so the line names them as the intro did.
+- The `PrizeMoneyWon` arm in `timeline.ts` logs it right before the prize line. Without a known trainer only the prize line shows.
+
+**Tests.** `reconnectReplay.test.ts` (*a beaten trainer*, and the same lines after a refresh) and `trainer.test.ts`. No "E2E:" line.
+
+**Reviews.** None: wording and display only, no logic-heavy code (G3). No C# changed, so the format and lint steps did not apply.
+
+---
+
 ## §4.2 Prize money from trainers ✅ DONE (2027-01-01)
 
 *(M.)* Requested by Mo 2027-01-01; all seven DoR items confirmed the same day.

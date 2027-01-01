@@ -90,6 +90,24 @@ describe('a burst that enters a gym', () => {
   });
 });
 
+describe('a beaten trainer', () => {
+  it.each([
+    ['EliteBattle', 'hiker', null, 'RED defeated HIKER!'],
+    ['BossBattle', 'juggler', BOSS, 'RED defeated Trainer Nox!'],
+    ['BossBattle', 'leader', { name: 'Brock', trainerClass: 'leader', isLeader: true }, 'RED defeated Leader Brock!'],
+  ])('at %s (%s) is named right before the prize', (kind, trainerClass, boss, line) => {
+    const lines = receiveBurst(FRESH, [
+      ['RunPresentationRevealed', { generation: 'One', typeRoster: [], trainerName: 'RED' }],
+      ['BiomeEntered', { biomeId: 'here', biomeName: 'Here', types: ['Rock'] }],
+      ['BiomeNodePlanRevealed', { nodeKinds: [kind], boss }],
+      ['RunNodeEntered', { kind, trainerClass }],
+      ['PrizeMoneyWon', { amount: 40, goldTotal: 40 }],
+    ]);
+
+    expect(lines.slice(-2)).toEqual([line, 'RED got 40₽ for winning!']);
+  });
+});
+
 describe('a reconnect replay rebuilds the screen', () => {
   it('a refresh mid-boss restores the trail, the pin, the lead and the trainer framing the ladder shows', () => {
     const { state } = receiveAll(FRESH, MID_BOSS_REPLAY);
@@ -172,6 +190,10 @@ describe('a reconnect replay rebuilds the screen', () => {
     ]);
 
     expect(vsLines(live.state)).toEqual([`CHARIZARD VS TAMER's MUK`]);
+    for (const client of [live, refreshed]) {
+      const won = receive(client, ['PrizeMoneyWon', { amount: 46, goldTotal: 46 }]);
+      expect(won.state.log.slice(-2).map(l => l.message)).toEqual(['You defeated TAMER!', 'You got 46₽ for winning!']);
+    }
     expect(vsLines(refreshed.state)).toEqual(vsLines(live.state));
   });
 

@@ -715,11 +715,14 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       })] };
 
     case 'PrizeMoneyWon': {
+      const player = () => ctx.trainerName || 'You';
+      const defeated = ctx.trainer?.defeated.replace('{PLAYER}', player);
       const line = (ctx.prizeMoney ?? '')
-        .replace('{PLAYER}', () => ctx.trainerName || 'You')
+        .replace('{PLAYER}', player)
         .replace('{MONEY}', String(payload.amount));
       return { steps: [
         w(300),
+        ...(defeated ? [d(log(defeated, 'event')), w(500)] : []),
         d({ type: 'SET_GOLD', gold: payload.goldTotal as number }),
         ...(line ? [d(log(line, 'loot'))] : []),
         w(500),

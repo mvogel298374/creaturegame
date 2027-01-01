@@ -569,12 +569,13 @@ the linked design doc instead — pull it there and leave only the pointer here.
 ## 5. Economy (bag, wallet, shop, rewards)
 
 ### Prize money from trainers
-- Beating an Elite, a boss or a Leader pays gold, in both modes: "RED got 40₽ for winning!". It comes before the badge and the reward choice, which
-  stays as it is.
+- Beating an Elite, a boss or a Leader pays gold, in both modes: "RED defeated Leader Brock!", then "RED got 40₽ for winning!". It comes before the
+  badge and the reward choice, which stays as it is.
 - The amount is Gen 1's, the trainer class's money × their Pokémon's level, divided by 35 like shop prices, at least 1 ₽. A level 10 BUG CATCHER pays
   3 ₽, a level 10 HIKER 10 ₽, Brock 40 ₽, Misty 59 ₽.
 - A wild win, a loss, a catch or a fight that ends by fleeing pays nothing.
-- Design detail → `ENCOUNTER_DESIGN.md` §5.2.  History → `TODO_ARCHIVE.md` → *§4.2 Prize money from trainers*.
+- Design detail → `ENCOUNTER_DESIGN.md` §5.2.  History → `TODO_ARCHIVE.md` → *§4.2 Prize money from trainers* and
+  *§4.2 The "RED defeated …!" line*.
 
 ### In-battle item party-targeting
 - Using a Potion/Full Restore-class healing item, a status cure, an Ether/Elixir-class PP restore, or a

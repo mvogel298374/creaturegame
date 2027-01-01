@@ -45,5 +45,6 @@ export const GEN1_TRAINERS: TrainerCast = {
   wantsToFight: '{TRAINER} wants to fight!',
   sentOut: '{TRAINER} sent out {POKEMON}!',
   usedItem: '{TRAINER} used {ITEM} on {POKEMON}!',
+  defeated: '{PLAYER} defeated {TRAINER}!',
   prizeMoney: '{PLAYER} got {MONEY}₽ for winning!',
 };

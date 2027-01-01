@@ -31,13 +31,15 @@ export interface Trainer {
   wantsToFight: string;
   /** Still holds `{POKEMON}`. */
   sentOut: string;
+  /** Still holds `{PLAYER}`. */
+  defeated: string;
 }
 
 export function trainerAt(boss: Boss | null, stop: Stop, cast: TrainerCast): Trainer | null {
   const found = whoWaits(boss, stop, cast);
   if (!found) return null;
   const fill = (line: string) => line.replace('{TRAINER}', found.title);
-  return { ...found, wantsToFight: fill(cast.wantsToFight), sentOut: fill(cast.sentOut) };
+  return { ...found, wantsToFight: fill(cast.wantsToFight), sentOut: fill(cast.sentOut), defeated: fill(cast.defeated) };
 }
 
 function whoWaits(boss: Boss | null, stop: Stop, cast: TrainerCast): Pick<Trainer, 'title' | 'picture'> | null {

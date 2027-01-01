@@ -669,6 +669,8 @@ Beating an Elite, a boss or a Leader pays gold on top of the reward choice, in b
   a level 10 HIKER pays 10 ₽, Brock 40 ₽, a level 50 BURGLAR 129 ₽. It doesn't rise with depth, though prices do.
 - **Order:** the wallet is paid once a party member is known to stand, then comes the badge, then the reward choice (`BattleRunEvent`).
   A win by mutual KO with a live bench pays, before the next lead is chosen, as in Gen 1 (pokered `engine/battle/core.asm`, `HandlePlayerMonFainted`). A wild win, a loss, a catch or a fled fight pays nothing.
+- **The log** says "RED defeated HIKER!" right before the money, as Gen 1 does (pokered `TrainerBattleVictory`). The client adds it to `PrizeMoneyWon`. The
+  trainer's own parting words and their picture coming back are left out.
 - **Who the trainer is** (`TrainerPicker`): a hash of the place, its node plan and the number of the stop, never a random draw, so a seed
   keeps its trainers and no other roll moves. A boss on a Story leg hashes the leg's whole map instead, so no two places of a leg share a name.
   The server picks and the client only looks up the name, picture and wording by class id, so the class shown is the class paid.

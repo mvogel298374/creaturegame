@@ -585,6 +585,7 @@ describe('expandEvent — control plane vs timeline', () => {
     const TRAINER = {
       title: 'Trainer Brook', picture: { src: '/brook.png' },
       wantsToFight: 'Trainer Brook wants to fight!', sentOut: 'Trainer Brook sent out {POKEMON}!',
+      defeated: '{PLAYER} defeated Trainer Brook!',
     };
     const start = (ctx: Partial<ExpandContext>) => expandEvent('BattleStarted',
       { playerName: 'BULBASAUR', playerId: 1, enemyName: 'ONIX', enemyId: 2, enemySpeciesId: 95, enemyLevel: 30 },
