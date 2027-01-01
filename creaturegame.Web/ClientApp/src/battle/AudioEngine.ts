@@ -153,6 +153,12 @@ export function playStatusApplied(): void {
   burst({ startFreq: 380, endFreq: 220, duration: 0.08, volume: 0.22, delayStart: 0.09 });
 }
 
+/** A stat change: one sweep, rising for a rise and falling for a fall */
+export function playStatChange(direction: 'up' | 'down'): void {
+  const [startFreq, endFreq] = direction === 'up' ? [330, 880] : [660, 220];
+  burst({ startFreq, endFreq, duration: 0.3, volume: 0.22 });
+}
+
 const JINGLE_VOICE_GAIN = 0.12;
 
 function customWave(samples: readonly number[]): PeriodicWave {

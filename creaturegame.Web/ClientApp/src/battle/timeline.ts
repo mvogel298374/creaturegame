@@ -275,6 +275,7 @@ export type BridgeCommand =
   | { type: 'returnToField'; side: Side }
   | { type: 'playHitSound'; isCrit: boolean }
   | { type: 'playStatusSound' }
+  | { type: 'playStatArrow'; side: Side; direction: 'up' | 'down'; count: 1 | 2 }
   | { type: 'playLevelUpSound'; jingle: Jingle }
   | { type: 'playMoveLearnedSound'; jingle: Jingle }
   | { type: 'spawnEnemy'; enemySpeciesId: number }
@@ -356,6 +357,7 @@ export const EVOLUTION_SCREEN_WAIT_MS = 8000;
 const TRAINER_INTRO_MS = 2500;
 const SENT_OUT_LINE_MS = 700;
 export const TRAINER_SLIDE_MS = 250;
+export const STAT_ARROW_MS = 400;
 const log  = (message: string, tone?: LogTone): Action => ({ type: 'LOG', message, tone });
 
 // ── Text helpers (pure) ──────────────────────────────────────────────────────
@@ -1359,7 +1361,17 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       const stat  = payload.stat as string;
       const dir   = delta > 0 ? 'rose' : 'fell';
       const sharp = Math.abs(delta) >= 2 ? ' sharply' : '';
-      return { steps: [w(120), d(log(`${cName}'s ${stat}${sharp} ${dir}!`))] };
+      return { steps: [
+        w(120),
+        emit({
+          type: 'playStatArrow',
+          side: side(payload.creatureId as number),
+          direction: delta > 0 ? 'up' : 'down',
+          count: sharp ? 2 : 1,
+        }),
+        w(STAT_ARROW_MS),
+        d(log(`${cName}'s ${stat}${sharp} ${dir}!`)),
+      ] };
     }
 
     case 'HazeClearedStages': {
@@ -1626,6 +1638,7 @@ function emitCommand(c: BridgeCommand): void {
     case 'returnToField':      bridge.emit('returnToField', { side: c.side }); break;
     case 'playHitSound':       bridge.emit('playHitSound', { isCrit: c.isCrit }); break;
     case 'playStatusSound':    bridge.emit('playStatusSound', undefined); break;
+    case 'playStatArrow':      bridge.emit('playStatArrow', { side: c.side, direction: c.direction, count: c.count }); break;
     case 'playLevelUpSound':   bridge.emit('playLevelUpSound', c.jingle); break;
     case 'playMoveLearnedSound': bridge.emit('playMoveLearnedSound', c.jingle); break;
     case 'spawnEnemy':         bridge.emit('spawnEnemy', { enemySpeciesId: c.enemySpeciesId }); break;

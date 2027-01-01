@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import type { Jingle } from './jingle';
 import { bridge } from './PhaserBridge';
 import {
-  expandEvent, healSummary, createTimelineRunner, type ExpandContext, type Step, type Action,
+  expandEvent, healSummary, createTimelineRunner, STAT_ARROW_MS, type ExpandContext, type Step, type Action,
 } from './timeline';
 
 describe('createTimelineRunner', () => {
@@ -351,6 +351,30 @@ describe('expandEvent — stat stages', () => {
   it('plain "fell" for a single-stage drop', () => {
     expect(logLines(expandEvent('StatStageChanged', { creatureName: 'ARTICUNO', stat: 'Defense', delta: -1 }, CTX).steps))
       .toEqual(["ARTICUNO's Defense fell!"]);
+  });
+
+  it.each([
+    ['a rise on the player', 1, 1, 'player', 'up', 1],
+    ['a sharp rise on the foe', 2, 2, 'enemy', 'up', 2],
+    ['a fall on the foe', 2, -1, 'enemy', 'down', 1],
+    ['a sharp fall on the player', 1, -2, 'player', 'down', 2],
+  ])('%s plays one arrow command and waits it out before the line', (_, creatureId, delta, side, direction, count) => {
+    const { steps } = expandEvent('StatStageChanged', { creatureName: 'MEW', creatureId, stat: 'Attack', delta }, CTX);
+    expect(emits(steps)).toEqual([{ type: 'playStatArrow', side, direction, count }]);
+    const arrow = steps!.findIndex(s => s.kind === 'emit');
+    expect(steps![arrow + 1]).toEqual({ kind: 'wait', ms: STAT_ARROW_MS });
+    expect(steps![arrow + 2]).toMatchObject({ kind: 'dispatch', action: { type: 'LOG' } });
+  });
+
+  it.each([
+    ['Haze', 'HazeClearedStages', { line: 'StatusChangesEliminated' }],
+    ['a stat at its limit', 'ButNothingHappened', {}],
+    ['a drop Mist stops in Gen 1', 'MoveFailed', {}],
+    ['a drop Mist stops by name', 'StatDropBlocked', {}],
+  ])('%s plays no arrow', (_, eventType, payload) => {
+    const { steps } = expandEvent(eventType, { creatureName: 'MEW', creatureId: 2, ...payload }, CTX);
+    expect(logLines(steps)).toHaveLength(1);
+    expect(emits(steps).filter(c => c.type === 'playStatArrow')).toEqual([]);
   });
 });
 

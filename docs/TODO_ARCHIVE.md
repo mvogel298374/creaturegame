@@ -103,6 +103,52 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Stat-change arrows ✅ DONE (2027-01-01)
+
+When a stat rises or falls in battle, an arrow slides up or down over that Pokémon with a short rising or falling sound,
+just before the log line. Design: `SPRITE_PRESENTATION.md` §1.8.
+
+The entry as it stood in `TODO.md`:
+
+- [x] **Stat-change arrows (S, user 2026-12-31).** When a Pokémon's stat rises or falls in battle, an arrow shows on its
+  sprite as it happens, with a sound: up for a rise, down for a fall. Today only the log line says so.
+  **DoR:** ✅ Ready (look, inline waiver and E2E line confirmed by the user 2026-12-31; sound added the same day).
+  - **Acceptance:** each `StatStageChanged` plays its arrow on the affected side, just before its log line, whatever
+    caused it (stat move, side effect, X item, Rage). A change of two or more stages shows two arrows. Several changes
+    in a row play one after the other. A change that fails (stat at its limit, Mist) shows none, and neither does Haze,
+    which resets stages without a per-stat event. Under reduced motion the arrow appears and goes without moving.
+    Each change also plays one short sound, rising for a rise and falling for a fall. It starts with the arrow, once the
+    move's own animation has finished; a change without an arrow is silent.
+  - **Design:** `timeline.ts` emits a new `playStatArrow` bridge command (side, direction, count) before the
+    line; `BattleScene` draws the arrow over the sprite, slides it up or down and fades it, about 400 ms. The timeline
+    waits that long, so arrows never overlap. Rises are red and falls blue. The stat is named by the log line only. The
+    sound is a new `AudioEngine` synth function like `playStatusApplied`, so it follows the volume setting; the scene
+    plays it on the same command, once per change, also when two arrows show.
+  - **Gen-variable surface:** none in the engine. The arrow and its sound are presentation, the same for every
+    generation, so they stay inline in the client (waived by the user 2026-12-31).
+  - **Gen 1 source:** Gen 1 has no such arrow: pokered `engine/battle/effects.asm` (`StatModifierUpEffect`,
+    `StatModifierDownEffect`) plays the move's own animation, then the text. It has no common stat-change sound either:
+    each move has its own (`data/moves/sfx.asm`, `MoveSoundTable`), and X items play the shared `XSTATITEM_ANIM`. Arrow
+    and sound are deliberate additions that keep the animation-then-text order.
+  - **Data vs runtime:** client only. The event already carries the creature's id and the signed `Delta`.
+  - **Quirk to test:** Vitest pins the side, direction and count, the arrow coming before the line, no arrow for Haze or
+    a failed change, and one sound per change in the matching direction. "E2E:" `stat-stage.spec.ts`, extended to assert
+    the arrow command.
+  - **Dependencies:** none. Move-specific animations can come later without changing it.
+
+**As built** (client only; no engine, wire or data change):
+- `timeline.ts`: `StatStageChanged` waits, sends one `playStatArrow` (side, direction, count 1 or 2), waits
+  `STAT_ARROW_MS` (400 ms), then logs the line.
+- `BattleScene.ts` draws the arrow or arrows (red up, blue down, white outline) at the side's rest spot rather than on the
+  sprite, so a Pokémon away with Fly or Dig gets it in its place. Under reduced motion it fades in place.
+- `AudioEngine.playStatChange` plays one sweep per change, through the master volume.
+- Haze, a stat at its limit and a Mist-blocked drop send no command.
+
+**Verified:** `test.ps1 -Web` passed, and so did the E2E finish step `stat-stage.spec.ts`. The arrows were viewed frame
+by frame in a muted browser; the sound was not listened to. .NET tests were not run (no .NET file changed).
+
+---
+
 ## §4.5 Level-up and move-learned jingle ✅ DONE (2027-01-01)
 
 Gen 1's level-up jingle replaces our own four-note arpeggio. It plays with each "grew to level" and "learned" line, and the

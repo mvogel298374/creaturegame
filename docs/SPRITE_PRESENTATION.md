@@ -1,6 +1,6 @@
-# SPRITE_PRESENTATION.md — creature sprites, cries and the level-up jingle: status + presentation ideas
+# SPRITE_PRESENTATION.md — creature sprites, cries, the level-up jingle and the stat-change arrow: status + presentation ideas
 
-> **Audience:** whoever touches creature-sprite rendering, cries, the level-up jingle (§1.7), the Phaser battle canvas, or scopes a visual-FX
+> **Audience:** whoever touches creature-sprite rendering, cries, the level-up jingle (§1.7), the stat-change arrow (§1.8), the Phaser battle canvas, or scopes a visual-FX
 > pass on top of the existing sprites.
 > **See also:** `GENERATION_PROFILE.md` §7.6 (defers a *second generation's* sprite/cry asset set — a
 > different question from this doc, which is entirely about the one set that already ships today);
@@ -264,6 +264,15 @@ Plays with each "grew to level" line and each "learned" line (level-up, evolutio
   Rare Candy the party menu plays the shorter `SFX_GET_ITEM_1`, because another sound bank is loaded. We use this one everywhere.
 
 **The wait is the jingle's own length,** not a sound-ended signal, so muted or blocked audio can't stall the run.
+
+### 1.8 The stat-change arrow
+
+Each `StatStageChanged` plays `playStatArrow` just before its log line: red and up for a rise, blue and down for a fall, two
+arrows for a change of two or more stages. `AudioEngine.playStatChange` plays one rising or falling sweep with it, whatever the count.
+- **Ours, not Gen 1's:** pokered plays only the move's own animation and sound, then the text. We keep that order.
+- **No overlap:** the timeline waits `STAT_ARROW_MS`, the length of the slide. Haze and failed changes send no command.
+- **Place:** the side's rest spot, not its sprite, so a Pokémon away with Fly or Dig still gets its arrow where it belongs.
+- **Reduced motion:** the arrow fades where it appears.
 
 ## 2. Known gaps / fragility (not blocking, worth knowing)
 

@@ -14,6 +14,7 @@ type BridgeEvents = {
   leaveField: { side: 'player' | 'enemy'; to: 'Flying' | 'Underground' };
   returnToField: { side: 'player' | 'enemy' };
   playStatusSound: void;
+  playStatArrow: { side: 'player' | 'enemy'; direction: 'up' | 'down'; count: 1 | 2 };
   playLevelUpSound: Jingle;
   playMoveLearnedSound: Jingle;
   // A new wild enemy for the next encounter in the chain — load + slide in the sprite.

@@ -663,6 +663,15 @@ the linked design doc instead — pull it there and leave only the pointer here.
   opens as the jingle starts.
 - Design detail → `SPRITE_PRESENTATION.md` §1.7.  History → `TODO_ARCHIVE.md` → *§4.5 Level-up and move-learned jingle*.
 
+### Stat-change arrows
+- When a stat rises or falls in battle, an arrow slides over that Pokémon just before the log line: red and up for a
+  rise, blue and down for a fall, two arrows for a change of two or more stages.
+- One short sound plays with it, rising or falling. It follows the volume setting.
+- Several changes play one after the other. A change that fails (a stat at its limit, Mist) and Haze show and sound
+  nothing.
+- With reduced motion the arrow fades where it appears.
+- Design detail → `SPRITE_PRESENTATION.md` §1.8.  History → `TODO_ARCHIVE.md` → *§4.5 Stat-change arrows*.
+
 ### Level-up stat panel (Gen 1 "Kanto Sage" skin)
 - Under the Gen 1 profile, the level-up stat panel (shown on a level-up, bottom-right, stacked above the party
   strip and player nameplate without covering them, until the player's next click) renders as an ink-on-fill box with the same double-line frame as the battle

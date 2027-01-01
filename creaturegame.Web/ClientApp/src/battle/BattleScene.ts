@@ -4,10 +4,14 @@ import * as Audio from './AudioEngine';
 import { E2E } from '../testEnv';
 import type { TrainerPicture } from '../generations/presentation';
 import type { Jingle } from './jingle';
-import { TRAINER_SLIDE_MS } from './timeline';
+import { STAT_ARROW_MS, TRAINER_SLIDE_MS } from './timeline';
 import { loadTrainerPicture } from './trainerPicture';
 
 const TRAINER_PX = 56;
+const SPRITE_PX = 96;
+const ARROW_PX = 32;
+const ARROW_UP = [16, 0, 32, 16, 22, 16, 22, 32, 10, 32, 10, 16, 0, 16];
+const ARROW_COLOUR = { up: 0xe53935, down: 0x1e88e5 };
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class BattleScene extends Phaser.Scene {
@@ -32,6 +36,8 @@ export class BattleScene extends Phaser.Scene {
   private onReturnToField = (e: { side: 'player' | 'enemy' }) => this.show(e.side);
   private onHitSound    = (e: { isCrit: boolean }) => (e.isCrit ? Audio.playHitCrit() : Audio.playHit());
   private onStatusSound = () => Audio.playStatusApplied();
+  private onStatArrow = (e: { side: 'player' | 'enemy'; direction: 'up' | 'down'; count: 1 | 2 }) =>
+    this.playStatArrow(e.side, e.direction, e.count);
   private onJingle = (jingle: Jingle) => Audio.playJingle(jingle);
   private onSpawnEnemy  = (e: { enemySpeciesId: number }) => this.spawnEnemy(e.enemySpeciesId);
   private onShowTrainer = (e: { picture: TrainerPicture | null }) => { void this.showTrainer(e.picture); };
@@ -110,6 +116,7 @@ export class BattleScene extends Phaser.Scene {
     bridge.on('returnToField', this.onReturnToField);
     bridge.on('playHitSound', this.onHitSound);
     bridge.on('playStatusSound', this.onStatusSound);
+    bridge.on('playStatArrow', this.onStatArrow);
     bridge.on('playLevelUpSound', this.onJingle);
     bridge.on('playMoveLearnedSound', this.onJingle);
     bridge.on('spawnEnemy', this.onSpawnEnemy);
@@ -394,6 +401,32 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  // Placed by the rest spot, not the sprite, which may be off the field (SPRITE_PRESENTATION.md §1.8).
+  private playStatArrow(side: 'player' | 'enemy', direction: 'up' | 'down', count: 1 | 2) {
+    Audio.playStatChange(direction);
+    const l = this.layout();
+    const [x, y, spriteScale] =
+      side === 'player' ? [l.playerRestX, l.playerRestY, l.playerScale] : [l.enemyRestX, l.enemyRestY, l.enemyScale];
+    const size = SPRITE_PX * spriteScale * 0.45;
+    const travel = direction === 'up' ? -size : size;
+    const still = reducedMotion();
+    const arrows = Array.from({ length: count }, (_, i) =>
+      this.add
+        .polygon(x + (i - (count - 1) / 2) * size * 1.1, still ? y : y - travel / 2, ARROW_UP, ARROW_COLOUR[direction])
+        .setStrokeStyle(2, 0xffffff)
+        .setScale(size / ARROW_PX)
+        .setAngle(direction === 'up' ? 0 : 180),
+    );
+    this.tweens.add({
+      targets: arrows,
+      ...(still ? {} : { y: y + travel / 2 }),
+      alpha: { value: 0, ease: 'Cubic.easeIn' },
+      duration: STAT_ARROW_MS,
+      ease: 'Sine.easeOut',
+      onComplete: () => arrows.forEach(a => a.destroy()),
+    });
+  }
+
   // A new wild enemy for the next encounter — load on demand + slide in (SPRITE_PRESENTATION.md §1.3).
   private spawnEnemy(enemySpeciesId: number) {
     this.enemySpeciesId = enemySpeciesId;
@@ -605,6 +638,7 @@ export class BattleScene extends Phaser.Scene {
     bridge.off('returnToField', this.onReturnToField);
     bridge.off('playHitSound', this.onHitSound);
     bridge.off('playStatusSound', this.onStatusSound);
+    bridge.off('playStatArrow', this.onStatArrow);
     bridge.off('playLevelUpSound', this.onJingle);
     bridge.off('playMoveLearnedSound', this.onJingle);
     bridge.off('spawnEnemy', this.onSpawnEnemy);
