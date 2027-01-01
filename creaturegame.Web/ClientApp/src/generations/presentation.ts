@@ -140,6 +140,8 @@ export interface GenerationPresentation {
   trainers: TrainerCast;
   /** How battle lines name the foe on the field; `{POKEMON}` is filled in. */
   foeName: string;
+  /** Pay Day's coins after a fight; `{PLAYER}` and `{MONEY}` are filled in. */
+  coinsPickedUp: string;
   pc: PcScript;
   /** Plays at each level gained and each move learned. */
   levelUpJingle: Jingle;
@@ -222,6 +224,7 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
     },
     trainers: GEN1_TRAINERS,
     foeName: 'Enemy {POKEMON}', // pokered home/text.asm, EnemyText
+    coinsPickedUp: '{PLAYER} picked up {MONEY}₽!', // pokered data/text/text_2.asm
     // pokered data/text, _ItemUseBallText07, _MonWasStoredText (without the box number) and _MonIsTakenOutText.
     pc: {
       name: "BILL's PC",

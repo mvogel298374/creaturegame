@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3, 5 and 6) · Progressive difficulty · Pay Day |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3, 5 and 6) · Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -59,9 +59,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 **A. Confirm the drafted lines, then Ready**
 
-| Item | Cost | Ready? | Next step |
-|:-----|:----:|:-------|:----------|
-| **Pay Day pays its coins** (§4.2) | S | ⚠️ all drafted | Confirm the scale and the drafted lines. |
+Nothing open.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -162,17 +160,6 @@ Nothing open. Stone evolutions shipped 2026-12-24 (`TODO_ARCHIVE.md` → *§4.1 
   - **Data vs runtime:** runtime.
   - **Overlap:** Story's road (§4.8) covers fixed levels and trainers for Story, so this entry is now about Sandbox.
   - **Dependencies:** none (the per-area floor was settled 2026-10-17, §9).
-
-- [ ] **Pay Day pays its coins** (S, ~40k tokens, from prize money's requirements review 2027-01-01). The move logs "Coins scattered everywhere!" and pays
-  nothing (`MoveEffects.cs`, `PayDayEffect`). **DoR:** ⚠️ every line below is a draft.
-  - **Gen 1 source (source-confirmed):** each hit adds 2 × the user's level (`engine/battle/move_effects/pay_day.asm`), a foe's Pay Day included. After a won
-    fight, wild or trainer, the player gets the total: "<PLAYER> picked up ¥…!" (`engine/battle/end_of_battle.asm`), after a trainer's prize and before evolutions.
-    A loss, a flight or a catch pays nothing.
-  - **Acceptance:** after a won fight with Pay Day hits the log says "RED picked up 3₽!" and the wallet grows by that much, in both modes.
-  - **Amount (your call):** the fight's total ÷ 35, rounded, at least 1₽, like prizes (`RunMoney`): three hits at level 20 are ¥120, so 3₽.
-    Dividing each hit on its own instead would pay at least 1₽ per hit.
-  - **Gen-variable surface:** the amount per hit is already `IBattleRules.PayDayCoinMultiplier`; the line is client wording. **Data vs runtime:** runtime.
-  - **Tests:** hits add up, the foe's included; nothing after a loss, flight or catch; order prize, coins, badge. **E2E:** none. **Dependencies:** none; prize money shipped 2027-01-01.
 
 ### 4.3 Generation Profile — presentation catalog (Stage 4d+) and the falsification rule
 
@@ -586,6 +573,9 @@ recommendation, and what it unblocks.
   by depth; on a mutual KO with a live bench it is paid before the next lead is chosen. The map's boss returns after a refresh through
   the replayed node plan, so `RunMapSnapshot` carries only the current trainer class. Waived: no test that a catch pays nothing, as it
   can't be reached (trainers block balls, and a wild catch has no trainer). Record: `TODO_ARCHIVE.md` → *§4.2 Prize money from trainers*.
+- **Pay Day's coins** (rulings by Mo, 2027-01-01): the fight's total is divided by 35 once, not per hit, at least 1₽. A fight ended by Roar,
+  Whirlwind or Teleport pays, as in Gen 1, unless an own Pokémon fainted in it; a loss or a catch pays nothing. Record: `TODO_ARCHIVE.md` →
+  *§4.2 Pay Day pays its coins*.
 - **Stone encounter floors** (rulings by Mo, 2026-12-25): Nidoking and Nidoqueen floor at 23, and Clefable may hold
   Metronome at 12. Reasons: `ENCOUNTER_DESIGN.md` §3.8. Record: `TODO_ARCHIVE.md` → *§4.2 Moon Stone encounter floor*.
 - **CHECK POKEMON status screen** (rulings by Mo, 2026-12-27): the field labels (EXP POINTS, OT/ and the like) stay inline

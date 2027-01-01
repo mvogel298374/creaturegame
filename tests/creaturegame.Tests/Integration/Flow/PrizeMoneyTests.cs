@@ -49,7 +49,7 @@ public class PrizeMoneyTests
                 NodePlanFactory = (_, _) => plan,
                 Wallet = wallet,
                 Trainers = trainers,
-                PrizeGold = money => RunMoney.ToGold(money),
+                MoneyToGold = money => RunMoney.ToGold(money),
             }
         );
         await director.RunAsync();

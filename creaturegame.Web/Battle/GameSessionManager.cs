@@ -141,7 +141,7 @@ public sealed class GameSessionManager(
             Courses = [.. session.Routes.Select(r => r.Course)],
             Wallet = session.Wallet,
             Trainers = profile.Trainers,
-            PrizeGold = money => RunMoney.ToGold(money),
+            MoneyToGold = money => RunMoney.ToGold(money),
             RewardSupplier = EncounterFactory.BuildRewardSupplier(
                 session.AllItems,
                 session.AllMoves,

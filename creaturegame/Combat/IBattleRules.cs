@@ -601,6 +601,9 @@ public interface IBattleRules
     /// <summary>Pay Day's money per user level, picked up after the battle.</summary>
     int PayDayCoinMultiplier { get; }
 
+    /// <summary>How much of Pay Day's money the player picks up after the battle. See GENERATION_SEAMS.md §2 (Pay Day).</summary>
+    int CoinsPickedUp(ScatteredCoins coins, BattleEnding ending, bool ownMemberFainted);
+
     /// <summary>The percent chance (0–100) a move's secondary effect applies on hit. See GENERATION_SEAMS.md §5.0.</summary>
     int GetSecondaryEffectChance(Attack move, SecondaryEffectKind effect);
 

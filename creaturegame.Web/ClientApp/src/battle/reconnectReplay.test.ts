@@ -108,6 +108,15 @@ describe('a beaten trainer', () => {
   });
 });
 
+it("Pay Day's coins are logged in the run's own wording", () => {
+  const lines = receiveBurst(FRESH, [
+    ['RunPresentationRevealed', { generation: 'One', typeRoster: [], trainerName: 'RED' }],
+    ['CoinsPickedUp', { amount: 3, goldTotal: 3 }],
+  ]);
+
+  expect(lines.at(-1)).toBe('RED picked up 3₽!');
+});
+
 describe('a reconnect replay rebuilds the screen', () => {
   it('a refresh mid-boss restores the trail, the pin, the lead and the trainer framing the ladder shows', () => {
     const { state } = receiveAll(FRESH, MID_BOSS_REPLAY);

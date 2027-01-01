@@ -744,6 +744,14 @@ describe('expandEvent — control plane vs timeline', () => {
     expect(dispatched(steps).some(a => a.type === 'SHOW_DROP')).toBe(false);
   });
 
+  it('CoinsPickedUp bumps the gold total and says who got it, in the generation\'s words', () => {
+    const { steps } = expandEvent('CoinsPickedUp', { amount: 3, goldTotal: 68 },
+      { ...CTX, trainerName: 'RED', coinsPickedUp: presentationFor('One').coinsPickedUp });
+    expect(logLines(steps)).toEqual(['RED picked up 3₽!']);
+    expect(logTones(steps)).toEqual(['loot']);
+    expect(dispatched(steps)).toContainEqual({ type: 'SET_GOLD', gold: 68 });
+  });
+
   it('RewardGranted (battle drop) bumps the gold total, logs a loot line, and raises the drop hover', () => {
     const { steps } = expandEvent('RewardGranted',
       { source: 'Battle', gold: 25, goldTotal: 25, itemNames: ['hyper-potion'] }, CTX);

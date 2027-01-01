@@ -74,6 +74,9 @@ public record BadgeWon(string BadgeId) : BattleEvent;
 /// <summary>Beating a trainer paid <paramref name="Amount"/>; <paramref name="GoldTotal"/> is the wallet after it.</summary>
 public record PrizeMoneyWon(int Amount, int GoldTotal) : BattleEvent;
 
+/// <summary>Pay Day's coins, picked up after the battle: <paramref name="Amount"/> in gold, <paramref name="GoldTotal"/> the wallet after it.</summary>
+public record CoinsPickedUp(int Amount, int GoldTotal) : BattleEvent;
+
 /// <summary>The run is over, with its summary; <see cref="BeatenBoss"/> names the final boss of a won run.</summary>
 public record RunEnded(
     int BattlesWon,

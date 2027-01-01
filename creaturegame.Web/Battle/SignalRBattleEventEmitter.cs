@@ -383,6 +383,7 @@ public sealed class SignalRBattleEventEmitter(
             ),
             BadgeWon e => ("BadgeWon", new { e.BadgeId }),
             PrizeMoneyWon e => ("PrizeMoneyWon", new { e.Amount, e.GoldTotal }),
+            CoinsPickedUp e => ("CoinsPickedUp", new { e.Amount, e.GoldTotal }),
             RewardGranted e => (
                 "RewardGranted",
                 new

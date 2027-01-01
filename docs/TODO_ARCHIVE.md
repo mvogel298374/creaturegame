@@ -103,6 +103,47 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.2 Pay Day pays its coins ✅ DONE (2027-01-01)
+
+*(S.)* From prize money's requirements review 2027-01-01: the move logged "Coins scattered everywhere!" and paid nothing.
+
+**As built** (`ENCOUNTER_DESIGN.md` §5.2, `GENERATION_SEAMS.md` §2):
+- Each hit adds 2 × the user's level to the battle's `ScatteredCoins`, kept by side; a called move counts.
+- `IBattleRules.CoinsPickedUp(coins, ending, ownMemberFainted)` decides the payout. `BattleRunEvent.PickUpCoins` divides the total by 35
+  once through `MoneyToGold` (renamed from `PrizeGold`), credits the wallet and emits `CoinsPickedUp(Amount, GoldTotal)`.
+- The client logs "RED picked up 3₽!" (`coinsPickedUp` on the generation's presentation). Order: prize, coins, badge, reward, evolutions.
+
+**Rulings** (Mo, 2027-01-01): the fight's total ÷ 35, rounded, at least 1₽. A fight ended by Roar, Whirlwind or Teleport pays as in
+Gen 1, unless an own Pokémon fainted in it. A catch or a loss pays nothing.
+
+**Correction.** The drafted entry first said a flight pays nothing. Checked against pokered, `wBattleResult` stays 0 after Roar,
+Whirlwind and Teleport, so they pay; Mo ruled so and the entry was corrected before the work was finished.
+
+**Reviews.** `requirements-review` found no behaviour error; its three findings were resolved (a double-knockout test added with Mo's
+approval, two wordings fixed). `pr-review` found it ready for a PR; its three recommendations were resolved (a log-wording test in
+`reconnectReplay.test.ts` added with Mo's approval, a `STATE_MODEL.md` sentence, a misleading comment in `BattleRunEvent.cs`).
+
+**Checks.** Format, lint and `test.ps1 -Dotnet -Web` passed. The entry named no "E2E:" line and E2E did not run; the line was not watched
+in a real fight.
+
+**Docs:** `ENCOUNTER_DESIGN.md` §5.2 and §9, `GENERATION_SEAMS.md` §2, `GAME_LOOP.md`, `STATE_MODEL.md`, `PRODUCT_SPEC.md` → Pay Day's
+coins, `TODO.md` §9.
+
+**The entry as it stood.**
+
+- **Pay Day pays its coins** (S, ~40k tokens, from prize money's requirements review 2027-01-01). The move logs "Coins scattered everywhere!" and pays
+  nothing (`MoveEffects.cs`, `PayDayEffect`). **DoR:** ✅ Ready; confirmed by Mo 2027-01-01.
+  - **Gen 1 source (source-confirmed):** each hit adds 2 × the user's level (`engine/battle/move_effects/pay_day.asm`), a foe's Pay Day included. After a won
+    fight, wild or trainer, the player gets the total: "<PLAYER> picked up ¥…!" (`engine/battle/end_of_battle.asm`), after a trainer's prize and before evolutions.
+    A loss or a catch pays nothing. Roar, Whirlwind and Teleport pay unless an own Pokémon fainted in that fight (corrected and ruled by Mo 2027-01-01).
+  - **Acceptance:** after a won fight with Pay Day hits the log says "RED picked up 3₽!" and the wallet grows by that much, in both modes.
+  - **Amount (confirmed by Mo):** the fight's total ÷ 35, rounded, at least 1₽, like prizes (`RunMoney`): three hits at level 20 are ¥120, so 3₽.
+    Dividing each hit on its own instead would pay at least 1₽ per hit.
+  - **Gen-variable surface:** the amount per hit is already `IBattleRules.PayDayCoinMultiplier`; the line is client wording. **Data vs runtime:** runtime.
+  - **Tests:** hits add up, the foe's included; nothing after a loss or catch; a fled fight pays, but not after an own faint; order prize, coins, badge. **E2E:** none. **Dependencies:** none; prize money shipped 2027-01-01.
+
+---
+
 ## §4.2 The "RED defeated …!" line ✅ DONE (2027-01-01)
 
 *(S.)* From prize money's requirements review; confirmed and greenlit by Mo 2027-01-01.

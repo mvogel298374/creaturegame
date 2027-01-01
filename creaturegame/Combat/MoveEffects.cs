@@ -51,6 +51,9 @@ public sealed class MoveEffectContext
 
     /// <summary>The foe's last selected and loaded move, for Counter.</summary>
     public required MoveRecord FoeMoves { get; init; }
+
+    /// <summary>The battle's running Pay Day total.</summary>
+    public required ScatteredCoins Coins { get; init; }
 }
 
 /// <summary>
@@ -180,14 +183,9 @@ public sealed class PayDayEffect : IMoveEffect
 
     public void Apply(MoveEffectContext ctx)
     {
-        // Coins are collected after the battle — no economy yet, so the event is the whole mechanic.
-        ctx.Emitter?.Emit(
-            new CoinsScattered(
-                ctx.Source.Name,
-                ctx.Source.Id,
-                ctx.Rules.PayDayCoinMultiplier * ctx.Source.Level
-            )
-        );
+        int amount = ctx.Rules.PayDayCoinMultiplier * ctx.Source.Level;
+        ctx.Coins.Add(ctx.Side, amount);
+        ctx.Emitter?.Emit(new CoinsScattered(ctx.Source.Name, ctx.Source.Id, amount));
     }
 }
 

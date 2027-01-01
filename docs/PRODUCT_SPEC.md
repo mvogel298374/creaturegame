@@ -577,6 +577,14 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Design detail → `ENCOUNTER_DESIGN.md` §5.2.  History → `TODO_ARCHIVE.md` → *§4.2 Prize money from trainers* and
   *§4.2 The "RED defeated …!" line*.
 
+### Pay Day's coins
+- Each Pay Day hit, the foe's included, scatters coins. After the fight they go into the wallet: "RED picked up 3₽!", after a trainer's prize
+  and before the badge.
+- The amount is Gen 1's, 2 × the user's level per hit, added up over the fight and divided by 35, at least 1 ₽. Three hits at level 20 pay 3 ₽.
+- A win always pays. A fight ended by Roar, Whirlwind or Teleport also pays, unless one of your Pokémon fainted in it. A loss or a catch pays
+  nothing.
+- Design detail → `ENCOUNTER_DESIGN.md` §5.2.  History → `TODO_ARCHIVE.md` → *§4.2 Pay Day pays its coins*.
+
 ### In-battle item party-targeting
 - Using a Potion/Full Restore-class healing item, a status cure, an Ether/Elixir-class PP restore, or a
   Revive/Max Revive shows a party-selection screen before the item is applied, matching Gen 1's "Use item on

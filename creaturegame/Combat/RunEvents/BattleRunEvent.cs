@@ -30,7 +30,8 @@ internal sealed class BattleRunEvent(
     Func<BiomeDefinition, TrainerItemStock?>? foeItemSupplier,
     Func<string?>? badgeSupplier,
     Func<TrainerClass?>? trainerSupplier,
-    Func<TrainerClass, int, int>? prizeSupplier
+    Func<TrainerClass, int, int>? prizeSupplier,
+    Func<int, int>? moneyToGold
 ) : IRunEvent
 {
     public async Task<Outcome> RunAsync(RunContext ctx)
@@ -94,16 +95,17 @@ internal sealed class BattleRunEvent(
         // consequence (win/loss, carried status, evolution). When no switch happened, `active` == `player`.
         var active = s.Player;
 
-        // Roar/Whirlwind ended the encounter (a side fled) — neither a win nor a loss. The player survives, so
-        // carry its status into the next event and advance the run; no XP/evolution (nothing fainted).
+        // A side fled: neither a win nor a loss. See GAME_LOOP.md §2 (Outcome).
         if (battle.EndedInFlee)
         {
+            PickUpCoins(battle, ctx);
             active.CarriedStatus = CaptureCarriedStatus(active);
             return new FledOutcome(PlayerFled: active.Battle.HasFled);
         }
 
         if (battle.EndedInCatch)
         {
+            PickUpCoins(battle, ctx);
             await EvolveLevelledAsync(s, active, preLevel, ctx);
             active.CarriedStatus = CaptureCarriedStatus(active);
             await OfferCaughtFoeAsync(enemy, s, ctx);
@@ -120,6 +122,7 @@ internal sealed class BattleRunEvent(
             return new BattleOutcome(false);
 
         PayPrizeMoney(trainer, enemy.Level, ctx);
+        PickUpCoins(battle, ctx);
         if (!active.IsAlive())
             await PromoteSurvivorAsync(s, ctx, active);
         if (badgeSupplier?.Invoke() is { } badge)
@@ -156,6 +159,15 @@ internal sealed class BattleRunEvent(
         int amount = prizeSupplier(trainer, lastLevel);
         wallet.Credit(amount);
         ctx.Emitter?.Emit(new PrizeMoneyWon(amount, wallet.Balance));
+    }
+
+    private void PickUpCoins(Battle battle, RunContext ctx)
+    {
+        if (wallet is null || moneyToGold is null || battle.CoinsPickedUp <= 0)
+            return;
+        int amount = moneyToGold(battle.CoinsPickedUp);
+        wallet.Credit(amount);
+        ctx.Emitter?.Emit(new CoinsPickedUp(amount, wallet.Balance));
     }
 
     // Active first, then the bench in roster order (STATE_MODEL.md §2).

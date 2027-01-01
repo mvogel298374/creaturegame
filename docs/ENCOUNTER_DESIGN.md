@@ -676,6 +676,15 @@ Beating an Elite, a boss or a Leader pays gold on top of the reward choice, in b
   The server picks and the client only looks up the name, picture and wording by class id, so the class shown is the class paid.
 - *Rejected:* a flat base per tier, because Gen 1 pays by class.
 
+**Pay Day's coins** are paid by the same scale, in both modes, wild fights included (rulings by Mo, 2027-01-01).
+
+- The fight's hits are added up first, either side's, then divided by 35 once, at least 1 ₽: three hits at level 20 are ¥120, so 3 ₽.
+- Which endings pay is a battle rule (`IBattleRules.CoinsPickedUp`, `GENERATION_SEAMS.md` §2, Pay Day). Gen 1 pays after a win and after
+  Roar, Whirlwind or Teleport, but not when they follow the faint of an own Pokémon. A catch or a loss pays nothing.
+- **Order:** prize, coins, badge, reward choice, evolutions. Prize, then coins, then evolutions is Gen 1's (pokered
+  `engine/battle/end_of_battle.asm`); where the badge and the reward choice sit is ours. The event is `CoinsPickedUp(Amount, GoldTotal)`.
+- *Rejected:* dividing each hit on its own, because every hit would then pay at least 1 ₽.
+
 ---
 
 ## 6. Mapping onto today's code
@@ -756,7 +765,7 @@ Each phase is shippable on its own and tightens the existing endless chain towar
 
 ## 9. Simulating Story's road  *(✅ tool, 2026-12-29 — `tools/RunSimulator`)*
 
-> The tables below predate prize money (§5.2, 2027-01-01). Simulated runs now earn it too, so a new run can buy more in shops.
+> The tables below predate prize money and Pay Day's coins (§5.2, 2027-01-01). Simulated runs now earn both, so a new run can buy more in shops.
 
 `dotnet run --project tools/RunSimulator -c Release` plays seeded runs per starter on the real `RunDirector`, `EncounterFactory` and
 battle engine, and prints how far they get. The same options and seeds print the same report. It measures the plan in `TODO.md` §4.8;

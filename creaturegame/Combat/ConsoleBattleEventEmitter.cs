@@ -482,6 +482,10 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine($"You got {e.Amount}₽ for winning!");
                 break;
 
+            case CoinsPickedUp e:
+                Console.WriteLine($"You picked up {e.Amount}₽!");
+                break;
+
             case BadgeWon e:
                 Console.WriteLine(
                     $"You received the {e.BadgeId.Replace("-", "").ToUpperInvariant()}!"

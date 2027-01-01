@@ -331,6 +331,8 @@ export interface ExpandContext {
   trainerUsedItem?: string;
   /** How a prize reads; `{PLAYER}` and `{MONEY}` are filled in. */
   prizeMoney?: string;
+  /** How Pay Day's coins read, filled in like `prizeMoney`. */
+  coinsPickedUp?: string;
   // The current biome's display name (the one the player picked on the map) — used to title the boss banner
   // ("<Biome> boss Trainer <Name> looms ahead!"). Set by useBattleHub.
   biomeName?: string;
@@ -423,6 +425,17 @@ function rewardGrantedMsg(source: string, gold: number, itemNames: string[]): st
   const parts = [gold > 0 ? `${gold}₽` : null, ...itemNames.map(formatItemName)].filter((p): p is string => p !== null);
   const reward = parts.length > 0 ? parts.join(', ') : 'nothing this time';
   return source === 'Battle' ? `Found ${reward}!` : `The ${source.toLowerCase()} held ${reward}!`;
+}
+
+function moneyGained(wording: string | undefined, payload: Payload, trainerName?: string): Step[] {
+  const line = (wording ?? '')
+    .replace('{PLAYER}', () => trainerName || 'You')
+    .replace('{MONEY}', String(payload.amount));
+  return [
+    d({ type: 'SET_GOLD', gold: payload.goldTotal as number }),
+    ...(line ? [d(log(line, 'loot'))] : []),
+    w(500),
+  ];
 }
 
 const pcLine = (line: string | undefined, name: string | null): Step[] =>
@@ -715,19 +728,16 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       })] };
 
     case 'PrizeMoneyWon': {
-      const player = () => ctx.trainerName || 'You';
-      const defeated = ctx.trainer?.defeated.replace('{PLAYER}', player);
-      const line = (ctx.prizeMoney ?? '')
-        .replace('{PLAYER}', player)
-        .replace('{MONEY}', String(payload.amount));
+      const defeated = ctx.trainer?.defeated.replace('{PLAYER}', () => ctx.trainerName || 'You');
       return { steps: [
         w(300),
         ...(defeated ? [d(log(defeated, 'event')), w(500)] : []),
-        d({ type: 'SET_GOLD', gold: payload.goldTotal as number }),
-        ...(line ? [d(log(line, 'loot'))] : []),
-        w(500),
+        ...moneyGained(ctx.prizeMoney, payload, ctx.trainerName),
       ] };
     }
+
+    case 'CoinsPickedUp':
+      return { steps: [w(300), ...moneyGained(ctx.coinsPickedUp, payload, ctx.trainerName)] };
 
     case 'BadgeWon': {
       const badgeId = payload.badgeId as string;

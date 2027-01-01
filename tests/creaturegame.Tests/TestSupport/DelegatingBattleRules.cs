@@ -77,6 +77,12 @@ public abstract class DelegatingBattleRules : IBattleRules
 
     public virtual int PayDayCoinMultiplier => _inner.PayDayCoinMultiplier;
 
+    public virtual int CoinsPickedUp(
+        ScatteredCoins coins,
+        BattleEnding ending,
+        bool ownMemberFainted
+    ) => _inner.CoinsPickedUp(coins, ending, ownMemberFainted);
+
     public virtual int RollDamageVariance() => _inner.RollDamageVariance();
 
     public virtual (int Min, int Max) DamageVarianceRange => _inner.DamageVarianceRange;

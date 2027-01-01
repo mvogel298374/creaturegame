@@ -30,6 +30,8 @@ enemy's switch must carry both. `Battle` also keeps each side's
 `MoveRecord` (the last selected and loaded move, read by Counter and, the selected one, by the turn order, and whether the loaded one is a released Bide) across a
 switch, and a send-out clears the foe's `LastMoveUsed` as well as the incoming creature's
 (`SendOutClearsBothLastMoves`); an enemy send-out must read the same member (`GENERATION_SEAMS.md` §2, Counter and Mirror Move).
+Two more things belong to the battle, not to a creature, and last through switches until it ends: the `ScatteredCoins` total and whether an own
+Pokémon has fainted (`GENERATION_SEAMS.md` §2, Pay Day).
 
 ---
 

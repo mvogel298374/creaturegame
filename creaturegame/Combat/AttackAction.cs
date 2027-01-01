@@ -20,6 +20,7 @@ public class AttackAction : IBattleAction
     private readonly BattleSide _side;
 
     private readonly LastDamage _lastDamage;
+    private readonly ScatteredCoins _coins;
 
     // Each side's last selected and loaded move (GENERATION_SEAMS.md §2, Counter).
     private readonly MoveRecord _ownMoves;
@@ -57,12 +58,14 @@ public class AttackAction : IBattleAction
         LastDamage? lastDamage = null,
         IBattleInput? input = null,
         MoveRecord? ownMoves = null,
-        MoveRecord? foeMoves = null
+        MoveRecord? foeMoves = null,
+        ScatteredCoins? coins = null
     )
     {
         _lastDamage = lastDamage ?? new LastDamage();
         _ownMoves = ownMoves ?? new MoveRecord();
         _foeMoves = foeMoves ?? new MoveRecord();
+        _coins = coins ?? new ScatteredCoins();
         _input = input;
         Source = source;
         _side = side;
@@ -936,7 +939,8 @@ public class AttackAction : IBattleAction
             _lastDamage,
             _input,
             _ownMoves,
-            _foeMoves
+            _foeMoves,
+            _coins
         )
         {
             CallingSlot = CallingSlot ?? _selectedMove,
@@ -1236,6 +1240,7 @@ public class AttackAction : IBattleAction
                 DealDamage = DealDamageToTarget,
                 LastDamage = _lastDamage,
                 FoeMoves = _foeMoves,
+                Coins = _coins,
             }
         );
     }

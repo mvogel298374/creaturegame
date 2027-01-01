@@ -153,6 +153,8 @@ emits none of the three.
 **Trainers and prize money (2027-01-01).** `BiomeNodePlanRevealed` also carries the route's boss (`RouteBoss`: name, class, Leader or
 not), and `RunNodeEntered` the trainer class of an Elite or boss stop. After beating a trainer, `BattleRunEvent` credits the wallet and
 emits `PrizeMoneyWon(Amount, GoldTotal)`, before the badge and the reward choice (`ENCOUNTER_DESIGN.md` §5.2).
+Pay Day's coins follow as `CoinsPickedUp(Amount, GoldTotal)`, also after a wild win, and after some
+fights that end by fleeing (`IBattleRules.CoinsPickedUp`).
 
 **Session-layer events (2026-07-31, a third origin category).** `RunPresentationRevealed` (the run's generation
 id + type roster, Generation Profile Stage 4a, `GENERATION_PROFILE.md` §7.2; and the player's name, for the badge line,

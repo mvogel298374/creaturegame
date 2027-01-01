@@ -66,6 +66,7 @@ export function intakeEvent(
     trainer: trainerAt(boss, next.stop, presentation.trainers),
     trainerUsedItem: presentation.trainers.usedItem,
     prizeMoney: presentation.trainers.prizeMoney,
+    coinsPickedUp: presentation.coinsPickedUp,
     biomeName,
   });
   return { intake: next, expansion };

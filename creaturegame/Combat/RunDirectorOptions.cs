@@ -68,8 +68,8 @@ public sealed record RunDirectorOptions
     /// <summary>Who an Elite or a boss is. Null = nameless trainers that pay no prize money.</summary>
     public TrainerRoster? Trainers { get; init; }
 
-    /// <summary>Turns the generation's prize money into run gold, web-layer tuning. Null = no prize money.</summary>
-    public Func<int, int>? PrizeGold { get; init; }
+    /// <summary>Turns the generation's money into run gold, web-layer tuning. Null = no prize money and no Pay Day coins.</summary>
+    public Func<int, int>? MoneyToGold { get; init; }
 
     /// <summary>Reward policy (drop rates, rarity curve, item eligibility) — web-layer tuning. Null = every
     /// reward roll is <see cref="RewardChoice.None"/>.</summary>

@@ -130,7 +130,7 @@ public sealed class RunDirector
             : null;
 
         Func<TrainerClass, int, int>? prize =
-            o.Trainers is { } cast && o.PrizeGold is { } toGold
+            o.Trainers is { } cast && o.MoneyToGold is { } toGold
                 ? (trainer, lastLevel) => toGold(cast.PrizeMoney(trainer, lastLevel))
                 : null;
 
@@ -158,7 +158,8 @@ public sealed class RunDirector
                 foeItems,
                 badge,
                 () => TrainerHere(tier),
-                prize
+                prize,
+                o.MoneyToGold
             );
         _battleEvent = Battle(EncounterTier.Normal, OrdinaryReward);
         _eliteEvent = Battle(EncounterTier.Elite, OrdinaryReward);

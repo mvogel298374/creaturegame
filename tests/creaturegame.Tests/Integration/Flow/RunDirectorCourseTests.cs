@@ -1,3 +1,4 @@
+using creaturegame.Attacks;
 using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.Generations;
@@ -33,6 +34,7 @@ public class RunDirectorCourseTests
         int seed,
         string? losesAt = null,
         string? tradesAt = null,
+        string? paysDayAt = null,
         Func<RewardChoice>? gymReward = null,
         ScriptedInput? input = null,
         int bench = 0,
@@ -61,6 +63,8 @@ public class RunDirectorCourseTests
                     party.Lead.MoveSet.Clear();
                     party.Lead.AddAttack(selfDestruct);
                 }
+                if (place == paysDayAt)
+                    party.Lead.MoveSet[0].Base.Effect = MoveEffect.PayDay;
                 var foe =
                     place == losesAt
                         ? Fighter("Leader", hp: 999, attack: 999, speed: 999, level: 50)
@@ -87,7 +91,7 @@ public class RunDirectorCourseTests
                 Courses = [.. routes.Select(r => r.Course)],
                 Wallet = new Wallet(),
                 Trainers = profile.Trainers,
-                PrizeGold = money => money,
+                MoneyToGold = money => money,
                 RewardSupplier = (ctx, _) =>
                 {
                     played.Rewarded.Add(place);
@@ -283,6 +287,20 @@ public class RunDirectorCourseTests
         Assert.Equal(
             [new RouteBoss("Brock", "leader", true), new RouteBoss("Misty", "leader", true)],
             AtTheGyms(run).OfType<BiomeNodePlanRevealed>().Select(p => p.Boss!)
+        );
+    }
+
+    [Fact]
+    public async Task PayDaysCoins_ComeBetweenThePrizeAndTheBadge()
+    {
+        var run = await PlayAsync(1, paysDayAt: Pewter);
+
+        Assert.Equal(
+            [typeof(PrizeMoneyWon), typeof(CoinsPickedUp), typeof(BadgeWon)],
+            AtTheGyms(run)
+                .Where(e => e is PrizeMoneyWon or CoinsPickedUp or BadgeWon)
+                .Take(3)
+                .Select(e => e.GetType())
         );
     }
 

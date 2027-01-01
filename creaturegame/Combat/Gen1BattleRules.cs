@@ -117,6 +117,12 @@ public sealed class Gen1BattleRules : IBattleRules
     // Gen 1: Pay Day yields money equal to twice the user's level.
     public int PayDayCoinMultiplier => 2;
 
+    // wBattleResult must be 0: pokered end_of_battle.asm, core.asm:817, :1031, :2293.
+    public int CoinsPickedUp(ScatteredCoins coins, BattleEnding ending, bool ownMemberFainted) =>
+        ending == BattleEnding.Won || (ending == BattleEnding.Fled && !ownMemberFainted)
+            ? coins.ByPlayer + coins.ByFoe
+            : 0;
+
     // Gen 1 Struggle recoil: half the damage dealt to the target.
     public int CalculateStruggleRecoil(Creature source, int damageDealt) =>
         Math.Max(1, damageDealt / 2);

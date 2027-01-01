@@ -20,6 +20,7 @@ public class Battle
     private readonly Bag? _playerBag;
     private readonly bool _escapable;
     private readonly LastDamage _lastDamage = new();
+    private readonly ScatteredCoins _coins = new();
     private readonly MoveRecord _playerMoves = new();
     private readonly MoveRecord _enemyMoves = new();
     private readonly bool _trainerBattle;
@@ -35,6 +36,7 @@ public class Battle
     private readonly HashSet<Creature> _participants = new();
 
     private int _turnNumber;
+    private bool _ownMemberFainted;
 
     /// <summary>True on a Roar/Whirlwind flee (wild only) rather than a faint — the run loop advances the
     /// encounter without a win/loss or XP.</summary>
@@ -47,6 +49,15 @@ public class Battle
     /// KO) — the enemy-faint check runs first. STATE_MODEL.md §2 / TODO_ARCHIVE.md → "Mutual KO ends the run
     /// even with a live bench".</summary>
     public bool PlayerWon { get; private set; }
+
+    private BattleEnding Ending =>
+        EndedInFlee ? BattleEnding.Fled
+        : EndedInCatch ? BattleEnding.Caught
+        : PlayerWon ? BattleEnding.Won
+        : BattleEnding.Lost;
+
+    /// <summary>The Pay Day money the player takes home, once the battle is over.</summary>
+    public int CoinsPickedUp => _rules.CoinsPickedUp(_coins, Ending, _ownMemberFainted);
 
     public Battle(
         Creature player,
@@ -203,7 +214,8 @@ public class Battle
                 _lastDamage,
                 _enemyInput,
                 _enemyMoves,
-                _playerMoves
+                _playerMoves,
+                _coins
             );
             var foeItem =
                 _rules.TrainerItemTiming == TrainerItemTiming.BeforeAnyMove && !FoeLockedIn()
@@ -759,7 +771,8 @@ public class Battle
             _lastDamage,
             _playerInput,
             _playerMoves,
-            _enemyMoves
+            _enemyMoves,
+            _coins
         );
 
     /// <summary>The forced faint-switch: asks the player which live bench member to send in; false (the battle is lost) when there's none.</summary>
@@ -860,6 +873,7 @@ public class Battle
 
     private void FaintPlayerCreature()
     {
+        _ownMemberFainted = true;
         if (_rules.FaintClearsStatus)
             PlayerCreature.ClearMajorStatus();
         _emitter?.Emit(new CreatureFainted(PlayerCreature.Name, PlayerCreature.Id));

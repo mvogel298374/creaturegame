@@ -319,7 +319,7 @@ public class GenerationProfileTests
             var options = BuildOptionsWith(profile);
 
             Assert.Same(profile.Trainers, options.Trainers);
-            Assert.Equal(40, options.PrizeGold!(1386));
+            Assert.Equal(40, options.MoneyToGold!(1386));
         }
     }
 
