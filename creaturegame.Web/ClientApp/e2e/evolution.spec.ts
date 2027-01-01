@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
-  answerRunPromptIfPresent, bridgeEvents, chooseBestMove, fightButton, isShowing, logLines, playCurrentRunUntil, startBattle,
-  waitForLog, walkSeedsUntil,
+  answerRunPromptIfPresent, bridgeEvents, chooseBestMove, dismissRewardChoiceIfPresent, fightButton, isShowing, keepMovesIfAsked,
+  logLines, playCurrentRunUntil, startBattle, waitForLog, walkSeedsUntil,
 } from './helpers';
 
 /**
@@ -173,6 +173,7 @@ test('a benched member evolves by stone on its own screen, and the battlefield i
   const dev = await page.request.get('/api/dev/status');
   expect((await dev.json()).enabled, 'forceStone and forceDraft need the backend in Dev Mode').toBe(true);
 
+  const rewardChoice = page.locator('.reward-modal');
   const stoneCard = page.locator('.reward-card--stone');
   const draftOffer = page.locator('.acquire-modal .acquire-sub');
   const onField = page.locator('.nameplate--player .nameplate-name');
@@ -182,15 +183,21 @@ test('a benched member evolves by stone on its own screen, and the battlefield i
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
     await startBattle(page, 'KADABRA', 31, seed, { forceStone: true, forceDraft: true });
     for (let turn = 0; turn < 200; turn++) {
-      if (await isShowing(stoneCard)) {
-        offered = await leadIsOut();
-        break;
+      if (await isShowing(rewardChoice)) {
+        if (await isShowing(stoneCard)) {
+          offered = await leadIsOut();
+          break;
+        }
+        await dismissRewardChoiceIfPresent(page);
+        continue;
       }
+      if (await keepMovesIfAsked(page)) continue;
       const log = await logLines(page);
       if (log.some(l => /Run over/.test(l))) break;
       const offer = (await isShowing(draftOffer)) ? ((await draftOffer.textContent().catch(() => '')) ?? '') : '';
       const wanted = STONE_USERS.test(offer) && !log.some(l => /joined the party!/.test(l));
-      if (await answerRunPromptIfPresent(page, { drafts: wanted ? 'accept' : 'decline' })) continue;
+      const drafts = !offer ? 'leave' : wanted ? 'accept' : 'decline';
+      if (await answerRunPromptIfPresent(page, { drafts, rewards: 'leave' })) continue;
       if (await fightButton(page).isEnabled().catch(() => false)) await chooseBestMove(page).catch(() => {});
       await page.waitForTimeout(80);
     }

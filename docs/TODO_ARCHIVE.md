@@ -103,6 +103,45 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §6 The benched-stone evolution test closes the offer it waits for ✅ DONE (2027-01-01)
+
+*(S, E2E code only.)* Found in Mo's full E2E run on 2027-01-01: `evolution.spec.ts` "a benched member
+evolves by stone on its own screen" failed with "no seeded run offered a stone to a benched member". Greenlit by Mo
+the same day.
+
+- **Cause (reproduced, from the saved trace):** the loop checked for the stone card, then called
+  `answerRunPromptIfPresent`, which took the gold, so an offer that rendered in between was lost. Three offers, seed 2
+  (NIDORINA) and seed 6 (EXEGGCUTE, twice), closed 14 to 55 ms after appearing. In seed 2 an unanswered "learn a move"
+  prompt then held the run until its turns ran out. In the other six seeds KADABRA lost before any stone was offered.
+  The game was right; badges and map (`b3e28e6`) did not cause it.
+- **Fix:** a `rewards: 'take' | 'leave'` option on the play loops (default `take`, so other specs are unchanged). The
+  test takes the gold only once the open reward prompt shows no stone. A draft whose text has not been read is left
+  for the next pass (the same race, found while reading; no lost draft seen in the trace). A new helper,
+  `keepMovesIfAsked`, declines a fifth move. `e2e/README.md` documents the reward policy.
+- **Checks on the final code:** `tsc` clean; Vitest passed; E2E `evolution.spec.ts` passed in one run (benched case
+  24.1 s). The full E2E suite was not re-run, and no .NET tests (no .NET change). G3 reviews did not apply (no
+  logic-heavy code).
+- **Left open:** the nameplate-follows-evolution assertion and the play helper hang on an open move grid stay in
+  `TODO.md` §6.
+
+**The entry as it stood.**
+
+- **The benched-stone evolution test closes the offer it waits for** (S, found in Mo's full E2E run on 2027-01-01;
+  greenlit by Mo the same day). `evolution.spec.ts` looks for the stone card, then calls `answerRunPromptIfPresent`,
+  which takes the gold. An offer that renders between the two is gone before the test sees it: the saved trace shows
+  three, in seeds 2 and 6, closed 14 to 55 ms after they appeared. In seed 2 a "learn a move" prompt, which nothing in
+  the loop answers, then held the run until its turns ran out. The game itself was right. **Reproduced.**
+  **DoR:** ✅ Ready.
+  - **Acceptance:** the test can't close a stone offer, or decline a draft, that it hasn't read; a "learn a move" prompt
+    no longer stalls its loop.
+  - **Design:** `answerRunPromptIfPresent` gets `rewards: 'take' | 'leave'` (default `take`, so no other spec changes).
+    The test passes `leave` and takes the gold only when the reward prompt is open without a stone. It leaves a draft
+    it hasn't read for the next pass, and keeps the old moves through a new helper, `keepMovesIfAsked`.
+  - **Gen surface:** none. **Gen 1 source:** n/a. **Data vs runtime:** neither, E2E code only. **Dependencies:** none.
+  - **Test:** the existing test is the check. **E2E:** `evolution.spec.ts`.
+
+---
+
 ## §4.8 Road to eight badges, step 4: badges and map ✅ DONE (2027-01-01)
 
 *(M.)* Planned with Mo 2027-01-01; all seven DoR items answered and confirmed the same day.

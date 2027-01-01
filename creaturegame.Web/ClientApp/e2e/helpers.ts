@@ -128,6 +128,18 @@ export async function dismissRewardChoiceIfPresent(page: Page): Promise<boolean>
   return false;
 }
 
+/** Declines a fifth move if the prompt is up, one of its two steps per call. Returns whether it acted. */
+export async function keepMovesIfAsked(page: Page): Promise<boolean> {
+  const modal = page.locator('.move-replace-modal');
+  for (const button of [modal.getByRole('button', { name: 'YES', exact: true }), modal.locator('.action-back')]) {
+    if (await button.isVisible().catch(() => false)) {
+      await button.click().catch(() => {});
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Set the starter level slider (defaults to 50 if left untouched). Driven by keyboard so the React
  * controlled input actually updates — Home jumps to the min (5), then ArrowRight steps up. */
 async function setStartLevel(page: Page, level: number): Promise<void> {
@@ -343,14 +355,16 @@ export type PlayOpts = {
   pokeCenter?: 'heal' | 'leave';
   /** `leave` for a spec whose target IS the forced send-in; otherwise the loop sends in the first live creature. */
   switchIn?: 'answer' | 'leave';
+  /** `leave` for a spec whose target IS a reward card; otherwise the loop takes the gold. */
+  rewards?: 'take' | 'leave';
 };
 
 /** Clears any run prompt; true when it answered one, so the caller re-checks before its next move. */
 export async function answerRunPromptIfPresent(
   page: Page,
-  opts: Pick<PlayOpts, 'drafts' | 'pokeCenter' | 'switchIn'> = {}
+  opts: Pick<PlayOpts, 'drafts' | 'pokeCenter' | 'switchIn' | 'rewards'> = {}
 ): Promise<boolean> {
-  const { drafts = 'accept', pokeCenter = 'heal', switchIn = 'answer' } = opts;
+  const { drafts = 'accept', pokeCenter = 'heal', switchIn = 'answer', rewards = 'take' } = opts;
 
   // A spec targeting this modal passes `leave` (e2e/README.md → draft policy).
   const acquire = page.locator('.acquire-modal');
@@ -378,7 +392,7 @@ export async function answerRunPromptIfPresent(
   if (pokeCenter !== 'leave' && (await answerPokeCenterIfPresent(page))) return true;
   return (
     (await leaveShopIfPresent(page)) ||
-    (await dismissRewardChoiceIfPresent(page)) ||
+    (rewards !== 'leave' && (await dismissRewardChoiceIfPresent(page))) ||
     (await chooseBiomeIfPresent(page))
   );
 }

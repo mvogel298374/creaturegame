@@ -39,6 +39,9 @@ on a few patterns instead of a seed:
 - **Choose the send-in policy** → `switchIn: 'answer' | 'leave'` on either loop (default `answer`: send in the
   first live creature, so a walk whose lead faints moves on instead of hanging). `leave` is for the spec whose
   target *is* the forced send-in (`forced-switch`).
+- **Choose the reward policy** → `rewards: 'take' | 'leave'` on either loop (default `take`: the gold). `leave` is for
+  the spec whose target *is* a reward card (the benched `evolution` case, which takes the gold itself once it has seen
+  the open prompt holds no stone).
 - **Choose the draft policy** → `drafts: 'accept' | 'decline' | 'leave'` on either loop. `accept` is the only
   way a party grows past one; `decline` keeps the run flowing while staying a party of one (which matters more
   than it looks — *every* creature that levels is eligible for the level-up prompts, so a drafted creature can
