@@ -207,8 +207,8 @@ for a debugger. The `trace-turn` skill drives the rest in Rider. Launching the t
   `PokeApiConnector` run, without throwaway code. Treat as read-only: fix data by editing the importer +
   re-running it (the `.db` files are committed, but only as the importer's output).
 - **`puppeteer`** — drives the running web UI to confirm the full game flow (title → select → battle →
-  status → faint → end) for changes tests can't capture. Start the dev stack (`.\dev.ps1`), then follow the
-  UI checklist. Launch the browser muted (`--mute-audio`) unless the check is about sound.
+  status → faint → end) for changes tests can't capture. Use the running dev stack, or start one (`.\dev.ps1`) if none
+  answers, then follow the UI checklist. Launch the browser muted (`--mute-audio`) unless the check is about sound.
 - **`rider`** — Rider's own MCP server, registered at user scope. It answers only while Rider has this solution open,
   and every call needs `rootFolder`. The skills `lint-diff` and `trace-turn` use it. Its run-configuration, terminal,
   `reformat_file`, SQL and `execute_tool` tools are denied in `.claude/settings.local.json` because they bypass

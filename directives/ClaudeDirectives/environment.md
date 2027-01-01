@@ -18,3 +18,7 @@ Lessons Claude derived from working in this environment.
 5. **One `docs-cleanup` stamp covers one commit.** The `post-commit` hook deletes the stamp, so a landing split into
    several commits needs a `docs-cleanup` run before each. Learned 2026-12-17: the CI smoke set landed as two
    commits on one stamp, and the second commit was blocked.
+6. **Use a dev stack that is already running.** Before `.\dev.ps1`, check whether :5100 and :5173 answer. If they do,
+   use that stack as it is: Mo may be mid-run, `dev.ps1` stops a running stack first, and runs don't survive a restart.
+   If it has to be restarted or stopped, ask Mo first, unless this session started it. Learned 2027-01-01: a hover check
+   restarted the stack during Mo's play session.
