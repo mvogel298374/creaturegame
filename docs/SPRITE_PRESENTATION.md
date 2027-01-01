@@ -281,6 +281,7 @@ their badge. `BadgeIcon` shows one cell, and its `fallback` when the picture doe
 `GenerationPresentation.badges`; `badgeViews` (`src/battle/badges.ts`) turns them and the badges won into what every screen draws.
 
 - *The case* (BADGES, beside MAP, on a Story run) follows pokered `engine/menus/draw_badges.asm`: two rows of four, a face until the badge is won.
+  Unlike Gen 1, the face shows at 35%, because faces and badges share the same greys (Mo, 2027-01-01).
   The names are ours. Gen 1 hides the eighth Leader behind a "?"; we show Giovanni, his face cut from his trainer picture (`BadgeSlot.face`; Mo, 2027-01-01).
 - *The map* marks a gym with the same cell, and its caption adds the Leader.
 - *Winning one* logs Brock's Gen 1 line for every Leader and plays the level-up jingle, as Gen 1 does for Brock.

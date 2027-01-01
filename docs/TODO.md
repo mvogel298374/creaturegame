@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3, 5 and 6) · Progressive difficulty |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3, 5 and 6) · Progressive difficulty · Prize money |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -59,7 +59,9 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 **A. Confirm the drafted lines, then Ready**
 
-Nothing open.
+| Item | Cost | Ready? | Next step |
+|:-----|:----:|:-------|:----------|
+| **Prize money from trainers** (§4.2) | M | ✅ | Your go. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -160,6 +162,48 @@ Nothing open. Stone evolutions shipped 2026-12-24 (`TODO_ARCHIVE.md` → *§4.1 
   - **Data vs runtime:** runtime.
   - **Overlap:** Story's road (§4.8) covers fixed levels and trainers for Story, so this entry is now about Sandbox.
   - **Dependencies:** none (the per-area floor was settled 2026-10-17, §9).
+
+- [ ] **Prize money from trainers** (M, ~120k tokens, requested by Mo 2027-01-01). Beating a trainer pays gold on top of
+  the reward choice, by Gen 1's rule, scaled to our prices. **DoR:** ✅ Ready; all seven
+  items confirmed by Mo 2027-01-01.
+  - **Gen 1 source (source-confirmed):** the trainer class's base money × the level of their last Pokémon. Base per class:
+    pokered `data/trainers/pic_pointers_money.asm` (BUG CATCHER 10, YOUNGSTER and LASS 15, HIKER 35, BEAUTY 70, BURGLAR 90,
+    every Leader 99); the sum: `engine/battle/read_trainer_party.asm`, `.LastLoop`; paid after "<PLAYER> defeated" with "<PLAYER> got
+    ¥… for winning!" (`engine/battle/core.asm`, `TrainerBattleVictory`). Wild Pokémon pay nothing.
+  - **Acceptance:** after beating an Elite, a boss or a Leader the log says "RED got 40₽ for winning!" and the wallet
+    grows by that much, before the badge and the reward choice. The choice, its gold bag included, stays as it is. A wild win, a loss
+    or a caught Pokémon pays nothing. The amount fits the class shown in the trainer intro.
+  - **Amount:** prize = base × level ÷ 35, rounded, at least 1₽. 35 is the shop's own divisor
+    (`ShopCalculator.PriceDivisor`), so a prize buys about what it did in Gen 1; the two share one constant.
+
+    | Trainer | Level | Gen 1 | Ours | For scale |
+    |:--|:-:|:-:|:-:|:--|
+    | BUG CATCHER | 10 | ¥100 | 3₽ | Potion ≈ 9₽ |
+    | HIKER | 10 | ¥350 | 10₽ | an Elite's gold bag at level 10 averages ≈ 21₽ or more |
+    | Brock | 14 | ¥1386 | 40₽ | |
+    | BEAUTY | 20 | ¥1400 | 40₽ | |
+    | BURGLAR | 50 | ¥4500 | 129₽ | an Elite's gold bag at level 50 averages ≈ 107₽ or more |
+
+  - **Rulings (Mo, 2027-01-01):** every trainer fight pays, Elites, bosses and Leaders, in both modes; by trainer class, as in Gen 1, not
+    a flat base per tier; no extra rise by depth, though shop prices rise with it; its own log line, before the badge and the reward.
+  - **Who the trainer is moves to the server.** Today the client picks the class and a boss's invented name (`trainer.ts`,
+    `bossTrainer.ts`), a pure hash of the place, its plan and the stop number (on a Story leg, of the leg's map). The server takes over
+    the same calculation, so a seed keeps its trainers and no random number is drawn.
+    1. *Content:* a trainer roster on `GenerationProfile`: class ids with base money, classes by type, the other classes, and boss names by
+       type with their class; a Leader's base is 99.
+    2. *Wire:* `BiomeNodePlanRevealed` also carries the boss (name, class, Leader or not), because the map's ladder names them on
+       arrival; `RunNodeEntered` carries an Elite's class; `RunMapSnapshot` carries both for a refresh.
+    3. *Client:* keeps each class's name, picture and wording, looked up by class id; its name pools and picking code go.
+    4. *Paying:* `BattleRunEvent` credits the wallet after the survival check, before the badge, and emits a new
+       `PrizeMoneyWon(Amount, GoldTotal)`. A win by mutual KO with a live bench pays; a fight ended by fleeing doesn't. The
+       legacy chain, which has no wallet, pays nothing.
+  - **Gen-variable surface:** the class list, base money and formula are content on `GenerationProfile`; the wording is the
+    presentation's. ÷ 35 is our own tuning and stays in the web layer. **Data vs runtime:** runtime: engine, wire and client, no importer.
+  - **Tests:** the quirk, "money follows the class's base and the last Pokémon's level, not the tier"; wild, loss and catch
+    pay nothing; prize before badge before reward; the class paid is the class shown, also after a refresh;
+    the server's pick matches the client's old one on fixed examples.
+    **E2E:** `reward-drop.spec.ts`, `reconnect.spec.ts`.
+  - **Dependencies:** none. Step 3, trainer teams (§4.8), later makes "last Pokémon" matter.
 
 ### 4.3 Generation Profile — presentation catalog (Stage 4d+) and the falsification rule
 
@@ -375,8 +419,8 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
     one foe today (`Battle`, `BattleRunEvent`).
   - *Leader data (Mo deferred it here from step 2b, 2026-12-29):* `StoryLeader` holds one signature move and Gen 1's five DVs. Later generations
     give Leaders full move lists and six values, so its shape and `EncounterFactory.CreateLeaderAsync` are reworked with the teams.
-  - *To settle:* when the next Pokémon comes in and what the player may do then, trainer names and messages, XP per Pokémon, prize
-    money, how the screen shows the foe's remaining team, whether a Leader's items (`ENCOUNTER_DESIGN.md` §10, Leader items)
+  - *To settle:* when the next Pokémon comes in and what the player may do then, trainer names and messages, XP per Pokémon,
+    how the screen shows the foe's remaining team, whether a Leader's items (`ENCOUNTER_DESIGN.md` §10, Leader items)
     stay one of each per fight or become a count per Pokémon as in Gen 1.
   - **Gen 1 source:** pokered `engine/battle/core.asm`, `data/trainers/`. **Data vs runtime:** engine, wire and client.
   - **Dependencies:** step 2b (done). The next Pokémon's "… sent out X!" line reuses the trainer intro's (`trainers.sentOut`).
@@ -565,8 +609,9 @@ recommendation, and what it unblocks.
   restores both, `GEN_DIFFERENCES.md`: it then needs a `PcRules` value that the swap check in the engine and `pcMove.ts`
   read too). Record: `TODO_ARCHIVE.md` → *§4.2 A PC for a full party*.
 - **Badges** (rulings by Mo, 2027-01-01): the eighth slot shows Giovanni's name and face where Gen 1 has a "?"; every Leader's win uses Brock's
-  line and the level-up jingle; without the picture the map shows the normal town marker with the Leader in the caption. Record:
-  `TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 4: badges and map*.
+  line and the level-up jingle; without the picture the map shows the normal town marker with the Leader in the caption; in the badge
+  case a face not yet won shows at 35%, though Gen 1 shows it in full. Record: `TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 4:
+  badges and map* and *§4.5 Fade the Leaders in the badge case*.
 - **Stone encounter floors** (rulings by Mo, 2026-12-25): Nidoking and Nidoqueen floor at 23, and Clefable may hold
   Metronome at 12. Reasons: `ENCOUNTER_DESIGN.md` §3.8. Record: `TODO_ARCHIVE.md` → *§4.2 Moon Stone encounter floor*.
 - **CHECK POKEMON status screen** (rulings by Mo, 2026-12-27): the field labels (EXP POINTS, OT/ and the like) stay inline

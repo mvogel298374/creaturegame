@@ -38,6 +38,7 @@
 }
 .badge-slot-number { font-size: var(--fs-sm); font-weight: 700; }
 .badge-slot .badge-icon { width: 64px; height: 64px; }
+.badge-slot:not(.badge-slot--won) .badge-icon { opacity: 0.35; }
 .badge-slot-name { grid-column: 1 / -1; grid-row: 2; font-size: var(--fs-sm); text-align: center; }
 .badge-slot--won .badge-slot-name { font-weight: 700; }
 

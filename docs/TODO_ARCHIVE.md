@@ -103,6 +103,31 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.5 Fade the Leaders in the badge case ✅ DONE (2027-01-01)
+
+*(S, styling only.)* Requested by Mo 2027-01-01: faces and badges share the same greys, so it was hard to see which badges
+are won.
+
+- **Built:** one rule in `Badges.css` gives the icon of a slot without `badge-slot--won` an opacity of 0.35. Mo chose 35% after
+  25, 35 and 50% were compared on the real badge case. The map's gym marker and the end screen are unchanged.
+- **Checks:** `tsc` clean; Vitest passed; checked by eye in a muted browser on the running game with one slot switched to won
+  by hand in the page (seven faces at 0.35, the badge and the map's gym marker in full). No E2E named, none run; no .NET tests
+  (no .NET change). G3 reviews did not apply (styling only).
+- **Docs:** `SPRITE_PRESENTATION.md` §1.9, `PRODUCT_SPEC.md` → Gym badges, `TODO.md` §9.
+
+**The entry as it stood.**
+
+- **Fade the Leaders in the badge case** (S, ~10k tokens, requested by Mo 2027-01-01). Faces and badges share the same greys, so
+  it's hard to see which badges are won. **DoR:** ✅ Ready.
+  - **Acceptance:** in the badge case a Leader's face shows at 35% until their badge is won; the badge shows in full. Numbers and names
+    stay as they are, and so do the map's gym marker and the end screen.
+  - **Design:** one rule in `Badges.css`, for the icon of a slot without `badge-slot--won`. 25, 35 and 50% were compared on the real case.
+  - **Gen surface:** none, our own styling. **Gen 1 source:** n/a; Gen 1 shows both in full (`engine/menus/draw_badges.asm`).
+    **Data vs runtime:** client styling only. **Dependencies:** none.
+  - **Test:** checked by eye in a muted browser, since no test sees styling; Vitest and the typecheck still run. **E2E:** none.
+
+---
+
 ## §6 The benched-stone evolution test closes the offer it waits for ✅ DONE (2027-01-01)
 
 *(S, E2E code only.)* Found in Mo's full E2E run on 2027-01-01: `evolution.spec.ts` "a benched member
