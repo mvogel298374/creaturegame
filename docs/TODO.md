@@ -59,9 +59,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 **A. Confirm the drafted lines, then Ready**
 
-| Item | Size | Ready? | Notes |
-|:--|:--|:--|:--|
-| **One shared test factory** (§6) | S | ⚠️ drafted | Twelve test classes each build their own live-database `EncounterFactory`. |
+Nothing open.
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -472,18 +470,6 @@ Nothing open.
   *Drafted mini-DoR:* acceptance — one seeded-start helper in `e2e/helpers.ts`; no behaviour change. Gen-variable
   surface: none. Test: the user's run of the three affected specs. **Gap:** the user's go-ahead on the E2E runs.
   **DoR (V16):** ✗ not Ready — confirmed as above.
-- [ ] **One shared test factory** (S, found by `pr-review` 2027-01-01 on the EXP cap; deferred out of that item). Twelve
-  test classes under `Integration/Web` each build the same `EncounterFactory` over the three live databases, so a change
-  to its constructor needs twelve identical edits. Invisible in play.
-  **DoR:** ⚠️ every line drafted, awaiting Mo's confirmation.
-  - **Intent + acceptance:** one helper in `tests/creaturegame.Tests/TestSupport` builds it, and no test class builds its
-    own copy or keeps a private `DbContextFactory` only for that.
-  - **Design:** a static helper beside `NoDbEncounterFactory`, on the existing shared `LiveDbContextFactory`.
-  - **Gen-variable surface:** none; test code only.
-  - **Gen 1 source:** not applicable.
-  - **Data vs runtime:** neither; no product code or data changes.
-  - **Quirk to test:** no new test; the same tests pass, none removed. **E2E:** none.
-  - **Dependencies:** none.
 
 ---
 

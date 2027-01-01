@@ -3,6 +3,7 @@ using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.DB;
 using creaturegame.Generations;
+using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
 using creaturegame.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
@@ -21,19 +22,12 @@ namespace creaturegame.Tests.Integration.Web;
 /// </summary>
 public class RunSeedReproducibilityTests
 {
-    private static EncounterFactory BuildFactory() =>
-        new(
-            new LiveDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
-
     private const int Bulbasaur = 1;
 
     [Fact]
     public async Task SameSeed_BuildsIdenticalPlayer()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
 
         var a = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
@@ -57,7 +51,7 @@ public class RunSeedReproducibilityTests
     public async Task Start_RollsTheTrainerFromTheSeed_WithoutMovingTheRunsOtherRolls()
     {
         const int seed = 42;
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var manager = new GameSessionManager(hubContext: null!, factory);
         var result = await new GameController(manager, factory).Start(
             new StartGameRequest(Bulbasaur, Level: 50, Seed: seed, Mode: "Sandbox")
@@ -90,7 +84,8 @@ public class RunSeedReproducibilityTests
     [Fact]
     public async Task CreatePlayerSetup_SeedsTheRunBagFromACuratedStartingLoadout()
     {
-        var setup = await BuildFactory()
+        var setup = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(1));
 
         Assert.NotNull(setup);
@@ -105,7 +100,8 @@ public class RunSeedReproducibilityTests
     [Fact]
     public async Task CreatePlayerSetup_SeedsAnEmptyWallet()
     {
-        var setup = await BuildFactory()
+        var setup = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(1));
 
         Assert.NotNull(setup);
@@ -115,7 +111,7 @@ public class RunSeedReproducibilityTests
     [Fact]
     public async Task SameSeed_BuildsIdenticalEnemy()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         // A fixed player drives the enemy's BST/level scaling; build it once and reuse for both encounters.
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
@@ -170,7 +166,7 @@ public class RunSeedReproducibilityTests
         // fossils). Without the filter, in-band non-wild species (fossils, Eeveelutions, Hitmons, …) would
         // surface — this would catch a regression that the determinism test alone (full-dex fallback stays
         // deterministic too) would not.
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -206,7 +202,7 @@ public class RunSeedReproducibilityTests
         // The non-default tiers take distinct RNG-draw paths — e.g. Boss rolls no DVs (Perfect) and picks an
         // Optimal moveset deterministically, so it consumes a different stream than Medium. Each must still be
         // fully reproducible from a seed (the 2b stream-shift pin).
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -257,7 +253,7 @@ public class RunSeedReproducibilityTests
         // regression in which learn methods CreateEnemyAsync loads for Optimal (EncounterFactory.cs's
         // allowedMethods, ENCOUNTER_DESIGN.md §3.6's "two places change together" hazard) is actually caught,
         // not silently tolerated by a weaker "is it legal" check.
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -318,16 +314,4 @@ public class RunSeedReproducibilityTests
             y.MoveSet.Select(m => m.Base.Id).ToArray()
         );
     }
-}
-
-/// <summary>
-/// Minimal <see cref="IDbContextFactory{TContext}"/> over a context constructor, so an
-/// <see cref="EncounterFactory"/> can be built in tests against the live databases (the parameterless
-/// context ctors resolve them). <c>CreateDbContextAsync</c> uses the interface's default implementation.
-/// </summary>
-file sealed class LiveDbContextFactory<TContext>(Func<TContext> create)
-    : IDbContextFactory<TContext>
-    where TContext : DbContext
-{
-    public TContext CreateDbContext() => create();
 }

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using creaturegame.DB;
 using creaturegame.Generations;
 using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
@@ -18,11 +17,7 @@ public class GameModeTests
 
     private static (GameController Controller, GameSessionManager Manager) Build()
     {
-        var factory = new EncounterFactory(
-            new LiveDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
+        var factory = LiveEncounterFactory.Create();
         var manager = new GameSessionManager(hubContext: null!, factory);
         return (new GameController(manager, factory), manager);
     }

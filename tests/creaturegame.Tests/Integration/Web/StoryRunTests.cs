@@ -1,12 +1,10 @@
 using creaturegame.Combat;
 using creaturegame.Creatures;
-using creaturegame.DB;
 using creaturegame.Generations;
 using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
 using creaturegame.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using static creaturegame.Tests.TestSupport.TestFighters;
 
 namespace creaturegame.Tests.Integration.Web;
@@ -16,19 +14,12 @@ public class StoryRunTests
 {
     private static readonly GenerationProfile Gen1 = Gen1Profile.Instance;
 
-    private static EncounterFactory Factory() =>
-        new(
-            new LiveContexts<PokemonDbContext>(() => new()),
-            new LiveContexts<MovesDbContext>(() => new()),
-            new LiveContexts<ItemsDbContext>(() => new())
-        );
-
     private static async Task<(PendingSession Session, EncounterFactory Factory)> StartAsync(
         string mode,
         int seed = 1
     )
     {
-        var factory = Factory();
+        var factory = LiveEncounterFactory.Create();
         var manager = new GameSessionManager(hubContext: null!, factory);
         var result = await new GameController(manager, factory).Start(
             new StartGameRequest(4, Level: 5, Seed: seed, Mode: mode)
@@ -257,11 +248,5 @@ public class StoryRunTests
             met.Where(c => c.Name is "KAKUNA" or "METAPOD"),
             c => Assert.Equal(["harden"], c.MoveSet.Select(m => m.Base.Name))
         );
-    }
-
-    private sealed class LiveContexts<T>(Func<T> create) : IDbContextFactory<T>
-        where T : DbContext
-    {
-        public T CreateDbContext() => create();
     }
 }

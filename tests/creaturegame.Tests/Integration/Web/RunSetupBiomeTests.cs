@@ -3,8 +3,8 @@ using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.DB;
 using creaturegame.Generations;
+using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
-using Microsoft.EntityFrameworkCore;
 
 namespace creaturegame.Tests.Integration.Web;
 
@@ -18,19 +18,13 @@ namespace creaturegame.Tests.Integration.Web;
 /// </summary>
 public class RunSetupBiomeTests
 {
-    private static EncounterFactory BuildFactory() =>
-        new(
-            new LiveDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
-
     private const int Bulbasaur = 1;
 
     [Fact]
     public async Task CreatePlayerSetup_DrawsASeededPerRunBiomeMap()
     {
-        var setup = await BuildFactory()
+        var setup = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(1));
 
         Assert.NotNull(setup);
@@ -49,14 +43,16 @@ public class RunSetupBiomeTests
     [Fact]
     public async Task CreatePlayerSetup_BiomeMap_IsReproducibleFromSeed()
     {
-        var a = await BuildFactory()
+        var a = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(
                 Bulbasaur,
                 50,
                 Gen1Profile.Instance,
                 new SeededRandomSource(42)
             );
-        var b = await BuildFactory()
+        var b = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(
                 Bulbasaur,
                 50,
@@ -74,7 +70,7 @@ public class RunSetupBiomeTests
         // the way the run does (CreatePlayerSetupAsync) and the first foe the way the director does at depth 0
         // (default Medium tier), over many seeds. At player 25 the [50%,80%] band is [12,20] — the foe must
         // never fall below 12, so a single-digit level is impossible from this path.
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             25,
@@ -101,7 +97,8 @@ public class RunSetupBiomeTests
     [Fact]
     public async Task CreatePlayerSetup_PlayableBiomes_OnlyContainNonEmptyThemes()
     {
-        var setup = await BuildFactory()
+        var setup = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(2));
 
         Assert.NotNull(setup);
@@ -120,13 +117,4 @@ public class RunSetupBiomeTests
 
         Assert.All(setup.PlayableBiomes, b => Assert.True(b.HasAnyIn(wildPool)));
     }
-}
-
-/// <summary>Test factory over the live SQLite DBs — mirrors the production composition (parameterless context
-/// ctors resolve them). File-scoped, so it lives alongside the tests that use it.</summary>
-file sealed class LiveDbContextFactory<TContext>(Func<TContext> create)
-    : IDbContextFactory<TContext>
-    where TContext : DbContext
-{
-    public TContext CreateDbContext() => create();
 }

@@ -1,11 +1,9 @@
 using creaturegame.Combat;
 using creaturegame.Creatures;
-using creaturegame.DB;
 using creaturegame.Evolution;
 using creaturegame.Generations;
 using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
-using Microsoft.EntityFrameworkCore;
 using static creaturegame.Tests.TestSupport.TestFighters;
 
 namespace creaturegame.Tests.Integration.Web;
@@ -19,20 +17,13 @@ namespace creaturegame.Tests.Integration.Web;
 /// </summary>
 public class EncounterEvolutionTests
 {
-    private static EncounterFactory BuildFactory() =>
-        new(
-            new LiveEvoDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveEvoDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveEvoDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
-
     private const int Bulbasaur = 1;
     private const int Pikachu = 25;
     private const int Machoke = 67;
 
     private static async Task<EvolutionOutcomeView> ResolveAsync(int speciesId, int level)
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             speciesId,
             level,
@@ -100,7 +91,7 @@ public class EncounterEvolutionTests
         string move
     )
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             speciesId,
             level,
@@ -168,7 +159,7 @@ public class EncounterEvolutionTests
         int? expected
     )
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             speciesId,
             5,
@@ -191,7 +182,8 @@ public class EncounterEvolutionTests
     [Fact]
     public async Task RunSetup_CarriesEveryStoneEdge_AndTheCatalogCarriesItsStone()
     {
-        var setup = await BuildFactory()
+        var setup = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(1, 5, Gen1Profile.Instance, new SeededRandomSource(1));
 
         var stoneEdges = setup!.Evolutions.Where(e => e.Trigger == EvolutionTrigger.Stone).ToList();
@@ -202,13 +194,4 @@ public class EncounterEvolutionTests
             stones.Select(s => s.Id).Order()
         );
     }
-}
-
-/// <summary>Minimal <see cref="IDbContextFactory{TContext}"/> over a context ctor, for building an
-/// <see cref="EncounterFactory"/> against the live databases (mirrors the helper in the seed-repro tests).</summary>
-file sealed class LiveEvoDbContextFactory<TContext>(Func<TContext> create)
-    : IDbContextFactory<TContext>
-    where TContext : DbContext
-{
-    public TContext CreateDbContext() => create();
 }

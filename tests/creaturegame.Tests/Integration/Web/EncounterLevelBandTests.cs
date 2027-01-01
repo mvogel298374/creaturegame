@@ -1,6 +1,5 @@
 using creaturegame.Combat;
 using creaturegame.Creatures;
-using creaturegame.DB;
 using creaturegame.Generations;
 using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
@@ -90,13 +89,6 @@ public class EncounterLevelBandTests
         public double NextDouble() => 0.0;
     }
 
-    private static EncounterFactory LiveFactory() =>
-        new(
-            new LiveDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
-
     private static async Task<RunSetup> LeadAtAsync(EncounterFactory factory, int level) =>
         (
             await factory.CreatePlayerSetupAsync(
@@ -126,7 +118,7 @@ public class EncounterLevelBandTests
         var rng = new TopOfTheBand();
         Assert.Equal(rolled, archetype.Build(new EnemyContext(100, 300, DeepRun, rng)).Level);
 
-        var factory = LiveFactory();
+        var factory = LiveEncounterFactory.Create();
         var lead = await LeadAtAsync(factory, 100);
         var foe = await factory.CreateEnemyAsync(
             lead.Player,
@@ -143,7 +135,7 @@ public class EncounterLevelBandTests
     [Fact]
     public async Task ADeepDraft_IsOfferedAtLevel100_WhenItsBandRollsHigher()
     {
-        var factory = LiveFactory();
+        var factory = LiveEncounterFactory.Create();
         var lead = await LeadAtAsync(factory, 100);
         var offered = await factory.BuildDraftSupplier(lead.AllMoves, Gen1Profile.Instance)(
             new DraftContext(
@@ -162,7 +154,7 @@ public class EncounterLevelBandTests
     [Fact]
     public async Task ACaughtCopy_IsNeverAboveLevel100()
     {
-        var factory = LiveFactory();
+        var factory = LiveEncounterFactory.Create();
         var lead = await LeadAtAsync(factory, 100);
         var foe = new Creature("PIDGEY") { SpeciesId = 16, Level = 126 };
         var caught = await factory.BuildCaughtFoeSupplier(lead.AllMoves, Gen1Profile.Instance)(

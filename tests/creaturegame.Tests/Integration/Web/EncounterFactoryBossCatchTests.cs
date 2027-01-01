@@ -1,9 +1,8 @@
 using creaturegame.Combat;
 using creaturegame.Creatures;
-using creaturegame.DB;
 using creaturegame.Generations;
+using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
-using Microsoft.EntityFrameworkCore;
 
 namespace creaturegame.Tests.Integration.Web;
 
@@ -18,13 +17,6 @@ namespace creaturegame.Tests.Integration.Web;
 /// </summary>
 public class EncounterFactoryBossCatchTests
 {
-    private static EncounterFactory BuildFactory() =>
-        new(
-            new LiveBossCatchDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveBossCatchDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveBossCatchDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
-
     private const int Bulbasaur = 1;
     private const int Gyarados = 130; // a boss-worthy species distinct from the player
 
@@ -52,7 +44,7 @@ public class EncounterFactoryBossCatchTests
     [Fact]
     public async Task BuildBossCatchSupplier_WhenRollPasses_BuildsAFullHpCopyOfTheBossSpecies()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -78,7 +70,7 @@ public class EncounterFactoryBossCatchTests
     [Fact]
     public async Task BuildBossCatchSupplier_WhenRollMisses_OffersNothing()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -98,7 +90,7 @@ public class EncounterFactoryBossCatchTests
     [Fact]
     public async Task BuildCaughtFoeSupplier_HasNoGate_AndBuildsAFullHpCopyAtTheFoesLevel()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -124,7 +116,7 @@ public class EncounterFactoryBossCatchTests
     [Fact]
     public async Task ACaughtLevel14Pidgey_JoinsWithTheLatestMovesUpToItsLevel()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -141,13 +133,4 @@ public class EncounterFactoryBossCatchTests
             joined!.MoveSet.Select(m => m.Base.Name)
         );
     }
-}
-
-/// <summary>Test factory over the live SQLite DBs (mirrors the production composition). File-scoped so it lives
-/// alongside the tests that use it (a sibling of <c>EncounterFactoryDraftTests</c>' identical helper).</summary>
-file sealed class LiveBossCatchDbContextFactory<TContext>(Func<TContext> create)
-    : IDbContextFactory<TContext>
-    where TContext : DbContext
-{
-    public TContext CreateDbContext() => create();
 }

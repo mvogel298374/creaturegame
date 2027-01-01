@@ -1,6 +1,5 @@
 using System.Text.Json;
 using creaturegame.Combat;
-using creaturegame.DB;
 using creaturegame.Generations;
 using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
@@ -23,11 +22,7 @@ public class GameControllerNicknameTests
 
     private static (GameController controller, GameSessionManager manager) Build()
     {
-        var factory = new EncounterFactory(
-            new LiveDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
+        var factory = LiveEncounterFactory.Create();
         // RegisterSession never touches the hub (GenerationProfileTests' GetGeneration tests rely on the same
         // fact), and Start only registers — no connection is ever attached here.
         var manager = new GameSessionManager(hubContext: null!, factory);

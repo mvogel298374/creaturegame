@@ -22,13 +22,6 @@ namespace creaturegame.Tests.Integration.Web;
 /// </summary>
 public class EncounterFactoryMinLevelTests
 {
-    private static EncounterFactory BuildFactory() =>
-        new(
-            new LiveDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
-
     private const int Bulbasaur = 1;
 
     private static async Task<List<PokemonEvolution>> LoadEdgesAsync()
@@ -62,7 +55,7 @@ public class EncounterFactoryMinLevelTests
     [Fact]
     public async Task CreateEnemyAsync_NeverReturnsASpeciesBelowItsEvolutionFloor_NoBiome()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         // A low-level lead so the level formula's band sits well under the higher evolution floors
         // (Charizard's 36, the trade lines' 37) — the case that used to slip through.
         var setup = await factory.CreatePlayerSetupAsync(
@@ -99,7 +92,7 @@ public class EncounterFactoryMinLevelTests
     [Fact]
     public async Task CreateEnemyAsync_NeverReturnsASpeciesBelowItsEvolutionFloor_AcrossEveryBiome()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             10,

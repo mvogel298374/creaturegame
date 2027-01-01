@@ -36,13 +36,6 @@ namespace creaturegame.Tests.Integration.Web;
 /// </summary>
 public class EncounterFactoryGenerationProfileTests
 {
-    private static EncounterFactory BuildFactory() =>
-        new(
-            new LiveDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
-
     private const int Bulbasaur = 1;
 
     /// <summary>Every draw is 0 — passes the draft/boss-catch policy gates deterministically so a creature is
@@ -62,7 +55,8 @@ public class EncounterFactoryGenerationProfileTests
     [Fact]
     public async Task CreatePlayerSetup_TakesItsStatCalculatorFromTheProfile_NotAHardcodedGen1One()
     {
-        var setup = await BuildFactory()
+        var setup = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(
                 Bulbasaur,
                 50,
@@ -79,7 +73,7 @@ public class EncounterFactoryGenerationProfileTests
     [Fact]
     public async Task CreateEnemy_TakesItsStatCalculatorFromTheProfile_NotAHardcodedGen1One()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         // The player is built under Gen 1 on purpose: only the ENEMY's build path is under test here, and it
         // must follow the profile it is handed rather than anything about the creature it is scaled against.
         var setup = await factory.CreatePlayerSetupAsync(
@@ -105,7 +99,7 @@ public class EncounterFactoryGenerationProfileTests
     {
         // The third BuildCreature caller. Covered separately from the player/enemy pair because it is reached
         // through a supplier closure rather than a direct call — a re-leak here would be invisible to both.
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -134,7 +128,7 @@ public class EncounterFactoryGenerationProfileTests
     public async Task BuildBossCatchSupplier_TakesItsStatCalculatorFromTheProfile_NotAHardcodedGen1One()
     {
         // The fourth and last BuildCreature caller — same reasoning as the draft probe above.
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -163,7 +157,8 @@ public class EncounterFactoryGenerationProfileTests
     {
         // The control. Without this, the two tests above would still pass if BuildCreature had been broken to
         // stamp sentinels unconditionally — they'd be asserting a constant, not a thread.
-        var setup = await BuildFactory()
+        var setup = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(1));
 
         Assert.NotNull(setup);
@@ -183,7 +178,7 @@ public class EncounterFactoryGenerationProfileTests
         {
             StartingMoves = new TestAltProfile.AltStartingMoveRules(),
         };
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -234,7 +229,8 @@ public class EncounterFactoryGenerationProfileTests
         // A profile that claims a generation the database has no rows for. The learnset must come back EMPTY.
         // Under the old `const int ActiveGeneration = 1` this returned Bulbasaur's full Gen 1 learnset no matter
         // what generation the run had selected — the second source of truth this stage removed.
-        var setup = await BuildFactory()
+        var setup = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, UnseededGeneration(), new SeededRandomSource(1));
 
         Assert.NotNull(setup);
@@ -246,7 +242,8 @@ public class EncounterFactoryGenerationProfileTests
     {
         // The control for the filter probe: Gen 1 must still find its rows, so the assertion above is evidence
         // of filtering and not of a query that returns nothing for everyone.
-        var setup = await BuildFactory()
+        var setup = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(1));
 
         Assert.NotNull(setup);
@@ -256,7 +253,7 @@ public class EncounterFactoryGenerationProfileTests
     [Fact]
     public async Task ResolvePlayerEvolution_ReadsEvolutionEdgesForTheProfilesGeneration()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         // Level 50 Bulbasaur has a live Gen 1 evolution edge — verified by the control below, so an empty result
         // under the unseeded generation can only be the generation filter.
         var setup = await factory.CreatePlayerSetupAsync(
@@ -302,7 +299,7 @@ public class EncounterFactoryGenerationProfileTests
     [Fact]
     public async Task CreatePlayerSetup_DrawsItsSpeciesThroughTheProfilesContentScope()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
 
         // Out of scope → unknown, exactly as a nonexistent id would be. Not an error path worth softening: a
         // starter the run's generation does not have is not a startable run.
@@ -340,14 +337,16 @@ public class EncounterFactoryGenerationProfileTests
     {
         // The move pool is loaded once and threaded into every creature the run builds, so this single read is
         // the one that scopes every moveset in the run.
-        var alt = await BuildFactory()
+        var alt = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(
                 Bulbasaur,
                 50,
                 TestAltProfile.Instance,
                 new SeededRandomSource(1)
             );
-        var gen1 = await BuildFactory()
+        var gen1 = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(1));
 
         Assert.NotNull(alt);
@@ -364,14 +363,16 @@ public class EncounterFactoryGenerationProfileTests
     {
         // Same shape as the move pool, and the same reach: this one load backs the starting bag, the shop and
         // every reward roll for the whole run.
-        var alt = await BuildFactory()
+        var alt = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(
                 Bulbasaur,
                 50,
                 TestAltProfile.Instance,
                 new SeededRandomSource(1)
             );
-        var gen1 = await BuildFactory()
+        var gen1 = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(1));
 
         Assert.NotNull(alt);
@@ -397,9 +398,11 @@ public class EncounterFactoryGenerationProfileTests
         {
             ContentScope = new SpeciesScope(s => s.Id <= 5),
         };
-        var alt = await BuildFactory()
+        var alt = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, narrow, new SeededRandomSource(1));
-        var gen1 = await BuildFactory()
+        var gen1 = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(1));
 
         Assert.NotNull(alt);
@@ -422,14 +425,16 @@ public class EncounterFactoryGenerationProfileTests
         // override, the biome-layer sibling of the deleted ActiveGeneration const. Only a substituted roster can
         // observe the thread (the Region enum has a single member), which is what TestAltProfile's two fake
         // biomes are for.
-        var alt = await BuildFactory()
+        var alt = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(
                 Bulbasaur,
                 50,
                 TestAltProfile.Instance,
                 new SeededRandomSource(1)
             );
-        var gen1 = await BuildFactory()
+        var gen1 = await LiveEncounterFactory
+            .Create()
             .CreatePlayerSetupAsync(Bulbasaur, 50, Gen1Profile.Instance, new SeededRandomSource(1));
 
         Assert.NotNull(alt);
@@ -450,7 +455,7 @@ public class EncounterFactoryGenerationProfileTests
     [Fact]
     public async Task CreateEnemy_DrawsItsSpeciesPoolThroughTheProfilesContentScope()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         // Built under Gen 1 on purpose — only the ENEMY read is under test, as in the stat-seam probes above.
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
@@ -501,7 +506,7 @@ public class EncounterFactoryGenerationProfileTests
     {
         // The draft pool is the species you fought; scoping it out leaves nothing to offer. Reached through a
         // supplier closure rather than a direct call, so a re-leak here is invisible to every probe above.
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -532,7 +537,7 @@ public class EncounterFactoryGenerationProfileTests
     [Fact]
     public async Task BuildBossCatchSupplier_DrawsTheCaughtSpeciesThroughTheProfilesContentScope()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -564,7 +569,7 @@ public class EncounterFactoryGenerationProfileTests
         // line that starts under id 20 also ENDS under it — so this uses a scope built to exclude exactly the
         // one species the evolution resolves to. The read is arguably redundant (the edges are already
         // generation-filtered), but "no unscoped catalog read in this file" is only a rule if it is checked.
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Ivysaur,
             50, // past the level-32 threshold, so an edge really does fire
@@ -598,7 +603,7 @@ public class EncounterFactoryGenerationProfileTests
     [Fact]
     public async Task ResolvePlayerEvolution_TakesCancelAndReviveFromTheProfilesRules()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Ivysaur,
             50,
@@ -662,7 +667,7 @@ public class EncounterFactoryGenerationProfileTests
         // data. TestAltProfile's HmMoveIds is deliberately empty — if the exclusion were still a hardcoded Gen 1
         // list (the bug pr-review caught) rather than genuinely reading the profile, Surf would stay excluded
         // under the alt profile too and this assertion would fail.
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var gen1 = await factory.CreatePlayerSetupAsync(
             Squirtle,
             50,
@@ -693,7 +698,7 @@ public class EncounterFactoryGenerationProfileTests
     {
         // Pikachu (a real Gen 1 TM-learner) sits outside TestAltProfile's id-20 ceiling, so its whole species
         // entry must be absent from the alt profile's dictionary — present under Gen 1, the control.
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var gen1 = await factory.CreatePlayerSetupAsync(
             Squirtle,
             50,
@@ -743,13 +748,4 @@ public class EncounterFactoryGenerationProfileTests
             new[] { c.DvHP, c.DvAttack, c.DvDefense, c.DvSpecial, c.DvSpeed },
             dv => Assert.Equal(TestAltProfile.SentinelDv, dv)
         );
-}
-
-/// <summary>Test factory over the live SQLite DBs — mirrors the production composition (parameterless context
-/// ctors resolve them). File-scoped, matching the sibling integration suites.</summary>
-file sealed class LiveDbContextFactory<TContext>(Func<TContext> create)
-    : Microsoft.EntityFrameworkCore.IDbContextFactory<TContext>
-    where TContext : Microsoft.EntityFrameworkCore.DbContext
-{
-    public TContext CreateDbContext() => create();
 }

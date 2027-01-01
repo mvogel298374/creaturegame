@@ -3,8 +3,8 @@ using creaturegame.Creatures;
 using creaturegame.DB;
 using creaturegame.Evolution;
 using creaturegame.Generations;
+using creaturegame.Tests.TestSupport;
 using creaturegame.Web.Battle;
-using Microsoft.EntityFrameworkCore;
 
 namespace creaturegame.Tests.Integration.Web;
 
@@ -19,13 +19,6 @@ namespace creaturegame.Tests.Integration.Web;
 /// </summary>
 public class EncounterFactoryDraftTests
 {
-    private static EncounterFactory BuildFactory() =>
-        new(
-            new LiveDraftDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveDraftDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveDraftDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
-
     private const int Bulbasaur = 1;
 
     // A source whose every draw is 0 — makes DraftCalculator's n% roll pass (0 < OfferPercent) so the offer
@@ -42,7 +35,7 @@ public class EncounterFactoryDraftTests
     [Fact]
     public async Task BuildDraftSupplier_OffersOnlyASpeciesFromTheFoughtPool()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -74,7 +67,7 @@ public class EncounterFactoryDraftTests
     [Fact]
     public async Task ADraftedPidgeyAboveTheFoughtOnesLevel_KnowsTheLatestMovesUpToItsOwn()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             28,
@@ -106,7 +99,7 @@ public class EncounterFactoryDraftTests
     [Fact]
     public async Task BuildDraftSupplier_DeclinesWhenTheOnlyFoughtSpeciesIsBelowItsEvolutionFloor()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         // A low-level lead: ScaleWildLevel(10, depth: 0, AlwaysZero) rolls the band's floor, 5 — well below
         // the 36 Charizard needs, so a naive fallback-to-unfiltered-pool would hand it back anyway.
         var setup = await factory.CreatePlayerSetupAsync(
@@ -157,7 +150,7 @@ public class EncounterFactoryDraftTests
     [Fact]
     public async Task BuildDraftSupplier_ObservesTheProfilesEvolutionRules_NotAHardcodedGen1Reference()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         // Lead level 50: ScaleWildLevel(50, depth: 0, AlwaysZero) rolls the band's floor, 25 — above Kakuna's
         // real Gen 1 floor (7) so the Gen 1 profile offers it, but below the stub profile's floor (99) so a
         // profile that actually threads through must decline instead.
@@ -195,7 +188,7 @@ public class EncounterFactoryDraftTests
     [Fact]
     public async Task BuildDraftSupplier_EmptyFoughtPool_NeverOffers()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -222,7 +215,7 @@ public class EncounterFactoryDraftTests
     [Fact]
     public async Task BuildDraftSupplier_ForceOffer_OffersOnANonCadenceWin_WhereTheDefaultGateDeclines()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -258,7 +251,7 @@ public class EncounterFactoryDraftTests
     [Fact]
     public async Task BuildDraftSupplier_ForceOffer_StillNeverOffersFromAnEmptyFoughtPool()
     {
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             Bulbasaur,
             50,
@@ -278,13 +271,4 @@ public class EncounterFactoryDraftTests
 
         Assert.Null(offered); // forcing the gate never produces a dead offer
     }
-}
-
-/// <summary>Test factory over the live SQLite DBs (mirrors the production composition). File-scoped so it lives
-/// alongside the tests that use it (a sibling of <c>RunSetupBiomeTests</c>' identical helper).</summary>
-file sealed class LiveDraftDbContextFactory<TContext>(Func<TContext> create)
-    : IDbContextFactory<TContext>
-    where TContext : DbContext
-{
-    public TContext CreateDbContext() => create();
 }

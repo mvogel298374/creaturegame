@@ -14,13 +14,6 @@ namespace creaturegame.Tests.Integration.Web;
 /// </summary>
 public class StrongTierMoveLevelGateTests
 {
-    private static EncounterFactory BuildFactory() =>
-        new(
-            new LiveDbContextFactory<PokemonDbContext>(() => new PokemonDbContext()),
-            new LiveDbContextFactory<MovesDbContext>(() => new MovesDbContext()),
-            new LiveDbContextFactory<ItemsDbContext>(() => new ItemsDbContext())
-        );
-
     [Fact]
     public async Task EveryMachineLearnedMove_HasAMinLevelFloor_AndNoOtherMoveDoes()
     {
@@ -79,7 +72,7 @@ public class StrongTierMoveLevelGateTests
     {
         var archetype =
             tier == nameof(EnemyArchetypes.Boss) ? EnemyArchetypes.Boss : EnemyArchetypes.Strong;
-        var factory = BuildFactory();
+        var factory = LiveEncounterFactory.Create();
         var setup = await factory.CreatePlayerSetupAsync(
             1,
             10, // a low-level lead keeps enemy levels low, where the old ungated pool was most wrong

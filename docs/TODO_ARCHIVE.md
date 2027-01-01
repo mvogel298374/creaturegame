@@ -103,6 +103,35 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §6 One shared test factory ✅ DONE (2027-01-01)
+
+*(S.)* Found by `pr-review` on the EXP cap and deferred out of that item: twelve test classes under `Integration/Web`
+each built the same `EncounterFactory` over the three live databases, so a change to its constructor needed twelve
+identical edits. Invisible in play.
+
+**Shipped.** `TestSupport/LiveEncounterFactory.Create()`, beside `NoDbEncounterFactory`, on the shared
+`LiveDbContextFactory`. All twelve classes call it; their own builders, seven private context factories (six
+file-scoped, plus `StoryRunTests`' nested `LiveContexts`) and the imports left unused are gone, as is
+`LiveDbContextFactory`'s stale remark about the remaining file-scoped copies. Test code only.
+
+**Reviews.** None: G3 covers logic-heavy product code, and this is test code.
+
+**Verification.** The format step and the .NET suite passed, with no test added or removed. The lint step, the frontend
+tests and E2E were not run.
+
+**The entry as approved** (DoR lines confirmed by Mo 2027-01-01).
+
+- **Intent + acceptance:** one helper in `tests/creaturegame.Tests/TestSupport` builds it, and no test class builds its
+  own copy or keeps a private `DbContextFactory` only for that.
+- **Design:** a static helper beside `NoDbEncounterFactory`, on the existing shared `LiveDbContextFactory`.
+- **Gen-variable surface:** none; test code only.
+- **Gen 1 source:** not applicable.
+- **Data vs runtime:** neither; no product code or data changes.
+- **Quirk to test:** no new test; the same tests pass, none removed. **E2E:** none.
+- **Dependencies:** none.
+
+---
+
 ## §3.1 EXP cap at level 100 ✅ DONE (2027-01-01)
 
 *(S.)* Found by `requirements-review` on CHECK POKEMON, the first screen that prints the total: a level 100 creature's
