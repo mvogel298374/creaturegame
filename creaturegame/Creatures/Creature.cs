@@ -163,8 +163,9 @@ public class Creature
         while (TryLevelUp()) { }
     }
 
-    /// <summary>Accumulates XP without applying any level-ups (see <see cref="TryLevelUp"/>).</summary>
-    public void AddExperience(int amount) => Experience += amount;
+    /// <summary>Accumulates XP up to the level-cap total, without any level-ups (see <see cref="TryLevelUp"/>).</summary>
+    public void AddExperience(int amount) =>
+        Experience = Math.Min(Experience + amount, CalculateExperienceForLevel(MaxLevel));
 
     /// <summary>Accumulates training for defeating <paramref name="defeated"/>; call it before the win's level-up.</summary>
     public void GainStatExp(Creature defeated, int yieldDivisor) =>

@@ -283,6 +283,57 @@ public class ExperienceAndLevelingTests
         Assert.Equal(10, creature.Experience);
     }
 
+    // pokered experience.asm caps the total at CalcExperience(MAX_LEVEL) after adding the award.
+    [Theory]
+    [InlineData(GrowthRate.Fast, 800_000)]
+    [InlineData(GrowthRate.MediumFast, 1_000_000)]
+    [InlineData(GrowthRate.MediumSlow, 1_059_860)]
+    [InlineData(GrowthRate.Slow, 1_250_000)]
+    public void Experience_StopsAtTheGrowthCurvesLevel100Total(GrowthRate growthRate, int total)
+    {
+        var creature = new Creature("Mewtwo") { Level = 99, GrowthRate = growthRate };
+        creature.CalculateStats();
+        creature.Experience = total - 10;
+
+        creature.GainExperience(9);
+        Assert.Equal(99, creature.Level);
+        Assert.Equal(total - 1, creature.Experience);
+
+        creature.GainExperience(5_000);
+        Assert.Equal(100, creature.Level);
+        Assert.Equal(total, creature.Experience);
+
+        creature.GainExperience(5_000);
+        Assert.Equal(100, creature.Level);
+        Assert.Equal(total, creature.Experience);
+    }
+
+    [Fact]
+    public async Task ExperienceGained_ShowsTheFullAward_WhenTheTotalIsCapped()
+    {
+        var player = TestFighters.Fighter("Mewtwo", hp: 300, attack: 999, speed: 100, level: 100);
+        var enemy = TestFighters.Fighter("Charmander", hp: 1, attack: 10, speed: 1);
+        enemy.SpeciesBaseExperience = 64;
+
+        var recorder = new RecordingEmitter();
+        await new Battle(
+            player,
+            enemy,
+            new Gen1TypeChart(),
+            AutoSelectInput.Instance,
+            AutoSelectInput.Instance,
+            new BattleOptions
+            {
+                Rules = AlwaysHitRules.Instance,
+                Emitter = recorder,
+                Rng = new SeededRandomSource(1),
+            }
+        ).StartFightAsync();
+
+        Assert.Equal(457, Assert.Single(recorder.Of<ExperienceGained>()).Amount);
+        Assert.Equal(1_000_000, player.Experience);
+    }
+
     [Fact]
     public async Task LeveledUp_EventFires()
     {

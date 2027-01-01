@@ -707,6 +707,9 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   `engine/battle/core.asm:1003-1008`), and a Revive in battle sets it back if the member fought the current foe
   (`wPartyFoughtCurrentEnemyFlags`, `engine/items/item_effects.asm:931-950`). Ours keeps every participant and counts
   the living ones when the foe faints (`Battle.LiveParticipants`), with the same result.
+- **The total stops at level 100:** after adding the award, Gen 1 caps the stored total at the growth curve's level 100
+  value (pokered `engine/battle/experience.asm`, `CalcExperience` at `MAX_LEVEL`), then prints the full award. Ours does
+  the same in `Creature.AddExperience`. Gen 2 caps it too.
 
 #### Gaining several levels at once
 - **One jump, one message, one box, the final level's moves only:** the creature is set straight to the level its XP

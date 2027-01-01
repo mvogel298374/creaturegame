@@ -234,7 +234,13 @@ min  = floor(playerLevel × (0.5 + lift))             // floor of the roll windo
 max  = floor(playerLevel × (0.8 + lift))             // ceiling of the roll window (inclusive)
 level = uniform_int(min, max)                        // the run's seeded RNG, reproducible per seed
 level = max(2, level + tierOffset)                   // tier offset: Weak −3, Medium +0, Strong +3, Boss +6
+level = min(100, level)                              // applied once, in BuildCreature
 ```
+
+**The level 100 limit (Mo, 2027-01-01).** A deep run rolls past 100 once the lead is about level 80: at a level 100 lead
+the top of the band is 120, and 126 for a Boss. Gen 1 has no such level, and a drafted or caught Pokémon keeps its level
+when it joins. `EncounterFactory.BuildCreature` builds every foe, draft and joining copy, so the limit sits there. Very
+deep runs get easier for such a lead, since foes stop at 100.
 
 At `depth = 0` (the start of a biome, or the legacy endless chain's first fight) `lift = 0`, so the **raw band
 before any tier offset is [50%, 80%] of the player's level** — foes a full step under the player is the

@@ -494,6 +494,11 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Design detail → `ENCOUNTER_DESIGN.md` §3.8. History → `TODO_ARCHIVE.md` → *Species selection respects each
   species' evolution-chain floor* and *§4.2 Moon Stone encounter floor*.
 
+### Level limit
+- No Pokémon is built above level 100, whether a foe, a Boss, a drafted or a caught one. On a very deep run, foes stop
+  at 100 even when the lead's level would scale them higher.
+- Design detail → `ENCOUNTER_DESIGN.md` §3.3. History → `TODO_ARCHIVE.md` → *§3.1 EXP cap at level 100*.
+
 ### Boss/Strong-tier enemy movesets are species-legal
 - A Boss- or Strong-tier enemy's moveset is always drawn from moves that species could legally know (its
   level-up learnset plus any TM/HM it can legally learn) — it can never carry a move outside that pool.
@@ -521,6 +526,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   (unsplit) award times the share, floored, plus the full Stat Exp yield. Participants receive it on top of their
   split, in one combined XP gain, so a creature that fought always out-earns one that sat out.
 - Stat Exp is capped at 65535 per stat.
+- A creature's total EXP stops at its growth rate's level 100 total. The "gained EXP" line still shows the full award.
 - A win worth several levels takes the creature straight to the final level: one "grew to level N!" line and one stat
   panel with the total gains. The moves of every level gained are then offered in level order (Gen 1 offers only the
   final level's); with four moves known, each asks which to forget. If it evolves in that win, the new form then offers
@@ -530,7 +536,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   evolution stone from the same win's reward card can still repeat one.
 - Design detail → `GENERATION_SEAMS.md` (`ExperienceRules`, `AwardStatExp`), `STATE_MODEL.md` §2. History →
   `TODO_ARCHIVE.md` → *XP formula: generic integer pipeline*, *§4.2 Moves of skipped levels*, *§4.2 Evolved forms'
-  repeated moves*.
+  repeated moves*, *§3.1 EXP cap at level 100*.
 
 ### Starting moves
 - A starter, a drafted, caught or boss-caught Pokémon and a Leader's Pokémon start with exactly the moves Gen 1 gives

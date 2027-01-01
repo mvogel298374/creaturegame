@@ -103,6 +103,44 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §3.1 EXP cap at level 100 ✅ DONE (2027-01-01)
+
+*(S.)* Found by `requirements-review` on CHECK POKEMON, the first screen that prints the total: a level 100 creature's
+EXP POINTS kept climbing.
+
+**Shipped.** `Creature.AddExperience` caps the stored total at the growth curve's level 100 value; the "gained EXP" line
+still shows the full award, as in Gen 1. `EncounterFactory.BuildCreature` limits every built level to 100 (foes, Bosses,
+drafts, caught copies). Very deep runs get easier for a lead above about level 80. Docs: `GEN_DIFFERENCES.md` →
+*Experience*, `ENCOUNTER_DESIGN.md` §3.3, `PRODUCT_SPEC.md` §3 and §4. No data, wire or frontend change.
+
+**`requirements-review`.** One finding: deep runs built foes up to level 126, and they kept that level on joining. Mo
+widened the entry (2027-01-01); fixed, then MET.
+
+**`pr-review`.** PR-READY with two recommendations: a stale test-class comment (fixed), and the duplicated test factory,
+deferred to its own entry, *One shared test factory* (`TODO.md` §6).
+
+**Verification.** The format and lint steps and the .NET suite passed; the frontend tests were not run (no frontend
+change). The new tests failed without each fix. E2E none per the entry.
+
+**The entry as approved** (approved by Mo 2026-12-27; the level limit added 2027-01-01).
+
+- **Intent + acceptance:** a creature's experience never passes its growth curve's level 100 total, so EXP POINTS stops there.
+  No generated Pokémon is above level 100 either, whether a foe, a draft or a caught one (added by Mo 2027-01-01, from
+  the `requirements-review` finding: a deep run built foes up to level 126, and they kept that level on joining).
+- **Design:** `Creature.AddExperience` caps the sum at `CalculateExperienceForLevel(MaxLevel)`. The "gained EXP" line still
+  prints the full award, as in Gen 1. The cap is stored, not only displayed.
+  `EncounterFactory.BuildCreature` limits the level to `Creature.MaxLevel`.
+- **Gen-variable surface:** none new; the growth curves and the level cap of 100 are already waived inline (§9, 2026-12-03).
+- **Gen 1 source:** pokered `engine/battle/experience.asm`, the compare with `CalcExperience` at `MAX_LEVEL` before
+  `GainedText`. pokecrystal `engine/battle/core.asm` does the same with `CalcExpAtLevel`.
+- **Data vs runtime:** runtime only, engine.
+- **Quirk to test:** an award that overshoots lands exactly on the level 100 total, for each growth rate; a level 99 creature
+  still reaches 100; a level 100 creature's total stays put. A level 100 lead at depth 20 or more gets wild, Strong,
+  Boss and drafted Pokémon at level 100 at most, each with exactly its level 100 total. **E2E:** none.
+- **Dependencies:** none.
+
+---
+
 ## §4.5 Stat-change arrows ✅ DONE (2027-01-01)
 
 When a stat rises or falls in battle, an arrow slides up or down over that Pokémon with a short rising or falling sound,

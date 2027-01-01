@@ -772,6 +772,8 @@ public sealed class EncounterFactory(
         TrainerDvs? fixedDvs = null
     )
     {
+        level = Math.Min(level, Creature.MaxLevel); // ENCOUNTER_DESIGN.md §3.3
+
         // Re-seat the stat calculator on the run's seeded source and re-roll DVs at the requested quality, so a
         // fixed seed reproduces them (GENERATION_PROFILE.md — the profile exposes a factory, not a singleton,
         // precisely so it can be seeded per run).

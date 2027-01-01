@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty · EXP cap at level 100 |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -61,7 +61,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 
 | Item | Size | Ready? | Notes |
 |:--|:--|:--|:--|
-| **EXP cap at level 100** (§3.1) | S | ✅ | EXP POINTS keeps climbing at level 100. |
+| **One shared test factory** (§6) | S | ⚠️ drafted | Twelve test classes each build their own live-database `EncounterFactory`. |
 
 **B. A design pass first** (central engine code: both gates; each pass is shown to you)
 
@@ -138,19 +138,6 @@ data/engine item usually also means updating the test that pins the wrong value.
   found seven gaps, filed as five entries (ruling 2026-12-03: ahead of the seam work); the Bide, Substitute-confusion,
   silent-failure, Rage, two-turn PP and binding and miss lines entries all shipped (2026-12-04 to 2026-12-08) and are
   archived.
-
-- [ ] **EXP cap at level 100** (S, ✅ Ready, approved by Mo 2026-12-27). Found by `requirements-review` on
-  CHECK POKEMON, the first screen that prints the total: a level 100 creature's EXP POINTS keeps climbing.
-  - **Intent + acceptance:** a creature's experience never passes its growth curve's level 100 total, so EXP POINTS stops there.
-  - **Design:** `Creature.AddExperience` caps the sum at `CalculateExperienceForLevel(MaxLevel)`. The "gained EXP" line still
-    prints the full award, as in Gen 1. The cap is stored, not only displayed.
-  - **Gen-variable surface:** none new; the growth curves and the level cap of 100 are already waived inline (§9, 2026-12-03).
-  - **Gen 1 source:** pokered `engine/battle/experience.asm`, the compare with `CalcExperience` at `MAX_LEVEL` before
-    `GainedText`. pokecrystal `engine/battle/core.asm` does the same with `CalcExpAtLevel`.
-  - **Data vs runtime:** runtime only, engine.
-  - **Quirk to test:** an award that overshoots lands exactly on the level 100 total, for each growth rate; a level 99 creature
-    still reaches 100; a level 100 creature's total stays put. **E2E:** none.
-  - **Dependencies:** none.
 
 ### 3.2 Data and importer
 
@@ -485,6 +472,18 @@ Nothing open.
   *Drafted mini-DoR:* acceptance — one seeded-start helper in `e2e/helpers.ts`; no behaviour change. Gen-variable
   surface: none. Test: the user's run of the three affected specs. **Gap:** the user's go-ahead on the E2E runs.
   **DoR (V16):** ✗ not Ready — confirmed as above.
+- [ ] **One shared test factory** (S, found by `pr-review` 2027-01-01 on the EXP cap; deferred out of that item). Twelve
+  test classes under `Integration/Web` each build the same `EncounterFactory` over the three live databases, so a change
+  to its constructor needs twelve identical edits. Invisible in play.
+  **DoR:** ⚠️ every line drafted, awaiting Mo's confirmation.
+  - **Intent + acceptance:** one helper in `tests/creaturegame.Tests/TestSupport` builds it, and no test class builds its
+    own copy or keeps a private `DbContextFactory` only for that.
+  - **Design:** a static helper beside `NoDbEncounterFactory`, on the existing shared `LiveDbContextFactory`.
+  - **Gen-variable surface:** none; test code only.
+  - **Gen 1 source:** not applicable.
+  - **Data vs runtime:** neither; no product code or data changes.
+  - **Quirk to test:** no new test; the same tests pass, none removed. **E2E:** none.
+  - **Dependencies:** none.
 
 ---
 
@@ -641,6 +640,9 @@ recommendation, and what it unblocks.
   the battle log* and *§4.5 Turn divider on turn 1*.
 - **Stat-change arrows stay inline in the client** (ruling by Mo, 2026-12-31): the arrow and its sound have no generation
   seam (waiver of `generation-seams.md` rule 4); Gen 1 has neither. Record: `TODO_ARCHIVE.md` → *§4.5 Stat-change arrows*.
+- **Level 100 is the limit for generated Pokémon** (ruling by Mo, 2027-01-01): foes, Bosses, drafts and caught copies are
+  built at 100 at most, so very deep runs get easier for a lead above about level 80. Reason: `ENCOUNTER_DESIGN.md` §3.3.
+  Record: `TODO_ARCHIVE.md` → *§3.1 EXP cap at level 100*.
 - **No `data-testid` attributes** — deferred: specs lean on stable semantic classes; add one only where a class proves
   brittle.
 - **No visual-regression canvas snapshots** — skipped for maintenance cost.
