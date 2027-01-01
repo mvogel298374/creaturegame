@@ -422,7 +422,8 @@ public record CoinsScattered(string SourceName, int SourceId, int Amount) : Batt
 // --- Items (using a bag item in battle) ---
 /// <summary>A bag item was used on a creature this turn (e.g. "Used POTION on PIKACHU"). Emitted before
 /// the item's effect events (Healed / StatusCleared / StatStageChanged / PpRestored).</summary>
-public record ItemUsed(string ItemName, string TargetName, int TargetId) : BattleEvent;
+public record ItemUsed(string ItemName, string TargetName, int TargetId, string? TrainerName = null)
+    : BattleEvent;
 
 /// <summary>A PP-restore item refilled a move's PP. One per move restored (Elixir restores all four).</summary>
 public record PpRestored(string CreatureName, int CreatureId, string MoveName, int PpAfter)

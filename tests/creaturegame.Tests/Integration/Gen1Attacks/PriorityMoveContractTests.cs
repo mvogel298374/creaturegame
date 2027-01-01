@@ -188,9 +188,12 @@ public class PriorityMoveContractTests(MovesFixture moves) : Gen1MoveContract(mo
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: AlwaysHitRules.Instance,
-            emitter: emitter,
-            rng: rng ?? new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = AlwaysHitRules.Instance,
+                Emitter = emitter,
+                Rng = rng ?? new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
         return emitter;

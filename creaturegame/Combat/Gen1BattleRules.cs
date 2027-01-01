@@ -577,6 +577,11 @@ public sealed class Gen1BattleRules : IBattleRules
     public StatusCureStoredStats StatusCureItemStoredStats(bool alsoHealedHp) =>
         alsoHealedHp ? StatusCureStoredStats.Keep : StatusCureStoredStats.Unstaged;
 
+    // pokered trainer_ai.asm AICureStatus clears the status and the Toxic bit only.
+    public StatusCureStoredStats TrainerCureStoredStats => StatusCureStoredStats.Keep;
+
+    public bool TrainerCureAllItemCuresConfusion => false;
+
     // pokered move_effects/transform.asm:95-99 copies wBattleMonStats.
     public bool TransformCopiesStoredStats => true;
 
@@ -862,6 +867,9 @@ public sealed class Gen1BattleRules : IBattleRules
 
     // pokered: a failed UseItem jumps back to BagWasSelected (core.asm UseBagItem).
     public bool FailedItemUseSpendsTurn => false;
+
+    // pokered core.asm calls TrainerAI right before ExecuteEnemyMove, which an item skips.
+    public TrainerItemTiming TrainerItemTiming => TrainerItemTiming.InOwnSlot;
 
     // pokered core.asm:2261-2268: UseBagItem decrements the binder's trap before SelectEnemyMove reads it.
     public TrapCountdown TrapCountdown => TrapCountdown.BindersTurn;

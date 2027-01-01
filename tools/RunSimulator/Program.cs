@@ -2,7 +2,7 @@ using System.Globalization;
 using RunSimulator;
 
 const string usage =
-    "Usage: RunSimulator [--rules road|today|legs|both] [--runs 200] [--seed 1] [--places 3] [--stops 5] [--xp 1.0]";
+    "Usage: RunSimulator [--rules road|today|legs|both] [--runs 200] [--seed 1] [--places 3] [--stops 5] [--xp 1.0] [--leader-items all|potion|none]";
 
 string rules = "both";
 int runs = 200;
@@ -34,6 +34,12 @@ try
                 options = options with
                 {
                     XpFactor = double.Parse(value, CultureInfo.InvariantCulture),
+                };
+                break;
+            case "--leader-items" when value is "all" or "potion" or "none":
+                options = options with
+                {
+                    LeaderItems = Enum.Parse<LeaderItems>(value, ignoreCase: true),
                 };
                 break;
             default:

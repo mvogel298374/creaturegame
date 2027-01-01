@@ -1115,7 +1115,16 @@ public class RewardCalculatorTests
         "gym",
         "Gym",
         [DamageType.Rock],
-        new StoryLeader("Leader", 95, 14, 1, 0, MachineMoveId: 117, new TrainerDvs(8, 9, 8, 8, 8))
+        new StoryLeader(
+            "Leader",
+            95,
+            14,
+            1,
+            0,
+            MachineMoveId: 117,
+            new TrainerDvs(8, 9, 8, 8, 8),
+            Items: []
+        )
     );
 
     private static RewardChoice GymChoice(

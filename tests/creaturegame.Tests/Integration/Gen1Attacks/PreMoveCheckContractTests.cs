@@ -704,11 +704,14 @@ public class PreMoveCheckContractTests(MovesFixture moves) : Gen1MoveContract(mo
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("disable"),
-            rules: new ScriptableRules().Deterministic().DisableTurns(disableTurns),
-            emitter: log,
-            rng: new LowestRollSource(),
-            playerBag: bag,
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic().DisableTurns(disableTurns),
+                Emitter = log,
+                Rng = new LowestRollSource(),
+                PlayerBag = bag,
+                PlayerParty = party,
+            }
         ).StartFightAsync();
         return log;
     }
@@ -939,10 +942,13 @@ public class PreMoveCheckContractTests(MovesFixture moves) : Gen1MoveContract(mo
             Gen1TypeChart.Instance,
             new ScriptedInput("wrap", "tackle").PicksSwitchIn(1),
             new ScriptedInput("leech-seed"),
-            rules: rules,
-            emitter: recorder,
-            rng: new HighestRollSource(),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = recorder,
+                Rng = new HighestRollSource(),
+                PlayerParty = party,
+            }
         ).StartFightAsync();
         return recorder;
     }

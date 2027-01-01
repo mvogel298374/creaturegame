@@ -362,10 +362,13 @@ public class UniqueMoveEffectContractTests(MovesFixture moves) : Gen1MoveContrac
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: AlwaysHitRules.Instance,
-            emitter: emitter,
-            playerEntryStatus: new CarriedStatus(StatusCondition.Sleep, 3),
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = AlwaysHitRules.Instance,
+                Emitter = emitter,
+                PlayerEntryStatus = new CarriedStatus(StatusCondition.Sleep, 3),
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 

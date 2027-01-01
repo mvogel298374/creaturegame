@@ -119,6 +119,20 @@ internal static class Report
             .ThenBy(g => g.Key, StringComparer.Ordinal)
             .Select(g => $"{g.Key} {Share(g.Count(), results.Length)}");
         text.AppendLine($"Lost to: {string.Join(", ", ends)}.");
+        for (int leg = 0; leg < leaders.Count; leg++)
+        {
+            int fights = results.Count(r => r.Arrivals.Count > leg);
+            foreach (
+                var item in results
+                    .SelectMany(r => r.LeaderItemsUsed)
+                    .Where(u => u.Leader == leaders[leg].Name)
+                    .GroupBy(u => u.Item)
+                    .OrderBy(g => g.Key, StringComparer.Ordinal)
+            )
+                text.AppendLine(
+                    $"{leaders[leg].Name} used {item.Key} in {Share(item.Count(), fights)} of the fights."
+                );
+        }
         foreach (var r in results.Where(r => r.End == RunEnd.Stuck))
             text.AppendLine($"Stuck at {r.EndedAt}");
     }

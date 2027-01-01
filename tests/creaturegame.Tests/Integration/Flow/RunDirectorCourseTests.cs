@@ -1,6 +1,7 @@
 using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.Generations;
+using creaturegame.Items;
 using creaturegame.Tests.TestSupport;
 using static creaturegame.Tests.TestSupport.TestFighters;
 
@@ -21,7 +22,8 @@ public class RunDirectorCourseTests
         List<string> OfferedToJoin,
         List<string> DraftedAt,
         List<string> GymsPaid,
-        List<int> BallCatchUp
+        List<int> BallCatchUp,
+        List<string> ItemsAskedAt
     );
 
     private static async Task<Played> PlayAsync(
@@ -31,7 +33,8 @@ public class RunDirectorCourseTests
         Func<RewardChoice>? gymReward = null,
         ScriptedInput? input = null,
         int bench = 0,
-        int pcCapacity = 0
+        int pcCapacity = 0,
+        TrainerItemStock? gymItems = null
     )
     {
         var profile = Gen1Profile.Instance;
@@ -40,7 +43,7 @@ public class RunDirectorCourseTests
         var party = new Party(Fighter("Player", hp: 500, attack: 999, speed: 100, level: 50));
         for (int i = 0; i < bench; i++)
             party.Add(Fighter($"Bench{i}", hp: 50, attack: 5, speed: 5, level: 50));
-        var played = new Played(routes, new RecordingEmitter(), party, [], [], [], [], [], []);
+        var played = new Played(routes, new RecordingEmitter(), party, [], [], [], [], [], [], []);
         string place = "";
         var director = new RunDirector(
             party.Lead,
@@ -59,6 +62,11 @@ public class RunDirectorCourseTests
                     place == losesAt
                         ? Fighter("Leader", hp: 999, attack: 999, speed: 999, level: 50)
                         : Fighter("Push", hp: 1, attack: 5, speed: 1, level: 5);
+                if (gymItems is not null && place is (Pewter or Cerulean))
+                {
+                    foe = Fighter("Push", hp: 100, attack: 5, speed: 999, level: 5);
+                    foe.Attributes.HP = 40;
+                }
                 foe.SpeciesBaseExperience = 50;
                 return Task.FromResult(foe);
             },
@@ -85,6 +93,11 @@ public class RunDirectorCourseTests
                     played.GymsPaid.Add(ctx.Gym.Id);
                     return Task.FromResult(gymReward?.Invoke() ?? RewardChoice.None);
                 },
+                GymItemSupplier = gym =>
+                {
+                    played.ItemsAskedAt.Add(gym.Id);
+                    return gymItems;
+                },
                 BossCatchSupplier = (_, _) =>
                 {
                     played.OfferedToJoin.Add(place);
@@ -99,6 +112,38 @@ public class RunDirectorCourseTests
         );
         await director.RunAsync();
         return played;
+    }
+
+    [Fact]
+    public async Task OnlyTheGyms_LetTheirTrainerUseItems()
+    {
+        var played = await PlayAsync(seed: 1);
+
+        Assert.Contains(played.Met, m => m.Tier == EncounterTier.Boss && m.Place != Pewter);
+        Assert.Equal([Pewter, Cerulean], played.ItemsAskedAt);
+    }
+
+    [Fact]
+    public async Task TheItemsOfAGymsTrainer_AreUsedInEveryGymFight()
+    {
+        var potion = new Item
+        {
+            Id = 17,
+            Name = "potion",
+            Category = ItemCategory.Healing,
+            HealAmount = 20,
+        };
+        var stock = new TrainerItemStock(
+            "Leader",
+            [(new TrainerItem(17, 1, new TrainerItemTrigger.HpBelow(1)), potion)]
+        );
+
+        var played = await PlayAsync(seed: 1, gymItems: stock);
+
+        Assert.Equal(
+            [("potion", "Leader"), ("potion", "Leader")],
+            played.Events.Of<ItemUsed>().Select(u => (u.ItemName, u.TrainerName!))
+        );
     }
 
     private static Creature Onix() => Fighter("Onix", hp: 40, attack: 40, speed: 40, level: 14);

@@ -71,14 +71,17 @@ public class ItemActionBattleTests
             Gen1TypeChart.Instance,
             playerInput,
             enemyInput ?? new ScriptedInput("tackle"),
-            rules: rules ?? new ScriptableRules(new SeededRandomSource(1)).Deterministic(),
-            emitter: emitter,
-            rng: new SeededRandomSource(1),
-            playerEntryStatus: entryStatus,
-            playerBag: bag,
-            trainerBattle: trainerBattle,
-            runRules: runRules,
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = rules ?? new ScriptableRules(new SeededRandomSource(1)).Deterministic(),
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+                PlayerEntryStatus = entryStatus,
+                PlayerBag = bag,
+                TrainerBattle = trainerBattle,
+                RunRules = runRules,
+                PlayerParty = party,
+            }
         );
         await battle.StartFightAsync();
         return emitter;

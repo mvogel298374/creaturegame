@@ -982,13 +982,16 @@ public sealed class BattleScenario
                 .ForgetsSlot(_playerForgetSlot)
                 .TurnPlan(_playerTurnPlan),
             new ScriptedInput(_enemyScript),
-            rules: rules,
-            emitter: emitter,
-            rng: _battleRng ?? new SeededRandomSource(_seed),
-            escapable: _escapable,
-            trainerBattle: _trainerBattle,
-            runRules: _runRules,
-            playerParty: _playerParty
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = emitter,
+                Rng = _battleRng ?? new SeededRandomSource(_seed),
+                Escapable = _escapable,
+                TrainerBattle = _trainerBattle,
+                RunRules = _runRules,
+                PlayerParty = _playerParty,
+            }
         );
         await battle.StartFightAsync();
         return new BattleScenarioResult(emitter, _player, _enemy);

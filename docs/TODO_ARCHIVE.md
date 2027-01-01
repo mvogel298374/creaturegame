@@ -103,6 +103,89 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Gym Leaders use items ✅ DONE (2027-01-01)
+
+From Misty on, each gym Leader uses one potion and one Full Heal in the fight, by the rules Gen 1's trainers follow. Brock, wild foes,
+Elites, place bosses and Sandbox use none. Design: `ENCOUNTER_DESIGN.md` §10 (Leader items) and §9.2 (simulation),
+`GENERATION_SEAMS.md` §2 (Trainer items).
+
+Plan approved by Mo 2026-12-31. The entry as it stood in `TODO.md`; where the build differs, *As built* below is right.
+
+- [ ] **Gym Leaders use items (M, user 2026-12-31; about 220k tokens).** From Misty on, each gym Leader can use one potion and
+  one Full Heal in the fight, by the rules Gen 1's trainers follow. Today no foe uses items.
+  **DoR:** ✅ Ready (plan approved by the user 2026-12-31).
+  - **Acceptance:** in a Story gym from the second on, an item replaces the Leader's move for that turn. The log reads "MISTY
+    used POTION on STARMIE!" or "MISTY used FULL HEAL on STARMIE!". Brock, wild Pokémon, Elites, place bosses and Sandbox use
+    none.
+    - *Potion:* below 1/4 of max HP, with a 50% chance each turn until it is used. It is the best one Gen 1's shops sell at
+      that point (pokered `data/items/marts.asm`): Misty a Potion (20 HP; her Starmie has 59), Lt. Surge, Erika and Koga a
+      Super Potion, Sabrina, Blaine and Giovanni a Hyper Potion. Each later Leader's is added with their leg.
+    - *Full Heal:* on the Leader's first turn to act with a status condition, always. It cures status only.
+    - Only one item per turn; when both are possible, the Full Heal goes first.
+  - **Design:** `StoryLeader` gets a list of items, each with its count, trigger (status or HP limit) and chance; Brock's stays
+    empty. `RunDirector` gives only the gym fights an item supplier, through `BattleRunEvent` to `Battle`, so the simulator
+    takes the same path. `Battle` checks for an item when the foe's slot comes up; a use takes the whole slot, and
+    end-of-turn damage still follows. The move picked first still decides who goes first. Both items reuse `ItemEffects`;
+    `ItemUsed` gains the Leader's name for the log line. The roll is drawn only when a potion could be used.
+  - **Gen-variable surface:** the items and odds are data on the generation's story flow. Two `IBattleRules` members: the
+    timing, because Gen 2 decides and uses the item before the player's move, and never while the foe is locked into a move
+    (pokecrystal `engine/battle/core.asm`, `Battle_PlayerFirst`; `engine/battle/ai/items.asm`, `AI_SwitchOrTryItem`); and
+    whether a trainer's cure gives back the stats lost to the status. The log line is the presentation's.
+  - **Gen 1 source:** pokered `engine/battle/trainer_ai.asm` and `data/trainers/ai_pointers.asm`; the speedrun wiki's trainer AI
+    table agrees on all eight Leaders.
+    - *When:* `TrainerAI` runs as the foe's slot comes up, so after a faster player's move. Nothing checks sleep, paralysis, a
+      trap or a locked-in move, so none of them stops an item.
+    - *How often:* each class has a count that refills with every Pokémon sent out, and its own chance and HP limit
+      (`AICheckIfHPBelowFraction`, strictly below).
+    - *Gen 1's own items:* Brock 5 Full Heals (whenever statused), Misty X Defend, Lt. Surge X Speed, Erika Super Potion (50%,
+      below 1/10), Koga 2 X Attacks, Sabrina Hyper Potion (25%, below 1/10), Blaine 2 Super Potions (25%, at any HP),
+      Giovanni Guard Spec.
+    - *Full Heal:* `AICureStatus` clears the status and the Toxic bit only, so the Speed or Attack lost to paralysis or burn
+      stays lost. The player's Full Heal gives it back.
+    - *Our deviation:* these two items replace the Leaders' own. The potion's odds are Agatha's (50%, below 1/4), because at
+      1/10 Starmie would have to survive on 4 HP or less. The Full Heal follows Brock's rule, once instead of five times. No
+      Gen 1 Leader has both, so their order is ours.
+  - **Data vs runtime:** engine, wire and client. No import: the items are already in `items.db`.
+  - **Quirk to test:** full-battle tests with forced rolls pin: an item replaces the move and comes after a faster player's
+    move; exactly 1/4 HP doesn't trigger the potion; both work while asleep, and neither is used twice; the Full Heal goes
+    before the potion and leaves paralysis's Speed cut in place; a locked-in move doesn't advance on that turn; Brock, a wild
+    foe and a Sandbox boss use none. Vitest pins the log line. "E2E:" none.
+  - **Simulation, after the build and before the commit:** `RunSimulator --rules legs`, 600 runs per starter, seeds 2001 to
+    2600, three times: no items, potion only, both. Report Misty's win rate and how often each item is used; the results go
+    into `ENCOUNTER_DESIGN.md` §9. Before the change she is beaten in 37% (Charmander), 98% (Squirtle) and 100% (Bulbasaur)
+    of the runs that reach her. If any starter drops by more than 5 points, stop and bring Mo the numbers with a weaker
+    setting (a 25% potion chance, or no Full Heal).
+  - **Docs to fix with it:** `GEN_DIFFERENCES.md`, Toxic after a cure, says "our foes use no items".
+  - **Dependencies:** none. Step 3 (trainer teams) builds on it.
+
+As built:
+- An item replaces that turn's move, one per turn, the Full Heal first. Potion below 1/4 of max HP (strict, whole-number division), 50% each
+  turn until used; Full Heal always, on the first turn to act with a status. The log reads "MISTY used POTION on STARMIE!".
+- New `IBattleRules` members: `TrainerItemTiming` (Gen 1: `InOwnSlot`), `TrainerCureStoredStats` (`Keep`) and
+  `TrainerCureAllItemCuresConfusion` (`false`). Item choice, count, trigger and chance are data on `StoryLeader.Items` (`Gen1StoryFlow`).
+- New: `Combat/TrainerItems.cs`, `Combat/BattleOptions.cs`, `Integration/Flow/TrainerItemTests.cs`.
+- `Battle`'s optional constructor parameters moved into a `BattleOptions` record, with no behaviour change.
+- `RunSimulator` takes `--leader-items all|potion|none`.
+- Simulated (600 runs per starter, seeds 2001 to 2600; no items / potion only / both, share beating Misty of those reaching her):
+  Charmander 36 / 33 / 33%, Squirtle 99 / 99 / 99%, Bulbasaur 100 / 100 / 100%. Within Mo's 5-point limit, so both items stayed. It ran
+  before the review fixes and was not repeated. The table is in `ENCOUNTER_DESIGN.md` §9.2.
+
+Rulings on the build:
+- `requirements-review` (Mo, 2026-12-31): fix the trainer confusion rule, the run-to-battle link test and the Toxic test; waive the HP formula
+  living in `TrainerItemTrigger.HpBelow` (`GENERATION_SEAMS.md` §2).
+- `pr-review` (Mo, 2027-01-01): fix all three recommended findings (the `BattleOptions` record; a test that a recharging foe uses no item under
+  `BeforeAnyMove`; a test for `--leader-items`). `pr-review` then returned PR-READY on those changes.
+- Two optional advisories left alone, neither reachable in Gen 1: a generation combining `TrainerItemTiming.InOwnSlot` with
+  `RageLock.WhileChosen` would keep Rage going through an item turn; the item line uses the server's Leader name, so a generation that renames a
+  Leader must look the name up in `presentation.trainers.leaders` first.
+
+Closed with it, from `TODO.md` §7.3 Watch items (done by the `BattleOptions` record):
+
+- [x] `Battle`'s constructor is at 15 parameters (recounted 2026-10-17); apply the `RunDirectorOptions` precedent (a `BattleOptions` record
+  for the optional tail) the next time a feature has to touch the signature anyway.
+
+---
+
 ## §4.2 A PC for a full party ✅ DONE (2026-12-31)
 
 Plan approved by Mo 2026-12-30. The entry as it stood in `TODO.md`; where the build differs, *As built* below is right.

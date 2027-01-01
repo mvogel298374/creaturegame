@@ -25,7 +25,8 @@ internal sealed class BattleRunEvent(
     RunRules? runRules,
     Func<DraftContext, IRandomSource, Task<Creature?>>? draftSupplier,
     Func<BossCatchContext, IRandomSource, Task<Creature?>>? bossCatchSupplier,
-    Func<Creature, IRandomSource, Task<Creature?>>? caughtFoeSupplier
+    Func<Creature, IRandomSource, Task<Creature?>>? caughtFoeSupplier,
+    Func<BiomeDefinition, TrainerItemStock?>? foeItemSupplier
 ) : IRunEvent
 {
     public async Task<Outcome> RunAsync(RunContext ctx)
@@ -59,22 +60,26 @@ internal sealed class BattleRunEvent(
             typeChart,
             ctx.PlayerInput,
             enemyInput,
-            movePool: movePool,
-            rules: rules,
-            emitter: ctx.Emitter,
-            rng: ctx.Rng,
-            playerEntryStatus: player.CarriedStatus,
-            playerBag: playerBag,
-            // Roar/Whirlwind escape a plain wild battle but fail vs the trainer-analog tiers (Elite/Boss).
-            escapable: tier == EncounterTier.Normal,
-            // Those same trainer-analog tiers (Elite/Boss) are "trainer-owned" for XP — the Gen-1 trainer ×1.5
-            // bonus (applied in the seam); a plain wild battle gets none.
-            trainerBattle: tier != EncounterTier.Normal,
-            runRules: runRules,
-            // Party-aware battle (Phase 4 Stage 3): when the lead faints and a bench member is alive, Battle sends
-            // in a replacement against this same enemy instead of ending the run. `player` is the party's Lead, so
-            // a switch reassigns Party.Lead (⇒ RunState.Player) and the run continues on the survivor.
-            playerParty: s.Party
+            new BattleOptions
+            {
+                MovePool = movePool,
+                Rules = rules,
+                Emitter = ctx.Emitter,
+                Rng = ctx.Rng,
+                PlayerEntryStatus = player.CarriedStatus,
+                PlayerBag = playerBag,
+                // Roar/Whirlwind escape a plain wild battle but fail vs the trainer-analog tiers (Elite/Boss).
+                Escapable = tier == EncounterTier.Normal,
+                // Those same trainer-analog tiers (Elite/Boss) are "trainer-owned" for XP — the Gen-1 trainer ×1.5
+                // bonus (applied in the seam); a plain wild battle gets none.
+                TrainerBattle = tier != EncounterTier.Normal,
+                RunRules = runRules,
+                // Party-aware battle (Phase 4 Stage 3): when the lead faints and a bench member is alive, Battle sends
+                // in a replacement against this same enemy instead of ending the run. `player` is the party's Lead, so
+                // a switch reassigns Party.Lead (⇒ RunState.Player) and the run continues on the survivor.
+                PlayerParty = s.Party,
+                FoeItems = s.CurrentBiome is { } place ? foeItemSupplier?.Invoke(place) : null,
+            }
         );
         await battle.StartFightAsync();
 

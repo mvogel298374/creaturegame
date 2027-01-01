@@ -150,6 +150,10 @@ public sealed class GameSessionManager(
                 session.MachineMovesBySpecies,
                 profile
             ),
+            GymItemSupplier = EncounterFactory.BuildGymItemSupplier(
+                session.Routes,
+                session.AllItems
+            ),
             ShopSupplier = EncounterFactory.BuildShopSupplier(session.AllItems),
             // A Shop node needs the wallet to cover the cheapest heal a shop could stock (ENCOUNTER_DESIGN.md §5.1).
             MinShopBudget = ShopCalculator.AffordabilityFloor(

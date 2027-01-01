@@ -22,6 +22,7 @@ public sealed class ItemAction : IBattleAction
     private readonly IBattleEventEmitter? _emitter;
     private readonly IBattleRules _rules;
     private readonly bool _trainerBattle;
+    private readonly string? _trainerName;
 
     public ItemAction(
         Creature source,
@@ -33,7 +34,9 @@ public sealed class ItemAction : IBattleAction
         IBattleEventEmitter? emitter = null,
         Party? party = null,
         int? targetPartySlot = null,
-        bool trainerBattle = false
+        bool trainerBattle = false,
+        // The trainer using it on their own Pokémon; null = the player.
+        string? trainerName = null
     )
     {
         _source = source;
@@ -46,6 +49,7 @@ public sealed class ItemAction : IBattleAction
         _bag = bag;
         _emitter = emitter;
         _trainerBattle = trainerBattle;
+        _trainerName = trainerName;
     }
 
     public string ItemName => _item.Name ?? "";
@@ -77,6 +81,7 @@ public sealed class ItemAction : IBattleAction
             Rules = _rules,
             Foe = _foe,
             TrainerBattle = _trainerBattle,
+            UsedByTrainer = _trainerName is not null,
         };
 
     public Task ExecuteAsync()
@@ -90,7 +95,9 @@ public sealed class ItemAction : IBattleAction
 
         var effect = ItemEffects.For(_item.Category)!;
         var ctx = NewContext();
-        _emitter?.Emit(new ItemUsed(ItemName, ctx.ResolvedTarget.Name, ctx.ResolvedTarget.Id));
+        _emitter?.Emit(
+            new ItemUsed(ItemName, ctx.ResolvedTarget.Name, ctx.ResolvedTarget.Id, _trainerName)
+        );
         effect.Apply(ctx);
         _bag.Consume(_item.Id);
 

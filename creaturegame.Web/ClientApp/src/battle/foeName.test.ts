@@ -99,6 +99,13 @@ describe('the foe\'s name in the battle log', () => {
     expect(during([type, payload(YOURS)])).toEqual([line.replace('*', 'PIDGEY')]);
   });
 
+  it('stays bare in the line of a trainer using an item, as in Gen 1', () => {
+    expect(during(
+      ['ItemUsed', { itemName: 'full-heal', targetName: 'STARMIE', targetId: FOE, trainerName: 'Misty' }],
+      ['ItemUsed', { itemName: 'potion', targetName: 'PIDGEY', targetId: YOURS, trainerName: null }],
+    )).toEqual(['MISTY used FULL HEAL on STARMIE!', 'Used POTION on PIDGEY!']);
+  });
+
   it('stays bare in the VS line and when the foe is caught', () => {
     expect(play([started()])).toEqual(['PIDGEY VS PIDGEY']);
     expect(during(['CreatureCaught', { name: 'PIDGEY', id: FOE }])).toEqual(['PIDGEY was caught!']);

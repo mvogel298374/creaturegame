@@ -156,6 +156,10 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual StatusCureStoredStats StatusCureItemStoredStats(bool alsoHealedHp) =>
         _inner.StatusCureItemStoredStats(alsoHealedHp);
 
+    public virtual StatusCureStoredStats TrainerCureStoredStats => _inner.TrainerCureStoredStats;
+
+    public virtual bool TrainerCureAllItemCuresConfusion => _inner.TrainerCureAllItemCuresConfusion;
+
     public virtual bool TransformCopiesStoredStats => _inner.TransformCopiesStoredStats;
 
     public virtual int GetHitThreshold(int acc, int accStage, int evaStage) =>
@@ -350,6 +354,8 @@ public abstract class DelegatingBattleRules : IBattleRules
     public virtual MenuActionTiming MenuActionTiming => _inner.MenuActionTiming;
 
     public virtual bool FailedItemUseSpendsTurn => _inner.FailedItemUseSpendsTurn;
+
+    public virtual TrainerItemTiming TrainerItemTiming => _inner.TrainerItemTiming;
 
     public virtual TrapCountdown TrapCountdown => _inner.TrapCountdown;
 

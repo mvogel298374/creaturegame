@@ -50,7 +50,7 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rng: new SeededRandomSource(1)
+            new BattleOptions { Rng = new SeededRandomSource(1) }
         );
         await battle.StartFightAsync();
 
@@ -96,7 +96,7 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rng: new SeededRandomSource(1)
+            new BattleOptions { Rng = new SeededRandomSource(1) }
         );
         await battle.StartFightAsync();
 
@@ -148,8 +148,7 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: AlwaysHitRules.Instance,
-            rng: new SeededRandomSource(0)
+            new BattleOptions { Rules = AlwaysHitRules.Instance, Rng = new SeededRandomSource(0) }
         );
         await battle.StartFightAsync();
 
@@ -202,14 +201,17 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            emitter: emitter,
-            // Already poisoned entering the turn — the faster player one-shots the enemy this same turn.
-            playerEntryStatus: new CarriedStatus(StatusCondition.Poison, 0),
-            // No 1/256 miss: a miss would leave the enemy alive and let the poison tick.
-            rules: atTurnEnd
-                ? new ScriptableRules().AlwaysHit().ResidualAtTurnEnd()
-                : AlwaysHitRules.Instance,
-            rng: new SeededRandomSource(0)
+            new BattleOptions
+            {
+                Emitter = emitter,
+                // Already poisoned entering the turn — the faster player one-shots the enemy this same turn.
+                PlayerEntryStatus = new CarriedStatus(StatusCondition.Poison, 0),
+                // No 1/256 miss: a miss would leave the enemy alive and let the poison tick.
+                Rules = atTurnEnd
+                    ? new ScriptableRules().AlwaysHit().ResidualAtTurnEnd()
+                    : AlwaysHitRules.Instance,
+                Rng = new SeededRandomSource(0),
+            }
         );
         await battle.StartFightAsync();
 
@@ -264,7 +266,7 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rng: new SeededRandomSource(1)
+            new BattleOptions { Rng = new SeededRandomSource(1) }
         );
         await battle.StartFightAsync();
 
@@ -331,9 +333,12 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             input,
             AutoSelectInput.Instance,
-            rules: AlwaysHitRules.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(0)
+            new BattleOptions
+            {
+                Rules = AlwaysHitRules.Instance,
+                Emitter = emitter,
+                Rng = new SeededRandomSource(0),
+            }
         );
         await battle.StartFightAsync();
 
@@ -398,8 +403,7 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             input,
             AutoSelectInput.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions { Emitter = emitter, Rng = new SeededRandomSource(1) }
         );
         await battle.StartFightAsync();
 
@@ -484,9 +488,12 @@ public class BattleIntegrationTests
             Gen1TypeChart.Instance,
             new ScriptedInput(side == "Player" ? "Splash" : "Tackle"),
             new ScriptedInput(side == "Player" ? "Tackle" : "Splash"),
-            rules: new ScriptableRules(new SeededRandomSource(1)).Deterministic(),
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = new ScriptableRules(new SeededRandomSource(1)).Deterministic(),
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -555,8 +562,7 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             input,
             AutoSelectInput.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions { Emitter = emitter, Rng = new SeededRandomSource(1) }
         );
         await battle.StartFightAsync();
 
@@ -621,8 +627,7 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             input,
             AutoSelectInput.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions { Emitter = emitter, Rng = new SeededRandomSource(1) }
         );
         await battle.StartFightAsync();
 
@@ -676,8 +681,7 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             input,
             AutoSelectInput.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions { Emitter = emitter, Rng = new SeededRandomSource(1) }
         );
         await battle.StartFightAsync();
 
@@ -732,7 +736,7 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rng: new SeededRandomSource(1)
+            new BattleOptions { Rng = new SeededRandomSource(1) }
         );
         await battle.StartFightAsync();
 
@@ -811,9 +815,12 @@ public class BattleIntegrationTests
             new Gen1TypeChart(),
             input,
             AutoSelectInput.Instance,
-            rules: rules,
-            emitter: emitter,
-            rng: rng
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = emitter,
+                Rng = rng,
+            }
         );
         await battle.StartFightAsync();
 

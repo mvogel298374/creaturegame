@@ -33,6 +33,9 @@ public sealed class ItemEffectContext
     /// <summary>Whether a trainer owns <see cref="Foe"/>.</summary>
     public bool TrainerBattle { get; init; }
 
+    /// <summary>Whether a trainer, not the player, uses the item.</summary>
+    public bool UsedByTrainer { get; init; }
+
     public required IBattleRules Rules { get; init; }
 
     private ItemTarget Target => Rules.ItemTargetFor(Item.Category);
@@ -127,7 +130,9 @@ internal static class StatusCures
             if (active)
                 StoredStats.BeforeStatusCure(
                     target,
-                    ctx.Rules.StatusCureItemStoredStats(alsoHealedHp),
+                    ctx.UsedByTrainer
+                        ? ctx.Rules.TrainerCureStoredStats
+                        : ctx.Rules.StatusCureItemStoredStats(alsoHealedHp),
                     ctx.Rules
                 );
             Clear(
@@ -156,7 +161,11 @@ internal static class StatusCures
 
     private static bool CuresConfusion(ItemEffectContext ctx) =>
         ctx.Item.CuresAllStatus
-        && ctx.Rules.CureAllItemCuresConfusion
+        && (
+            ctx.UsedByTrainer
+                ? ctx.Rules.TrainerCureAllItemCuresConfusion
+                : ctx.Rules.CureAllItemCuresConfusion
+        )
         && IsActive(ctx)
         && ctx.ResolvedTarget.Battle.ConfusedTurns > 0;
 

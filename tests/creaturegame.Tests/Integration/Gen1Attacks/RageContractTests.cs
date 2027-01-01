@@ -89,9 +89,12 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             Gen1TypeChart.Instance,
             input,
             AutoSelectInput.Instance,
-            rules: NoVarianceNoCritHitRules.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = NoVarianceNoCritHitRules.Instance,
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -271,9 +274,12 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             enemyRaisesSubstitute
                 ? new ScriptedInput("substitute", "swift")
                 : new ScriptedInput("swift"),
-            rules: rules,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         ).StartFightAsync();
         return new RageBattle(emitter, player);
     }
@@ -366,9 +372,12 @@ public class RageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             Gen1TypeChart.Instance,
             new ScriptedInput("mirror-move", "ember"),
             new ScriptedInput("rage"),
-            rules: new HitScriptRules(true, false),
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = new HitScriptRules(true, false),
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         ).StartFightAsync();
 
         Assert.Contains(emitter.Of<MoveMissed>(), m => m.AttackerName == "Player");

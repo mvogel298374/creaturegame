@@ -24,6 +24,8 @@ public class Battle
     private readonly MoveRecord _enemyMoves = new();
     private readonly bool _trainerBattle;
     private readonly RunRules _runRules;
+    private readonly TrainerItemStock? _foeItems;
+    private readonly Bag? _foeBag;
 
     // Null keeps the legacy single-creature behaviour (a faint ends the battle) for every direct Battle caller.
     private readonly Party? _playerParty;
@@ -52,36 +54,27 @@ public class Battle
         ITypeChart typeChart,
         IBattleInput playerInput,
         IBattleInput enemyInput,
-        IReadOnlyList<Attack>? movePool = null,
-        IBattleRules? rules = null,
-        IBattleEventEmitter? emitter = null,
-        IRandomSource? rng = null,
-        CarriedStatus? playerEntryStatus = null,
-        Bag? playerBag = null,
-        bool escapable = true,
-        // Trainer-owned foe (Elite/Boss) → the generation seam's trainer XP bonus. Default false = wild.
-        bool trainerBattle = false,
-        // Roguelite dial on top of the Gen-1 seam, NOT a seam itself — GENERATION_SEAMS.md. Default is a no-op.
-        RunRules? runRules = null,
-        // Forced-switch-on-faint when supplied; `player` must be its current Lead. Null = legacy single-creature.
-        Party? playerParty = null
+        BattleOptions? options = null
     )
     {
+        options ??= new BattleOptions();
         PlayerCreature = player;
         EnemyCreature = enemy;
         _typeChart = typeChart;
-        _rules = rules ?? Gen1BattleRules.Instance;
+        _rules = options.Rules ?? Gen1BattleRules.Instance;
         _playerInput = playerInput;
         _enemyInput = enemyInput;
-        _movePool = movePool ?? Array.Empty<Attack>();
-        _emitter = emitter;
-        _rng = rng ?? SystemRandomSource.Instance;
-        _playerEntryStatus = playerEntryStatus;
-        _playerBag = playerBag;
-        _escapable = escapable;
-        _trainerBattle = trainerBattle;
-        _runRules = runRules ?? RunRules.Default;
-        _playerParty = playerParty;
+        _movePool = options.MovePool ?? Array.Empty<Attack>();
+        _emitter = options.Emitter;
+        _rng = options.Rng ?? SystemRandomSource.Instance;
+        _playerEntryStatus = options.PlayerEntryStatus;
+        _playerBag = options.PlayerBag;
+        _escapable = options.Escapable;
+        _trainerBattle = options.TrainerBattle;
+        _runRules = options.RunRules ?? RunRules.Default;
+        _playerParty = options.PlayerParty;
+        _foeItems = options.FoeItems;
+        _foeBag = options.FoeItems?.NewBag();
     }
 
     public async Task StartFightAsync()
@@ -161,7 +154,6 @@ public class Battle
                     )
                 );
 
-                // The player may FIGHT or use a bag ITEM this turn; the enemy only ever attacks.
                 playerAction = await BuildPlayerActionAsync();
                 if (
                     playerAction is ItemAction item
@@ -213,7 +205,11 @@ public class Battle
                 _enemyMoves,
                 _playerMoves
             );
-            EndRageUnlessChosen(EnemyCreature, enemyAction);
+            var foeItem =
+                _rules.TrainerItemTiming == TrainerItemTiming.BeforeAnyMove && !FoeLockedIn()
+                    ? await UseFoeItemAsync()
+                    : null;
+            EndRageUnlessChosen(EnemyCreature, (IBattleAction?)foeItem ?? enemyAction);
 
             // A turn spent in the menu keeps its slot for the residual alone.
             var playerTurn = (IsPlayer: true, Action: playerAction as AttackAction);
@@ -231,7 +227,9 @@ public class Battle
                     : new[] { enemyTurn, playerTurn }
             )
             {
-                if (action is not null)
+                if (!isPlayer && _rules.TrainerItemTiming == TrainerItemTiming.InOwnSlot)
+                    foeItem = await UseFoeItemAsync();
+                if (action is not null && (isPlayer || foeItem is null))
                     await RunSlotAsync(action);
                 if (FleeEndsTurn())
                     break;
@@ -266,7 +264,9 @@ public class Battle
             if (!FleeEndsTurn())
             {
                 // Runs even on a faint: GEN_DIFFERENCES.md, Status Quirks.
-                if (trapCountedDown != PlayerCreature)
+                bool binderActed =
+                    foeItem is null || _rules.TrapCountdown != TrapCountdown.BindersTurn;
+                if (trapCountedDown != PlayerCreature && binderActed)
                     StatusResolver.TickTurnCounters(PlayerCreature);
                 if (trapCountedDown != EnemyCreature)
                     StatusResolver.TickTurnCounters(EnemyCreature);
@@ -671,6 +671,37 @@ public class Battle
             return null;
         StatusResolver.TickTurnCounters(victim);
         return victim;
+    }
+
+    private bool FoeLockedIn() =>
+        EnemyCreature.Battle.IsRecharging
+        || LockInMechanics.All.Any(m => m.IsLockedIn(EnemyCreature, _rules));
+
+    /// <summary>Uses the foe's first item that is due and works, or returns null. A chance is rolled only for such an item.</summary>
+    private async Task<ItemAction?> UseFoeItemAsync()
+    {
+        if (_foeItems is null || !EnemyCreature.IsAlive() || !PlayerCreature.IsAlive())
+            return null;
+        foreach (var (rule, item) in _foeItems.Items)
+        {
+            var use = new ItemAction(
+                EnemyCreature,
+                item,
+                targetMoveSlot: null,
+                _foeBag!,
+                _rules,
+                PlayerCreature,
+                _emitter,
+                trainerName: _foeItems.TrainerName
+            );
+            if (!rule.Trigger.IsMet(EnemyCreature) || !use.CanUse())
+                continue;
+            if (rule.ChancePercent < 100 && _rng.Next(100) >= rule.ChancePercent)
+                continue;
+            await use.ExecuteAsync();
+            return use;
+        }
+        return null;
     }
 
     // Under RageLock.WhileChosen any action but Rage ends Rage as it is chosen; GENERATION_SEAMS.md §2 (Rage).

@@ -818,6 +818,17 @@ a Leader's Pokémon while the party has room. 600 runs per starter, seeds 2001 t
 - **Elites one to three levels above the wild list, or close to the boss, end the same share of runs,** so leg 2 keeps leg 1's rule.
 - Place bosses at 14 to 18 rather than 15 to 20: at 20, 78% instead of 89% of the Charmander runs that beat Brock reach Misty.
 
+**Misty's items** (§10, Leader items; 2026-12-31). The same runs and seeds with `--leader-items none`, `potion` and `all`, the default. The
+road has changed a little since the table above, so `none` is the baseline:
+
+| Starter | Beat Misty: no items | Potion only | Both | Potion used, potion only | Potion used, with both | Full Heal used |
+|:--|--:|--:|--:|--:|--:|--:|
+| Charmander | 36% | 33% | 33% | 28% | 28% | 27% |
+| Squirtle | 99% | 99% | 99% | 47% | 46% | 7% |
+| Bulbasaur | 100% | 100% | 100% | 32% | 32% | 2% |
+
+The last three columns are shares of the fights with her. No starter loses more than 5 points, the limit Mo set, so both items stay as designed.
+
 ---
 
 ## 10. Story's legs  *(✅ legs 1 and 2, 2026-12-29)*
@@ -871,6 +882,14 @@ single boss stop.
   Poké Center follows (Mo, 2026-12-29). With nobody left it is a loss.
 - A trainer's Pokémon can never be caught with a ball, and a Leader is a trainer like any other, so the gym needs no rule of its own (Mo, 2026-12-29).
   It can join through the gym reward (§5.1).
+- **Leader items** (Mo, 2026-12-31): from Misty on, each Leader carries one Full Heal and one potion (`StoryLeader.Items`). An item takes the place of
+  that turn's move, one per turn, the Full Heal first. Nobody else uses items: not Brock, an Elite, a place boss or any Sandbox foe.
+  - *Full Heal:* whenever their Pokémon has a status condition, always. This is Brock's Gen 1 rule, once instead of five times.
+  - *Potion:* below 1/4 of max HP, with a 50% chance each turn, which is Agatha's rule. Erika's and Sabrina's 1/10 would leave Starmie to survive on 4 HP.
+  - *Its size* is the best Gen 1's shops sell at that point (pokered `data/items/marts.asm`): Misty a Potion, Lt. Surge, Erika and Koga a Super
+    Potion, Sabrina, Blaine and Giovanni a Hyper Potion. Each later Leader's comes with their leg.
+  - *Our deviation:* in Gen 1 each Leader has items of their own (pokered `data/trainers/ai_pointers.asm`), such as Misty's X Defend, and none has both of these.
+  - When an item is used and what a cure restores are the generation's: `GENERATION_SEAMS.md` §2, Trainer items. Effect on the road: §9.2.
 - Trainer DVs: pokered `engine/battle/core.asm`. Team and signature move: `data/trainers/parties.asm` and `special_moves.asm`.
 - A place's boss trainer has an invented name, picked on the client from the map alone, so a refresh gives the same one and no two places of
   a leg share it (`bossAt`, `bossTrainer.ts`). The gym shows its real Leader. No real Leader, Elite Four member or champion is in the name lists.

@@ -208,12 +208,15 @@ public class ForceFleeTests(MovesFixture moves) : InteractionTest(moves)
             Gen1TypeChart.Instance,
             new ScriptedInput("roar", "tackle"),
             new ScriptedInput("tackle"),
-            rules: rules,
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerEntryStatus: new CarriedStatus(StatusCondition.Poison, 0),
-            escapable: true,
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerEntryStatus = new CarriedStatus(StatusCondition.Poison, 0),
+                Escapable = true,
+                PlayerParty = party,
+            }
         );
         await battle.StartFightAsync();
         return (battle, recorder, lead);

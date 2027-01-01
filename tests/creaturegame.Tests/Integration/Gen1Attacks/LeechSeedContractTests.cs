@@ -166,9 +166,12 @@ public class LeechSeedContractTests(MovesFixture moves) : Gen1MoveContract(moves
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: AlwaysHitRules.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = AlwaysHitRules.Instance,
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -214,9 +217,12 @@ public class LeechSeedContractTests(MovesFixture moves) : Gen1MoveContract(moves
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: new LeechEightPoisonSixteenRules(),
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = new LeechEightPoisonSixteenRules(),
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 

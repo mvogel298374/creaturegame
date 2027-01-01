@@ -26,6 +26,29 @@ public class RunSimulatorTests
         Assert.NotEqual(first, await Report.BuildAsync(player, options, runs: 3, firstSeed: 100));
     }
 
+    [Theory]
+    [InlineData(nameof(LeaderItems.All), true, true)]
+    [InlineData(nameof(LeaderItems.Potion), true, false)]
+    [InlineData(nameof(LeaderItems.None), false, false)]
+    public async Task LeaderItems_DecidesWhichItemsTheReportCounts(
+        string items,
+        bool potion,
+        bool fullHeal
+    )
+    {
+        var player = await RunPlayer.CreateAsync();
+        var options = new SimulationOptions(
+            LevelRules.Legs,
+            LeaderItems: Enum.Parse<LeaderItems>(items)
+        );
+
+        string report = await Report.BuildAsync(player, options, runs: 10, firstSeed: 2001);
+
+        Assert.Equal(potion, report.Contains("Misty used potion in"));
+        Assert.Equal(fullHeal, report.Contains("Misty used full-heal in"));
+        Assert.Equal(potion || fullHeal, report.Contains("of the fights."));
+    }
+
     // pokered data/trainers/parties.asm and special_moves.asm (LoneMoves).
     [Theory]
     [InlineData(0, "ONIX", 14, "bide")]

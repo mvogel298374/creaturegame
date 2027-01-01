@@ -141,8 +141,11 @@ public class PlayerOverviewDtoTests(MovesFixture realMoves)
             Gen1TypeChart.Instance,
             new SheetReader(player, atTurn),
             AutoSelectInput.Instance,
-            rules: NoVarianceNoCritHitRules.Instance,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = NoVarianceNoCritHitRules.Instance,
+                Rng = new SeededRandomSource(1),
+            }
         ).StartFightAsync();
 
     private static Creature Foe(params Attack[] moves)

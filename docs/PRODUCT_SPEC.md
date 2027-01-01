@@ -64,6 +64,9 @@ the linked design doc instead — pull it there and leave only the pointer here.
   - *Pewter City to Cerulean City:* a Route 3 spot, spots of Mt. Moon, then Route 4, 24 or 25. Place bosses climb from level 14 to 18. A road with only 2
     places skips Mt. Moon.
 - **A gym** is one stop: Brock's level 14 Onix with Bide, then Misty's level 21 Starmie with BubbleBeam.
+  - *Misty uses items:* one Potion, with a 50% chance each turn while Starmie is below a quarter of its HP, and one Full Heal as soon as it has a
+    status condition. Each replaces her move that turn ("MISTY used POTION on STARMIE!"),
+    and neither is stopped by sleep, freeze or paralysis. Her Full Heal doesn't give back the Speed or Attack lost to paralysis or burn. Brock and all other foes use none.
   - *Beating Brock* pays one of three cards: his TM, Bide (or another TM if nobody can learn it); his Onix half the time, otherwise a Rare or Epic
     item or, at a boss's usual odds, a Master Ball; or a big gold bag. A Poké Center follows, then the map of the next leg.
   - *Beating Misty* pays nothing; a Poké Center follows, then the run ends as a win ("YOU BEAT MISTY!").
@@ -75,7 +78,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - PLAY AGAIN after a run, lost or won, returns to the mode choice. There is no rival.
 - Known limit: Story ends after the second gym.
 - Design detail → `ARCHITECTURE.md` §2.14, `ENCOUNTER_DESIGN.md` §10.  History → `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage and portraits* and
-  *step 2: the ball pick*, *§4.8 Road to eight badges, step 2b: build leg 1* and *step 2c: leg 2, Pewter City to Cerulean City*, *§4.5 Trainer intro before a fight*,
+  *step 2: the ball pick*, *§4.8 Road to eight badges, step 2b: build leg 1* and *step 2c: leg 2, Pewter City to Cerulean City*, *§4.8 Gym Leaders use items*, *§4.5 Trainer intro before a fight*,
   *§4.5 Bigger trainer intro with its own text box*, *§4.5 Smaller trainer text box* and *§5 PLAY AGAIN goes to the mode choice*
   (design: `SPRITE_PRESENTATION.md` → *The trainer intro*).
   Open work → `TODO.md` §4.8.
@@ -224,7 +227,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
   Damage and turn order read the stored in-battle stat: burn halves Attack and paralysis quarters Speed when inflicted, at least 1.
 - A stat change rebuilds the changed stat without its own penalty, then applies the foe's burn and paralysis penalties again,
   so they stack: each Swords Dance against a burned foe halves its Attack again, and a Growl on a paralysed foe quarters its Speed again.
-- Haze leaves a paralysed or burned user at its full stats; Rest keeps the penalty after curing the status; a status-cure item on the
+- Haze leaves a paralysed or burned user at its full stats; Rest keeps the penalty after curing the status; your status-cure item on the
   active creature drops the penalty and the stages' effect (the stages still show); a Full Restore below full HP keeps the penalty;
   Transform copies the target's stored stats, penalties included.
 - Haze clears the stat stages and nine volatile states (confusion, Disable, X Accuracy, Mist, Focus Energy, Leech Seed, Reflect,

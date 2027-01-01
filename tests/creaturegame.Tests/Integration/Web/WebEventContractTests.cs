@@ -140,6 +140,7 @@ public class WebEventContractTests
         "ScreenName",
         "ToSpeciesName",
         "LandName",
+        "TrainerName",
     };
 
     // One creature named twice — before and after a rename (evolution) — shares a single id rather than a
@@ -1168,6 +1169,19 @@ public class WebEventContractTests
         using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
 
         Assert.Equal(expected, doc.RootElement.GetProperty("Cause").GetString());
+    }
+
+    [Theory]
+    [InlineData("Misty")]
+    [InlineData(null)]
+    public void ItemUsed_Projection_CarriesTheTrainerWhoUsedIt(string? trainer)
+    {
+        var (_, payload) = SignalRBattleEventEmitter.MapEvent(
+            new ItemUsed("potion", "STARMIE", 7, trainer)
+        );
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(payload));
+
+        Assert.Equal(trainer, doc.RootElement.GetProperty("TrainerName").GetString());
     }
 
     // The client words the flee line by MoveName, so a dropped field would mis-word every flee.

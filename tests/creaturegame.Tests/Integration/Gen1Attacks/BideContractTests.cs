@@ -236,9 +236,12 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             Gen1TypeChart.Instance,
             input,
             AutoSelectInput.Instance,
-            rules: new FixedBideRules(),
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = new FixedBideRules(),
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -279,9 +282,12 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             Gen1TypeChart.Instance,
             new CountingInput(0),
             AutoSelectInput.Instance,
-            rules: new FixedBideRules(),
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = new FixedBideRules(),
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -672,10 +678,13 @@ public class BideContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             Gen1TypeChart.Instance,
             new ScriptedInput(playerMoves),
             new ScriptedInput(foeMoves),
-            rules: rules,
-            emitter: emitter,
-            rng: new SeededRandomSource(1),
-            movePool: movePool
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+                MovePool = movePool,
+            }
         ).StartFightAsync();
 
         return (emitter, emitter.Of<DamageDealt>().First(d => d.TargetName == "Enemy").Damage);

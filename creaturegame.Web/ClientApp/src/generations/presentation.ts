@@ -83,6 +83,8 @@ export interface TrainerCast {
   leaders: Readonly<Record<string, TrainerFigure>>;
   wantsToFight: string;
   sentOut: string;
+  /** `{ITEM}` is filled in too. */
+  usedItem: string;
 }
 
 /** `{POKEMON}` is filled in. */

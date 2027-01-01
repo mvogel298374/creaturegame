@@ -109,9 +109,12 @@ public class DisableContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: new FixedDisableRules(2),
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = new FixedDisableRules(2),
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 

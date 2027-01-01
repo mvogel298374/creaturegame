@@ -305,11 +305,14 @@ public class BattleMenuUnderLockInTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: rules,
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerBag: bag,
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerBag = bag,
+                PlayerParty = party,
+            }
         );
         try
         {

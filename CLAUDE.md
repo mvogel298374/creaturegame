@@ -126,7 +126,7 @@ use `& "J:\dotnet\dotnet.exe" …`. The repo scripts and the commit hook find it
 ```powershell
 dotnet build                          # build all projects
 dotnet run --project PokeApiConnector # import data from PokeAPI
-dotnet run --project tools/RunSimulator -c Release  # simulate Story runs; --rules, --runs, --places, --stops, --xp, --seed
+dotnet run --project tools/RunSimulator -c Release  # simulate Story runs; --rules, --runs, --places, --stops, --xp, --seed, --leader-items
 .\dev.ps1 -NoBrowser                  # start backend :5100 + Vite :5173; exits 0 when both answer, 1 on failure
 .\stop-dev.ps1                        # stop the dev stack
 ```

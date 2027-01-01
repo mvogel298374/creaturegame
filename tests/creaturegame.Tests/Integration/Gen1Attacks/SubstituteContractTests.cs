@@ -424,9 +424,12 @@ public class SubstituteContractTests(MovesFixture moves) : Gen1MoveContract(move
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: NoVarianceNoCritHitRules.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = NoVarianceNoCritHitRules.Instance,
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -479,10 +482,13 @@ public class SubstituteContractTests(MovesFixture moves) : Gen1MoveContract(move
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: NoVarianceNoCritHitRules.Instance,
-            emitter: emitter,
-            playerParty: party,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = NoVarianceNoCritHitRules.Instance,
+                Emitter = emitter,
+                PlayerParty = party,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -509,9 +515,12 @@ public class SubstituteContractTests(MovesFixture moves) : Gen1MoveContract(move
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: NoVarianceNoCritHitRules.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = NoVarianceNoCritHitRules.Instance,
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -1136,10 +1145,13 @@ public class SubstituteContractTests(MovesFixture moves) : Gen1MoveContract(move
             Gen1TypeChart.Instance,
             new ScriptedInput("supersonic", "substitute", "Tackle").TurnPlan(null, null, 1),
             new ScriptedInput("substitute", "growl"),
-            rules: new SelfHitRules(firstSelfHitRoll: 3),
-            emitter: emitter,
-            playerParty: party,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = new SelfHitRules(firstSelfHitRoll: 3),
+                Emitter = emitter,
+                PlayerParty = party,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -1175,10 +1187,13 @@ public class SubstituteContractTests(MovesFixture moves) : Gen1MoveContract(move
             Gen1TypeChart.Instance,
             new ScriptedInput("supersonic", "substitute", "Tackle"),
             new ScriptedInput("substitute", "growl"),
-            rules: new SelfHitRules(firstSelfHitRoll: 2),
-            emitter: emitter,
-            playerParty: party,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = new SelfHitRules(firstSelfHitRoll: 2),
+                Emitter = emitter,
+                PlayerParty = party,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 
@@ -1235,8 +1250,11 @@ public class SubstituteContractTests(MovesFixture moves) : Gen1MoveContract(move
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: NoVarianceNoCritHitRules.Instance,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = NoVarianceNoCritHitRules.Instance,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
 

@@ -19,7 +19,8 @@ public static class FullBattle
         Party? playerParty = null,
         Bag? playerBag = null,
         CarriedStatus? playerEntryStatus = null,
-        Action<BattleEvent>? onEvent = null
+        Action<BattleEvent>? onEvent = null,
+        TrainerItemStock? foeItems = null
     )
     {
         var emitter = new RecordingEmitter(onEvent);
@@ -29,13 +30,17 @@ public static class FullBattle
             Gen1TypeChart.Instance,
             playerInput,
             enemyInput,
-            rules: rules ?? new ScriptableRules().Deterministic(),
-            movePool: movePool,
-            emitter: emitter,
-            rng: rng ?? new SeededRandomSource(1),
-            playerEntryStatus: playerEntryStatus,
-            playerBag: playerBag,
-            playerParty: playerParty
+            new BattleOptions
+            {
+                Rules = rules ?? new ScriptableRules().Deterministic(),
+                MovePool = movePool,
+                Emitter = emitter,
+                Rng = rng ?? new SeededRandomSource(1),
+                PlayerEntryStatus = playerEntryStatus,
+                PlayerBag = playerBag,
+                PlayerParty = playerParty,
+                FoeItems = foeItems,
+            }
         ).StartFightAsync();
         return emitter;
     }

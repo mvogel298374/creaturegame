@@ -118,7 +118,8 @@ public sealed class RunDirector
         BattleRunEvent Battle(
             EncounterTier tier,
             Func<Creature, RewardContext, IRandomSource, Task<RewardChoice>> reward,
-            bool bossMayJoin = true
+            bool bossMayJoin = true,
+            Func<BiomeDefinition, TrainerItemStock?>? foeItems = null
         ) =>
             new(
                 identifiedEnemySupplier,
@@ -133,16 +134,23 @@ public sealed class RunDirector
                 o.RunRules,
                 draftSupplier,
                 bossMayJoin ? bossCatchSupplier : null,
-                caughtFoeSupplier
+                caughtFoeSupplier,
+                foeItems
             );
         _battleEvent = Battle(EncounterTier.Normal, OrdinaryReward);
         _eliteEvent = Battle(EncounterTier.Elite, OrdinaryReward);
         _bossEvent = Battle(EncounterTier.Boss, OrdinaryReward);
-        _gymEvent = Battle(EncounterTier.Boss, GymReward, bossMayJoin: false);
+        _gymEvent = Battle(
+            EncounterTier.Boss,
+            GymReward,
+            bossMayJoin: false,
+            foeItems: o.GymItemSupplier
+        );
         _finalBossEvent = Battle(
             EncounterTier.Boss,
             (_, _, _) => Task.FromResult(RewardChoice.None),
-            bossMayJoin: false
+            bossMayJoin: false,
+            foeItems: o.GymItemSupplier
         );
 
         _recoveryEvent = new RecoveryRunEvent();

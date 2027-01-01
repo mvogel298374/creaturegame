@@ -63,8 +63,9 @@ runs them through `Battle`. (Items have no `/generation` list endpoint, so their
 roster — see `DATA_IMPORT.md` §4.5.)
 
 **Battle system.** `Battle` drives a turn loop: each side submits an `IBattleAction` (`AttackAction`, or
-`ItemAction` or `SwitchAction` when the player uses a bag item or switches). An item or switch runs before any move;
-the two sides' turns are then ordered by `IBattleRules.PlayerActsFirst`: the selected move's priority → stored Speed
+`ItemAction` or `SwitchAction` when the player uses a bag item or switches). The player's item or switch runs before any move;
+a trainer's item is an `ItemAction` too and takes the foe's move slot, when `IBattleRules.TrainerItemTiming` says
+(`GENERATION_SEAMS.md` §2, Trainer items). The two sides' turns are then ordered by `IBattleRules.PlayerActsFirst`: the selected move's priority → stored Speed
 (`STATE_MODEL.md` §2, Stored stats) → a coin flip. The `CanAct`/dead-target guards apply only to
 `AttackAction`. `DamageCalculator` computes Gen 1 damage in integer steps, each rounded down: the level term ×
 power × stored Attack ÷ Defense ÷ 50, capped at 997, + 2; then STAB, each defender type, and the roll r ÷ 255 (a crit
@@ -154,8 +155,9 @@ Each entry: **Decision · Why · Where it lives.**
 
 ### 2.4 Turn-action & input seams (`IBattleAction` + `IBattleInput`)
 - **Decision:** a turn is an `IBattleAction` (`ExecuteAsync`) — `AttackAction` (a move/Struggle),
-  `ItemAction` (use a bag item), and `SwitchAction` (voluntary in-battle switch). An item or switch runs before any
-  move; `IBattleRules.PlayerActsFirst` orders the two sides' slots. A ball is an `ItemAction` that marks the foe caught (`BattleState.IsCaught`), and `Battle` ends the fight on the mark. *What a combatant
+  `ItemAction` (use a bag item), and `SwitchAction` (voluntary in-battle switch). The player's item or switch runs before any
+  move; `IBattleRules.PlayerActsFirst` orders the two sides' slots. A trainer's item replaces the foe's move, when
+  `TrainerItemTiming` says (`GENERATION_SEAMS.md` §2, Trainer items). A ball is an `ItemAction` that marks the foe caught (`BattleState.IsCaught`), and `Battle` ends the fight on the mark. *What a combatant
   decides* is an `IBattleInput`: `ChooseMoveAsync` picks a move, and the additive `ChooseTurnActionAsync`
   returns a `TurnChoice` (FIGHT `MoveTurnChoice` / ITEM `ItemTurnChoice` / SWITCH `SwitchTurnChoice`). Its
   default just delegates to `ChooseMoveAsync`, so `AutoSelectInput` / `RandomMoveInput` / the AI never need to
@@ -169,7 +171,7 @@ Each entry: **Decision · Why · Where it lives.**
 - **Why:** decouples "what the combatant decides" from "how the turn executes," so new action types and new
   deciders drop in without touching `Battle`'s turn loop. The additive default-interface-method keeps every
   non-interactive input untouched when a player-only choice (item, recovery, evolution) is added.
-- **Item turn specifics (Gen 1):** an item **resolves before any move** — `Battle` runs it ahead of the two
+- **Item turn specifics (Gen 1):** the player's item **resolves before any move** — `Battle` runs it ahead of the two
   sides' turns (`IBattleRules.MenuActionTiming`). Lock-in/Struggle take precedence over
   the bag (a locked-in creature can't open the menu), and the per-action `CanAct`/dead-target guards apply
   only to `AttackAction`, so an item can be used while asleep/paralyzed (using it *is* the turn). The bag

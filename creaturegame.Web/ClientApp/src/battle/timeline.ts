@@ -319,6 +319,8 @@ export interface ExpandContext {
   bossIsLeader?: boolean;
   // Who the player fights at this stop; null or absent for a wild fight.
   trainer?: Trainer | null;
+  // How a line words a trainer's item; `{TRAINER}`, `{ITEM}` and `{POKEMON}` are filled in.
+  trainerUsedItem?: string;
   // The current biome's display name (the one the player picked on the map) — used to title the boss banner
   // ("<Biome> boss Trainer <Name> looms ahead!"). Set by useBattleHub.
   biomeName?: string;
@@ -1369,8 +1371,14 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
     // follow (Healed / StatusCleared / StatStageChanged / PpRestored); these arms just narrate. ---
     case 'ItemUsed': {
       const itemName = (payload.itemName as string).replace(/-/g, ' ').toUpperCase();
-      const target   = named('target');
-      return { steps: [d(log(`Used ${itemName} on ${target}!`)), w(400)] };
+      const trainer  = payload.trainerName as string | null | undefined;
+      const line = trainer && ctx.trainerUsedItem
+        ? ctx.trainerUsedItem
+          .replace('{TRAINER}', () => trainer.toUpperCase())
+          .replace('{ITEM}', () => itemName)
+          .replace('{POKEMON}', () => payload.targetName as string)
+        : `Used ${itemName} on ${named('target')}!`;
+      return { steps: [d(log(line)), w(400)] };
     }
 
     case 'PpRestored': {

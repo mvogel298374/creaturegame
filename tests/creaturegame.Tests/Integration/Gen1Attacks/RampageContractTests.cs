@@ -320,9 +320,12 @@ public class RampageContractTests(MovesFixture moves) : Gen1MoveContract(moves)
             Gen1TypeChart.Instance,
             input,
             AutoSelectInput.Instance,
-            rules: rules,
-            emitter: emitter,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = emitter,
+                Rng = new SeededRandomSource(1),
+            }
         );
         await battle.StartFightAsync();
         return (emitter, input);

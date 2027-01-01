@@ -43,6 +43,16 @@ public enum ReplacementEntry
     BeforeTurnEnd,
 }
 
+/// <summary>When a trainer decides on and uses an item, in place of their move. See GENERATION_SEAMS.md §2 (Trainer items).</summary>
+public enum TrainerItemTiming
+{
+    /// <summary>As their slot comes up, whatever holds their Pokémon. Gen 1.</summary>
+    InOwnSlot,
+
+    /// <summary>Before either side moves, and never while their Pokémon is locked into a move.</summary>
+    BeforeAnyMove,
+}
+
 /// <summary>When a binding move's trap counts down. See GENERATION_SEAMS.md §2 (Trap countdown).</summary>
 public enum TrapCountdown
 {
@@ -718,6 +728,12 @@ public interface IBattleRules
     /// <summary>What a status-cure item does to the stored stats; <paramref name="alsoHealedHp"/> for a Full Restore below full HP.</summary>
     StatusCureStoredStats StatusCureItemStoredStats(bool alsoHealedHp);
 
+    /// <summary>What a trainer's status-cure item does to the stored stats. See GENERATION_SEAMS.md §2 (Trainer items).</summary>
+    StatusCureStoredStats TrainerCureStoredStats { get; }
+
+    /// <summary>Whether a trainer's cure-all item also cures confusion. See GENERATION_SEAMS.md §2 (Trainer items).</summary>
+    bool TrainerCureAllItemCuresConfusion { get; }
+
     /// <summary>Whether Transform copies the target's stored stats, rather than recomputing the user's from the copy.</summary>
     bool TransformCopiesStoredStats { get; }
 
@@ -918,6 +934,9 @@ public interface IBattleRules
 
     /// <summary>Whether an item that can't be used still costs the turn; false re-prompts the player. See GENERATION_SEAMS.md §2.</summary>
     bool FailedItemUseSpendsTurn { get; }
+
+    /// <summary>When a trainer uses an item. See GENERATION_SEAMS.md §2 (Trainer items).</summary>
+    TrainerItemTiming TrainerItemTiming { get; }
 
     /// <summary>When a binding move's trap counts down. See GENERATION_SEAMS.md §2 (Trap countdown).</summary>
     TrapCountdown TrapCountdown { get; }

@@ -84,6 +84,7 @@ public class StoryRunTests
 
         Assert.Empty(session.Routes);
         Assert.Empty(options.Courses);
+        Assert.All(session.PlayableBiomes, b => Assert.Null(options.GymItemSupplier!(b)));
         Assert.Same(session.PlayableBiomes, options.PlayableBiomes);
         Assert.Equal(EncounterFactory.RunBiomeMapSize, options.PlayableBiomes!.Count);
         Assert.All(options.PlayableBiomes, b => Assert.Contains(b, Gen1.BiomeRoster));
@@ -145,6 +146,31 @@ public class StoryRunTests
         Assert.Equal(
             (8, 9, 8, 8, 8),
             (starmie.DvHP, starmie.DvAttack, starmie.DvDefense, starmie.DvSpeed, starmie.DvSpecial)
+        );
+    }
+
+    [Fact]
+    public async Task Misty_CarriesOneFullHealAndOnePotion_AndNobodyElseCarriesAny()
+    {
+        var (session, factory) = await StartAsync("Story");
+        var itemsAt = OptionsFor(session, factory).GymItemSupplier!;
+        var gym = session.Routes[1].Course.Final;
+
+        var stock = itemsAt(gym)!;
+
+        Assert.Equal("Misty", stock.TrainerName);
+        Assert.Equal(
+            [
+                ("full-heal", 1, new TrainerItemTrigger.Statused(), 100),
+                ("potion", 1, (TrainerItemTrigger)new TrainerItemTrigger.HpBelow(4), 50),
+            ],
+            stock.Items.Select(i =>
+                (i.Item.Name!, i.Rule.Count, i.Rule.Trigger, i.Rule.ChancePercent)
+            )
+        );
+        Assert.All(
+            session.Routes.SelectMany(r => r.Course.Stops).Where(s => s.Id != gym.Id),
+            s => Assert.Null(itemsAt(s))
         );
     }
 

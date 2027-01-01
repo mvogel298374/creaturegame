@@ -2,6 +2,7 @@ using creaturegame.Combat;
 using creaturegame.Creatures;
 using creaturegame.DB;
 using creaturegame.Generations;
+using creaturegame.Items;
 using creaturegame.Web.Battle;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,10 +19,19 @@ internal sealed record SimulationOptions(
     LevelRules Rules,
     int? PlacesPerLeg = null,
     int StopsPerPlace = 5,
-    double XpFactor = 1.0
+    double XpFactor = 1.0,
+    LeaderItems LeaderItems = LeaderItems.All
 )
 {
     public const int DefaultPlacesPerLeg = 3;
+}
+
+/// <summary>Which of their items the Leaders keep.</summary>
+internal enum LeaderItems
+{
+    All,
+    Potion,
+    None,
 }
 
 internal enum RunEnd
@@ -39,7 +49,8 @@ internal sealed record RunResult(
     int LegsBeaten,
     RunEnd End,
     string EndedAt,
-    int Stops
+    int Stops,
+    IReadOnlyList<(string Leader, string Item)> LeaderItemsUsed
 );
 
 /// <summary>Plays one seeded run on the real director, factory and engine.</summary>
@@ -126,6 +137,7 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
                 NodePlanFactory = course.Enter,
                 BossCatchSupplier = (ctx, r) =>
                     course.AtGym ? Task.FromResult<Creature?>(null) : bossCatch(ctx, r),
+                GymItemSupplier = gym => Keep(baseOptions.GymItemSupplier!(gym), options),
                 RunRules = new RunRules
                 {
                     XpMultiplierEarly = normal.XpMultiplierEarly * options.XpFactor,
@@ -167,18 +179,33 @@ internal sealed class RunPlayer(EncounterFactory encounters, FoeBuilder foes)
                 RunEnd.Stuck => stuck,
                 _ => course.Where,
             },
-            stops.Stops
+            stops.Stops,
+            stops.LeaderItemsUsed
         );
     }
+
+    private static TrainerItemStock? Keep(TrainerItemStock? stock, SimulationOptions options) =>
+        options.LeaderItems switch
+        {
+            LeaderItems.None => null,
+            LeaderItems.Potion when stock is not null => stock with
+            {
+                Items = [.. stock.Items.Where(i => i.Item.Category == ItemCategory.Healing)],
+            },
+            _ => stock,
+        };
 
     private sealed class StopCounter : IBattleEventEmitter
     {
         public int Stops { get; private set; }
+        public List<(string Leader, string Item)> LeaderItemsUsed { get; } = [];
 
         public void Emit(BattleEvent evt)
         {
             if (evt is RunNodeEntered)
                 Stops++;
+            if (evt is ItemUsed { TrainerName: { } leader } used)
+                LeaderItemsUsed.Add((leader, used.ItemName));
         }
     }
 

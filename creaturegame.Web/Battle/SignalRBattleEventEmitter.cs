@@ -468,6 +468,7 @@ public sealed class SignalRBattleEventEmitter(
                     e.ItemName,
                     e.TargetName,
                     e.TargetId,
+                    e.TrainerName,
                 }
             ),
             PpRestored e => (

@@ -41,9 +41,12 @@ public class SameNameBattleTests
             new Gen1TypeChart(),
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: AlwaysHitRules.Instance,
-            emitter: recorder,
-            rng: new SeededRandomSource(1)
+            new BattleOptions
+            {
+                Rules = AlwaysHitRules.Instance,
+                Emitter = recorder,
+                Rng = new SeededRandomSource(1),
+            }
         ).StartFightAsync();
         return recorder;
     }

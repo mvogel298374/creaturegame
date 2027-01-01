@@ -1,4 +1,5 @@
 using creaturegame.Attacks;
+using creaturegame.Combat;
 
 namespace creaturegame.Generations;
 
@@ -42,7 +43,7 @@ public sealed record StoryGym(
     StoryLeader Leader
 );
 
-/// <summary>A Leader's Pokémon, its signature move and the TM they give (<c>ENCOUNTER_DESIGN.md</c> §10).</summary>
+/// <summary>A Leader's Pokémon, its signature move, the TM they give and the items they use, first choice first (<c>ENCOUNTER_DESIGN.md</c> §10).</summary>
 public sealed record StoryLeader(
     string Name,
     int SpeciesId,
@@ -50,7 +51,8 @@ public sealed record StoryLeader(
     int SignatureMoveId,
     int SignatureSlot,
     int MachineMoveId,
-    TrainerDvs Dvs
+    TrainerDvs Dvs,
+    IReadOnlyList<TrainerItem> Items
 );
 
 public sealed record TrainerDvs(int Hp, int Attack, int Defense, int Speed, int Special);

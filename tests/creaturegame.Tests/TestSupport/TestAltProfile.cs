@@ -118,7 +118,8 @@ internal static class TestAltProfile
                         1,
                         0,
                         MachineMoveId: 5,
-                        new TrainerDvs(1, 2, 3, 4, 5)
+                        new TrainerDvs(1, 2, 3, 4, 5),
+                        Items: []
                     )
                 )
             ),
@@ -382,6 +383,8 @@ internal static class TestAltProfile
 
         public override bool FailedItemUseSpendsTurn => true;
 
+        public override TrainerItemTiming TrainerItemTiming => TrainerItemTiming.BeforeAnyMove;
+
         public override TrapCountdown TrapCountdown => TrapCountdown.BetweenTurns;
 
         public override BideAccumulation BideAccumulation => BideAccumulation.EachHitTaken;
@@ -460,6 +463,11 @@ internal static class TestAltProfile
 
         public override StatusCureStoredStats StatusCureItemStoredStats(bool alsoHealedHp) =>
             StatusCureStoredStats.Recompute;
+
+        public override StatusCureStoredStats TrainerCureStoredStats =>
+            StatusCureStoredStats.Recompute;
+
+        public override bool TrainerCureAllItemCuresConfusion => true;
 
         public override bool TransformCopiesStoredStats => false;
 

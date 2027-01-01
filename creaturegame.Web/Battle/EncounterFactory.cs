@@ -196,6 +196,20 @@ public sealed class EncounterFactory(
         };
     }
 
+    /// <summary>The items each gym's Leader carries (<c>ENCOUNTER_DESIGN.md</c> §10).</summary>
+    internal static Func<BiomeDefinition, TrainerItemStock?> BuildGymItemSupplier(
+        IReadOnlyList<StoryRoute> routes,
+        IReadOnlyList<Item> allItems
+    ) =>
+        place =>
+            routes.FirstOrDefault(r => r.IsGym(place)) is { Leg.Gym.Leader: var leader }
+            && leader.Items.Count > 0
+                ? new TrainerItemStock(
+                    leader.Name,
+                    [.. leader.Items.Select(i => (i, allItems.First(item => item.Id == i.ItemId)))]
+                )
+                : null;
+
     /// <summary>The run's shop supplier for <see cref="RunDirector"/> (Shop node stock/prices) — mirrors
     /// <see cref="BuildRewardSupplier"/>. See <c>GAME_LOOP.md §5</c> Shop row.</summary>
     internal static Func<ShopStockContext, IRandomSource, ShopOffer> BuildShopSupplier(

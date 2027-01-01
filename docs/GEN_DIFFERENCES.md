@@ -530,8 +530,8 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   The creature looks cured, but a Leech Seed drain, and any later burn or regular poison, ticks at `max(1, MaxHP/16) ×
   counter` from where Toxic stopped. Every other status cure, a Full Restore at full HP, Haze and a switch-out clear
   the bit; a new Toxic restarts the counter. Gen 2's Rest and items clear it. Seam: `GENERATION_SEAMS.md` §2, Toxic
-  after a cure. **Not modelled** (our foes use no items): a trainer's Full Restore or Full Heal always clears the bit,
-  below full HP too (`AICureStatus`, `trainer_ai.asm:463-464`, `:619-636`), so the item rule here is the player's only.
+  after a cure. A trainer's Full Heal clears the bit too (`AICureStatus`, `trainer_ai.asm:619-636`).
+  **Not modelled** (no foe carries one): a trainer's Full Restore clears it below full HP as well (`:463-464`).
 - **Badge boosts**: your own Gym Badges passively boost corresponding stats in battle. **Not modelled** (no badges):
   pokered re-applies them to every stat on each player stat-up and each foe stat-down, so they stack
   (`effects.asm:497-499`, `:687-689`)

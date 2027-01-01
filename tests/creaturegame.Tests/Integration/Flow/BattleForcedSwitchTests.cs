@@ -37,10 +37,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -95,10 +98,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -124,10 +130,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0)
-        // no playerParty
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                // no PlayerParty
+            }
         );
 
         await battle.StartFightAsync();
@@ -159,10 +168,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -188,10 +200,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             new ScriptedInput("tackle").PicksSwitchIn(1),
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: new RecordingEmitter(),
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = new RecordingEmitter(),
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -222,10 +237,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -257,10 +275,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -303,13 +324,16 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("poisonpowder"),
-            rules: new ScriptableRules()
-                .Deterministic()
-                .ReplacementEnters(entry)
-                .FaintKeepsStatus(faintKeepsStatus),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules()
+                    .Deterministic()
+                    .ReplacementEnters(entry)
+                    .FaintKeepsStatus(faintKeepsStatus),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -490,10 +514,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -562,10 +589,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("hyper beam"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -625,12 +655,15 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: atTurnEnd
-                ? new ScriptableRules().Deterministic().ResidualAtTurnEnd()
-                : new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = atTurnEnd
+                    ? new ScriptableRules().Deterministic().ResidualAtTurnEnd()
+                    : new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -686,18 +719,21 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            // Gen 1 ends the turn on the flee, so no poison tick (ForceFleeTests); this pins the other path.
-            rules: new ScriptableRules()
-                .Deterministic()
-                .FleeEndsTurn(false)
-                .ReplacementEnters(entry),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            // The opening lead's entry status comes from the ctor (the same value RunDirector threads from
-            // player.CarriedStatus) — the per-member CarriedStatus field only drives a switch-IN.
-            playerEntryStatus: new CarriedStatus(StatusCondition.Poison, 0),
-            escapable: true, // a wild battle — Roar lands
-            playerParty: party
+            new BattleOptions
+            {
+                // Gen 1 ends the turn on the flee, so no poison tick (ForceFleeTests); this pins the other path.
+                Rules = new ScriptableRules()
+                    .Deterministic()
+                    .FleeEndsTurn(false)
+                    .ReplacementEnters(entry),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                // The opening lead's entry status comes from the ctor (the same value RunDirector threads from
+                // player.CarriedStatus) — the per-member CarriedStatus field only drives a switch-IN.
+                PlayerEntryStatus = new CarriedStatus(StatusCondition.Poison, 0),
+                Escapable = true, // a wild battle — Roar lands
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -749,10 +785,13 @@ public class BattleForcedSwitchTests
             Gen1TypeChart.Instance,
             new ScriptedInput("tackle").PicksSwitchIn(1),
             new ScriptedInput("wrap", "tackle"),
-            rules: new ScriptableRules().Deterministic().BindingTurns(5),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic().BindingTurns(5),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -856,10 +895,13 @@ public class BattleForcedSwitchIdentityTests(MovesFixture moves) : Gen1MoveContr
             Gen1TypeChart.Instance,
             new ScriptedInput("transform", "tackle"), // lead Transforms turn 1; the bench then attacks
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();

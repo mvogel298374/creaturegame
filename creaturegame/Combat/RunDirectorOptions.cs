@@ -75,6 +75,9 @@ public sealed record RunDirectorOptions
         Task<RewardChoice>
     >? GymRewardSupplier { get; init; }
 
+    /// <summary>The items a course's final boss carries into the fight, by place. Null = none.</summary>
+    public Func<BiomeDefinition, TrainerItemStock?>? GymItemSupplier { get; init; }
+
     /// <summary>Shop stock policy (which items, run-scaled prices) — web-layer tuning, same class as
     /// <see cref="RewardSupplier"/>. Null = every shop rolls <see cref="ShopOffer.None"/> (a silent banner).</summary>
     public Func<ShopStockContext, IRandomSource, ShopOffer>? ShopSupplier { get; init; }

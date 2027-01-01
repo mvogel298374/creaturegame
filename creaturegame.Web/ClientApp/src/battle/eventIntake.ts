@@ -59,6 +59,7 @@ export function intakeEvent(
     bossTrainerName: boss.name,
     bossIsLeader: boss.isLeader,
     trainer: trainerAt(next.bossArrival, next.stop, presentation.trainers),
+    trainerUsedItem: presentation.trainers.usedItem,
     biomeName: next.bossArrival.biomeName,
   });
   return { intake: next, expansion };

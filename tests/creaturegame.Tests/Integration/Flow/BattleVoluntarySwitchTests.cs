@@ -102,10 +102,13 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             new ScriptedInput("tackle").TurnPlan(1),
             new AiBattleInput(new Gen1TrainerAi(rng: new SeededRandomSource(1), intelligence: 1.0)),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -136,10 +139,13 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             new ScriptedInput("tackle").TurnPlan(1),
             enemyInput,
-            rules: rules,
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
         return (battle, enemyInput, recorder);
     }
@@ -263,10 +269,13 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             new ScriptedInput("tackle").TurnPlan(null, 1),
             new ScriptedInput(enemyMoves),
-            rules: rules,
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = rules,
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
         return (battle, recorder, party, enemy);
     }
@@ -300,10 +309,13 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("poisonpowder"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -387,11 +399,14 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerEntryStatus: new CarriedStatus(StatusCondition.BadPoison, 0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerEntryStatus = new CarriedStatus(StatusCondition.BadPoison, 0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -424,10 +439,13 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -477,9 +495,12 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             new ScriptedInput("tackle"), // no TurnPlan → FIGHT; 0 PP → Struggle
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0)
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+            }
         );
 
         await battle.StartFightAsync();
@@ -566,10 +587,13 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic().RampageTurns(3),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic().RampageTurns(3),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -612,12 +636,18 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("tackle"),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            // The opening lead enters afflicted (its ctor entry status), then tries to switch on turn 1.
-            playerEntryStatus: new CarriedStatus(status, status == StatusCondition.Sleep ? 3 : 0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                // The opening lead enters afflicted (its ctor entry status), then tries to switch on turn 1.
+                PlayerEntryStatus = new CarriedStatus(
+                    status,
+                    status == StatusCondition.Sleep ? 3 : 0
+                ),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -717,10 +747,13 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             input,
             new ScriptedInput("wrap"),
-            rules: new ScriptableRules().Deterministic().BindingTurns(3),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic().BindingTurns(3),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
         await battle.StartFightAsync();
@@ -746,10 +779,13 @@ public class BattleVoluntarySwitchTests
             Gen1TypeChart.Instance,
             playerInput,
             new ScriptedInput(enemyMove),
-            rules: new ScriptableRules().Deterministic(),
-            emitter: recorder,
-            rng: new SeededRandomSource(0),
-            playerParty: party
+            new BattleOptions
+            {
+                Rules = new ScriptableRules().Deterministic(),
+                Emitter = recorder,
+                Rng = new SeededRandomSource(0),
+                PlayerParty = party,
+            }
         );
 
     private static Attack QuickAttack() =>

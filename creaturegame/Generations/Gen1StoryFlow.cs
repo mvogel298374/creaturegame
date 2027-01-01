@@ -1,4 +1,5 @@
 using creaturegame.Attacks;
+using creaturegame.Combat;
 
 namespace creaturegame.Generations;
 
@@ -33,6 +34,8 @@ internal static class Gen1StoryFlow
     private const int Starmie = 121;
     private const int BubbleBeam = 61;
     private const int Bide = 117;
+    private const int Potion = 17;
+    private const int FullHeal = 27;
 
     // pokered data/wild/probabilities.asm, out of 256.
     private static readonly int[] SlotWeights = [51, 51, 39, 25, 25, 25, 13, 13, 11, 3];
@@ -45,6 +48,13 @@ internal static class Gen1StoryFlow
         Speed: 8,
         Special: 8
     );
+
+    // Design: ENCOUNTER_DESIGN.md §10, Leader items.
+    private static IReadOnlyList<TrainerItem> FullHealAnd(int potion) =>
+        [
+            new(FullHeal, Count: 1, new TrainerItemTrigger.Statused()),
+            new(potion, Count: 1, new TrainerItemTrigger.HpBelow(4), ChancePercent: 50),
+        ];
 
     // pokered data/wild/maps: Route1, Route22, Route2 and ViridianForest, Red then Blue.
     private static readonly IReadOnlyList<WildSlot> Route1 = Slots([
@@ -230,7 +240,8 @@ internal static class Gen1StoryFlow
                 SignatureMoveId: Bide,
                 SignatureSlot: 2,
                 MachineMoveId: Bide,
-                Trainer
+                Trainer,
+                Items: []
             )
         )
     );
@@ -323,7 +334,8 @@ internal static class Gen1StoryFlow
                 SignatureMoveId: BubbleBeam,
                 SignatureSlot: 2,
                 MachineMoveId: BubbleBeam,
-                Trainer
+                Trainer,
+                FullHealAnd(Potion)
             )
         )
     );

@@ -232,9 +232,12 @@ public class TransformContractTests(MovesFixture moves) : Gen1MoveContract(moves
             Gen1TypeChart.Instance,
             AutoSelectInput.Instance,
             AutoSelectInput.Instance,
-            rules: NoVarianceNoCritHitRules.Instance,
-            emitter: emitter,
-            rng: new SeededRandomSource(0)
+            new BattleOptions
+            {
+                Rules = NoVarianceNoCritHitRules.Instance,
+                Emitter = emitter,
+                Rng = new SeededRandomSource(0),
+            }
         );
         await battle.StartFightAsync();
 
