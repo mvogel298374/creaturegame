@@ -492,7 +492,7 @@ public class SessionResumeTests
         emitter.Emit(new RunNodeEntered("WildBattle"));
         emitter.Emit(Biome("phantom-marsh"));
         emitter.Emit(new RunNodeEntered("WildBattle"));
-        emitter.Emit(new RunNodeEntered("BossBattle"));
+        emitter.Emit(new RunNodeEntered("BossBattle", "hiker"));
         emitter.Emit(Recovery());
 
         var snapshot = SnapshotAfterReplay(hub, emitter);
@@ -504,6 +504,7 @@ public class SessionResumeTests
         Assert.Equal(2, Field(snapshot, "NodesEntered"));
         Assert.Equal(true, Field(snapshot, "RestReached"));
         Assert.Equal("BossBattle", Field(snapshot, "CurrentNodeKind"));
+        Assert.Equal("hiker", Field(snapshot, "CurrentTrainerClass"));
     }
 
     [Fact]
@@ -524,7 +525,7 @@ public class SessionResumeTests
         var hub = new RecordingHubContext();
         var emitter = new SignalRBattleEventEmitter(hub, () => "conn-1");
         emitter.Emit(Biome("whispering-woods"));
-        emitter.Emit(new RunNodeEntered("BossBattle"));
+        emitter.Emit(new RunNodeEntered("BossBattle", "hiker"));
         emitter.Emit(Recovery());
         emitter.ClearOpenPrompt();
         emitter.Emit(Biome("phantom-marsh"));
@@ -534,6 +535,7 @@ public class SessionResumeTests
         Assert.Equal(0, Field(snapshot, "NodesEntered"));
         Assert.Equal(false, Field(snapshot, "RestReached"));
         Assert.Null(Field(snapshot, "CurrentNodeKind"));
+        Assert.Null(Field(snapshot, "CurrentTrainerClass"));
     }
 
     [Fact]

@@ -517,14 +517,14 @@ describe('battleReducer — encounter-map ladder', () => {
   it('MAP_PLAN_REVEALED sets the node plan and resets the pin to −1 (no node entered yet)', () => {
     const next = battleReducer(ready(), {
       type: 'MAP_PLAN_REVEALED',
-      nodeKinds: ['WildBattle', 'Shop', 'BossBattle'],
+      nodeKinds: ['WildBattle', 'Shop', 'BossBattle'], boss: null,
     });
     expect(next.mapNodePlan).toEqual(['WildBattle', 'Shop', 'BossBattle']);
     expect(next.mapPin).toBe(-1);
   });
 
   it('MAP_NODE_ENTERED advances the pin one step per node (walks the ladder)', () => {
-    let s = battleReducer(ready(), { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'BossBattle'] });
+    let s = battleReducer(ready(), { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'BossBattle'], boss: null });
     s = battleReducer(s, { type: 'MAP_NODE_ENTERED' }); // enter node 0
     expect(s.mapPin).toBe(0);
     s = battleReducer(s, { type: 'MAP_NODE_ENTERED' }); // enter node 1 (Boss)
@@ -534,7 +534,7 @@ describe('battleReducer — encounter-map ladder', () => {
   });
 
   it('MAP_PIN_TO_REST puts the pin on the Rest cap however often it is applied', () => {
-    let s = battleReducer(ready(), { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'BossBattle'] });
+    let s = battleReducer(ready(), { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'BossBattle'], boss: null });
     s = battleReducer(s, { type: 'MAP_PIN_TO_REST' });
     s = battleReducer(s, { type: 'MAP_PIN_TO_REST' }); // a reconnect replays the open recovery prompt
     expect(s.mapPin).toBe(2);
@@ -544,7 +544,7 @@ describe('battleReducer — encounter-map ladder', () => {
   it('MAP_SNAPSHOT replaces the replayed route and pin with the absolute ones, idempotently', () => {
     let s = ready({ routePath: ['woods', 'marsh'], currentBiomeId: 'marsh' });
     s = battleReducer(s, { type: 'MAP_BIOME_ENTERED', biomeId: 'marsh', biomeName: 'Marsh' });
-    s = battleReducer(s, { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'WildBattle', 'BossBattle'] });
+    s = battleReducer(s, { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'WildBattle', 'BossBattle'], boss: null });
     const snapshot = { type: 'MAP_SNAPSHOT' as const, routePath: ['woods', 'marsh'], nodesEntered: 2, restReached: false };
 
     const once = battleReducer(s, snapshot);
@@ -557,7 +557,7 @@ describe('battleReducer — encounter-map ladder', () => {
   });
 
   it('MAP_SNAPSHOT puts the pin on the Rest cap once the biome reached its Poké Center', () => {
-    const s = battleReducer(ready(), { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'BossBattle'] });
+    const s = battleReducer(ready(), { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'BossBattle'], boss: null });
     const next = battleReducer(s, { type: 'MAP_SNAPSHOT', routePath: ['woods'], nodesEntered: 2, restReached: true });
     expect(next.mapPin).toBe(2);
   });

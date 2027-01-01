@@ -4,7 +4,6 @@ import { battleReducer, initialState, type BattleState } from '../hooks/battleRe
 import { FRESH_INTAKE, intakeEvent, type Intake } from './eventIntake';
 import { submitTrackedPromptAnswer } from '../hooks/answerPrompt';
 import { PROMPT_ANSWERS, type PromptRoute } from '../hooks/promptAnswers';
-import { bossTrainerName } from './bossTrainer';
 
 // The hook's own intake (eventIntake.ts) with each step applied in arrival order (RECONNECT_RESILIENCE.md R1d-d).
 interface Client {
@@ -42,6 +41,7 @@ function receiveBurst(client: Client, events: [string, Payload][]): string[] {
 const receiveAll = (client: Client, events: [string, Payload][]) => events.reduce(receive, client);
 
 const PLAN = ['WildBattle', 'BossBattle'];
+const BOSS = { name: 'Nox', trainerClass: 'juggler', isLeader: false };
 
 // What the server replays mid-boss-fight in the second biome: map, biome, plan, snapshot, battle.
 const MID_BOSS_REPLAY: [string, Payload][] = [
@@ -53,8 +53,10 @@ const MID_BOSS_REPLAY: [string, Payload][] = [
     ],
   }],
   ['BiomeEntered', { biomeId: 'marsh', biomeName: 'Marsh', types: ['Poison'] }],
-  ['BiomeNodePlanRevealed', { nodeKinds: PLAN }],
-  ['RunMapSnapshot', { routePath: ['woods', 'marsh'], nodesEntered: 2, restReached: false, currentNodeKind: 'BossBattle' }],
+  ['BiomeNodePlanRevealed', { nodeKinds: PLAN, boss: BOSS }],
+  ['RunMapSnapshot', {
+    routePath: ['woods', 'marsh'], nodesEntered: 2, restReached: false, currentNodeKind: 'BossBattle', currentTrainerClass: 'juggler',
+  }],
   ['BattleStarted', {
     playerName: 'CHARIZARD', playerId: 1, playerSpeciesId: 6,
     enemyName: 'MUK', enemyId: 9, enemySpeciesId: 89, enemyLevel: 40,
@@ -78,7 +80,9 @@ describe('a burst that enters a gym', () => {
 
     const lines = receiveBurst(forest, [
       ['BiomeEntered', { biomeId: 'gym', biomeName: 'Pewter Gym', types: ['Rock'] }],
-      ['BiomeNodePlanRevealed', { nodeKinds: ['BossBattle'] }],
+      ['BiomeNodePlanRevealed', {
+        nodeKinds: ['BossBattle'], boss: { name: 'Brock', trainerClass: 'leader', isLeader: true },
+      }],
       ['RunNodeEntered', { kind: 'BossBattle' }],
     ]);
 
@@ -93,9 +97,8 @@ describe('a reconnect replay rebuilds the screen', () => {
     expect(state.routePath).toEqual(['woods', 'marsh']);
     expect(state.mapPin).toBe(1);
     expect(state.playerSpeciesId).toBe(6);
-    const ladderName = bossTrainerName(
-      state.currentBiomeId, state.regionBiomes.find(b => b.id === state.currentBiomeId)?.types[0], state.mapNodePlan);
-    expect(vsLines(state)).toEqual([`CHARIZARD VS Trainer ${ladderName}'s MUK`]);
+    expect(state.mapBoss).toEqual(BOSS);
+    expect(vsLines(state)).toEqual([`CHARIZARD VS Trainer Nox's MUK`]);
   });
 
   it('a blip replays the same events and changes nothing', () => {
@@ -140,7 +143,7 @@ describe('a reconnect replay rebuilds the screen', () => {
     const { state } = receiveAll(FRESH, [...MID_BOSS_REPLAY, LEG_TWO[0]]);
 
     expect(state.regionLandName).toBe('Pewter City to Cerulean City');
-    expect(state).toMatchObject({ routePath: [], currentBiomeId: '', mapBiomeName: '', mapNodePlan: [], mapPin: -1 });
+    expect(state).toMatchObject({ routePath: [], currentBiomeId: '', mapBiomeName: '', mapNodePlan: [], mapBoss: null, mapPin: -1 });
   });
 
   it('a refresh and a blip in leg 2 show leg 2 only', () => {
@@ -162,13 +165,13 @@ describe('a reconnect replay rebuilds the screen', () => {
     const battle: [string, Payload] = ['BattleStarted', { ...MID_BOSS_REPLAY[4][1] }];
     const place: [string, Payload][] = [MID_BOSS_REPLAY[0], MID_BOSS_REPLAY[1], ['BiomeNodePlanRevealed', { nodeKinds: plan }]];
     const live = receiveAll(FRESH, [
-      ...place, ['RunNodeEntered', { kind: 'WildBattle' }], ['RunNodeEntered', { kind: 'EliteBattle' }], battle,
+      ...place, ['RunNodeEntered', { kind: 'WildBattle' }], ['RunNodeEntered', { kind: 'EliteBattle', trainerClass: 'tamer' }], battle,
     ]);
     const refreshed = receiveAll(FRESH, [
-      ...place, ['RunMapSnapshot', { routePath: ['woods', 'marsh'], nodesEntered: 2, restReached: false, currentNodeKind: 'EliteBattle' }], battle,
+      ...place, ['RunMapSnapshot', { routePath: ['woods', 'marsh'], nodesEntered: 2, restReached: false, currentNodeKind: 'EliteBattle', currentTrainerClass: 'tamer' }], battle,
     ]);
 
-    expect(vsLines(live.state)[0]).toMatch(/^CHARIZARD VS (JUGGLER|TAMER|BEAUTY)'s MUK$/);
+    expect(vsLines(live.state)).toEqual([`CHARIZARD VS TAMER's MUK`]);
     expect(vsLines(refreshed.state)).toEqual(vsLines(live.state));
   });
 

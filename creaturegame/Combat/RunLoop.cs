@@ -136,6 +136,9 @@ public sealed class RunState
     /// </summary>
     public IReadOnlyList<RunNodeKind> BiomeNodePlan { get; set; } = [];
 
+    /// <summary>Who waits at the current place's last stop; null when the run has no trainers.</summary>
+    public BossTrainer? Boss { get; set; }
+
     /// <summary>
     /// True when the next event should be a route choice (run start, or after a biome's Poké Center). Set by the
     /// director in biome mode; the legacy chain never reads it.

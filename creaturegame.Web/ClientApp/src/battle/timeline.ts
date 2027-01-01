@@ -5,6 +5,7 @@ import { formatMoveName, formatDamageRange } from '../utils/format';
 import { formatItemName } from './bag';
 import { jingleMs, type Jingle } from './jingle';
 import type { Trainer } from './trainer';
+import { bossTitle, parseBoss, type Boss } from './bossTrainer';
 import type { BadgeSet, PcScript, TrainerPicture } from '../generations/presentation';
 import { receivedLine } from './badges';
 import { parseLandName, parseRegionBiomes, type RegionBiome } from './regionMap';
@@ -261,7 +262,7 @@ export type Action =
   // plan, and advance the pin one node at a time. A presentation view over the run — the sequence stays
   // logic-driven (one MAP_NODE_ENTERED per RunNodeEntered, incl. the wild nodes that carry no banner).
   | { type: 'MAP_BIOME_ENTERED'; biomeId: string; biomeName: string }
-  | { type: 'MAP_PLAN_REVEALED'; nodeKinds: string[] }
+  | { type: 'MAP_PLAN_REVEALED'; nodeKinds: string[]; boss: Boss | null }
   | { type: 'MAP_NODE_ENTERED' }
   // Absolute, so a replay can't move the pin twice (RECONNECT_RESILIENCE.md R1d-d).
   | { type: 'MAP_PIN_TO_REST' }
@@ -322,15 +323,14 @@ export interface ExpandContext {
   // scene's initial entry (handled by create()) or a mid-run enemy swap (slide in a new sprite). Optional
   // for tests; treated as the first encounter when absent.
   encounterIndex?: number;
-  // The current biome's themed gate-boss trainer name (from bossTrainer.ts — same derivation the map ladder
-  // uses, so the two never disagree). Set by useBattleHub; used to frame the Boss node's banner as
-  // a trainer battle. Absent → the generic boss wording.
-  bossTrainerName?: string;
-  bossIsLeader?: boolean;
+  // Who waits at the current place's last stop; null or absent → the generic boss wording.
+  boss?: Boss | null;
   // Who the player fights at this stop; null or absent for a wild fight.
   trainer?: Trainer | null;
   // How a line words a trainer's item; `{TRAINER}`, `{ITEM}` and `{POKEMON}` are filled in.
   trainerUsedItem?: string;
+  /** How a prize reads; `{PLAYER}` and `{MONEY}` are filled in. */
+  prizeMoney?: string;
   // The current biome's display name (the one the player picked on the map) — used to title the boss banner
   // ("<Biome> boss Trainer <Name> looms ahead!"). Set by useBattleHub.
   biomeName?: string;
@@ -406,13 +406,11 @@ function statusClearedMsg(name: string, wasStatus: string): string {
 }
 
 // Banner line for a route node (RunNodeEntered). Kinds are the RunNodeKind names the backend emits.
-// A Boss node names its themed trainer when one is known (bossName), titled by the biome the player picked
-// ("<Biome> boss Trainer <Name> looms ahead!"), else the generic wording.
-function runNodeBannerMsg(kind: string, bossName?: string, biomeName?: string, isLeader = false): string {
-  if (isLeader && bossName) return `Leader ${bossName} awaits you in ${biomeName || 'the gym'}!`;
+function runNodeBannerMsg(kind: string, boss?: Boss | null, biomeName?: string): string {
+  if (kind === 'BossBattle' && boss?.isLeader) return `${bossTitle(boss)} awaits you in ${biomeName || 'the gym'}!`;
   switch (kind) {
     case 'EliteBattle': return 'An Elite trainer blocks the path!';
-    case 'BossBattle':  return bossName ? `${biomeName || 'The biome'} boss Trainer ${bossName} looms ahead!` : 'The biome boss looms ahead!';
+    case 'BossBattle':  return boss ? `${biomeName || 'The biome'} boss ${bossTitle(boss)} looms ahead!` : 'The biome boss looms ahead!';
     case 'Shop':        return 'You happened upon a shop.';
     case 'Treasure':    return 'You found a treasure cache!';
     case 'Mystery':     return 'Something mysterious stirs…';
@@ -705,7 +703,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
 
     case 'BiomeNodePlanRevealed':
       // The current biome's seeded node ladder — feed it to the encounter-map overlay. No battle-log line.
-      return { steps: [d({ type: 'MAP_PLAN_REVEALED', nodeKinds: (payload.nodeKinds as string[]) ?? [] })] };
+      return { steps: [d({ type: 'MAP_PLAN_REVEALED', nodeKinds: (payload.nodeKinds as string[]) ?? [], boss: parseBoss(payload) })] };
 
     case 'RunMapSnapshot':
       // A reconnect's absolute route state — a queued step, so it lands after the replayed biome and plan (R1d-d).
@@ -715,6 +713,18 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         nodesEntered: (payload.nodesEntered as number) ?? 0,
         restReached: (payload.restReached as boolean) ?? false,
       })] };
+
+    case 'PrizeMoneyWon': {
+      const line = (ctx.prizeMoney ?? '')
+        .replace('{PLAYER}', () => ctx.trainerName || 'You')
+        .replace('{MONEY}', String(payload.amount));
+      return { steps: [
+        w(300),
+        d({ type: 'SET_GOLD', gold: payload.goldTotal as number }),
+        ...(line ? [d(log(line, 'loot'))] : []),
+        w(500),
+      ] };
+    }
 
     case 'BadgeWon': {
       const badgeId = payload.badgeId as string;
@@ -918,8 +928,7 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
       const kind = payload.kind as string;
       const advance = d({ type: 'MAP_NODE_ENTERED' });
       if (kind === 'WildBattle') return { steps: [advance] };
-      const bossName = kind === 'BossBattle' ? ctx.bossTrainerName : undefined;
-      const banner = runNodeBannerMsg(kind, bossName, ctx.biomeName, ctx.bossIsLeader);
+      const banner = runNodeBannerMsg(kind, ctx.boss, ctx.biomeName);
       return { steps: [advance, w(200), d(log(banner, 'event')), w(300)] };
     }
 

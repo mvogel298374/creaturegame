@@ -71,6 +71,9 @@ public record BattleEnded(string WinnerName, int WinnerId) : BattleEvent;
 /// <summary>A gym Leader was beaten; the client names the badge.</summary>
 public record BadgeWon(string BadgeId) : BattleEvent;
 
+/// <summary>Beating a trainer paid <paramref name="Amount"/>; <paramref name="GoldTotal"/> is the wallet after it.</summary>
+public record PrizeMoneyWon(int Amount, int GoldTotal) : BattleEvent;
+
 /// <summary>The run is over, with its summary; <see cref="BeatenBoss"/> names the final boss of a won run.</summary>
 public record RunEnded(
     int BattlesWon,
@@ -115,15 +118,20 @@ public record BiomeEntered(string BiomeId, string BiomeName, IReadOnlyList<Damag
 /// fires once per node <em>in plan order</em> — including <c>WildBattle</c> — so the encounter-map overlay can
 /// advance its position pin uniformly; the client titles a text banner only for the standout kinds
 /// (Elite/Boss/Shop/Treasure/Mystery) and filters <c>WildBattle</c> out of the log (a plain wild encounter has
-/// no banner, as before). The legacy endless chain (no biome map) never emits it for a wild node.</summary>
-public record RunNodeEntered(string Kind) : BattleEvent;
+/// no banner, as before). The legacy endless chain (no biome map) never emits it for a wild node.
+/// <see cref="TrainerClass"/> is the id of the trainer fought there, null for none.</summary>
+public record RunNodeEntered(string Kind, string? TrainerClass = null) : BattleEvent;
 
 /// <summary>Emitted once when a biome is entered and its seeded node route is rolled — the ordered
 /// <c>RunNodeKind</c> names the encounter-map overlay draws as the biome's ladder ahead of time (wild / elite /
 /// shop / treasure / mystery … capped by the <c>BossBattle</c> apex). Revealing the plan is a pure presentation
 /// signal: it does <em>not</em> change sequencing (the plan is already deterministic once the biome is entered —
 /// <c>GAME_LOOP.md §4</c>). Follows the <see cref="BiomeEntered"/> for that biome.</summary>
-public record BiomeNodePlanRevealed(IReadOnlyList<string> NodeKinds) : BattleEvent;
+public record BiomeNodePlanRevealed(IReadOnlyList<string> NodeKinds, RouteBoss? Boss = null)
+    : BattleEvent;
+
+/// <summary>Who waits at a route's last stop.</summary>
+public record RouteBoss(string Name, string TrainerClass, bool IsLeader);
 
 /// <summary>Emitted at the start of a biome-mode run and of each later course: the whole playable biome subset (the seeded 10-of-18)
 /// laid out on the Town Map's rigid grid (<c>docs/TODO.md</c> Stage 4c) so the client can draw it. Each
@@ -154,7 +162,7 @@ public record RegionMapBiome(
     IReadOnlyList<string> Neighbours,
     int X,
     int Y,
-    // The Leader waiting there; null = the client makes a boss name up.
+    // The Leader waiting there, which marks a gym.
     string? LeaderName = null
 );
 
@@ -163,7 +171,7 @@ public record RegionMapBiome(
 /// <em>session layer</em> on every hub attach — first connect and reconnect alike — not by the run loop: a
 /// reconnect re-mounts the client with no route state, so without this echo the theme would silently revert to
 /// the default (<c>docs/GENERATION_PROFILE.md</c> §7.2). The roster rides along so the client's per-type asset
-/// tables (boss-name pools, map glyphs) are measured against the run's actual roster instead of each encoding
+/// tables (map glyphs) are measured against the run's actual roster instead of each encoding
 /// their own copy of "the 15" (the Stage 2a handoff).</summary>
 public record RunPresentationRevealed(
     string Generation,

@@ -85,6 +85,9 @@ public class RunDirectorCourseTests
                 Party = party,
                 Pc = new PcRules(pcCapacity, TakingOutRecalculatesStats: false),
                 Courses = [.. routes.Select(r => r.Course)],
+                Wallet = new Wallet(),
+                Trainers = profile.Trainers,
+                PrizeGold = money => money,
                 RewardSupplier = (ctx, _) =>
                 {
                     played.Rewarded.Add(place);
@@ -238,13 +241,61 @@ public class RunDirectorCourseTests
     }
 
     [Fact]
-    public async Task ABadge_ComesBeforeTheGymsReward()
+    public async Task TheLeadersPrize_ThenTheBadge_ThenTheGymsReward()
     {
         var run = await PlayAsync(1, gymReward: () => new RewardChoice([new GoldRewardOption(10)]));
 
         Assert.Equal(
-            [typeof(BadgeWon), typeof(RewardChoiceOffered), typeof(BadgeWon)],
-            run.Events.Events.Where(e => e is BadgeWon or RewardChoiceOffered)
+            [
+                typeof(PrizeMoneyWon),
+                typeof(BadgeWon),
+                typeof(RewardChoiceOffered),
+                typeof(PrizeMoneyWon),
+                typeof(BadgeWon),
+            ],
+            AtTheGyms(run)
+                .Where(e => e is PrizeMoneyWon or BadgeWon or RewardChoiceOffered)
+                .Select(e => e.GetType())
+        );
+    }
+
+    private static IEnumerable<BattleEvent> AtTheGyms(Played run)
+    {
+        bool atGym = false;
+        foreach (var e in run.Events.Events)
+        {
+            if (e is BiomeEntered entered)
+                atGym = entered.BiomeId is Pewter or Cerulean;
+            if (atGym)
+                yield return e;
+        }
+    }
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(Cerulean, 1)]
+    public async Task EveryLeader_PaysAndIsNamed_AKnockoutTradeIncluded(string? tradesAt, int bench)
+    {
+        var run = await PlayAsync(1, tradesAt: tradesAt, bench: bench);
+
+        int prize = 99 * 5;
+        Assert.Equal([prize, prize], AtTheGyms(run).OfType<PrizeMoneyWon>().Select(p => p.Amount));
+        Assert.Equal(
+            [new RouteBoss("Brock", "leader", true), new RouteBoss("Misty", "leader", true)],
+            AtTheGyms(run).OfType<BiomeNodePlanRevealed>().Select(p => p.Boss!)
+        );
+    }
+
+    [Fact]
+    public async Task AKnockoutTrade_PaysBeforeTheNextLeadIsChosen()
+    {
+        var run = await PlayAsync(1, tradesAt: Pewter, bench: 1);
+
+        Assert.Equal(
+            [typeof(PrizeMoneyWon), typeof(SwitchInOffered), typeof(BadgeWon)],
+            AtTheGyms(run)
+                .Where(e => e is PrizeMoneyWon or SwitchInOffered or BadgeWon)
+                .Take(3)
                 .Select(e => e.GetType())
         );
     }
@@ -254,7 +305,7 @@ public class RunDirectorCourseTests
     [InlineData(null, Pewter, 0)]
     [InlineData(Cerulean, null, 1)]
     [InlineData(null, Cerulean, 1)]
-    public async Task ALostGym_GivesNoBadge_EvenWhenTheLeaderFallsToo(
+    public async Task ALostGym_GivesNoBadgeAndNoPrize_EvenWhenTheLeaderFallsToo(
         string? losesAt,
         string? tradesAt,
         int badges
@@ -263,6 +314,7 @@ public class RunDirectorCourseTests
         var run = await PlayAsync(1, losesAt: losesAt, tradesAt: tradesAt);
 
         Assert.Equal(badges, run.Events.Of<BadgeWon>().Count());
+        Assert.Equal(badges, AtTheGyms(run).OfType<PrizeMoneyWon>().Count());
         Assert.Null(Assert.Single(run.Events.Of<RunEnded>()).BeatenBoss);
     }
 

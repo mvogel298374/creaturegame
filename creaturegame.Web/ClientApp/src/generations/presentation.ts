@@ -3,7 +3,6 @@
 // Components read this registry, never a hardcoded default, so a later generation's chrome is a registry
 // entry — not an edit hunt. (§7.2 covers why the client needs both route state AND the server echo.)
 
-import { hasBossNamePool } from '../battle/bossTrainer';
 import type { Jingle } from '../battle/jingle';
 import type { StatBlock } from '../battle/timeline';
 import { hasTypeIcon } from '../pages/mapGlyphs';
@@ -77,17 +76,16 @@ export interface TrainerFigure {
 
 /** Who stands for each trainer fight. `{TRAINER}` and `{POKEMON}` are filled in. */
 export interface TrainerCast {
-  classesByType: Readonly<Record<string, readonly TrainerFigure[]>>;
-  /** For a place whose type has no list. */
-  otherClasses: readonly TrainerFigure[];
-  /** Keyed by the invented name (bossTrainer.ts). */
-  bosses: Readonly<Record<string, TrainerFigure>>;
+  /** Keyed by the server's class id. */
+  classes: Readonly<Record<string, TrainerFigure>>;
   /** Keyed by the server's Leader name. */
   leaders: Readonly<Record<string, TrainerFigure>>;
   wantsToFight: string;
   sentOut: string;
   /** `{ITEM}` is filled in too. */
   usedItem: string;
+  /** `{PLAYER}` and `{MONEY}` are filled in. */
+  prizeMoney: string;
 }
 
 /** `{POKEMON}` is filled in. */
@@ -265,30 +263,20 @@ export function applyGenerationTheme(
 
 /** The rostered types the client has no bespoke assets for, measured against the delivered roster — the
  *  single source of truth for "which types exist this run" (GENERATION_PROFILE.md §7.2/§5(a)). Each asset
- *  table degrades gracefully for a type it lacks (generic name / the Normal glyph). */
-export function missingTypeAssets(typeRoster: readonly string[]): {
-  icons: string[];
-  bossNames: string[];
-} {
-  return {
-    icons: typeRoster.filter(t => !hasTypeIcon(t)),
-    bossNames: typeRoster.filter(t => !hasBossNamePool(t)),
-  };
+ *  table degrades gracefully for a type it lacks (the Normal glyph). */
+export function missingTypeAssets(typeRoster: readonly string[]): { icons: string[] } {
+  return { icons: typeRoster.filter(t => !hasTypeIcon(t)) };
 }
 
 /** Logs a console warning when the delivered roster names types the asset tables don't cover. Called
  *  once per run when the presentation echo arrives; returns the gaps so the caller (and tests) can see
  *  what was reported. */
-export function warnOnMissingTypeAssets(typeRoster: readonly string[]): {
-  icons: string[];
-  bossNames: string[];
-} {
+export function warnOnMissingTypeAssets(typeRoster: readonly string[]): { icons: string[] } {
   const gaps = missingTypeAssets(typeRoster);
-  if (gaps.icons.length > 0 || gaps.bossNames.length > 0) {
+  if (gaps.icons.length > 0) {
     console.warn(
       '[generations] The run\'s type roster names types without client assets ' +
-        `(they degrade to generic fallbacks) — icons: [${gaps.icons.join(', ')}], ` +
-        `boss name pools: [${gaps.bossNames.join(', ')}]`,
+        `(they degrade to generic fallbacks) — icons: [${gaps.icons.join(', ')}]`,
     );
   }
   return gaps;

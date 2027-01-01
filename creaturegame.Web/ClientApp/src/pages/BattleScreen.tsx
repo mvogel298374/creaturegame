@@ -22,7 +22,7 @@ import {
   TOWN_MAP_RENDER_PADDING,
 } from '../battle/townMapLayout';
 import { powerPill } from '../battle/movePower';
-import { bossAt, bossTitle } from '../battle/bossTrainer';
+import { bossTitle, type Boss } from '../battle/bossTrainer';
 import { badgeAt, badgeViews, placeTitle, type BadgeView } from '../battle/badges';
 import type { Species } from '../types/Species';
 import type { MoveInfo } from '../types/BattleEvents';
@@ -101,7 +101,7 @@ export function BattleScreen() {
   // boot invariant), which must hold on in-SPA navigation out of a finished run, not just on a cold boot.
   // A separate unmount-only effect so the reset doesn't churn on every echo/route-state change above.
   useEffect(() => () => applyGenerationTheme(null), []);
-  // Check the delivered roster against the client's per-type asset inventories (boss names, map glyphs) —
+  // Check the delivered roster against the client's per-type asset inventory (map glyphs) —
   // gaps degrade gracefully but should be visible, not silent (the Stage 2a handoff).
   useEffect(() => {
     if (state.typeRoster.length > 0) warnOnMissingTypeAssets(state.typeRoster);
@@ -315,6 +315,7 @@ export function BattleScreen() {
             currentId={state.currentBiomeId}
             biomeName={state.mapBiomeName}
             nodePlan={state.mapNodePlan}
+            boss={state.mapBoss}
             pin={state.mapPin}
             pinned={mapPinned}
             onClose={() => setMapPinned(false)}
@@ -497,8 +498,6 @@ function NodeLadder({ nodePlan, pin, bossSub }: { nodePlan: string[]; pin: numbe
     <ol className="ladder">
       {nodes.map((kind, i) => {
         const base = LADDER_NODE_META[kind] ?? { label: kind, sub: '' };
-        // The Boss node names a themed gate-boss trainer (from bossTrainer.ts) instead of the static
-        // "Region gate" — everything else uses its fixed meta.
         const meta = kind === 'BossBattle' && bossSub ? { ...base, sub: bossSub } : base;
         const nodeState = i < pin ? 'done' : i === pin ? 'current' : 'upcoming';
         return (
@@ -684,7 +683,7 @@ function TownMapGrid({ width, height, biomes, routes, landName, badges, routePat
 // The pinned/peeked route-map overlay: the whole-run region graph plus, when a biome is active, its node ladder.
 // Toggled by the MAP button and auto-peeked at each ladder change. Read-only (no route pick here — that happens
 // in the RouteChoiceMap when the run offers a choice).
-function RunMapPanel({ width, height, biomes, routes, landName, badges, routePath, currentId, biomeName, nodePlan, pin, pinned, onClose }: {
+function RunMapPanel({ width, height, biomes, routes, landName, badges, routePath, currentId, biomeName, nodePlan, boss, pin, pinned, onClose }: {
   width: number;
   height: number;
   biomes: RegionBiome[];
@@ -695,6 +694,7 @@ function RunMapPanel({ width, height, biomes, routes, landName, badges, routePat
   currentId: string;
   biomeName: string;
   nodePlan: string[];
+  boss: Boss | null;
   pin: number;
   pinned: boolean;
   onClose: () => void;
@@ -703,10 +703,7 @@ function RunMapPanel({ width, height, biomes, routes, landName, badges, routePat
   const rootRef = useRef<HTMLDivElement>(null);
   useEscapeKey(pinned ? onClose : null, rootRef);
 
-  // The biome boss's themed trainer name (stable per biome visit — see bossTrainer.ts), used for the Boss
-  // node's ladder sub-label in place of the behind-the-curtain "Region gate".
-  const boss = bossAt({ landName, biomes }, currentId, nodePlan);
-  const bossSub = bossTitle(boss);
+  const bossSub = boss ? bossTitle(boss) : undefined;
 
   // A leg has its own name; an island's is made up from its biome ids (townMapLayout.ts).
   const mapName = landName ?? islandName(biomes.map(b => b.id));

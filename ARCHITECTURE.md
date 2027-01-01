@@ -294,7 +294,7 @@ Each entry: **Decision · Why · Where it lives.**
     changes of that last turn stay pre-turn. Design → `docs/RECONNECT_RESILIENCE.md` R1d-a, R1d-d.
   - **Replay order and the route snapshot (R1d-d).** `ReplayLastKnownState()` sends: `RunBadgesSnapshot` (only once a badge is won), region map, biome, node plan,
     `RunMapSnapshot`, `BattleStarted`, `TurnStarted`, open prompt. `RunMapSnapshot { routePath, nodesEntered,
-    restReached, currentNodeKind }` is a transport notice outside the event model (like `RunFaulted`), absolute
+    restReached, currentNodeKind, currentTrainerClass }` is a transport notice outside the event model (like `RunFaulted`), absolute
     raw facts the emitter collects from `BiomeEntered` / `RunNodeEntered` / `RecoveryOffered` / `StorageOffered`; it is sent only once a
     biome has been entered, and it sits before `BattleStarted` so the client knows the current stop before the replayed
     battle expands. The client applies it as an ordered timeline step (idempotent, so refresh and blip alike); the pin

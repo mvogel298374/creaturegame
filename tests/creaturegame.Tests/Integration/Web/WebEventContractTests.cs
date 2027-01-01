@@ -162,12 +162,13 @@ public class WebEventContractTests
             ),
         };
 
-    // Payload records in the events' namespace whose "Name" is a biome or a move, not a creature.
+    // Payload records in the events' namespace whose "Name" is a biome, a move or a trainer, not a creature.
     private static readonly HashSet<Type> NonCreaturePayloadTypes =
     [
         typeof(RegionMapBiome),
         typeof(BiomeOption),
         typeof(MoveInfo),
+        typeof(RouteBoss),
     ];
 
     // Every event plus the payload records nested inside them that can name a creature (PartyMemberInfo,
@@ -1367,12 +1368,19 @@ public class WebEventContractTests
         var won = Payload(new RunEnded(9, 14, "CHARMANDER", 1, "Brock"));
         var lost = Payload(new RunEnded(9, 14, "CHARMANDER", 1));
         var badge = Payload(new BadgeWon("boulder-badge"));
+        var boss = Payload(
+                new BiomeNodePlanRevealed(["BossBattle"], new RouteBoss("Brock", "leader", true))
+            )
+            .GetProperty("Boss");
 
         Assert.Equal("Pallet Town to Pewter City", map.GetProperty("LandName").GetString());
         Assert.Equal("Brock", map.GetProperty("Biomes")[0].GetProperty("LeaderName").GetString());
         Assert.Equal("Brock", won.GetProperty("BeatenBoss").GetString());
         Assert.Equal(JsonValueKind.Null, lost.GetProperty("BeatenBoss").ValueKind);
         Assert.Equal("boulder-badge", badge.GetProperty("BadgeId").GetString());
+        Assert.Equal("Brock", boss.GetProperty("Name").GetString());
+        Assert.Equal("leader", boss.GetProperty("TrainerClass").GetString());
+        Assert.True(boss.GetProperty("IsLeader").GetBoolean());
     }
 
     /// <summary>Value-level guard for the <see cref="RegionMapRevealed"/> projection: each
@@ -1936,6 +1944,28 @@ public class WebEventContractTests
             "These server-registered generations have no entry in the client presentation registry "
                 + "(src/generations/presentation.ts PRESENTATIONS) — their runs would silently theme as the "
                 + $"default. Add an entry (id: '<Name>') for each:\n  {string.Join("\n  ", missing)}"
+        );
+    }
+
+    [Fact]
+    public void EveryTrainerClass_IsInTheClientsCast()
+    {
+        var cast = ReadClientAppSource("generations", "gen1Trainers.ts");
+        var classes = cast.Split("  classes: {")[1].Split("\n  },")[0];
+        var known = classes
+            .Split('\n')
+            .Where(line => line.Contains(": trainer("))
+            .Select(line => line.Split(':')[0].Trim().Trim('\''));
+
+        var roster = Gen1Trainers.Roster;
+        Assert.Equal(
+            roster
+                .ByType.Values.Append(roster.Others)
+                .SelectMany(t => t.Classes)
+                .Select(c => c.Id)
+                .Distinct()
+                .Order(),
+            known.Order()
         );
     }
 

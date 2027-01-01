@@ -17,9 +17,6 @@ internal static class ShopCalculator
     /// <summary>How many distinct items a visit stocks (capped by the usable pool size).</summary>
     private const int StockSize = 4;
 
-    /// <summary>Item ₽ per run ₽ (<c>ENCOUNTER_DESIGN.md §5.1</c>).</summary>
-    private const double PriceDivisor = 35.0;
-
     private const double MinJitter = 0.9;
     private const double JitterSpan = 0.2;
 
@@ -93,6 +90,6 @@ internal static class ShopCalculator
     private static int Price(int cost, int depth, double jitter)
     {
         double lift = 1.0 + Math.Min(Math.Max(0, depth) * 0.04, 0.8); // up to +80% deep in a run
-        return Math.Max(1, (int)Math.Round(cost / PriceDivisor * lift * jitter));
+        return RunMoney.ToGold(cost, lift * jitter);
     }
 }

@@ -1,5 +1,6 @@
 using creaturegame.Creatures;
 using creaturegame.Evolution;
+using creaturegame.Generations;
 using creaturegame.Items;
 
 namespace creaturegame.Combat;
@@ -63,6 +64,12 @@ public sealed record RunDirectorOptions
 
     /// <summary>The run's gold. Null = no economy (the legacy chain).</summary>
     public Wallet? Wallet { get; init; }
+
+    /// <summary>Who an Elite or a boss is. Null = nameless trainers that pay no prize money.</summary>
+    public TrainerRoster? Trainers { get; init; }
+
+    /// <summary>Turns the generation's prize money into run gold, web-layer tuning. Null = no prize money.</summary>
+    public Func<int, int>? PrizeGold { get; init; }
 
     /// <summary>Reward policy (drop rates, rarity curve, item eligibility) — web-layer tuning. Null = every
     /// reward roll is <see cref="RewardChoice.None"/>.</summary>

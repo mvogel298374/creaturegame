@@ -3,7 +3,7 @@ import {
   isReplayOfKnownState, afterAcceptedEvent, afterPromptAnswered, afterPromptRestored, type ReplayView,
 } from './replayDedupe';
 import { nextFoeId, nextPlayerId } from './playerIdentity';
-import { arrivalBoss, nextBossArrival, NO_BOSS_ARRIVAL, type BossArrival } from './bossTrainer';
+import { nextBossArrival, NO_BOSS_ARRIVAL, type BossArrival } from './bossTrainer';
 import { nextStop, NO_STOP, trainerAt, type Stop } from './trainer';
 import { presentationFor } from '../generations/presentation';
 import type { PromptKey } from '../hooks/battleReducer';
@@ -52,7 +52,7 @@ export function intakeEvent(
     trainerName: eventType === 'RunPresentationRevealed' ? (payload.trainerName as string) ?? '' : intake.trainerName,
     bossArrival: nextBossArrival(eventType, payload, intake.bossArrival),
   };
-  const boss = arrivalBoss(next.bossArrival);
+  const { boss, biomeName } = next.bossArrival;
   const presentation = presentationFor(next.generation);
   const expansion = expandEvent(eventType, payload, {
     playerId: next.playerId,
@@ -62,11 +62,11 @@ export function intakeEvent(
     badges: presentation.badges,
     trainerName: next.trainerName,
     encounterIndex: next.encounterIndex,
-    bossTrainerName: boss.name,
-    bossIsLeader: boss.isLeader,
-    trainer: trainerAt(next.bossArrival, next.stop, presentation.trainers),
+    boss,
+    trainer: trainerAt(boss, next.stop, presentation.trainers),
     trainerUsedItem: presentation.trainers.usedItem,
-    biomeName: next.bossArrival.biomeName,
+    prizeMoney: presentation.trainers.prizeMoney,
+    biomeName,
   });
   return { intake: next, expansion };
 }

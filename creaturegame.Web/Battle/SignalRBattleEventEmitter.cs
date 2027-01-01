@@ -45,7 +45,8 @@ public sealed class SignalRBattleEventEmitter(
         IReadOnlyList<string> RoutePath,
         int NodesEntered,
         bool RestReached,
-        string? CurrentNodeKind
+        string? CurrentNodeKind,
+        string? CurrentTrainerClass
     );
 
     public void Emit(BattleEvent evt)
@@ -65,7 +66,8 @@ public sealed class SignalRBattleEventEmitter(
                     RoutePath: [.. _route?.RoutePath ?? [], entered.BiomeId],
                     NodesEntered: 0,
                     RestReached: false,
-                    CurrentNodeKind: null
+                    CurrentNodeKind: null,
+                    CurrentTrainerClass: null
                 );
                 break;
             case RunNodeEntered node:
@@ -74,6 +76,7 @@ public sealed class SignalRBattleEventEmitter(
                     {
                         NodesEntered = entering.NodesEntered + 1,
                         CurrentNodeKind = node.Kind,
+                        CurrentTrainerClass = node.TrainerClass,
                     };
                 break;
             case RecoveryOffered or StorageOffered:
@@ -196,6 +199,7 @@ public sealed class SignalRBattleEventEmitter(
                 route.NodesEntered,
                 route.RestReached,
                 route.CurrentNodeKind,
+                route.CurrentTrainerClass,
             }
         );
     }
@@ -341,8 +345,8 @@ public sealed class SignalRBattleEventEmitter(
                     Types = e.Types.Select(t => t.ToString()),
                 }
             ),
-            RunNodeEntered e => ("RunNodeEntered", new { e.Kind }),
-            BiomeNodePlanRevealed e => ("BiomeNodePlanRevealed", new { e.NodeKinds }),
+            RunNodeEntered e => ("RunNodeEntered", new { e.Kind, e.TrainerClass }),
+            BiomeNodePlanRevealed e => ("BiomeNodePlanRevealed", new { e.NodeKinds, e.Boss }),
             RegionMapRevealed e => (
                 "RegionMapRevealed",
                 new
@@ -378,6 +382,7 @@ public sealed class SignalRBattleEventEmitter(
                 }
             ),
             BadgeWon e => ("BadgeWon", new { e.BadgeId }),
+            PrizeMoneyWon e => ("PrizeMoneyWon", new { e.Amount, e.GoldTotal }),
             RewardGranted e => (
                 "RewardGranted",
                 new

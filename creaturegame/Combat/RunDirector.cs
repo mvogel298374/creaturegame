@@ -1,6 +1,7 @@
 using creaturegame.Attacks;
 using creaturegame.Creatures;
 using creaturegame.Evolution;
+using creaturegame.Generations;
 using creaturegame.Items;
 
 namespace creaturegame.Combat;
@@ -24,6 +25,7 @@ public sealed class RunDirector
     private readonly IReadOnlyList<BiomeDefinition> _playableBiomes;
     private readonly IReadOnlyList<RunCourse> _courses;
     private readonly Wallet? _wallet;
+    private readonly TrainerRoster? _trainers;
     private readonly int _minShopBudget;
     private readonly Func<int, IRandomSource, IReadOnlyList<RunNodeKind>> _nodePlanFactory;
     private readonly IRunEvent _battleEvent;
@@ -71,6 +73,7 @@ public sealed class RunDirector
         _biomeModeActive = _courses.Count > 0 || o.PlayableBiomes is { Count: > 0 };
         _playableBiomes = o.PlayableBiomes ?? [];
         _wallet = o.Wallet;
+        _trainers = o.Trainers;
         _minShopBudget = Math.Max(0, o.MinShopBudget);
 
         var rewardSupplier = o.RewardSupplier ?? ((_, _) => RewardChoice.None);
@@ -115,6 +118,22 @@ public sealed class RunDirector
             return choice;
         }
 
+        TrainerClass? TrainerHere(EncounterTier tier) =>
+            tier == EncounterTier.Boss ? _state.Boss?.Class
+            : _trainers is { } roster && _state.CurrentBiome is { } place
+                ? TrainerPicker.Elite(
+                    roster,
+                    place,
+                    _state.BiomeNodePlan,
+                    stop: _state.EventsInCurrentBiome + 1
+                )
+            : null;
+
+        Func<TrainerClass, int, int>? prize =
+            o.Trainers is { } cast && o.PrizeGold is { } toGold
+                ? (trainer, lastLevel) => toGold(cast.PrizeMoney(trainer, lastLevel))
+                : null;
+
         BattleRunEvent Battle(
             EncounterTier tier,
             Func<Creature, RewardContext, IRandomSource, Task<RewardChoice>> reward,
@@ -137,7 +156,9 @@ public sealed class RunDirector
                 bossMayJoin ? bossCatchSupplier : null,
                 caughtFoeSupplier,
                 foeItems,
-                badge
+                badge,
+                () => TrainerHere(tier),
+                prize
             );
         _battleEvent = Battle(EncounterTier.Normal, OrdinaryReward);
         _eliteEvent = Battle(EncounterTier.Elite, OrdinaryReward);
@@ -322,10 +343,18 @@ public sealed class RunDirector
                 s.FoughtSpeciesInBiome.Clear();
                 s.BiomeNodePlan = AtCourseEnd(s) ? [RunNodeKind.BossBattle] : RollNodePlan();
                 s.NeedsBiomeChoice = false;
+                s.Boss = _trainers is { } roster
+                    ? TrainerPicker.Boss(roster, biome.Chosen, s.BiomeNodePlan, Course)
+                    : null;
                 // Reveal the rolled ladder so the encounter map can draw this biome's nodes ahead of time. Pure
                 // presentation — the plan is already fixed for the biome, so emitting it changes no sequencing.
                 _emitter?.Emit(
-                    new BiomeNodePlanRevealed(s.BiomeNodePlan.Select(k => k.ToString()).ToList())
+                    new BiomeNodePlanRevealed(
+                        s.BiomeNodePlan.Select(k => k.ToString()).ToList(),
+                        s.Boss is { } boss
+                            ? new RouteBoss(boss.Name, boss.Class.Id, boss.IsLeader)
+                            : null
+                    )
                 );
                 break;
             case BattleOutcome { Won: true }:

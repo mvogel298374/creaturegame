@@ -528,6 +528,20 @@ the interaction kinds are reachable bones awaiting behaviour:**
 | Mystery / Event | interaction-event | ✅ **Run Economy → Reward Choice** — `RewardRunEvent`: rolls a wildcard reward (sometimes nothing), else offers a **pick-one-of-N** (`RewardChoiceOffered` → `ChooseRewardAsync`) — one item or the gold bag |
 | Treasure / Reward | interaction-event | ✅ **Run Economy → Reward Choice** — `RewardRunEvent`: always rewards; offers a **pick-one-of-N** (two rarity-rolled items or a larger gold bag) — the player takes one, never both |
 
+Each node is an **`IRunEvent` returning a typed `Outcome`** (the target abstraction in `GAME_LOOP.md §3`). The
+**biome's seeded node plan is walked by `chooseNextEvent` / `EventForNode`** — the *single* owner of sequence —
+so nodes drop in without the loop body changing. `BattleRunner` has graduated into the **`RunDirector`** that
+`GAME_LOOP.md §6 Q1` anticipated.
+
+> **Making the plan visible (Encounter Map, 2026-07-10).** This seeded node plan is now *revealed* to the client
+> so it can draw the biome as a Slay-the-Spire-style ladder — `BiomeNodePlanRevealed` carries the ordered
+> `RunNodeKind`s on biome entry, `RegionMapRevealed` carries the whole playable biome graph (at run start and for each later Story leg), and
+> `RunNodeEntered` fires per node (incl. `WildBattle`) as the position pin. Presentation only — no change to the
+> plan or its sequencing. Note the **Poké Center cap** after the Boss is a director branch, *not* a `RunNodeKind`
+> in the plan, so it isn't in `BiomeNodePlanRevealed` (the ladder synthesizes it client-side). Design +
+> phasing: `docs/TODO_ARCHIVE.md` → *Encounter Map* (feature complete, all 4 phases shipped); event/loop detail:
+> `GAME_LOOP.md §5`.
+
 ### 5.1 Reward roll mechanics — rarity, gold, category bias, Quick Heal  *(web-layer, `RewardCalculator.cs`)*
 
 The reward policy behind every roll above (win drop, Boss, Treasure, Mystery) is one class, run-layer tuning
@@ -556,9 +570,9 @@ provisional playtest knob):
   - **Revive and Max Revive are buyable but Boss-only as loot.** A shop can stock them at ≈ 43 ₽ (Rare) and
     ≈ 114 ₽ (Epic), while reward rolls offer them only on Boss nodes. No Gen 1 mart sells Max Revive
     (pokered `data/items/marts.asm`; it is only found), but it has a price, and the shop stocks by price.
-- **Shop prices derive from the Gen 1 price** (`ShopCalculator.PriceFor`): `Cost ÷ 35`, lifted by depth (+4% per
-  depth, capped at +80%) and ±10% jitter, at least 1 ₽. The divisor maps Gen 1's 100s–1000s onto the run's
-  tens-of-₽ wallet: Antidote ≈ 3, Potion ≈ 9, Super Potion 20, Hyper Potion/Revive ≈ 43, Full Restore ≈ 86,
+- **Shop prices derive from the Gen 1 price** (`ShopCalculator.PriceFor`): `Cost ÷ 35` (`RunMoney`, shared with prize
+  money, §5.2), lifted by depth (+4% per depth, capped at +80%) and ±10% jitter, at least 1 ₽. The divisor maps Gen 1's
+  100s–1000s onto the run's tens-of-₽ wallet: Antidote ≈ 3, Potion ≈ 9, Super Potion 20, Hyper Potion/Revive ≈ 43, Full Restore ≈ 86,
   Max Revive ≈ 114 at depth 0. Price follows the Gen 1 order, not the rarity; the offer still carries the rarity for the
   client's colour. Stock draws the rarity first and the item second, like a reward, but from sellable items only.
 - **The starting bag** is the cheapest item per category (`EncounterFactory.BuildStartingBag`; Healing ×4, two
@@ -572,8 +586,8 @@ provisional playtest knob):
   more): `base(tier) × level × skew / 10 × 2 × rarityFactor` — i.e. `base × level × skew × 0.2 × rarityFactor`
   — where `skew = 0.5 + min(u₁,u₂) × 2.5` (two uniforms, low-biased — "a low amount almost always, a high
   amount rare") and `rarityFactor` runs 1.0 (Common) → 1.75 (Epic). Tier bases: Wild 4, Elite 8, Boss 16,
-  Treasure 30, Mystery 15 — Gen 1 trainer prize money is roughly
-  `base × level`, scaled up here.
+  Treasure 30, Mystery 15. The shape borrows from Gen 1's
+  prize money, `base × level`; the prize itself is paid separately (§5.2).
 - **The Master Ball has a roll of its own, on a Boss only** (`MasterBallChance`). A weight inside the Epic band couldn't
   double, because the band caps it. Base 7%, × (1 + the depth lift of the rarity table), × 2 for each beaten boss that
   didn't offer to join, with no cap below 100%. With no boss joining and five nodes a biome that is about 8, 18, 40,
@@ -645,19 +659,20 @@ provisional playtest knob):
   - The 50% and the factor of two are provisional. *Rejected:* a flat TM-or-Pokémon coin, which leaves nothing to choose, and the 20% join chance on top,
     which could offer the same Pokémon twice.
 
-Each node is an **`IRunEvent` returning a typed `Outcome`** (the target abstraction in `GAME_LOOP.md §3`). The
-**biome's seeded node plan is walked by `chooseNextEvent` / `EventForNode`** — the *single* owner of sequence —
-so nodes drop in without the loop body changing. `BattleRunner` has graduated into the **`RunDirector`** that
-`GAME_LOOP.md §6 Q1` anticipated.
+### 5.2 Prize money — a trainer pays by class and level
 
-> **Making the plan visible (Encounter Map, 2026-07-10).** This seeded node plan is now *revealed* to the client
-> so it can draw the biome as a Slay-the-Spire-style ladder — `BiomeNodePlanRevealed` carries the ordered
-> `RunNodeKind`s on biome entry, `RegionMapRevealed` carries the whole playable biome graph (at run start and for each later Story leg), and
-> `RunNodeEntered` fires per node (incl. `WildBattle`) as the position pin. Presentation only — no change to the
-> plan or its sequencing. Note the **Poké Center cap** after the Boss is a director branch, *not* a `RunNodeKind`
-> in the plan, so it isn't in `BiomeNodePlanRevealed` (the ladder synthesizes it client-side). Design +
-> phasing: `docs/TODO_ARCHIVE.md` → *Encounter Map* (feature complete, all 4 phases shipped); event/loop detail:
-> `GAME_LOOP.md §5`.
+Beating an Elite, a boss or a Leader pays gold on top of the reward choice, in both modes (rulings by Mo, 2027-01-01).
+
+- **Gen 1's rule:** the class's base money × the level of the trainer's last Pokémon (pokered `data/trainers/pic_pointers_money.asm`,
+  `engine/battle/read_trainer_party.asm` `.LastLoop`). Classes, bases and the sum are `GenerationProfile.Trainers` (Gen 1: `Gen1Trainers`).
+- **Our scale:** ÷ 35, rounded, at least 1 ₽ (`RunMoney.ToGold`, web layer). It is the shop's divisor, so a prize buys about what it did in Gen 1:
+  a level 10 HIKER pays 10 ₽, Brock 40 ₽, a level 50 BURGLAR 129 ₽. It doesn't rise with depth, though prices do.
+- **Order:** the wallet is paid once a party member is known to stand, then comes the badge, then the reward choice (`BattleRunEvent`).
+  A win by mutual KO with a live bench pays, before the next lead is chosen, as in Gen 1 (pokered `engine/battle/core.asm`, `HandlePlayerMonFainted`). A wild win, a loss, a catch or a fled fight pays nothing.
+- **Who the trainer is** (`TrainerPicker`): a hash of the place, its node plan and the number of the stop, never a random draw, so a seed
+  keeps its trainers and no other roll moves. A boss on a Story leg hashes the leg's whole map instead, so no two places of a leg share a name.
+  The server picks and the client only looks up the name, picture and wording by class id, so the class shown is the class paid.
+- *Rejected:* a flat base per tier, because Gen 1 pays by class.
 
 ---
 
@@ -738,6 +753,8 @@ Each phase is shippable on its own and tightens the existing endless chain towar
 ---
 
 ## 9. Simulating Story's road  *(✅ tool, 2026-12-29 — `tools/RunSimulator`)*
+
+> The tables below predate prize money (§5.2, 2027-01-01). Simulated runs now earn it too, so a new run can buy more in shops.
 
 `dotnet run --project tools/RunSimulator -c Release` plays seeded runs per starter on the real `RunDirector`, `EncounterFactory` and
 battle engine, and prints how far they get. The same options and seeds print the same report. It measures the plan in `TODO.md` §4.8;
@@ -899,5 +916,4 @@ single boss stop.
   - *Our deviation:* in Gen 1 each Leader has items of their own (pokered `data/trainers/ai_pointers.asm`), such as Misty's X Defend, and none has both of these.
   - When an item is used and what a cure restores are the generation's: `GENERATION_SEAMS.md` §2, Trainer items. Effect on the road: §9.2.
 - Trainer DVs: pokered `engine/battle/core.asm`. Team and signature move: `data/trainers/parties.asm` and `special_moves.asm`.
-- A place's boss trainer has an invented name, picked on the client from the map alone, so a refresh gives the same one and no two places of
-  a leg share it (`bossAt`, `bossTrainer.ts`). The gym shows its real Leader. No real Leader, Elite Four member or champion is in the name lists.
+- A place's boss trainer has an invented name, picked from the map alone, so no two places of a leg share it (`TrainerPicker`, §5.2). The gym shows its real Leader. No real Leader, Elite Four member or champion is in the name lists.

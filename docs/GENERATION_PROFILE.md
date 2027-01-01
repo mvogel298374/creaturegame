@@ -119,6 +119,7 @@ deliverable.
 | **Trainer** — the default player name, its maximum length and the ID No. roll | ❌ none | ✅ `GenerationProfile.PlayerNaming` (2026-12-28; Gen 1: RED and 7, pokered `PLAYER_NAME_LENGTH` being 8 with the terminator) and `RollTrainerId`, rolled once per run by `RunTrainer.For` on its own random source (§7.5, item 4) |
 | **Professor's starters** — the trio and its level | ❌ none: the starter roster was the whole dex | ✅ `GenerationProfile.Starters` (2026-12-27): Gen 1 is Charmander, Squirtle, Bulbasaur at level 5 (pokered `scripts/OaksLab.asm`, `data/maps/objects/OaksLab.asm`). Read by the Story mode; Sandbox still offers the species scope (`ARCHITECTURE.md` §2.14) |
 | **Starting moves** — how a new creature's move slots are filled | ❌ none: the four highest-level moves, ties by move id | ✅ `GenerationProfile.StartingMoves`, an `IStartingMoveRules` (2026-12-30; on the profile, not `IBattleRules`, as moves are chosen before any battle). Gen 1 is pokered `WriteMonMoves` (`engine/pokemon/evos_moves.asm:383-472`): the level 1 moves in list order, then each learnset move up to the level, skipping one already held and pushing out the oldest when four are held. A pushed-out move listed again later comes back. Asked by `GenerationDefault` only; the enemy strategies are our own design |
+| **Trainers** — classes and their money, who waits in a place of each type, the prize sum | ❌ none: the client held the classes and boss names | ✅ `GenerationProfile.Trainers`, a `TrainerRoster` (2027-01-01; Gen 1: `Gen1Trainers`, `ENCOUNTER_DESIGN.md` §5.2). Names, pictures and wording stay in the client's `GenerationPresentation.trainers` |
 | **Story's path** — legs, places, wild and boss lists, Leaders and their TMs | ❌ none | ✅ `GenerationProfile.Story` (2026-12-29): Gen 1 has legs 1 and 2, Pallet Town to Misty (`ENCOUNTER_DESIGN.md` §10) |
 
 ### 2.2 What the profile is **not** — the gen-invariant list
@@ -365,7 +366,7 @@ deleted `EncounterFactory.ActiveGeneration`.
 > | Table | Keys | What it actually is |
 > |:--|:--|:--|
 > | `components/TypeBadge.tsx` — `TYPE_COLORS` | **18** + grey fallback | a genuine vocabulary, gen-blind like `DamageType` |
-> | `battle/bossTrainer.ts` — `NAMES_BY_TYPE` | **15** + `GENERIC` fallback | a second copy of "Gen 1's roster" |
+> | `battle/bossTrainer.ts` — `NAMES_BY_TYPE` (on the server since 2027-01-01, `Gen1Trainers`) | **15** + `GENERIC` fallback | a second copy of "Gen 1's roster" |
 > | `pages/mapGlyphs.tsx` — `TYPE_ICON` | **15** + `t-Normal` fallback | a third copy, and it says so: *"all 15 Gen 1 types"* |
 >
 > So two of the three are exactly the second-source-of-truth hazard Stage 2a deleted from `BiomeTests` — still
@@ -581,7 +582,7 @@ once), not a dismissal, and a redesign keeps it that way.
 > reconnect rebind branch), built by the pure `GameSessionManager.BuildPresentationEvent`. The client
 > half is `src/generations/presentation.ts` (registry + `applyGenerationTheme` + the roster-coverage check);
 > the two 15-type tables are re-framed as asset inventories measured against the delivered roster
-> (`hasBossNamePool` / `hasTypeIcon`). Falsification legs shipped server-side (TestAltProfile's 17-type roster
+> (`hasTypeIcon`; the boss names' `hasBossNamePool` went with their move to `GenerationProfile.Trainers`, 2027-01-01). Falsification legs shipped server-side (TestAltProfile's 17-type roster
 > through `BuildPresentationEvent`) and client-side (alt-registry + alt-roster Vitest probes). Verified live
 > over the hub on both attach paths. Full record → `TODO_ARCHIVE.md` → *TODO.md rehaul* (the Generation Profile block), Stage 4a.
 
@@ -601,7 +602,8 @@ needs both:**
 **The echo's payload is the generation id plus the profile's type roster.** The roster half closes the Stage 2a
 handoff: `battle/bossTrainer.ts`'s `NAMES_BY_TYPE` and `pages/mapGlyphs.tsx`'s `TYPE_ICON` each independently
 encode "the 15" (see §5(a)'s survey), the same second-source-of-truth hazard Stage 2a removed from `BiomeTests`.
-**4a wires both to the delivered roster.** Both currently degrade gracefully (a generic name / the `t-Normal`
+**4a wires both to the delivered roster.** *(The boss names left the client on 2027-01-01 for `GenerationProfile.Trainers`; only `TYPE_ICON` is still
+checked there.)* Both currently degrade gracefully (a generic name / the `t-Normal`
 glyph), so this is a consistency fix, not a bug fix. `TypeBadge.tsx` (18 colours) is a real vocabulary and
 stays gen-blind.
 

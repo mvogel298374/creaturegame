@@ -75,6 +75,7 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - **Trainer intro:** before an Elite, a boss or a Leader, in both modes, a big Gen 1 picture of the trainer slides in beside a box
   saying "… wants to fight!" and leaves after 2.5 seconds, or at a key press or click. Then the box says "… sent out ONIX!" as the
   Pokémon comes in. An Elite goes by a trainer class that fits the place's type (BUG CATCHER).
+- **Prize money:** beating any of them pays gold by their class and level (§5, *Prize money from trainers*).
 - PLAY AGAIN after a run, lost or won, returns to the mode choice. There is no rival.
 - Known limit: Story ends after the second gym.
 - Design detail → `ARCHITECTURE.md` §2.14, `ENCOUNTER_DESIGN.md` §10.  History → `TODO_ARCHIVE.md` → *§4.8 Story visuals, step 1: stage and portraits* and
@@ -566,6 +567,14 @@ the linked design doc instead — pull it there and leave only the pointer here.
 - Design detail → `DATA_IMPORT.md` §4.6. History → `TODO_ARCHIVE.md` → *§4.2 Evolved forms' repeated moves*.
 
 ## 5. Economy (bag, wallet, shop, rewards)
+
+### Prize money from trainers
+- Beating an Elite, a boss or a Leader pays gold, in both modes: "RED got 40₽ for winning!". It comes before the badge and the reward choice, which
+  stays as it is.
+- The amount is Gen 1's, the trainer class's money × their Pokémon's level, divided by 35 like shop prices, at least 1 ₽. A level 10 BUG CATCHER pays
+  3 ₽, a level 10 HIKER 10 ₽, Brock 40 ₽, Misty 59 ₽.
+- A wild win, a loss, a catch or a fight that ends by fleeing pays nothing.
+- Design detail → `ENCOUNTER_DESIGN.md` §5.2.  History → `TODO_ARCHIVE.md` → *§4.2 Prize money from trainers*.
 
 ### In-battle item party-targeting
 - Using a Potion/Full Restore-class healing item, a status cure, an Ether/Elixir-class PP restore, or a

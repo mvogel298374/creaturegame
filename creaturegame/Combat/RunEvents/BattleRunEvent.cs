@@ -1,6 +1,7 @@
 using creaturegame.Attacks;
 using creaturegame.Creatures;
 using creaturegame.Evolution;
+using creaturegame.Generations;
 using creaturegame.Items;
 
 namespace creaturegame.Combat;
@@ -27,7 +28,9 @@ internal sealed class BattleRunEvent(
     Func<BossCatchContext, IRandomSource, Task<Creature?>>? bossCatchSupplier,
     Func<Creature, IRandomSource, Task<Creature?>>? caughtFoeSupplier,
     Func<BiomeDefinition, TrainerItemStock?>? foeItemSupplier,
-    Func<string?>? badgeSupplier
+    Func<string?>? badgeSupplier,
+    Func<TrainerClass?>? trainerSupplier,
+    Func<TrainerClass, int, int>? prizeSupplier
 ) : IRunEvent
 {
     public async Task<Outcome> RunAsync(RunContext ctx)
@@ -45,8 +48,9 @@ internal sealed class BattleRunEvent(
             EncounterTier.Boss => nameof(RunNodeKind.BossBattle),
             _ => nameof(RunNodeKind.WildBattle),
         };
+        var trainer = tier == EncounterTier.Normal ? null : trainerSupplier?.Invoke();
         if (tier != EncounterTier.Normal || s.CurrentBiome is not null)
-            ctx.Emitter?.Emit(new RunNodeEntered(nodeKind));
+            ctx.Emitter?.Emit(new RunNodeEntered(nodeKind, trainer?.Id));
 
         // The supplier scales the next foe to RunDepth/biome/tier — see EncounterFactory.CreateEnemyAsync.
         var enemy = await enemySupplier(player, s.RunDepth, s.CurrentBiome, tier);
@@ -112,9 +116,12 @@ internal sealed class BattleRunEvent(
         if (battle.PlayerWon)
             s.BattlesWon++;
 
-        if (!active.IsAlive() && !(battle.PlayerWon && await PromoteSurvivorAsync(s, ctx, active)))
+        if (!active.IsAlive() && (!battle.PlayerWon || s.Party.FirstLiveIndex() < 0))
             return new BattleOutcome(false);
 
+        PayPrizeMoney(trainer, enemy.Level, ctx);
+        if (!active.IsAlive())
+            await PromoteSurvivorAsync(s, ctx, active);
         if (badgeSupplier?.Invoke() is { } badge)
         {
             s.Badges.Add(badge);
@@ -140,6 +147,15 @@ internal sealed class BattleRunEvent(
             await OfferDraftAsync(s, ctx);
 
         return new BattleOutcome(true);
+    }
+
+    private void PayPrizeMoney(TrainerClass? trainer, int lastLevel, RunContext ctx)
+    {
+        if (trainer is null || wallet is null || prizeSupplier is null)
+            return;
+        int amount = prizeSupplier(trainer, lastLevel);
+        wallet.Credit(amount);
+        ctx.Emitter?.Emit(new PrizeMoneyWon(amount, wallet.Balance));
     }
 
     // Active first, then the bench in roster order (STATE_MODEL.md §2).
@@ -178,21 +194,12 @@ internal sealed class BattleRunEvent(
 
     /// <summary>A mutual KO left the finisher fainted but the party still standing: the player picks who leads
     /// on (reusing the forced-switch prompt — its modal already disables fainted members), and the run
-    /// continues. A lead reassignment, not a send-in: no entry status, no <c>CreatureSwitchedIn</c>. Returns
-    /// false when the whole party is down. Full rationale: TODO_ARCHIVE.md → "Mutual KO ends the run even with
+    /// continues. A lead reassignment, not a send-in: no entry status, no <c>CreatureSwitchedIn</c>. Needs a
+    /// live member to pick. Full rationale: TODO_ARCHIVE.md → "Mutual KO ends the run even with
     /// a live bench".</summary>
-    private static async Task<bool> PromoteSurvivorAsync(
-        RunState s,
-        RunContext ctx,
-        Creature fainted
-    )
+    private static async Task PromoteSurvivorAsync(RunState s, RunContext ctx, Creature fainted)
     {
         var party = s.Party;
-        // Nobody left to promote ⇒ the whole party is down and the run really is over. Checked BEFORE the prompt:
-        // a modal with nothing to pick from would park a blocking await the player can never answer.
-        if (party.FirstLiveIndex() < 0)
-            return false;
-
         ctx.Emitter?.Emit(
             new SwitchInOffered(PartyProjection.Snapshot(party), fainted.Name, fainted.Id)
         );
@@ -201,7 +208,6 @@ internal sealed class BattleRunEvent(
         party.SetLead(party.CorrectSwitchInPick(index));
         ctx.Emitter?.Emit(new LeadChanged(party.Lead.Name, party.Lead.Id, party.Lead.SpeciesId));
         ctx.Emitter?.Emit(new PartyUpdated(PartyProjection.Snapshot(party)));
-        return true;
     }
 
     // Rolls the themed draft for this win and, if the supplier offers a creature, raises the acquisition offer

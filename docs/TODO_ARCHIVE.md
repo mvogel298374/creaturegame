@@ -103,6 +103,70 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.2 Prize money from trainers ✅ DONE (2027-01-01)
+
+*(M.)* Requested by Mo 2027-01-01; all seven DoR items confirmed the same day.
+
+**The entry as it stood.**
+
+- **Prize money from trainers** (M, ~120k tokens, requested by Mo 2027-01-01). Beating a trainer pays gold on top of
+  the reward choice, by Gen 1's rule, scaled to our prices. **DoR:** ✅ Ready; all seven
+  items confirmed by Mo 2027-01-01.
+  - **Gen 1 source (source-confirmed):** the trainer class's base money × the level of their last Pokémon. Base per class:
+    pokered `data/trainers/pic_pointers_money.asm` (BUG CATCHER 10, YOUNGSTER and LASS 15, HIKER 35, BEAUTY 70, BURGLAR 90,
+    every Leader 99); the sum: `engine/battle/read_trainer_party.asm`, `.LastLoop`; paid after "<PLAYER> defeated" with "<PLAYER> got
+    ¥… for winning!" (`engine/battle/core.asm`, `TrainerBattleVictory`). Wild Pokémon pay nothing.
+  - **Acceptance:** after beating an Elite, a boss or a Leader the log says "RED got 40₽ for winning!" and the wallet
+    grows by that much, before the badge and the reward choice. The choice, its gold bag included, stays as it is. A wild win, a loss
+    or a caught Pokémon pays nothing. The amount fits the class shown in the trainer intro.
+  - **Amount:** prize = base × level ÷ 35, rounded, at least 1₽. 35 is the shop's own divisor
+    (`ShopCalculator.PriceDivisor`), so a prize buys about what it did in Gen 1; the two share one constant.
+
+    | Trainer | Level | Gen 1 | Ours | For scale |
+    |:--|:-:|:-:|:-:|:--|
+    | BUG CATCHER | 10 | ¥100 | 3₽ | Potion ≈ 9₽ |
+    | HIKER | 10 | ¥350 | 10₽ | an Elite's gold bag at level 10 averages ≈ 21₽ or more |
+    | Brock | 14 | ¥1386 | 40₽ | |
+    | BEAUTY | 20 | ¥1400 | 40₽ | |
+    | BURGLAR | 50 | ¥4500 | 129₽ | an Elite's gold bag at level 50 averages ≈ 107₽ or more |
+
+  - **Rulings (Mo, 2027-01-01):** every trainer fight pays, Elites, bosses and Leaders, in both modes; by trainer class, as in Gen 1, not
+    a flat base per tier; no extra rise by depth, though shop prices rise with it; its own log line, before the badge and the reward.
+  - **Who the trainer is moves to the server.** Today the client picks the class and a boss's invented name (`trainer.ts`,
+    `bossTrainer.ts`), a pure hash of the place, its plan and the stop number (on a Story leg, of the leg's map). The server takes over
+    the same calculation, so a seed keeps its trainers and no random number is drawn.
+    1. *Content:* a trainer roster on `GenerationProfile`: class ids with base money, classes by type, the other classes, and boss names by
+       type with their class; a Leader's base is 99.
+    2. *Wire:* `BiomeNodePlanRevealed` also carries the boss (name, class, Leader or not), because the map's ladder names them on
+       arrival; `RunNodeEntered` carries an Elite's class; `RunMapSnapshot` carries both for a refresh.
+    3. *Client:* keeps each class's name, picture and wording, looked up by class id; its name pools and picking code go.
+    4. *Paying:* `BattleRunEvent` credits the wallet after the survival check, before the badge, and emits a new
+       `PrizeMoneyWon(Amount, GoldTotal)`. A win by mutual KO with a live bench pays; a fight ended by fleeing doesn't. The
+       legacy chain, which has no wallet, pays nothing.
+  - **Gen-variable surface:** the class list, base money and formula are content on `GenerationProfile`; the wording is the
+    presentation's. ÷ 35 is our own tuning and stays in the web layer. **Data vs runtime:** runtime: engine, wire and client, no importer.
+  - **Tests:** the quirk, "money follows the class's base and the last Pokémon's level, not the tier"; wild, loss and catch
+    pay nothing; prize before badge before reward; the class paid is the class shown, also after a refresh;
+    the server's pick matches the client's old one on fixed examples.
+    **E2E:** `reward-drop.spec.ts`, `reconnect.spec.ts`.
+  - **Dependencies:** none. Step 3, trainer teams (§4.8), later makes "last Pokémon" matter.
+
+**Shipped.** As planned and as built in `ENCOUNTER_DESIGN.md` §5.2, with these differences and additions:
+- The map's boss returns after a refresh through the replayed `BiomeNodePlanRevealed`; `RunMapSnapshot` carries only
+  `CurrentTrainerClass`, not the boss as well (accepted by Mo 2027-01-01).
+- ÷ 35 is now `RunMoney` (web layer), shared by shop prices and prizes; `ShopCalculator.PriceDivisor` no longer exists.
+- On a mutual KO with a live bench the prize is paid before the next lead is chosen, as in Gen 1, not only after the survival
+  check as planned (Mo, after `requirements-review`).
+- The server's picks are pinned to examples captured from the old client code (`TrainerPickerTests`).
+- "A catch pays nothing" has no test: waived by Mo as unreachable (trainers block balls, and a wild catch has no trainer).
+
+**Reviews.** `requirements-review` led to the mutual-KO ruling and to two drafted entries, the "RED defeated …!" line and Pay Day's
+coins (`TODO.md` §4.2). `pr-review` found the item ready for a PR; Mo had its two test gaps closed
+(`BuildRunOptions_PaysTheProfilesTrainers_OnTheRunsScale`, `ThePrizeSum_IsTheGenerationsOwn`,
+`EveryTrainerClass_IsInTheClientsCast`).
+
+---
+
 ## §4.5 Fade the Leaders in the badge case ✅ DONE (2027-01-01)
 
 *(S, styling only.)* Requested by Mo 2027-01-01: faces and badges share the same greys, so it was hard to see which badges

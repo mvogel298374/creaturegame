@@ -141,9 +141,8 @@ bench, plays on a React overlay that covers the battle (ruling by Mo, 2026-12-30
 Leader, in Story and Sandbox, the trainer slides into the foe's spot, about half the field tall, and a framed box beside them
 says "… wants to fight!". After 2.5 s they slide off to the right, the box says "… sent out ONIX!" and the Pokémon comes in. The box closes
 0.7 s later. The log keeps both lines. A wild fight has none of it.
-- *Who it is:* `trainerAt` reads the kind of stop. A boss has its invented name and a hand-picked picture for that name, a Leader the name
-  and portrait in the generation's list, and an Elite a trainer class from the list for the place's main type, chosen from the place, its plan and the number of the
-  stop. A refresh therefore names the same trainer. Names, pictures and lines are the generation's (`trainers` in `presentation.ts`; Gen 1's
+- *Who it is:* the server says (`ENCOUNTER_DESIGN.md` §5.2), and a refresh gets the same answer replayed. `trainerAt` looks it up: a boss has
+  its invented name and its class's picture, a Leader the name and portrait in the generation's list, and an Elite its class's name and picture. Names, pictures and lines are the generation's (`trainers` in `presentation.ts`; Gen 1's
   are `gen1Trainers.ts`).
 - *Skipping:* a new key press or a click ends either wait (`waitOrSkip`); a held key doesn't. Gen 1 waits for a button instead.
 - *The foe stays secret:* its nameplate is hidden while the trainer stands there (`trainerOnField`). The foe itself is recorded first, so a

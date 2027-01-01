@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Jingle } from './jingle';
+import { presentationFor } from '../generations/presentation';
 import { bridge } from './PhaserBridge';
 import {
   expandEvent, healSummary, createTimelineRunner, STAT_ARROW_MS, type ExpandContext, type Step, type Action,
@@ -576,7 +577,7 @@ describe('expandEvent — control plane vs timeline', () => {
 
   it('a Boss node names its trainer in the banner, titled by the picked biome, when one is known', () => {
     const { steps } = expandEvent('RunNodeEntered', { kind: 'BossBattle' },
-      { playerId: 1, bossTrainerName: 'Brook', biomeName: 'Cerulean Cove' });
+      { playerId: 1, boss: { name: 'Brook', trainerClass: 'swimmer', isLeader: false }, biomeName: 'Cerulean Cove' });
     expect(logLines(steps)).toEqual(['Cerulean Cove boss Trainer Brook looms ahead!']);
   });
 
@@ -644,9 +645,9 @@ describe('expandEvent — control plane vs timeline', () => {
 
   it('BiomeNodePlanRevealed feeds the ladder its seeded node plan (no battle-log line)', () => {
     const { steps } = expandEvent(
-      'BiomeNodePlanRevealed', { nodeKinds: ['WildBattle', 'Shop', 'BossBattle'] }, CTX);
+      'BiomeNodePlanRevealed', { nodeKinds: ['WildBattle', 'Shop', 'BossBattle'], boss: null }, CTX);
     expect(dispatched(steps)).toEqual([
-      { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'Shop', 'BossBattle'] },
+      { type: 'MAP_PLAN_REVEALED', nodeKinds: ['WildBattle', 'Shop', 'BossBattle'], boss: null },
     ]);
     expect(logLines(steps)).toEqual([]);
   });
@@ -702,7 +703,7 @@ describe('expandEvent — control plane vs timeline', () => {
   });
 
   it('names the Leader in the last stop\'s banner', () => {
-    const ctx = { playerId: 1, bossTrainerName: 'Brock', bossIsLeader: true, biomeName: 'Pewter Gym' };
+    const ctx = { playerId: 1, boss: { name: 'Brock', trainerClass: 'leader', isLeader: true }, biomeName: 'Pewter Gym' };
     expect(logLines(expandEvent('RunNodeEntered', { kind: 'BossBattle' }, ctx).steps))
       .toEqual(['Leader Brock awaits you in Pewter Gym!']);
   });
@@ -731,6 +732,15 @@ describe('expandEvent — control plane vs timeline', () => {
     expect(dispatched(steps)).toEqual([
       { type: 'MAP_SNAPSHOT', routePath: ['woods', 'marsh'], nodesEntered: 2, restReached: false },
     ]);
+  });
+
+  it('PrizeMoneyWon bumps the gold total and says who got it, in the generation\'s words', () => {
+    const { steps } = expandEvent('PrizeMoneyWon', { amount: 40, goldTotal: 65 },
+      { ...CTX, trainerName: 'RED', prizeMoney: presentationFor('One').trainers.prizeMoney });
+    expect(logLines(steps)).toEqual(['RED got 40₽ for winning!']);
+    expect(logTones(steps)).toEqual(['loot']);
+    expect(dispatched(steps)).toContainEqual({ type: 'SET_GOLD', gold: 65 });
+    expect(dispatched(steps).some(a => a.type === 'SHOW_DROP')).toBe(false);
   });
 
   it('RewardGranted (battle drop) bumps the gold total, logs a loot line, and raises the drop hover', () => {

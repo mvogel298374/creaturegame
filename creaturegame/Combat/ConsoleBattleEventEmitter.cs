@@ -478,6 +478,10 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine($"{e.CreatureName} did not learn {e.MoveName}.");
                 break;
 
+            case PrizeMoneyWon e:
+                Console.WriteLine($"You got {e.Amount}₽ for winning!");
+                break;
+
             case BadgeWon e:
                 Console.WriteLine(
                     $"You received the {e.BadgeId.Replace("-", "").ToUpperInvariant()}!"

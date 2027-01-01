@@ -172,7 +172,7 @@ The sections below are the design record; the as-built list is `TODO_ARCHIVE.md`
   *wrong*: after a *blip* `replayDedupe` accepts the older biomes (they differ from the last arrival) and corrupts
   `routePath`. Instead the emitter (which already sees every `BiomeEntered` / `RunNodeEntered` / `RecoveryOffered`,
   so the map half needs **no engine change**) keeps the route and per-biome node facts and replays one **absolute**
-  transport notice, `RunMapSnapshot { routePath, nodesEntered, restReached, currentNodeKind }`. Like `RunFaulted`
+  transport notice, `RunMapSnapshot { routePath, nodesEntered, restReached, currentNodeKind, currentTrainerClass }`. Like `RunFaulted`
   it is outside the event model: never an engine event. Sent only once a biome has been entered (the legacy chain
   emits no map events).
   - **Raw facts, not a pin.** The server sends what happened in the current biome (`nodesEntered` = its
@@ -200,7 +200,7 @@ The sections below are the design record; the as-built list is `TODO_ARCHIVE.md`
   - **Boss framing after a refresh (user, 2026-10-27).** A refresh re-enters the fight, so the replayed boss
     `BattleStarted` takes the first-encounter branch: the "VS Trainer X's …" line, not "Trainer X wants to
     fight!" or the trainer's picture — the same as a non-boss refresh skipping "A new challenger approaches!". The trainer and place names come from
-    the boss inputs in **arrival order** (`nextBossArrival` / `arrivalBoss`, `bossTrainer.ts`), not from reducer
+    the replayed plan and snapshot in **arrival order** (`nextBossArrival`, `bossTrainer.ts`), not from reducer
     state, which lags the queue mid-replay; so the VS line always matches the ladder. The hook's per-event
     bookkeeping (dedupe, player id, encounter count, current stop, generation and boss inputs, `expandEvent`) is one pure function,
     `battle/eventIntake.ts`, which `reconnectReplay.test.ts` drives through whole replays.

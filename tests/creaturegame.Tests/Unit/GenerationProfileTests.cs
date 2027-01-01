@@ -312,6 +312,18 @@ public class GenerationProfileTests
     }
 
     [Fact]
+    public void BuildRunOptions_PaysTheProfilesTrainers_OnTheRunsScale()
+    {
+        foreach (var profile in new[] { Gen1Profile.Instance, TestAltProfile.Instance })
+        {
+            var options = BuildOptionsWith(profile);
+
+            Assert.Same(profile.Trainers, options.Trainers);
+            Assert.Equal(40, options.PrizeGold!(1386));
+        }
+    }
+
+    [Fact]
     public void BuildRunOptions_WiresTheCaughtFoeSupplier() =>
         Assert.NotNull(BuildOptionsWith(Gen1Profile.Instance).CaughtFoeSupplier);
 

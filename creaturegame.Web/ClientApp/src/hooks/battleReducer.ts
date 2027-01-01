@@ -2,6 +2,7 @@
 // it's unit-testable without React, SignalR, or a DOM (this module has only type imports, no runtime deps).
 // The hook owns the effects (the SignalR connection, the timeline driver); this owns the state transitions.
 import type { MoveInfo } from '../types/BattleEvents';
+import type { Boss } from '../battle/bossTrainer';
 import type { Action, StatBlock, LogEntry, BiomeOption, RegionBiome, RegionRoute, RewardOption, ShopOfferItem, PartyMember, AcquisitionOffer, MoveTeachCandidate } from '../battle/timeline';
 
 // The blocking prompts: each parks a server-side await until the player answers, so each can be restored if its
@@ -191,6 +192,8 @@ export interface BattleState {
   // the legacy chain / pre-first-biome, and the ladder stays hidden.
   mapBiomeName: string;
   mapNodePlan: string[];
+  /** Who waits at the end of the plan. */
+  mapBoss: Boss | null;
   mapPin: number;
   // Town Map, one per run or Story leg: the walked path keeps repeats, so consecutive pairs are the hops taken.
   regionWidth: number;
@@ -263,6 +266,7 @@ export const initialState: BattleState = {
   turnNumber: 0,
   mapBiomeName: '',
   mapNodePlan: [],
+  mapBoss: null,
   mapPin: -1,
   regionWidth: 0,
   regionHeight: 0,
@@ -595,6 +599,7 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         regionLandName: action.landName,
         mapBiomeName: initialState.mapBiomeName,
         mapNodePlan: [],
+        mapBoss: null,
         mapPin: -1,
         currentBiomeId: initialState.currentBiomeId,
         routePath: [],
@@ -611,13 +616,14 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         ...state,
         mapBiomeName: action.biomeName,
         mapNodePlan: [],
+        mapBoss: null,
         mapPin: -1,
         currentBiomeId: action.biomeId,
         routePath: [...state.routePath, action.biomeId],
       };
     case 'MAP_PLAN_REVEALED':
       // The biome's seeded node ladder, drawn ahead of time; pin resets to −1 (no node entered yet).
-      return { ...state, mapNodePlan: action.nodeKinds, mapPin: -1 };
+      return { ...state, mapNodePlan: action.nodeKinds, mapBoss: action.boss, mapPin: -1 };
     case 'MAP_NODE_ENTERED':
       // A node started — advance the pin one step along the ladder.
       return { ...state, mapPin: state.mapPin + 1 };

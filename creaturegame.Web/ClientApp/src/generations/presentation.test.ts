@@ -17,7 +17,7 @@ const NO_PICTURE = { src: '', alt: '', enter: 'fade' as const };
 const NO_PROFESSOR = {
   name: '', portrait: NO_PICTURE, playerPortrait: NO_PICTURE, intro: [], askName: '', legend: [], lab: [], choose: '', offers: {}, energetic: '', received: '',
 };
-const NO_TRAINERS = { classesByType: {}, otherClasses: [], bosses: {}, leaders: {}, wantsToFight: '', sentOut: '', usedItem: '' };
+const NO_TRAINERS = { classes: {}, leaders: {}, wantsToFight: '', sentOut: '', usedItem: '', prizeMoney: '' };
 const NO_PC = { name: '', transferred: '', stored: '', takenOut: '' };
 const NO_BADGES = { sheet: '', slots: [], received: '' };
 const ALT_REGISTRY: Record<string, GenerationPresentation> = {
@@ -89,7 +89,7 @@ describe('applyGenerationTheme', () => {
 
 describe('missingTypeAssets', () => {
   it('reports no gaps for the Gen 1 roster — the inventories cover all 15', () => {
-    expect(missingTypeAssets(GEN1_ROSTER)).toEqual({ icons: [], bossNames: [] });
+    expect(missingTypeAssets(GEN1_ROSTER)).toEqual({ icons: [] });
   });
 
   it('measures against the DELIVERED roster, not a fixed Gen 1 list: extra rostered types surface as gaps', () => {
@@ -97,7 +97,6 @@ describe('missingTypeAssets', () => {
     // types the asset tables lack. A check hardcoding "the 15" would report no gaps here.
     const gaps = missingTypeAssets([...GEN1_ROSTER, 'Dark', 'Steel']);
     expect(gaps.icons).toEqual(['Dark', 'Steel']);
-    expect(gaps.bossNames).toEqual(['Dark', 'Steel']);
   });
 });
 

@@ -132,6 +132,9 @@ public sealed record GenerationProfile
     /// <summary>The professor's starters, offered by the Story mode.</summary>
     public required StarterRoster Starters { get; init; }
 
+    /// <summary>The trainers a run meets and their prize money.</summary>
+    public required TrainerRoster Trainers { get; init; }
+
     /// <summary>The path a Story run follows.</summary>
     public required StoryFlow Story { get; init; }
 

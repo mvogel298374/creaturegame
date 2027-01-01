@@ -140,6 +140,8 @@ public sealed class GameSessionManager(
             PlayableBiomes = session.PlayableBiomes,
             Courses = [.. session.Routes.Select(r => r.Course)],
             Wallet = session.Wallet,
+            Trainers = profile.Trainers,
+            PrizeGold = money => RunMoney.ToGold(money),
             RewardSupplier = EncounterFactory.BuildRewardSupplier(
                 session.AllItems,
                 session.AllMoves,

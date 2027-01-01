@@ -129,6 +129,15 @@ internal static class TestAltProfile
     private static StoryPlace AltPlace(string id, int speciesId) =>
         new(id, id, [DamageType.Normal], [new WildSlot(speciesId, 11, 1)], [speciesId]);
 
+    private static readonly TrainerClass AltClass = new("alt", 700);
+
+    private static readonly TrainerRoster AltTrainers = new(
+        new Dictionary<DamageType, TypeTrainers>(),
+        new TypeTrainers([AltClass], [("Alt", AltClass)]),
+        Leader: AltClass,
+        PrizeMoney: (trainer, _) => trainer.BaseMoney
+    );
+
     public static readonly GenerationProfile Instance = new()
     {
         // Reuses Generation.One as a label because the enum has no second member yet, and adding a fake one to
@@ -156,6 +165,7 @@ internal static class TestAltProfile
         RollTrainerId = _ => AltTrainer.Id,
         Starters = new StarterRoster([16, 10, 13], Level: 9),
         Story = AltStory,
+        Trainers = AltTrainers,
     };
 
     /// <summary>The highest catalog id <see cref="AltContentScope"/> admits. Arbitrary and meaningless — see that
