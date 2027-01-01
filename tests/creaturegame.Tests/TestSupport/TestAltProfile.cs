@@ -111,6 +111,7 @@ internal static class TestAltProfile
                     "alt-gym",
                     "Alt Gym",
                     [DamageType.Normal],
+                    "alt-badge",
                     new StoryLeader(
                         "Alta",
                         1,

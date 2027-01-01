@@ -478,6 +478,12 @@ public sealed class ConsoleBattleEventEmitter : IBattleEventEmitter
                 Console.WriteLine($"{e.CreatureName} did not learn {e.MoveName}.");
                 break;
 
+            case BadgeWon e:
+                Console.WriteLine(
+                    $"You received the {e.BadgeId.Replace("-", "").ToUpperInvariant()}!"
+                );
+                break;
+
             case RunEnded { BeatenBoss: { } boss } e:
                 Console.WriteLine($"You beat {boss} after {e.BattlesWon} win(s)!");
                 break;

@@ -870,6 +870,8 @@ single boss stop.
   next map is revealed and its opening is offered.
 - *The last gym* pays nothing, but every Leader is followed by a Poké Center (Mo, 2026-12-29). After it the run ends (`RunState.LastCourseBeaten`), and
   `RunEnded.BeatenBoss` names the Leader.
+- *Every gym gives its badge* (`StoryGym.BadgeId`, `BadgeWon`), the last one too, once the player is known to go on and before any reward. A loss gives
+  none. `RunState.Badges` keeps them for the run; the screens are in `SPRITE_PRESENTATION.md` §1.9.
 - *A new map starts clean:* the server's replay cache and the client both drop the old place, ladder and walked path. The client skips a replayed map
   it already shows, because applying it again would wipe them.
 

@@ -65,7 +65,7 @@ Revisit only if a backend test hook makes the state forceable.
 
 - `smoke` / `starter-select` — title + Sandbox's 151-species select screen, level slider, confirm → battle.
 - `story-start` — the mode choice, Oak's intro, the player's name, a held Enter, the arrow keys between the balls, one ball open among
-  three, switching the pick, Escape and NO closing the ball, a level 5 Story start, the pictures on Oak's stage, a run with the
+  three, switching the pick, Escape and NO closing the ball, a level 5 Story start, the badge case and its faces, the pictures on Oak's stage, a run with the
   pictures blocked, and PLAY AGAIN back to the mode choice.
   Every other spec is a Sandbox spec: `startBattle` opens `/select` directly.
 - `battle` — entry, the move-menu grid, a chosen move resolves (lunge-before-hit ordering), and a won battle

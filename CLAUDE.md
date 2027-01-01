@@ -72,7 +72,7 @@ docs/
   ENCOUNTER_DESIGN.md              encounters, enemy tiers, acquisition channels, the run simulator
   DATA_IMPORT.md                   changing imported data; PokeAPI → model mapping
   RECONNECT_RESILIENCE.md          reconnect/refresh behaviour, replay, abandon timer
-  SPRITE_PRESENTATION.md           sprite/cry rendering, the level-up jingle, the stat-change arrow or a Phaser visual-FX pass
+  SPRITE_PRESENTATION.md           sprite/cry rendering, the level-up jingle, the stat-change arrow, badges or a Phaser visual-FX pass
   FRONTEND_PLAN.md                 React + SignalR + Phaser structure and intent
 .claude/
   AI_CONTEXT.md                    the /plan /dev /sync /test profiles; tooling reference

@@ -30,6 +30,7 @@ public sealed class SignalRBattleEventEmitter(
     //  - Battle-scoped (BattleStarted, TurnStarted): cleared on BattleEnded/RunEnded — or CreatureFled, which ends a
     //    fled battle WITHOUT a BattleEnded — see that case below.
     //  - Prompt-scoped (_openPrompt): the one open prompt, until its answer is consumed (RECONNECT_RESILIENCE R1d-a).
+    //  - Run-scoped (_badges): every badge won, replayed as RunBadgesSnapshot; a new map keeps them.
     //  - Route (_route): the travelled biomes + current-biome node facts, replayed as RunMapSnapshot (R1d-d).
     private volatile RegionMapRevealed? _lastRegionMap;
     private volatile BiomeEntered? _lastBiomeEntered;
@@ -38,6 +39,7 @@ public sealed class SignalRBattleEventEmitter(
     private volatile TurnStarted? _lastTurnStarted;
     private volatile PromptEvent? _openPrompt;
     private volatile RouteFacts? _route;
+    private volatile IReadOnlyList<string> _badges = [];
 
     private sealed record RouteFacts(
         IReadOnlyList<string> RoutePath,
@@ -93,6 +95,9 @@ public sealed class SignalRBattleEventEmitter(
                     _lastTurnStarted = t with { PlayerHp = 0 };
                 else if (_lastTurnStarted is { } u && u.EnemyId == fainted.Id)
                     _lastTurnStarted = u with { EnemyHp = 0 };
+                break;
+            case BadgeWon won:
+                _badges = [.. _badges, won.BadgeId];
                 break;
             case BiomeNodePlanRevealed plan:
                 _lastBiomeNodePlan = plan;
@@ -195,6 +200,14 @@ public sealed class SignalRBattleEventEmitter(
         );
     }
 
+    private void SendRunBadgesSnapshot(IReadOnlyList<string> badges)
+    {
+        var connectionId = currentConnectionId();
+        if (string.IsNullOrEmpty(connectionId))
+            return;
+        Dispatch(connectionId, "RunBadgesSnapshot", new { Badges = badges });
+    }
+
     /// <summary>The run has consumed the open prompt's answer. Called on the run thread, so it always lands before
     /// the run emits its next prompt (RECONNECT_RESILIENCE.md R1d-a).</summary>
     public void ClearOpenPrompt() => _openPrompt = null;
@@ -206,6 +219,8 @@ public sealed class SignalRBattleEventEmitter(
     /// goes last (RECONNECT_RESILIENCE.md R1d-d). See the cache fields' own doc for the lifetimes.</summary>
     public void ReplayLastKnownState()
     {
+        if (_badges is { Count: > 0 } badges)
+            SendRunBadgesSnapshot(badges);
         if (_lastRegionMap is { } map)
             Send(map);
         if (_lastBiomeEntered is { } entered)
@@ -355,8 +370,14 @@ public sealed class SignalRBattleEventEmitter(
             ),
             RunPresentationRevealed e => (
                 "RunPresentationRevealed",
-                new { e.Generation, e.TypeRoster }
+                new
+                {
+                    e.Generation,
+                    e.TypeRoster,
+                    e.TrainerName,
+                }
             ),
+            BadgeWon e => ("BadgeWon", new { e.BadgeId }),
             RewardGranted e => (
                 "RewardGranted",
                 new

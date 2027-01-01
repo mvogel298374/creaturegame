@@ -595,6 +595,27 @@ public class SessionResumeTests
         Assert.Equal(otherHpValue, Field(turn, otherHp));
     }
 
+    [Fact]
+    public void ReplayLastKnownState_ResendsEveryBadge_AfterAMapChange_WithoutTheWinItself()
+    {
+        var hub = new RecordingHubContext();
+        var emitter = new SignalRBattleEventEmitter(hub, () => "conn-1");
+        emitter.Emit(Region());
+        emitter.Emit(new BadgeWon("boulder-badge"));
+        emitter.Emit(Region());
+        emitter.Emit(new BadgeWon("cascade-badge"));
+        int before = hub.EventsFor("conn-1").Count;
+
+        emitter.ReplayLastKnownState();
+
+        var replay = hub.EventsFor("conn-1").Skip(before).ToList();
+        Assert.Equal(["RunBadgesSnapshot", "RegionMapRevealed"], replay.Select(e => e.Type));
+        Assert.Equal(
+            ["boulder-badge", "cascade-badge"],
+            (IEnumerable<string>)Field(replay[0].Payload, "Badges")!
+        );
+    }
+
     // ── GameSessionManager.ReEstablishClient ──────────────────────────────────────────────────────────────
 
     [Fact]
@@ -612,7 +633,7 @@ public class SessionResumeTests
         emitter.Emit(Turn(1));
         int beforeReEstablish = hub.EventsFor("conn-1").Count;
 
-        GameSessionManager.ReEstablishClient(emitter, Gen1Profile.Instance);
+        GameSessionManager.ReEstablishClient(emitter, Gen1Profile.Instance, "ASH");
 
         var sent = hub.EventsFor("conn-1").Skip(beforeReEstablish).Select(e => e.Type);
         Assert.Equal(
@@ -635,7 +656,9 @@ public class SessionResumeTests
         // A pending (not-yet-claimed) session has no emitter yet; guards against a future call site reaching
         // this before AttachConnection's first-attach branch constructs one.
         Assert.Null(
-            Record.Exception(() => GameSessionManager.ReEstablishClient(null, Gen1Profile.Instance))
+            Record.Exception(() =>
+                GameSessionManager.ReEstablishClient(null, Gen1Profile.Instance, "ASH")
+            )
         );
     }
 }

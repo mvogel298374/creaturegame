@@ -14,8 +14,8 @@
 ## How reconnect works today
 
 `SignalRBattleEventEmitter` caches five events — `RegionMapRevealed`, `BiomeEntered`,
-`BiomeNodePlanRevealed`, `BattleStarted`, `TurnStarted` — plus the one open prompt and the route facts behind the
-`RunMapSnapshot` notice, and `GameSessionManager.ReEstablishClient` replays them
+`BiomeNodePlanRevealed`, `BattleStarted`, `TurnStarted` — plus the one open prompt, the route facts behind the
+`RunMapSnapshot` notice and the badges won behind `RunBadgesSnapshot` (kept separately, because a new map clears the route), and `GameSessionManager.ReEstablishClient` replays them
 (after the presentation echo) on **every** (re)connect. While no connection is current, `Send` drops events by
 design. The client skips a replay it already holds (`battle/replayDedupe.ts`, arrival-order refs). A Story leg's new
 map drops the cached biome, plan and walked path on both sides, so a reconnect in leg 2 replays only leg 2; the client

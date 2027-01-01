@@ -9,5 +9,6 @@ public sealed record RunCourse(
     IReadOnlyList<BiomeDefinition> Opening,
     BiomeDefinition Final,
     string FinalBossName,
+    string BadgeId,
     IslandLayout Layout
 );

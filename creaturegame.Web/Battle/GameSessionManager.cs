@@ -78,8 +78,15 @@ public sealed class GameSessionManager(
     /// <see cref="BuildRunOptions"/>, and for the same reason — the roster must observably come <em>off the
     /// profile</em> (a hardcoded 15 would stay green under Gen 1 forever), so the test pins this against
     /// a second profile.</summary>
-    internal static RunPresentationRevealed BuildPresentationEvent(GenerationProfile profile) =>
-        new(profile.Generation.ToString(), profile.TypeRoster.Select(t => t.ToString()).ToList());
+    internal static RunPresentationRevealed BuildPresentationEvent(
+        GenerationProfile profile,
+        string trainerName
+    ) =>
+        new(
+            profile.Generation.ToString(),
+            profile.TypeRoster.Select(t => t.ToString()).ToList(),
+            trainerName
+        );
 
     /// <summary>Everything a reconnecting client needs re-sent to it, in order: the presentation echo (theme —
     /// GENERATION_PROFILE.md §7.2) first, then whatever state-establishing events the emitter has cached
@@ -91,11 +98,12 @@ public sealed class GameSessionManager(
     /// empty. <c>internal static</c> and dependency-free by design, like its siblings above.</summary>
     internal static void ReEstablishClient(
         SignalRBattleEventEmitter? emitter,
-        GenerationProfile profile
+        GenerationProfile profile,
+        string trainerName
     )
     {
         // Re-echo the presentation identity on every reconnect — GAME_LOOP.md §5 "session-layer events".
-        emitter?.Emit(BuildPresentationEvent(profile));
+        emitter?.Emit(BuildPresentationEvent(profile, trainerName));
         // A reconnect that follows a transient network drop needs nothing more — the client's React state never
         // unmounted, so it already has the current run on screen. A reconnect that follows a full SPA remount
         // (a refresh) does need this: its state restarted at 'connecting', with no way out short of the
@@ -302,7 +310,11 @@ public sealed class GameSessionManager(
                 existing.Emitter?.SendSessionTakenOver(previous!);
             existing.CurrentConnectionId = connectionId;
             _connToGame[connectionId] = gameId;
-            ReEstablishClient(existing.Emitter, ProfileFor(existing.Generation));
+            ReEstablishClient(
+                existing.Emitter,
+                ProfileFor(existing.Generation),
+                existing.Overview?.Trainer.Name ?? ""
+            );
             return true;
         }
 
@@ -337,7 +349,7 @@ public sealed class GameSessionManager(
         );
         battle.Emitter = emitter;
         battle.Input.PromptAnswered = emitter.ClearOpenPrompt;
-        emitter.Emit(BuildPresentationEvent(profile));
+        emitter.Emit(BuildPresentationEvent(profile, session.Overview.Trainer.Name));
         // Gen1TrainerAi (an intelligent-but-fallible Gen 1 move selector, TODO_ARCHIVE.md) drives the enemy; a
         // single instance is safe to share/reuse across encounters — the run is single-threaded. The seeded
         // session.Rng threads through every nondeterministic step (ARCHITECTURE.md §2.10).

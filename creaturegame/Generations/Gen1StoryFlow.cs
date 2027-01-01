@@ -233,6 +233,7 @@ internal static class Gen1StoryFlow
             "pewter-gym",
             "Pewter Gym",
             [DamageType.Rock, DamageType.Ground],
+            "boulder-badge",
             new StoryLeader(
                 "Brock",
                 Onix,
@@ -327,6 +328,7 @@ internal static class Gen1StoryFlow
             "cerulean-gym",
             "Cerulean Gym",
             [DamageType.Water],
+            "cascade-badge",
             new StoryLeader(
                 "Misty",
                 Starmie,

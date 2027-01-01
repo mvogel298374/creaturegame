@@ -23,6 +23,7 @@ import {
 } from '../battle/townMapLayout';
 import { powerPill } from '../battle/movePower';
 import { bossAt, bossTitle } from '../battle/bossTrainer';
+import { badgeAt, badgeViews, placeTitle, type BadgeView } from '../battle/badges';
 import type { Species } from '../types/Species';
 import type { MoveInfo } from '../types/BattleEvents';
 import { formatMoveName, formatDamageRange, statusTag } from '../utils/format';
@@ -31,6 +32,7 @@ import { type BagItem, groupBagItems, needsMoveTarget, needsPartyTarget, canTarg
 import { loadOwnMoves } from '../battle/ownMoves';
 import { clearActiveGame, loadActiveGame, updateSavedLead } from '../utils/activeGame';
 import { LevelUpPanels } from '../components/LevelUpPanels';
+import { BadgeIcon } from '../components/BadgeIcon';
 import { HpBar } from '../components/HpBar';
 import { XpBar } from '../components/XpBar';
 import { PartyStrip } from '../components/PartyStrip';
@@ -52,6 +54,7 @@ import { MimicChoiceModal } from '../components/modals/MimicChoiceModal';
 import { PartyCard } from '../components/modals/PartyCard';
 import { EMPTY_MOVE_NAME, hasUsableMove, moveButtonClickable } from '../battle/moveMenu';
 import { MoveReplacementModal } from '../components/modals/MoveReplacementModal';
+import { BadgeCaseModal } from '../components/modals/BadgeCaseModal';
 import { SettingsModal } from '../components/modals/SettingsModal';
 import { useDevMode } from '../hooks/useDevMode';
 import { ModalFocus } from '../hooks/useModalFocus';
@@ -109,6 +112,7 @@ export function BattleScreen() {
   const [mapPeek, setMapPeek] = useState(false);
   // Settings is a local modal, not a page nav — leaving the page would tear down the live SignalR connection.
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [badgesOpen, setBadgesOpen] = useState(false);
   const { enabled: devModeOn } = useDevMode();
   const [enemyOverviewOpen, setEnemyOverviewOpen] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
@@ -185,6 +189,7 @@ export function BattleScreen() {
   const enemyLevel  = state.enemyLevel || '?';
 
   const presentation = presentationFor(state.generation || routeGeneration);
+  const badges = badgeViews(presentation.badges, state.badges);
   const enemyStatusInSlot = statusTakesLevelSlot(state.enemyStatus, presentation);
   const playerStatusInSlot = statusTakesLevelSlot(state.playerStatus, presentation);
 
@@ -200,9 +205,7 @@ export function BattleScreen() {
     >
       <MapGlyphSprite />
       <div className="battle-field">
-        {/* Top-right corner controls: MAP (when a run map exists), then the Settings gear furthest into the
-            corner. Grouped in one flex row on purpose — a shared anchor is what keeps them from crowding each
-            other or drifting onto the enemy nameplate/HP bar, which sits in the opposite (top-left) corner. */}
+        {/* One shared anchor, so the buttons can't crowd each other or the enemy nameplate. */}
         <div className="battlefield-corner-controls">
           {devModeOn && <span className="dev-badge" title="Dev mode is on">DEV</span>}
           {state.regionBiomes.length > 0 && (
@@ -213,6 +216,11 @@ export function BattleScreen() {
               aria-label="Toggle route map"
             >
               MAP
+            </button>
+          )}
+          {state.regionLandName !== null && (
+            <button className="badge-case-btn" onClick={() => setBadgesOpen(true)}>
+              BADGES
             </button>
           )}
           <button
@@ -302,6 +310,7 @@ export function BattleScreen() {
             biomes={state.regionBiomes}
             routes={state.regionRoutes}
             landName={state.regionLandName}
+            badges={badges}
             routePath={state.routePath}
             currentId={state.currentBiomeId}
             biomeName={state.mapBiomeName}
@@ -374,6 +383,8 @@ export function BattleScreen() {
         <CreatureOverview gameId={gameId} party={state.party} screen={presentation.statusScreen} onBack={() => setControlView('menu')} />
       )}
 
+      {badgesOpen && <BadgeCaseModal badges={badges} onClose={() => setBadgesOpen(false)} />}
+
       {state.moveReplacement && (
         <MoveReplacementModal prompt={state.moveReplacement} onForget={forgetMove} />
       )}
@@ -395,6 +406,7 @@ export function BattleScreen() {
           biomes={state.regionBiomes}
           routes={state.regionRoutes}
           landName={state.regionLandName}
+          badges={badges}
           routePath={state.routePath}
           currentId={state.currentBiomeId}
           options={state.biomeChoice.options}
@@ -445,6 +457,7 @@ export function BattleScreen() {
           battlesWon={state.battlesWon}
           finalLevel={state.playerLevel}
           beatenBoss={state.beatenBoss}
+          badges={badges.filter(b => b.won)}
           onPlayAgain={() => nav('/new')}
           onQuit={() => nav('/')}
         />
@@ -513,12 +526,13 @@ function NodeLadder({ nodePlan, pin, bossSub }: { nodePlan: string[]; pin: numbe
 // it reads as an island, or as a stretch of land on a Story leg (ENCOUNTER_DESIGN.md §10). When `onChoose` is supplied, the biomes in
 // `offeredIds` become clickable route picks (the map-based route choice); otherwise it's a read-only overview.
 // Hovering/focusing a town updates the caption band below the map — there are no floating per-tile labels.
-function TownMapGrid({ width, height, biomes, routes, landName, routePath, currentId, offeredIds, onChoose }: {
+function TownMapGrid({ width, height, biomes, routes, landName, badges, routePath, currentId, offeredIds, onChoose }: {
   width: number;
   height: number;
   biomes: RegionBiome[];
   routes: RegionRoute[];
   landName: string | null;
+  badges: readonly BadgeView[];
   routePath: string[];
   currentId: string;
   offeredIds: ReadonlySet<string>;
@@ -610,7 +624,9 @@ function TownMapGrid({ width, height, biomes, routes, landName, routePath, curre
           const isOffered = offeredIds.has(b.id);
           const choosable = isOffered && !!onChoose;
           const isVisited = visited.has(b.id);
+          const gym = badgeAt(b, badges);
           const open = isVisited || isCurrent; // open-door marker once ever visited or currently standing here
+          const town = <span className={`town-map-marker${open ? ' town-map-marker--open' : ' town-map-marker--shut'}`} />;
           return (
             <button
               key={b.id}
@@ -640,9 +656,9 @@ function TownMapGrid({ width, height, biomes, routes, landName, routePath, curre
               // control an AT user could otherwise mistake for actionable; the read-only overview has no
               // actionable towns at all, so aria-disabled would be noise there.
               aria-disabled={onChoose ? !choosable : undefined}
-              aria-label={`${b.name}${isCurrent ? ' (current)' : ''}${choosable ? ' — choose this route' : ''}`}
+              aria-label={`${placeTitle(b)}${isCurrent ? ' (current)' : ''}${choosable ? ' — choose this route' : ''}`}
             >
-              <span className={`town-map-marker${open ? ' town-map-marker--open' : ' town-map-marker--shut'}`} />
+              {gym ? <BadgeIcon badge={gym} className="town-map-marker town-map-marker--gym" fallback={town} /> : town}
               {isCurrent && <span className="town-map-cursor" aria-hidden="true" />}
               {choosable && <span className="town-map-pick-flag" aria-hidden="true">Choose</span>}
             </button>
@@ -654,7 +670,7 @@ function TownMapGrid({ width, height, biomes, routes, landName, routePath, curre
       <div className="town-map-caption">
         {hovered ? (
           <>
-            <b>{hovered.name}</b> — {biomeCaptionStatus(hoveredIsCurrent, hoveredIsVisited, hoveredIsOffered)}
+            <b>{placeTitle(hovered)}</b> — {biomeCaptionStatus(hoveredIsCurrent, hoveredIsVisited, hoveredIsOffered)}
             <span className="town-map-caption-chips" aria-hidden="true">
               {hovered.types.map(t => <TypeChip key={t} type={t} />)}
             </span>
@@ -668,12 +684,13 @@ function TownMapGrid({ width, height, biomes, routes, landName, routePath, curre
 // The pinned/peeked route-map overlay: the whole-run region graph plus, when a biome is active, its node ladder.
 // Toggled by the MAP button and auto-peeked at each ladder change. Read-only (no route pick here — that happens
 // in the RouteChoiceMap when the run offers a choice).
-function RunMapPanel({ width, height, biomes, routes, landName, routePath, currentId, biomeName, nodePlan, pin, pinned, onClose }: {
+function RunMapPanel({ width, height, biomes, routes, landName, badges, routePath, currentId, biomeName, nodePlan, pin, pinned, onClose }: {
   width: number;
   height: number;
   biomes: RegionBiome[];
   routes: RegionRoute[];
   landName: string | null;
+  badges: readonly BadgeView[];
   routePath: string[];
   currentId: string;
   biomeName: string;
@@ -735,6 +752,7 @@ function RunMapPanel({ width, height, biomes, routes, landName, routePath, curre
             biomes={biomes}
             routes={routes}
             landName={landName}
+            badges={badges}
             routePath={routePath}
             currentId={currentId}
             offeredIds={EMPTY_ID_SET}
@@ -760,12 +778,13 @@ function RunMapPanel({ width, height, biomes, routes, landName, routePath, curre
 // The map-based route choice (replaces the old biome-card modal): a blocking, prominent region map where the
 // offered biomes glow as clickable waypoints. Clicking one charts the route (the backend is blocked awaiting it).
 // The run always offers at least one option, so there is no empty/decline state — it's a required choice.
-function RouteChoiceMap({ width, height, biomes, routes, landName, routePath, currentId, options, onChoose }: {
+function RouteChoiceMap({ width, height, biomes, routes, landName, badges, routePath, currentId, options, onChoose }: {
   width: number;
   height: number;
   biomes: RegionBiome[];
   routes: RegionRoute[];
   landName: string | null;
+  badges: readonly BadgeView[];
   routePath: string[];
   currentId: string;
   options: BiomeOption[];
@@ -793,6 +812,7 @@ function RouteChoiceMap({ width, height, biomes, routes, landName, routePath, cu
         biomes={biomes}
         routes={routes}
         landName={landName}
+        badges={badges}
         routePath={routePath}
         currentId={currentId}
         offeredIds={offeredIds}

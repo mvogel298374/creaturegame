@@ -24,7 +24,10 @@ public class RunDirectorCourseTests
         List<string> GymsPaid,
         List<int> BallCatchUp,
         List<string> ItemsAskedAt
-    );
+    )
+    {
+        public IReadOnlyList<string> BadgesHeld { get; init; } = [];
+    }
 
     private static async Task<Played> PlayAsync(
         int seed,
@@ -111,7 +114,7 @@ public class RunDirectorCourseTests
             }
         );
         await director.RunAsync();
-        return played;
+        return played with { BadgesHeld = director.State.Badges };
     }
 
     [Fact]
@@ -213,6 +216,53 @@ public class RunDirectorCourseTests
         var run = await PlayAsync(1, losesAt: gym);
 
         Assert.Equal(gym, run.Met[^1].Place);
+        Assert.Null(Assert.Single(run.Events.Of<RunEnded>()).BeatenBoss);
+    }
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(Pewter, 1)]
+    [InlineData(Cerulean, 1)]
+    public async Task EachGymWon_GivesItsBadge_TheLastOneAndAKnockoutTradeIncluded(
+        string? tradesAt,
+        int bench
+    )
+    {
+        var run = await PlayAsync(1, tradesAt: tradesAt, bench: bench);
+
+        Assert.Equal(
+            ["boulder-badge", "cascade-badge"],
+            run.Events.Of<BadgeWon>().Select(b => b.BadgeId)
+        );
+        Assert.Equal(["boulder-badge", "cascade-badge"], run.BadgesHeld);
+    }
+
+    [Fact]
+    public async Task ABadge_ComesBeforeTheGymsReward()
+    {
+        var run = await PlayAsync(1, gymReward: () => new RewardChoice([new GoldRewardOption(10)]));
+
+        Assert.Equal(
+            [typeof(BadgeWon), typeof(RewardChoiceOffered), typeof(BadgeWon)],
+            run.Events.Events.Where(e => e is BadgeWon or RewardChoiceOffered)
+                .Select(e => e.GetType())
+        );
+    }
+
+    [Theory]
+    [InlineData(Pewter, null, 0)]
+    [InlineData(null, Pewter, 0)]
+    [InlineData(Cerulean, null, 1)]
+    [InlineData(null, Cerulean, 1)]
+    public async Task ALostGym_GivesNoBadge_EvenWhenTheLeaderFallsToo(
+        string? losesAt,
+        string? tradesAt,
+        int badges
+    )
+    {
+        var run = await PlayAsync(1, losesAt: losesAt, tradesAt: tradesAt);
+
+        Assert.Equal(badges, run.Events.Of<BadgeWon>().Count());
         Assert.Null(Assert.Single(run.Events.Of<RunEnded>()).BeatenBoss);
     }
 

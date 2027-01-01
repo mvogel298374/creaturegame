@@ -200,6 +200,7 @@ export interface BattleState {
   regionLandName: string | null; // null = an island
   routePath: string[];
   currentBiomeId: string;
+  badges: string[]; // won this run, oldest first
   // The run's presentation identity (Generation Profile Stage 4a), from the server's RunPresentationRevealed
   // echo on every hub attach: the generation id ('' until the echo arrives — the view falls back to route
   // state, then the default) and the generation's type roster (the authority the per-type asset tables are
@@ -238,6 +239,7 @@ export const initialState: BattleState = {
   fightContinuesLock: false,
   canSwitch: false,
   beatenBoss: null,
+  badges: [],
   battlesWon: 0,
   levelUps: [],
   moveReplacement: null,
@@ -597,6 +599,10 @@ export function battleReducer(state: BattleState, action: Action): BattleState {
         currentBiomeId: initialState.currentBiomeId,
         routePath: [],
       };
+    case 'BADGE_WON':
+      return state.badges.includes(action.badgeId) ? state : { ...state, badges: [...state.badges, action.badgeId] };
+    case 'BADGES_SNAPSHOT':
+      return { ...state, badges: action.badges };
     case 'MAP_BIOME_ENTERED':
       // Entered a biome — title the ladder, clear the previous plan until this biome's is revealed, mark it
       // current, and append it to the route path (with repeats, so consecutive pairs are the hops actually walked

@@ -1348,7 +1348,7 @@ public class WebEventContractTests
     }
 
     [Fact]
-    public void ACoursesLandLeaderAndBeatenBoss_ReachTheClient()
+    public void ACoursesLandLeaderBadgeAndBeatenBoss_ReachTheClient()
     {
         static JsonElement Payload(BattleEvent evt) =>
             JsonDocument
@@ -1366,11 +1366,13 @@ public class WebEventContractTests
         );
         var won = Payload(new RunEnded(9, 14, "CHARMANDER", 1, "Brock"));
         var lost = Payload(new RunEnded(9, 14, "CHARMANDER", 1));
+        var badge = Payload(new BadgeWon("boulder-badge"));
 
         Assert.Equal("Pallet Town to Pewter City", map.GetProperty("LandName").GetString());
         Assert.Equal("Brock", map.GetProperty("Biomes")[0].GetProperty("LeaderName").GetString());
         Assert.Equal("Brock", won.GetProperty("BeatenBoss").GetString());
         Assert.Equal(JsonValueKind.Null, lost.GetProperty("BeatenBoss").ValueKind);
+        Assert.Equal("boulder-badge", badge.GetProperty("BadgeId").GetString());
     }
 
     /// <summary>Value-level guard for the <see cref="RegionMapRevealed"/> projection: each

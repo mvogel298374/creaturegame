@@ -1,6 +1,6 @@
 namespace PokeApiConnector;
 
-/// <summary>Downloads the Story intro's people and the trainers into <c>wwwroot/sprites/story</c> (DATA_IMPORT.md §3).</summary>
+/// <summary>Downloads the Story intro's people, the trainers and the badges into <c>wwwroot/sprites/story</c> (DATA_IMPORT.md §3).</summary>
 public static class StorySpriteDownloader
 {
     private const string PokeredCommit = "fb444ff0ae97dd6f020243b053e8ac42eb5878a5";
@@ -46,6 +46,7 @@ public static class StorySpriteDownloader
     [
         ("gfx/trainers/prof.oak.png", "oak.png"),
         ("gfx/player/red.png", "red.png"),
+        ("gfx/trainer_card/badges.png", "badges.png"),
         .. Trainers.Select(name => ($"gfx/trainers/{name}.png", $"trainers/{name}.png")),
     ];
 

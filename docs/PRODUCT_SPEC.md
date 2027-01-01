@@ -83,6 +83,20 @@ the linked design doc instead — pull it there and leave only the pointer here.
   (design: `SPRITE_PRESENTATION.md` → *The trainer intro*).
   Open work → `TODO.md` §4.8.
 
+### Gym badges
+- Story only; Sandbox has no badges. Beating a gym Leader gives their badge: Brock the BOULDERBADGE, Misty the CASCADEBADGE.
+- A win logs "RED received the BOULDERBADGE!" with the player's name and plays the level-up jingle, before the gym reward.
+- A loss gives none. A double knockout gives the badge only when a party member still stands.
+- A BADGES button beside MAP opens the badge case: eight numbered slots in gym order, two rows of four. A won slot shows the badge and its
+  name, the others the Leader's face and name, Giovanni in the eighth. CLOSE or Escape closes it.
+- The map marks a gym with its Leader's face, or the badge once won, and names it like "Pewter Gym, Leader Brock".
+- The end screen shows a row of the badges won, and no row when there are none.
+- Badges last for the run and survive a refresh or a dropped connection, without repeating the line or the jingle.
+- Without the badge picture the case and the end screen show names, and the map shows the normal town marker.
+- Badges have no effect in battle.
+- Design detail → `SPRITE_PRESENTATION.md` §1.9, `ENCOUNTER_DESIGN.md` §10.  History → `TODO_ARCHIVE.md` → *§4.8 Road to eight badges,
+  step 4: badges and map*.
+
 ### Player name
 - The player can name themselves before a run: Oak asks in Story, and Sandbox has a YOUR NAME field on the starter select.
 - The name keeps its typed case and is cut to 7 letters, as in Gen 1; left blank it is RED. Oak uses it, and it is the OT on CHECK POKEMON.

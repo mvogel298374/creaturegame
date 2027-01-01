@@ -577,8 +577,8 @@ once), not a dismissal, and a redesign keeps it that way.
 ### 7.2 Sub-stage 4a — the generation channel + the client presentation registry ✅ DONE (2026-07-31)
 
 > **As built:** the echo carrier is a new session-layer event, **`RunPresentationRevealed(Generation,
-> TypeRoster)`** — emitted on *every* hub attach (first connect, ahead of the run task's events, and the
-> reconnect rebind branch), built by the pure `GameSessionManager.BuildPresentationEvent(profile)`. The client
+> TypeRoster, TrainerName)`** (the name since 2027-01-01) — emitted on *every* hub attach (first connect, ahead of the run task's events, and the
+> reconnect rebind branch), built by the pure `GameSessionManager.BuildPresentationEvent`. The client
 > half is `src/generations/presentation.ts` (registry + `applyGenerationTheme` + the roster-coverage check);
 > the two 15-type tables are re-framed as asset inventories measured against the delivered roster
 > (`hasBossNamePool` / `hasTypeIcon`). Falsification legs shipped server-side (TestAltProfile's 17-type roster

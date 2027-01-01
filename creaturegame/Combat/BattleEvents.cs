@@ -68,6 +68,9 @@ public record TurnEnded : BattleEvent;
 
 public record BattleEnded(string WinnerName, int WinnerId) : BattleEvent;
 
+/// <summary>A gym Leader was beaten; the client names the badge.</summary>
+public record BadgeWon(string BadgeId) : BattleEvent;
+
 /// <summary>The run is over, with its summary; <see cref="BeatenBoss"/> names the final boss of a won run.</summary>
 public record RunEnded(
     int BattlesWon,
@@ -162,8 +165,11 @@ public record RegionMapBiome(
 /// the default (<c>docs/GENERATION_PROFILE.md</c> §7.2). The roster rides along so the client's per-type asset
 /// tables (boss-name pools, map glyphs) are measured against the run's actual roster instead of each encoding
 /// their own copy of "the 15" (the Stage 2a handoff).</summary>
-public record RunPresentationRevealed(string Generation, IReadOnlyList<string> TypeRoster)
-    : BattleEvent;
+public record RunPresentationRevealed(
+    string Generation,
+    IReadOnlyList<string> TypeRoster,
+    string TrainerName
+) : BattleEvent;
 
 /// <summary>A reward roll paid out gold and/or items — a battle win (inline, <paramref name="Source"/> =
 /// <c>"Battle"</c>) or a Treasure/Mystery node (<paramref name="Source"/> = the <c>RunNodeKind</c> name, which

@@ -292,7 +292,7 @@ Each entry: **Decision · Why · Where it lives.**
     shows a modal for an answered prompt (its answer is dropped); and a prompt raised mid-battle replays behind
     the battle's last `TurnStarted`, whose fainted creature the emitter has set to 0 HP (R1d-d) while other HP
     changes of that last turn stay pre-turn. Design → `docs/RECONNECT_RESILIENCE.md` R1d-a, R1d-d.
-  - **Replay order and the route snapshot (R1d-d).** `ReplayLastKnownState()` sends: region map, biome, node plan,
+  - **Replay order and the route snapshot (R1d-d).** `ReplayLastKnownState()` sends: `RunBadgesSnapshot` (only once a badge is won), region map, biome, node plan,
     `RunMapSnapshot`, `BattleStarted`, `TurnStarted`, open prompt. `RunMapSnapshot { routePath, nodesEntered,
     restReached, currentNodeKind }` is a transport notice outside the event model (like `RunFaulted`), absolute
     raw facts the emitter collects from `BiomeEntered` / `RunNodeEntered` / `RecoveryOffered` / `StorageOffered`; it is sent only once a
@@ -574,7 +574,7 @@ Every doc in the repo and what it answers, in a line. This file (`ARCHITECTURE.m
 | `docs/GAME_LOOP.md` | The run/roguelite loop ↔ event model (battle & heal as events). |
 | `docs/ENCOUNTER_DESIGN.md` | The biome-graph run model, enemy strength tiers, themed pool, gated acquisition channels, the run simulator. |
 | `docs/DATA_IMPORT.md` | The PokeAPI import pipeline + the import-vs-runtime boundary and field mapping. |
-| `docs/SPRITE_PRESENTATION.md` | The creature sprite/cry asset pipeline (source, wire boundary, current Phaser tween/tint FX), the level-up jingle (§1.7), the stat-change arrow (§1.8) + unratified presentation ideas on top of the existing sprites (later-generation art, not Gen 1's). |
+| `docs/SPRITE_PRESENTATION.md` | The creature sprite/cry asset pipeline (source, wire boundary, current Phaser tween/tint FX), the level-up jingle (§1.7), the stat-change arrow (§1.8), the badge case and its picture (§1.9) + unratified presentation ideas on top of the existing sprites (later-generation art, not Gen 1's). |
 | `docs/DESIGN_GUIDES.md` | Design reference: Gen-1 mechanics, type-balancing, move-import mapping. |
 | `docs/DEFINITION_OF_READY.md` | DoR — the exit criteria for a `/plan` pass (a plan isn't done until every item is covered). |
 | `docs/DEFINITION_OF_DONE.md` | DoD (technical) — the rubric the `pr-review` subagent checks at feature-finish. |

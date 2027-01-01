@@ -16,6 +16,7 @@ export interface Intake {
   encounterIndex: number;
   stop: Stop;
   generation: string | null;
+  trainerName: string;
   bossArrival: BossArrival;
 }
 
@@ -26,6 +27,7 @@ export const FRESH_INTAKE: Intake = {
   encounterIndex: 0,
   stop: NO_STOP,
   generation: null,
+  trainerName: '',
   bossArrival: NO_BOSS_ARRIVAL,
 };
 
@@ -47,6 +49,7 @@ export function intakeEvent(
     encounterIndex: intake.encounterIndex + (eventType === 'BattleStarted' ? 1 : 0),
     stop: nextStop(eventType, payload, intake.stop),
     generation: eventType === 'RunPresentationRevealed' ? payload.generation as string : intake.generation,
+    trainerName: eventType === 'RunPresentationRevealed' ? (payload.trainerName as string) ?? '' : intake.trainerName,
     bossArrival: nextBossArrival(eventType, payload, intake.bossArrival),
   };
   const boss = arrivalBoss(next.bossArrival);
@@ -56,6 +59,8 @@ export function intakeEvent(
     foe: { id: next.foeId, label: presentation.foeName },
     pc: presentation.pc,
     levelUpJingle: presentation.levelUpJingle,
+    badges: presentation.badges,
+    trainerName: next.trainerName,
     encounterIndex: next.encounterIndex,
     bossTrainerName: boss.name,
     bossIsLeader: boss.isLeader,

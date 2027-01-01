@@ -103,6 +103,51 @@ REST call routed to the machine that never saw `/start`; the workflow pins `flyc
 
 ---
 
+## §4.8 Road to eight badges, step 4: badges and map ✅ DONE (2027-01-01)
+
+*(M.)* Planned with Mo 2027-01-01; all seven DoR items answered and confirmed the same day.
+
+- **Intent:** beating a gym Leader gives their badge, and the player can see the badges won and the gyms ahead. Story only; Sandbox doesn't change.
+- **Rulings (Mo, 2027-01-01):** a BADGES button beside MAP opens the badge case; the case shows all eight Leader faces, each replaced by its
+  badge once won, as Gen 1's trainer card does; winning one is a log line with the level-up jingle, before the gym reward; the gym's map
+  marker is the Leader's small face, with the Leader's name in the caption; the end screen shows the badges won, after a win or a loss.
+- **Acceptance:**
+  1. Beating Brock logs "RED received the BOULDERBADGE!" with the run's own player name, plays the jingle, then offers the gym reward. Misty
+     gives the CASCADEBADGE, also when her gym is the run's last and pays no reward.
+  2. A loss gives no badge. A double knockout gives one only when a party member still stands.
+  3. The case has eight numbered slots in Gen 1's order, two rows of four. A won slot shows the badge and its name, the others the Leader's face
+     and name. The eighth shows Giovanni, where Gen 1 has a "?" (Mo, 2027-01-01). It opens and closes by mouse and keyboard, and Escape closes it, like the pinned map.
+  4. The map marks the gym with the Leader's face, and with the badge once won. The caption reads "Pewter Gym, Leader Brock".
+  5. The end screen has a row of the badges won, and no row when there are none.
+  6. A refresh or a dropped connection keeps the badges, and doesn't repeat the line or the jingle. A new run starts with none.
+  7. If the picture doesn't load, the case shows names, and the map shows the normal town marker with the Leader in the caption (Mo, 2027-01-01).
+- **Design:** `StoryGym` gets its badge's id, which goes through `RunCourse` to `RunDirector`. `RunState` holds the badges won. A new event
+  announces a win; a separate silent snapshot restores the badges on reconnect, because a new map clears the route's snapshot. The run's player
+  name goes to the client with `RunPresentationRevealed`. No extra random number is drawn, so seeds keep their runs.
+- **Gen-variable surface:** which gym gives which badge is the profile's (`GenerationProfile.Story`). The eight slots, names, picture and the
+  line's wording are in the client's presentation registry. No battle rule changes, so no `IBattleRules` member.
+- **Gen 1 source:** pokered `engine/menus/draw_badges.asm` (layout, face or badge), `constants/ram_constants.asm` (order),
+  `text/PewterGym_2.asm` (the line), `scripts/PewterGym.asm` (the level-up sound), `gfx/trainer_card/badges.png` (16x256: face and badge per Leader).
+  *Our deviations:* Misty's gym plays another sound in Gen 1, and later Leaders word it differently; we use Brock's for all. The case adds names.
+- **Data vs runtime:** run state, wire and client, plus one picture in the importer's asset download (`StorySpriteDownloader`). No database change.
+- **Quirk to test:** full-run tests for the badge per gym, its place before the reward, the last gym, a loss and both double knockouts; the
+  wire contract; the snapshot after a map change. Vitest for the line, the jingle, the replay and face or badge per slot. The look is checked
+  in a muted browser. **E2E:** `story-start.spec.ts`, extended to open the case and see eight faces and no badge.
+- **Not in this item:** badge effects and their descriptions (step 5), and the badges-and-team screen after the eighth badge.
+- **Dependencies:** step 2b.
+
+**Shipped.** All of the acceptance is met; the go and the commit were approved by Mo. As built: `ENCOUNTER_DESIGN.md` §10 and
+`SPRITE_PRESENTATION.md` §1.9. Rulings made while building: Giovanni's name and face (cut from his trainer picture) fill the eighth slot, and
+with a missing picture the map shows the normal town marker with the Leader in the caption.
+
+**Reviews.** `requirements-review` gave four findings; `pr-review` two wording items and two test suggestions. All were fixed or ruled by Mo.
+
+**Checks.** The .NET and Vitest suites, `tsc`, format and Rider lint pass, as does `story-start.spec.ts`. The screens were checked by eye in a
+muted browser with injected events. Not checked: no real run was played up to Brock in the browser, and the jingle at a badge win was not
+listened to.
+
+---
+
 ## §6 One shared test factory ✅ DONE (2027-01-01)
 
 *(S.)* Found by `pr-review` on the EXP cap and deferred out of that item: twelve test classes under `Integration/Web`

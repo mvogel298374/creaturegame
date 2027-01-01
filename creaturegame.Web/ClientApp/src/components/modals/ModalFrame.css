@@ -8,7 +8,8 @@
 [data-generation="gen1"] .acquire-modal,
 [data-generation="gen1"] .reward-modal,
 [data-generation="gen1"] .shop-modal,
-[data-generation="gen1"] .lead-modal {
+[data-generation="gen1"] .lead-modal,
+[data-generation="gen1"] .badge-case {
   background-color: var(--ks-fill);
   color: var(--ks-ink); /* own ink so anything not patched below inherits correctly, not the old near-white */
   border: 2px solid var(--ks-ink);
@@ -34,7 +35,8 @@
 [data-generation="gen1"] .acquire-modal,
 [data-generation="gen1"] .reward-modal,
 [data-generation="gen1"] .shop-modal,
-[data-generation="gen1"] .lead-modal {
+[data-generation="gen1"] .lead-modal,
+[data-generation="gen1"] .badge-case {
   padding: calc(var(--sp-md) + 8px) calc(var(--sp-lg) + 8px);
 }
 

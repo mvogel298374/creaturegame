@@ -19,9 +19,10 @@ const NO_PROFESSOR = {
 };
 const NO_TRAINERS = { classesByType: {}, otherClasses: [], bosses: {}, leaders: {}, wantsToFight: '', sentOut: '', usedItem: '' };
 const NO_PC = { name: '', transferred: '', stored: '', takenOut: '' };
+const NO_BADGES = { sheet: '', slots: [], received: '' };
 const ALT_REGISTRY: Record<string, GenerationPresentation> = {
-  One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR, trainers: NO_TRAINERS, foeName: '', pc: NO_PC, levelUpJingle: [] },
-  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [], statusReplacesLevel: false, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR, trainers: NO_TRAINERS, foeName: '', pc: NO_PC, levelUpJingle: [] },
+  One: { id: 'One', theme: 'gen1', levelUpRows: [], statusReplacesLevel: true, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR, trainers: NO_TRAINERS, foeName: '', pc: NO_PC, levelUpJingle: [], badges: NO_BADGES },
+  TestAlt: { id: 'TestAlt', theme: 'test-alt', levelUpRows: [], statusReplacesLevel: false, statusScreen: NO_STATUS_SCREEN, professor: NO_PROFESSOR, trainers: NO_TRAINERS, foeName: '', pc: NO_PC, levelUpJingle: [], badges: NO_BADGES },
 };
 
 // A fake document root: the applied attribute is observable without a DOM.

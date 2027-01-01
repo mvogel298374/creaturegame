@@ -320,9 +320,10 @@ public class GenerationProfileTests
     [Fact]
     public void BuildPresentationEvent_CarriesTheGenerationIdAndRosterAsWireStrings()
     {
-        var evt = GameSessionManager.BuildPresentationEvent(Gen1Profile.Instance);
+        var evt = GameSessionManager.BuildPresentationEvent(Gen1Profile.Instance, "ASH");
 
         Assert.Equal("One", evt.Generation);
+        Assert.Equal("ASH", evt.TrainerName);
         // Set comparison, not sequence: TypeRoster is a set and the wire order is not part of the contract —
         // the client's consumers (asset-coverage checks, membership tests) are all order-blind.
         Assert.Equal(
@@ -339,7 +340,7 @@ public class GenerationProfileTests
     [Fact]
     public void BuildPresentationEvent_RosterComesOffTheProfile_NotAHardcodedGen1List()
     {
-        var evt = GameSessionManager.BuildPresentationEvent(TestAltProfile.Instance);
+        var evt = GameSessionManager.BuildPresentationEvent(TestAltProfile.Instance, "ASH");
 
         Assert.Equal(17, evt.TypeRoster.Count);
         Assert.Contains("Dark", evt.TypeRoster);
@@ -398,7 +399,13 @@ public class GenerationProfileTests
 
             // Reconnect: the rebind branch re-echoes to the NEW connection (and doesn't re-send to the old one).
             manager.AttachConnection(gameId, "conn-2");
-            Assert.Equal("RunPresentationRevealed", hub.EventsFor("conn-2")[0].Type);
+            var again = hub.EventsFor("conn-2")[0];
+            Assert.Equal("RunPresentationRevealed", again.Type);
+            using var resent = JsonDocument.Parse(JsonSerializer.Serialize(again.Payload));
+            Assert.All(
+                [payload, resent],
+                p => Assert.Equal("TESTER", p.RootElement.GetProperty("TrainerName").GetString())
+            );
             Assert.Single(hub.EventsFor("conn-1"), e => e.Type == "RunPresentationRevealed");
         }
         finally

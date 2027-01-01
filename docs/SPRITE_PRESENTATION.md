@@ -1,6 +1,6 @@
-# SPRITE_PRESENTATION.md — creature sprites, cries, the level-up jingle and the stat-change arrow: status + presentation ideas
+# SPRITE_PRESENTATION.md — creature sprites, cries, the level-up jingle, the stat-change arrow and badges: status + presentation ideas
 
-> **Audience:** whoever touches creature-sprite rendering, cries, the level-up jingle (§1.7), the stat-change arrow (§1.8), the Phaser battle canvas, or scopes a visual-FX
+> **Audience:** whoever touches creature-sprite rendering, cries, the level-up jingle (§1.7), the stat-change arrow (§1.8), the badges (§1.9), the Phaser battle canvas, or scopes a visual-FX
 > pass on top of the existing sprites.
 > **See also:** `GENERATION_PROFILE.md` §7.6 (defers a *second generation's* sprite/cry asset set — a
 > different question from this doc, which is entirely about the one set that already ships today);
@@ -273,6 +273,18 @@ arrows for a change of two or more stages. `AudioEngine.playStatChange` plays on
 - **No overlap:** the timeline waits `STAT_ARROW_MS`, the length of the slide. Haze and failed changes send no command.
 - **Place:** the side's rest spot, not its sprite, so a Pokémon away with Fly or Dig still gets its arrow where it belongs.
 - **Reduced motion:** the arrow fades where it appears.
+
+### 1.9 Badges
+
+One picture, `/sprites/story/badges.png` (pokered `gfx/trainer_card/badges.png`), holds 16 square cells in a column: each Leader's face, then
+their badge. `BadgeIcon` shows one cell, and its `fallback` when the picture doesn't load. The slots, names, picture and log line are
+`GenerationPresentation.badges`; `badgeViews` (`src/battle/badges.ts`) turns them and the badges won into what every screen draws.
+
+- *The case* (BADGES, beside MAP, on a Story run) follows pokered `engine/menus/draw_badges.asm`: two rows of four, a face until the badge is won.
+  The names are ours. Gen 1 hides the eighth Leader behind a "?"; we show Giovanni, his face cut from his trainer picture (`BadgeSlot.face`; Mo, 2027-01-01).
+- *The map* marks a gym with the same cell, and its caption adds the Leader.
+- *Winning one* logs Brock's Gen 1 line for every Leader and plays the level-up jingle, as Gen 1 does for Brock.
+- *The end screen* shows the badges won.
 
 ## 2. Known gaps / fragility (not blocking, worth knowing)
 

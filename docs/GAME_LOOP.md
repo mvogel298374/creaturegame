@@ -151,7 +151,8 @@ client filters `WildBattle` out of the text log, so the banner behaviour is unch
 emits none of the three.
 
 **Session-layer events (2026-07-31, a third origin category).** `RunPresentationRevealed` (the run's generation
-id + type roster — Generation Profile Stage 4a, `GENERATION_PROFILE.md` §7.2) is emitted by
+id + type roster, Generation Profile Stage 4a, `GENERATION_PROFILE.md` §7.2; and the player's name, for the badge line,
+`SPRITE_PRESENTATION.md` §1.9) is emitted by
 **`GameSessionManager.AttachConnection`**, not by the loop: once ahead of the run task on first connect, and
 again on every reconnect rebind. That makes it the one `BattleEvent` outside §4's determinism guarantee — its
 *count* varies with connection drops, so "same seed ⇒ same event sequence" governs the **loop's** stream, not

@@ -5,7 +5,8 @@ import { formatMoveName, formatDamageRange } from '../utils/format';
 import { formatItemName } from './bag';
 import { jingleMs, type Jingle } from './jingle';
 import type { Trainer } from './trainer';
-import type { PcScript, TrainerPicture } from '../generations/presentation';
+import type { BadgeSet, PcScript, TrainerPicture } from '../generations/presentation';
+import { receivedLine } from './badges';
 import { parseLandName, parseRegionBiomes, type RegionBiome } from './regionMap';
 import { E2E } from '../testEnv';
 import type { BattleState, PromptKey } from '../hooks/battleReducer';
@@ -264,7 +265,9 @@ export type Action =
   | { type: 'MAP_NODE_ENTERED' }
   // Absolute, so a replay can't move the pin twice (RECONNECT_RESILIENCE.md R1d-d).
   | { type: 'MAP_PIN_TO_REST' }
-  | { type: 'MAP_SNAPSHOT'; routePath: string[]; nodesEntered: number; restReached: boolean };
+  | { type: 'MAP_SNAPSHOT'; routePath: string[]; nodesEntered: number; restReached: boolean }
+  | { type: 'BADGE_WON'; badgeId: string }
+  | { type: 'BADGES_SNAPSHOT'; badges: string[] };
 
 // Phaser commands sent over the mitt bridge.
 export type BridgeCommand =
@@ -312,6 +315,9 @@ export interface ExpandContext {
   foe?: { id: number; label: string };
   pc?: PcScript;
   levelUpJingle?: Jingle;
+  badges?: BadgeSet;
+  /** The player's own name. */
+  trainerName?: string;
   // 1 for the first battle of the run, 2+ for each chained encounter. Drives whether BattleStarted is the
   // scene's initial entry (handled by create()) or a mid-run enemy swap (slide in a new sprite). Optional
   // for tests; treated as the first encounter when absent.
@@ -709,6 +715,20 @@ export function expandEvent(eventType: string, payload: Payload, ctx: ExpandCont
         nodesEntered: (payload.nodesEntered as number) ?? 0,
         restReached: (payload.restReached as boolean) ?? false,
       })] };
+
+    case 'BadgeWon': {
+      const badgeId = payload.badgeId as string;
+      return { steps: [
+        w(300),
+        d({ type: 'BADGE_WON', badgeId }),
+        ...(ctx.badges ? [d(log(receivedLine(ctx.badges, badgeId, ctx.trainerName || 'You')))] : []),
+        ...playJingle('playLevelUpSound', ctx.levelUpJingle),
+        jingleEnd(ctx.levelUpJingle, 0, 700),
+      ] };
+    }
+
+    case 'RunBadgesSnapshot':
+      return { steps: [d({ type: 'BADGES_SNAPSHOT', badges: (payload.badges as string[]) ?? [] })] };
 
     case 'RewardChoiceOffered': {
       // A pick-one-of-N (two rarity-rolled items or a gold bag). This arm only shows the picker — the chosen

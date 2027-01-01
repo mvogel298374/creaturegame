@@ -40,6 +40,7 @@ public sealed record StoryGym(
     string Id,
     string Name,
     IReadOnlyList<DamageType> Types,
+    string BadgeId,
     StoryLeader Leader
 );
 

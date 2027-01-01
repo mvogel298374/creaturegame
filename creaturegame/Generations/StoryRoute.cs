@@ -43,6 +43,7 @@ public sealed class StoryRoute
             places[0],
             gym,
             leg.Gym.Leader.Name,
+            leg.Gym.BadgeId,
             CourseLayoutGenerator.Generate(ids, rng)
         );
     }

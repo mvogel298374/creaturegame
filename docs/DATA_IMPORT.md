@@ -30,6 +30,7 @@ dotnet run --project PokeApiConnector
 | `creaturegame.Web/wwwroot/sprites/{front,back}/{id}.png` | Battle sprites |
 | `creaturegame.Web/wwwroot/sprites/items/{id}.png` | Item sprites |
 | `creaturegame.Web/wwwroot/sprites/story/{oak,red}.png` | The Story intro's people |
+| `creaturegame.Web/wwwroot/sprites/story/badges.png` | Leader faces and badges |
 | `creaturegame.Web/wwwroot/sprites/story/trainers/*.png` | Trainer classes and Leaders for the trainer intro |
 | `creaturegame.Web/wwwroot/audio/cries/{id}.ogg` | Legacy 8-bit cries |
 

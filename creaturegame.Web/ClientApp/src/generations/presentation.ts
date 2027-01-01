@@ -8,6 +8,7 @@ import type { Jingle } from '../battle/jingle';
 import type { StatBlock } from '../battle/timeline';
 import { hasTypeIcon } from '../pages/mapGlyphs';
 import { statusTag } from '../utils/format';
+import { GEN1_BADGES } from './gen1Badges';
 import { GEN1_LEVEL_UP_JINGLE } from './gen1Jingle';
 import { GEN1_TRAINERS } from './gen1Trainers';
 
@@ -98,6 +99,35 @@ export interface PcScript {
   takenOut: string;
 }
 
+/** A square cut out of a picture, all in one unit. */
+export interface PictureCrop {
+  src: string;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+  size: number;
+}
+
+export interface BadgeSlot {
+  /** The server's badge id. */
+  id: string;
+  name: string;
+  /** The server's Leader name. */
+  leader: string;
+  /** In place of the sheet's own. */
+  face?: PictureCrop;
+}
+
+/** Every badge in gym order. */
+export interface BadgeSet {
+  /** One column of square cells: each slot's Leader, then its badge. */
+  sheet: string;
+  slots: readonly BadgeSlot[];
+  /** `{PLAYER}` and `{BADGE}` are filled in. */
+  received: string;
+}
+
 export interface GenerationPresentation {
   /** The wire id, matching the server's Generation enum member name. */
   id: string;
@@ -113,6 +143,7 @@ export interface GenerationPresentation {
   pc: PcScript;
   /** Plays at each level gained and each move learned. */
   levelUpJingle: Jingle;
+  badges: BadgeSet;
 }
 
 const OAK: StoryPicture = { src: '/sprites/story/oak.png', alt: 'OAK', enter: 'fade', ink: true };
@@ -199,6 +230,7 @@ const PRESENTATIONS: Record<string, GenerationPresentation> = {
       takenOut: '{POKEMON} is taken out. Got {POKEMON}.',
     },
     levelUpJingle: GEN1_LEVEL_UP_JINGLE,
+    badges: GEN1_BADGES,
   },
 };
 

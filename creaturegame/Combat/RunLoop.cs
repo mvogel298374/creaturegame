@@ -164,6 +164,9 @@ public sealed class RunState
     /// </summary>
     public IslandLayout? IslandLayout { get; set; }
 
+    /// <summary>The badges won this run, oldest first.</summary>
+    public List<string> Badges { get; } = [];
+
     /// <summary>Which of the run's courses is being played.</summary>
     public int CourseIndex { get; set; }
 

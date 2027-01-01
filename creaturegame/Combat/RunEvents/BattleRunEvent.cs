@@ -26,7 +26,8 @@ internal sealed class BattleRunEvent(
     Func<DraftContext, IRandomSource, Task<Creature?>>? draftSupplier,
     Func<BossCatchContext, IRandomSource, Task<Creature?>>? bossCatchSupplier,
     Func<Creature, IRandomSource, Task<Creature?>>? caughtFoeSupplier,
-    Func<BiomeDefinition, TrainerItemStock?>? foeItemSupplier
+    Func<BiomeDefinition, TrainerItemStock?>? foeItemSupplier,
+    Func<string?>? badgeSupplier
 ) : IRunEvent
 {
     public async Task<Outcome> RunAsync(RunContext ctx)
@@ -113,6 +114,12 @@ internal sealed class BattleRunEvent(
 
         if (!active.IsAlive() && !(battle.PlayerWon && await PromoteSurvivorAsync(s, ctx, active)))
             return new BattleOutcome(false);
+
+        if (badgeSupplier?.Invoke() is { } badge)
+        {
+            s.Badges.Add(badge);
+            ctx.Emitter?.Emit(new BadgeWon(badge));
+        }
         bool rewardOffersJoin = await GrantBattleRewardAsync(enemy, s, ctx);
 
         await EvolveLevelledAsync(s, active, preLevel, ctx);

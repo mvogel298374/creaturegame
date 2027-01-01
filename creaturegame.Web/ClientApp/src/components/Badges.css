@@ -1,0 +1,52 @@
+.badge-icon {
+  display: inline-block;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  mix-blend-mode: multiply;
+}
+.badge-icon img {
+  display: block;
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+.badge-case {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-md);
+  max-width: 94%;
+  padding: var(--sp-lg);
+  color: #15130f;
+  background: #fff;
+}
+.badge-case-title { font-size: var(--fs-lg); font-weight: 700; }
+.badge-case-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 8.5rem);
+  gap: var(--sp-md) var(--sp-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.badge-slot {
+  display: grid;
+  grid-template-columns: 1rem auto 1rem;
+  justify-content: center;
+  row-gap: var(--sp-xs);
+}
+.badge-slot-number { font-size: var(--fs-sm); font-weight: 700; }
+.badge-slot .badge-icon { width: 64px; height: 64px; }
+.badge-slot-name { grid-column: 1 / -1; grid-row: 2; font-size: var(--fs-sm); text-align: center; }
+.badge-slot--won .badge-slot-name { font-weight: 700; }
+
+.battle-end-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-sm);
+  margin: 0 0 var(--sp-md);
+  padding: 0;
+  list-style: none;
+}

@@ -1048,9 +1048,7 @@
    Map-local ink tokens deepen the ground below the app's own navy.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Top-right corner controls: MAP, then Settings furthest into the corner ──
-   One flex row, one shared anchor — the buttons size themselves and can never
-   drift into each other or into the enemy nameplate/HP bar (top-left). */
+/* One shared anchor, so the buttons can't crowd each other or the enemy nameplate. */
 .battlefield-corner-controls {
   position: absolute;
   top: var(--sp-sm);
@@ -1061,12 +1059,14 @@
   gap: var(--sp-sm);
 }
 .battlefield-corner-controls .map-toggle-btn,
+.battlefield-corner-controls .badge-case-btn,
 .battlefield-corner-controls .settings-gear-btn {
   position: static;
 }
 
 /* ── MAP toggle button ─────────────────────────────────────── */
-.map-toggle-btn {
+.map-toggle-btn,
+.badge-case-btn {
   font-family: var(--font);
   font-size: 0.72rem;
   font-weight: bold;
@@ -1079,10 +1079,10 @@
   cursor: pointer;
   transition: color 140ms, border-color 140ms, box-shadow 140ms;
 }
-.map-toggle-btn:hover { border-color: var(--clr-gold); color: var(--clr-gold); }
+:is(.map-toggle-btn, .badge-case-btn):hover { border-color: var(--clr-gold); color: var(--clr-gold); }
 .map-toggle-btn--on   { border-color: var(--clr-gold); color: var(--clr-gold); box-shadow: 0 0 12px rgba(255, 215, 0, 0.4); }
 
-[data-generation="gen1"] :is(.map-toggle-btn, .encounter-map-close):hover { border-color: var(--ks-ink); }
+[data-generation="gen1"] :is(.map-toggle-btn, .badge-case-btn, .encounter-map-close):hover { border-color: var(--ks-ink); }
 [data-generation="gen1"] .map-toggle-btn.map-toggle-btn--on {
   border-color: var(--ks-ink);
   color: var(--ks-fill);
@@ -1457,6 +1457,14 @@
 }
 [data-generation="gen1"] .town-map-marker--shut { background-image: var(--ks-tm-town-shut); }
 [data-generation="gen1"] .town-map-marker--open { background-image: var(--ks-tm-town-open); }
+[data-generation="gen1"] .town-map-marker--gym {
+  width: auto;
+  height: auto;
+  background: var(--ks-fill);
+  border: 2px solid var(--ks-ink);
+  mix-blend-mode: normal;
+}
+.town-map-marker--gym img { mix-blend-mode: multiply; }
 [data-generation="gen1"] .town-map-town--offered:hover .town-map-marker,
 [data-generation="gen1"] .town-map-town--offered:focus-visible .town-map-marker {
   transform: scale(1.15);

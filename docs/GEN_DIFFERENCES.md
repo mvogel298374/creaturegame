@@ -532,7 +532,7 @@ Wrap, Bind, Fire Spin, Clamp behave very differently in Gen 1:
   the bit; a new Toxic restarts the counter. Gen 2's Rest and items clear it. Seam: `GENERATION_SEAMS.md` §2, Toxic
   after a cure. A trainer's Full Heal clears the bit too (`AICureStatus`, `trainer_ai.asm:619-636`).
   **Not modelled** (no foe carries one): a trainer's Full Restore clears it below full HP as well (`:463-464`).
-- **Badge boosts**: your own Gym Badges passively boost corresponding stats in battle. **Not modelled** (no badges):
+- **Badge boosts**: your own Gym Badges passively boost corresponding stats in battle. **Not modelled** (badges are won but have no effect yet):
   pokered re-applies them to every stat on each player stat-up and each foe stat-down, so they stack
   (`effects.asm:497-499`, `:687-689`)
 - PP is **not enforced for AI trainers** — opponents can use moves infinitely: pokered calls `DecrementPP` only on the

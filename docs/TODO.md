@@ -51,7 +51,7 @@ design pass serves the group. Groups 2 (end-of-turn residual phase), 3 (hit test
 | # | Group | Code | Items |
 |:-:|:--|:--|:--|
 | 8 | Battle presentation | `BattleScene`, the event wire | Move animations · Sprite FX · Text feel |
-| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3 to 6) · Progressive difficulty |
+| 10 | Run loop and progression | `RunDirector`, `EncounterFactory` | Story's road to eight badges (legs 3 to 8, steps 3, 5 and 6) · Progressive difficulty |
 | 11 | Client UX | modals, Title, the level-up panel | `RunFaulted` handler test · 4d+ surface catalog |
 | 12 | E2E and CI | `e2e/`, workflows, scripts | `voluntary-switch` slow · evolution nameplate · Tighten two specs · E2E helper dedup · Play helper hang (four wait only on one E2E session) |
 | 13 | Importer and data model | `PokeApiConnector`, schema | §4.4 multi-generation data model |
@@ -73,7 +73,6 @@ The inline-rules groups (B through H) are all archived.
 |:-----|:----:|:-------|:-----------------------------|
 | **Story road 2c: legs 3 to 8** (§4.8) | L | ✗ 1, 2, 4, 6 | One leg at a time, planned with you. |
 | **Story road 3: trainer teams** (§4.8) | L | ✗ 1, 2, 3, 4, 6 | The largest engine change. |
-| **Story road 4: badges and map** (§4.8) | M | ✗ 1, 2, 6 | |
 | **Story road 5: badge effects** (§4.8) | S–M | ✗ 1, 2, 3, 6 | |
 | **Story road 6: story scenes and the rival** (§4.8) | M | ✗ 1, 2, 6 | |
 | **Progressive difficulty** (§4.2) | L | ✗ 1, 2, 4, 6, 7 | |
@@ -323,7 +322,7 @@ tenth of the games' story beats. Stops, rewards, drafts and shops stay as they a
 own greenlight and commit; token costs are rough guesses. Replaces "Story's early game", whose problem moves into step 2,
 since split into 2a, 2b and 2c. Done: step 1, the simulation of the road (`TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 1:
 simulate the road*), step 2a, the simulation of leg 1 (*step 2a: simulate leg 1*), step 2b, leg 1 in the game (*step 2b: build leg 1*), and leg 2 of step 2c,
-with the gym reward (*step 2c: leg 2, Pewter City to Cerulean City*).
+with the gym reward (*step 2c: leg 2, Pewter City to Cerulean City*), and step 4, badges and map (*step 4: badges and map*).
 Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built: §10.
 
 **Rulings (Mo, 2026-12-29):**
@@ -381,15 +380,11 @@ Simulation assumptions and results: `ENCOUNTER_DESIGN.md` §9; the legs as built
     stay one of each per fight or become a count per Pokémon as in Gen 1.
   - **Gen 1 source:** pokered `engine/battle/core.asm`, `data/trainers/`. **Data vs runtime:** engine, wire and client.
   - **Dependencies:** step 2b (done). The next Pokémon's "… sent out X!" line reuses the trainer intro's (`trainers.sentOut`).
-- [ ] **Step 4: badges and map** (M, *provisional-pending-`/plan`*, ~120k tokens). **DoR:** ✗ gaps **1, 2, 6**.
-  - **Intent:** a badge case, gym markers on the map, and Leader portraits. All eight are already downloaded and listed
-    by the generation (`gen1Trainers.ts`; `TODO_ARCHIVE.md` → *§4.5 Trainer intro before a fight*).
-  - **Data vs runtime:** run state, wire, client and the importer's asset download. **Dependencies:** step 2b (done).
 - [ ] **Step 5: badge effects** (S–M, *provisional-pending-`/plan`*, ~80k tokens). **DoR:** ✗ gaps **1, 2, 3, 6**.
   - **Intent:** Gen 1's badge stat boosts for the player's Pokémon, each described on its badge in the case.
   - *To settle:* which of Gen 1's boost quirks to copy (`GEN_DIFFERENCES.md`, "Badge boosts"), and the seam member.
   - **Gen 1 source:** pokered `ApplyBadgeStatBoosts` (`engine/battle/core.asm`). **Data vs runtime:** engine and client.
-  - **Dependencies:** step 4.
+  - **Dependencies:** step 4 (done).
 - [ ] **Step 6: story scenes and the rival** (M, *provisional-pending-`/plan`*, ~120k tokens). **DoR:** ✗ gaps **1, 2, 6**.
   - **Intent:** short scenes of 2 to 4 lines on Oak's stage, always skippable, at a fixed point in their leg whichever places were
     picked: Mt. Moon (Team Rocket after fossils), S.S. Anne (the rival's fight), Celadon (the Rocket hideout), Pokémon Tower (Marowak's
@@ -569,6 +564,9 @@ recommendation, and what it unblocks.
   update; and, until Gen 2 is built, that taking out leaves HP and status alone stays inline (revisit with Gen 2, which
   restores both, `GEN_DIFFERENCES.md`: it then needs a `PcRules` value that the swap check in the engine and `pcMove.ts`
   read too). Record: `TODO_ARCHIVE.md` → *§4.2 A PC for a full party*.
+- **Badges** (rulings by Mo, 2027-01-01): the eighth slot shows Giovanni's name and face where Gen 1 has a "?"; every Leader's win uses Brock's
+  line and the level-up jingle; without the picture the map shows the normal town marker with the Leader in the caption. Record:
+  `TODO_ARCHIVE.md` → *§4.8 Road to eight badges, step 4: badges and map*.
 - **Stone encounter floors** (rulings by Mo, 2026-12-25): Nidoking and Nidoqueen floor at 23, and Clefable may hold
   Metronome at 12. Reasons: `ENCOUNTER_DESIGN.md` §3.8. Record: `TODO_ARCHIVE.md` → *§4.2 Moon Stone encounter floor*.
 - **CHECK POKEMON status screen** (rulings by Mo, 2026-12-27): the field labels (EXP POINTS, OT/ and the like) stay inline

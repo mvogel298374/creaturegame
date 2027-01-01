@@ -1115,6 +1115,7 @@ public class RewardCalculatorTests
         "gym",
         "Gym",
         [DamageType.Rock],
+        "badge",
         new StoryLeader(
             "Leader",
             95,

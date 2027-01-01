@@ -87,6 +87,11 @@ test.describe('Story start', () => {
 
     await expect(page).toHaveURL(/\/battle$/);
     await expect(page.locator('.town-map-town--offered').first()).toBeVisible({ timeout: 15_000 });
+    await page.locator('.town-map-town--offered').first().click();
+    await page.getByRole('button', { name: 'BADGES' }).click({ timeout: 15_000 });
+    const faces = page.locator('.badge-slot:not(.badge-slot--won) .badge-icon img');
+    await expect(faces).toHaveCount(8);
+    await expect.poll(() => faces.first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     expect(starts).toHaveLength(1);
     expect(starts[0]).toMatchObject({ mode: 'Story', speciesId: 4, level: 5, difficulty: 'Normal', playerName: 'Ash' });
   });
@@ -107,6 +112,15 @@ test.describe('Story start', () => {
     await expect(page.locator('.nickname-modal')).toBeVisible();
     await answerNicknameIfPresent(page);
     await page.locator('.town-map-town--offered').first().click({ timeout: 15_000 });
+
+    await page.getByRole('button', { name: 'BADGES' }).click({ timeout: 15_000 });
+    const badgeCase = page.getByRole('dialog', { name: 'Badges' });
+    await expect(badgeCase.locator('.badge-slot')).toHaveCount(8);
+    await expect(badgeCase.locator('.badge-slot--won')).toHaveCount(0);
+    await expect(badgeCase).toContainText('Brock');
+    await expect(badgeCase.locator('.badge-icon')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(badgeCase).toHaveCount(0);
 
     await playToRunEnd(page);
     await page.getByRole('button', { name: /PLAY AGAIN/i }).click();
